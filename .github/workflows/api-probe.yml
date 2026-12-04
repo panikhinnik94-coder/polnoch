@@ -1,0 +1,56 @@
+# Prints Minecraft API signatures (javap) and vanilla data files into the job log.
+#
+# The Claude sandbox cannot download Minecraft, so a session checks the API of the pinned game version here:
+#   - push a branch probe/<name> with the request in tools/ci/api-probe.txt (format: tools/ci/api_probe.py), or
+#   - Actions -> API probe -> Run workflow, request lines separated by ";".
+# The log is read through the GitHub API. Nothing is built or published.
+
+name: API probe
+
+on:
+  push:
+    branches: ['probe/**']
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'Request lines separated by ";" (e.g. "class net.minecraft.world.entity.Entity")'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Print API signatures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-home-cache-excludes: caches/fabric-loom
+          cache-read-only: true
+      - name: Cache Minecraft files
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/fabric-loom
+          key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
+          restore-keys: loom-${{ runner.os }}-
+      - name: Prepare the Minecraft jars (Loom sets them up while configuring the project)
+        run: ./gradlew --quiet help
+      - name: Print the requested signatures and files
+        env:
+          REQUEST: ${{ inputs.request }}
+        run: |
+          if [ -n "${REQUEST}" ]; then
+            python tools/ci/api_probe.py --request "${REQUEST}"
+          else
+            python tools/ci/api_probe.py tools/ci/api-probe.txt
+          fi
