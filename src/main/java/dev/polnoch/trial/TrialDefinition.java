@@ -1,0 +1,179 @@
+package dev.polnoch.trial;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.resources.Identifier;
+
+import dev.polnoch.data.Checks;
+import dev.polnoch.data.PolnochCodecs;
+import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.map.MapTemplate;
+import dev.polnoch.map.TrialMaps;
+import dev.polnoch.objective.Graphs;
+import dev.polnoch.objective.StageDefinition;
+import dev.polnoch.objective.TaskDefinition;
+import dev.polnoch.trial.script.SceneDefinition;
+import dev.polnoch.trial.script.ScriptRefs;
+import dev.polnoch.trial.script.TimerDefinition;
+import dev.polnoch.trial.script.TriggerDefinition;
+
+/**
+ * A trial: content type {@code trial}, files {@code data/<namespace>/polnoch/trial/<name>.json}.
+ * The file {@code data/polnoch/polnoch/trial/polygon_0.json} is the trial {@code polnoch:polygon_0}.
+ *
+ * @param map      the map ({@link TrialMaps})
+ * @param name     lang key of the trial name
+ * @param briefing lang keys of the briefing lines, shown before the round
+ * @param balance  balance entry the round uses (players, time limit, rating)
+ * @param timings  how long the service states of the round last
+ * @param stages   the objectives
+ * @param timers   named timers for triggers
+ * @param triggers reactions to round events
+ * @param scenes   staged scenes for the director, by id
+ */
+public record TrialDefinition(
+		Identifier map,
+		String name,
+		List<String> briefing,
+		Identifier balance,
+		Timings timings,
+		List<StageDefinition> stages,
+		List<TimerDefinition> timers,
+		List<TriggerDefinition> triggers,
+		Map<String, SceneDefinition> scenes
+) {
+	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
+			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
+			PolnochCodecs.field("name", Codec.STRING).forGetter(TrialDefinition::name),
+			PolnochCodecs.optional("briefing", Codec.STRING.listOf(), List.of()).forGetter(TrialDefinition::briefing),
+			PolnochCodecs.optional("balance", Identifier.CODEC, BalanceDefinition.DEFAULT_ID).forGetter(TrialDefinition::balance),
+			PolnochCodecs.optional("timings", Timings.CODEC, Timings.DEFAULT).forGetter(TrialDefinition::timings),
+			PolnochCodecs.field("stages", StageDefinition.CODEC.listOf()).forGetter(TrialDefinition::stages),
+			PolnochCodecs.optional("timers", TimerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::timers),
+			PolnochCodecs.optional("triggers", TriggerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::triggers),
+			PolnochCodecs.optional("scenes", Codec.unboundedMap(Codec.STRING, SceneDefinition.CODEC), Map.of()).forGetter(TrialDefinition::scenes)
+	).apply(instance, TrialDefinition::new)));
+
+	/** Every task of every stage, in order. */
+	public List<TaskDefinition> allTasks() {
+		return this.stages.stream().flatMap(stage -> stage.tasks().stream()).toList();
+	}
+
+	/** Required stages of a stage: its own list, or the stage before it. */
+	public List<String> stageRequires(int index) {
+		StageDefinition stage = this.stages.get(index);
+		return stage.requires().orElseGet(() -> index == 0 ? List.of() : List.of(this.stages.get(index - 1).id()));
+	}
+
+	public MapTemplate mapTemplate() {
+		return TrialMaps.get(this.map).orElseThrow(() -> new IllegalStateException("unknown map " + this.map));
+	}
+
+	/** Rules a codec cannot express, including every reference to the map. Messages start with the JSON path. */
+	public List<String> validate() {
+		Checks checks = new Checks();
+		Optional<MapTemplate> template = TrialMaps.get(this.map);
+
+		if (template.isEmpty()) {
+			checks.problem("map", "map " + this.map + " is not known (maps: " + String.join(", ", TrialMaps.ids().stream().map(Identifier::toString).toList()) + ")");
+			return checks.problems();
+		}
+
+		MapTemplate mapTemplate = template.get();
+		checks.require(!this.name.isBlank(), "name", "must not be empty");
+		checks.require(!this.stages.isEmpty(), "stages", "a trial needs at least one stage");
+		checks.nested("timings", this.timings.validate());
+
+		Set<String> stageIds = new LinkedHashSet<>();
+		Set<String> taskIds = new LinkedHashSet<>();
+
+		for (int i = 0; i < this.stages.size(); i++) {
+			StageDefinition stage = this.stages.get(i);
+			checks.require(stageIds.add(stage.id()), "stages[" + i + "].id", "stage '" + stage.id() + "' is defined twice");
+
+			for (TaskDefinition task : stage.tasks()) {
+				checks.require(taskIds.add(task.id()), "stages[" + i + "] (" + stage.id() + ")", "task '" + task.id() + "' is defined twice in the trial");
+			}
+		}
+
+		Map<String, List<String>> stageGraph = new LinkedHashMap<>();
+
+		for (int i = 0; i < this.stages.size(); i++) {
+			StageDefinition stage = this.stages.get(i);
+			String path = "stages[" + i + "] (" + stage.id() + ")";
+			stage.validate(path, mapTemplate, checks);
+			List<String> requires = stageRequires(i);
+			stageGraph.put(stage.id(), requires);
+
+			for (String required : requires) {
+				checks.require(stageIds.contains(required), path + ".requires", "stage '" + required + "' is not in the trial (stages: " + String.join(", ", stageIds) + ")");
+			}
+		}
+
+		Graphs.findCycle(stageGraph).ifPresent(cycle -> checks.problem("stages", "stages require each other in a loop: " + String.join(" -> ", cycle)));
+		checks.require(this.stages.isEmpty() || stageRequires(0).isEmpty() || this.stages.stream().anyMatch(stage -> stage.requires().map(List::isEmpty).orElse(false)),
+				"stages", "no stage can start: every stage requires another one");
+
+		Set<String> timerIds = new HashSet<>();
+
+		for (int i = 0; i < this.timers.size(); i++) {
+			TimerDefinition timer = this.timers.get(i);
+			checks.require(timerIds.add(timer.id()), "timers[" + i + "].id", "timer '" + timer.id() + "' is defined twice");
+			timer.validate("timers[" + i + "] (" + timer.id() + ")", checks);
+		}
+
+		ScriptRefs refs = new ScriptRefs(taskIds, stageIds, timerIds, this.scenes.keySet(), mapTemplate);
+
+		for (int i = 0; i < this.triggers.size(); i++) {
+			this.triggers.get(i).validate("triggers[" + i + "]", refs, checks);
+		}
+
+		this.scenes.forEach((id, scene) -> scene.validate("scenes." + id, refs, checks));
+		return checks.problems();
+	}
+
+	/**
+	 * Durations of the service states of a round, in seconds. The time limit of the playing state comes
+	 * from the balance ({@code trial_minutes.limit}) unless the trial sets its own.
+	 */
+	public record Timings(double waitingSeconds, double briefingSeconds, double finaleSeconds, double resultsSeconds,
+			Optional<Double> timeLimitMinutes, double rejoinGraceSeconds) {
+		public static final Timings DEFAULT = new Timings(10, 8, 5, 15, Optional.empty(), 60);
+		/** For tests and the debug command: every service state lasts one tick. */
+		public static final Timings INSTANT = new Timings(0, 0, 0, 0, Optional.empty(), 60);
+
+		public static final Codec<Timings> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Timings>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("waiting_seconds", Codec.DOUBLE, DEFAULT.waitingSeconds()).forGetter(Timings::waitingSeconds),
+				PolnochCodecs.optional("briefing_seconds", Codec.DOUBLE, DEFAULT.briefingSeconds()).forGetter(Timings::briefingSeconds),
+				PolnochCodecs.optional("finale_seconds", Codec.DOUBLE, DEFAULT.finaleSeconds()).forGetter(Timings::finaleSeconds),
+				PolnochCodecs.optional("results_seconds", Codec.DOUBLE, DEFAULT.resultsSeconds()).forGetter(Timings::resultsSeconds),
+				PolnochCodecs.optional("time_limit_minutes", Codec.DOUBLE).forGetter(Timings::timeLimitMinutes),
+				PolnochCodecs.optional("rejoin_grace_seconds", Codec.DOUBLE, DEFAULT.rejoinGraceSeconds()).forGetter(Timings::rejoinGraceSeconds)
+		).apply(instance, Timings::new)));
+
+		/** The same timings with every service state shortened to one tick; the time limit is kept. */
+		public Timings instant() {
+			return new Timings(0, 0, 0, 0, this.timeLimitMinutes, this.rejoinGraceSeconds);
+		}
+
+		List<String> validate() {
+			Checks checks = new Checks();
+			checks.range("waiting_seconds", this.waitingSeconds, 0, 600)
+					.range("briefing_seconds", this.briefingSeconds, 0, 600)
+					.range("finale_seconds", this.finaleSeconds, 0, 600)
+					.range("results_seconds", this.resultsSeconds, 0, 600)
+					.range("rejoin_grace_seconds", this.rejoinGraceSeconds, 0, 3600);
+			this.timeLimitMinutes.ifPresent(minutes -> checks.range("time_limit_minutes", minutes, 0.1, 600));
+			return checks.problems();
+		}
+	}
+}

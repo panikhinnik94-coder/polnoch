@@ -1,0 +1,1106 @@
+package dev.polnoch.trial;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.map.MapObject;
+import dev.polnoch.map.MapTemplate;
+import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.net.TrialHudPayload;
+import dev.polnoch.objective.ObjectiveTracker;
+import dev.polnoch.objective.RoundContext;
+import dev.polnoch.objective.RoundObject;
+import dev.polnoch.objective.StageRuntime;
+import dev.polnoch.objective.TaskDefinition;
+import dev.polnoch.objective.TaskRuntime;
+import dev.polnoch.objective.TaskType;
+import dev.polnoch.objective.UseResult;
+import dev.polnoch.player.PlayerRole;
+import dev.polnoch.player.PlayerSnapshot;
+import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.trial.instance.BlockPlacer;
+import dev.polnoch.trial.instance.TrialInstance;
+import dev.polnoch.trial.script.Director;
+import dev.polnoch.trial.script.EventBus;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.ScriptRuntime;
+import dev.polnoch.trial.script.TrialEvent;
+import dev.polnoch.trial.script.ZoneTracker;
+
+/**
+ * One round of a trial: the state machine ({@link RoundState}), its players, its instance and its objectives.
+ * Everything runs on the server thread, driven by {@link TrialManager}.
+ */
+public final class Round implements RoundContext {
+	/** Time per tick a round may spend placing its map. */
+	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
+
+	private final int id;
+	private final Identifier trialId;
+	private final TrialDefinition definition;
+	private final MapTemplate map;
+	private final BalanceDefinition balance;
+	private final TrialDefinition.Timings timings;
+	private final long seed;
+	private final MinecraftServer server;
+	private final TrialManager manager;
+	private final EventBus events;
+	private final Map<UUID, Participant> participants = new LinkedHashMap<>();
+	private final Map<String, RoundObject> objects = new LinkedHashMap<>();
+	private final Map<BlockPos, String> objectsByPos = new HashMap<>();
+	private final Set<Identifier> keyItems = new HashSet<>();
+	private final ObjectiveTracker objectives;
+	private final ScriptRuntime script;
+	private final Director director;
+	private final ZoneTracker zones;
+	private final List<RoundState> history = new ArrayList<>();
+	private RoundState state = RoundState.WAITING;
+	private int ticks;
+	private int stateTicks;
+	private int playTicks;
+	private int noPlayersTicks;
+	private boolean skipRequested;
+	private boolean noInstanceShown;
+	private TrialInstance instance;
+	private BlockPlacer placer;
+	private RoundOutcome outcome = RoundOutcome.NONE;
+	private TrialResults results;
+
+	Round(int id, Identifier trialId, TrialDefinition definition, BalanceDefinition balance, RoundOptions options, MinecraftServer server, TrialManager manager) {
+		this.id = id;
+		this.trialId = trialId;
+		this.definition = definition;
+		this.map = definition.mapTemplate();
+		this.balance = balance;
+		this.timings = options.instant() ? definition.timings().instant() : definition.timings();
+		this.seed = options.seed().orElseGet(() -> ThreadLocalRandom.current().nextLong());
+		this.server = server;
+		this.manager = manager;
+		this.events = new EventBus("Round #" + id);
+		this.objectives = new ObjectiveTracker(this, definition);
+		this.script = new ScriptRuntime(this, definition);
+		this.director = new Director(this, definition.scenes());
+		this.zones = new ZoneTracker(this);
+		this.history.add(RoundState.WAITING);
+
+		for (TaskDefinition task : definition.allTasks()) {
+			if (task.type() == TaskType.COLLECT || task.type() == TaskType.DELIVER) {
+				task.item().ifPresent(this.keyItems::add);
+			}
+		}
+
+		this.events.subscribe(this.script::onEvent);
+		this.events.subscribe(event -> this.manager.eventPosted(this, event));
+	}
+
+	// --- Accessors -------------------------------------------------------------------------------------
+
+	@Override
+	public int id() {
+		return this.id;
+	}
+
+	public Identifier trialId() {
+		return this.trialId;
+	}
+
+	public TrialDefinition definition() {
+		return this.definition;
+	}
+
+	@Override
+	public long seed() {
+		return this.seed;
+	}
+
+	public RoundState state() {
+		return this.state;
+	}
+
+	/** Every state the round went through, in order. */
+	public List<RoundState> history() {
+		return List.copyOf(this.history);
+	}
+
+	public RoundOutcome outcome() {
+		return this.outcome;
+	}
+
+	public Optional<TrialResults> results() {
+		return Optional.ofNullable(this.results);
+	}
+
+	public Optional<TrialInstance> instance() {
+		return Optional.ofNullable(this.instance);
+	}
+
+	public Optional<BlockPlacer> placer() {
+		return Optional.ofNullable(this.placer);
+	}
+
+	public Collection<Participant> participants() {
+		return List.copyOf(this.participants.values());
+	}
+
+	public Optional<Participant> participant(UUID player) {
+		return Optional.ofNullable(this.participants.get(player));
+	}
+
+	public ObjectiveTracker objectives() {
+		return this.objectives;
+	}
+
+	public ScriptRuntime script() {
+		return this.script;
+	}
+
+	public Director director() {
+		return this.director;
+	}
+
+	public ZoneTracker zones() {
+		return this.zones;
+	}
+
+	/** Ticks since the round was created. */
+	public int ticks() {
+		return this.ticks;
+	}
+
+	@Override
+	public int playTicks() {
+		return this.playTicks;
+	}
+
+	public int timeLimitTicks() {
+		double minutes = this.timings.timeLimitMinutes().orElse(this.balance.trialMinutes().limit());
+		return (int) Math.round(minutes * 60 * 20);
+	}
+
+	public Component trialName() {
+		return Component.translatable(this.definition.name());
+	}
+
+	// --- Participants ----------------------------------------------------------------------------------
+
+	/** Adds a player while the group gathers ({@link RoundState#WAITING}), or a spectator at any time. */
+	boolean add(ServerPlayer player, PlayerRole role) {
+		if (this.participants.containsKey(player.getUUID())) {
+			return false;
+		}
+
+		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role);
+		this.participants.put(player.getUUID(), participant);
+
+		if (this.state.playersInside()) {
+			moveIn(player, participant, this.participants.size() - 1);
+		}
+
+		return true;
+	}
+
+	public int playersCount() {
+		return (int) this.participants.values().stream().filter(p -> p.role() != PlayerRole.SPECTATOR).count();
+	}
+
+	private Optional<ServerPlayer> online(Participant participant) {
+		return participant.connected() ? Optional.ofNullable(this.server.getPlayerList().getPlayer(participant.id())) : Optional.empty();
+	}
+
+	/** Online players of the round (any role). */
+	public List<ServerPlayer> connectedPlayers() {
+		List<ServerPlayer> players = new ArrayList<>();
+
+		for (Participant participant : this.participants.values()) {
+			if (!participant.left()) {
+				online(participant).ifPresent(players::add);
+			}
+		}
+
+		return players;
+	}
+
+	// --- Ticking and states ----------------------------------------------------------------------------
+
+	void tick() {
+		this.ticks++;
+		this.stateTicks++;
+
+		switch (this.state) {
+			case WAITING -> tickWaiting();
+			case BRIEFING -> tickBriefing();
+			case LOADING -> tickLoading();
+			case PLAYING -> tickPlaying();
+			case FINALE -> tickFinale();
+			case RESULTS -> tickResults();
+			case RETURNING -> returnEveryone();
+			case CLOSED -> {
+			}
+		}
+
+		flush();
+		updateHud();
+	}
+
+	/** Handles the queued events: triggers, listeners. Every entry point of the round ends with it. */
+	void flush() {
+		this.events.drain();
+	}
+
+	private boolean stateOver(double seconds) {
+		boolean over = this.skipRequested || this.stateTicks >= Math.round(seconds * 20);
+		return over;
+	}
+
+	private void setState(RoundState next) {
+		RoundState previous = this.state;
+		this.state = next;
+		this.stateTicks = 0;
+		this.skipRequested = false;
+		this.history.add(next);
+		Polnoch.LOGGER.info("Round #{} ({}): {} -> {}", this.id, this.trialId, previous, next);
+		post(TrialEvent.of(EventKind.STATE_CHANGED, next.id()));
+		this.manager.stateChanged(this, previous, next);
+	}
+
+	private void tickWaiting() {
+		if (this.participants.isEmpty()) {
+			close();
+			return;
+		}
+
+		if (stateOver(this.timings.waitingSeconds())) {
+			setState(RoundState.BRIEFING);
+			brief();
+			takeInstance();
+		}
+	}
+
+	private void brief() {
+		showTitle(Component.translatable("trial.polnoch.briefing.title"), trialName());
+		broadcast(Component.translatable("message.polnoch.trial.briefing.header", trialName()).withStyle(ChatFormatting.GOLD));
+
+		for (String line : this.definition.briefing()) {
+			broadcast(Component.translatable(line).withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	private void takeInstance() {
+		if (this.instance != null) {
+			return;
+		}
+
+		Optional<TrialInstance> taken = this.manager.instances().acquire(this.id);
+
+		if (taken.isPresent()) {
+			this.instance = taken.get();
+			this.placer = this.instance.startPlacing(this.map);
+		} else if (!this.noInstanceShown) {
+			this.noInstanceShown = true;
+			broadcast(Component.translatable("message.polnoch.trial.no_instance").withStyle(ChatFormatting.YELLOW));
+		}
+	}
+
+	private void tickBriefing() {
+		if (this.participants.isEmpty()) {
+			close();
+			return;
+		}
+
+		takeInstance();
+
+		if (this.placer != null && !this.placer.isDone()) {
+			this.placer.tick(PLACEMENT_BUDGET_NANOS);
+		}
+
+		if (this.instance != null && stateOver(this.timings.briefingSeconds())) {
+			setState(RoundState.LOADING);
+		}
+	}
+
+	private void tickLoading() {
+		if (this.participants.isEmpty()) {
+			close();
+			return;
+		}
+
+		if (this.skipRequested) {
+			this.placer.runToCompletion();
+		} else if (!this.placer.isDone()) {
+			this.placer.tick(PLACEMENT_BUDGET_NANOS);
+		}
+
+		if (this.placer.isDone()) {
+			this.instance.placementDone();
+			Polnoch.LOGGER.info("Round #{}: map {} placed in {}: {} positions checked, {} blocks changed, {} ticks",
+					this.id, this.map.id(), this.instance, this.placer.checked(), this.placer.changed(), this.placer.ticks());
+			enterPlaying();
+		}
+	}
+
+	private void enterPlaying() {
+		for (MapObject object : this.map.objects().values()) {
+			addObject(object.id(), this.instance.toWorld(object.pos()), object.label());
+		}
+
+		this.zones.setUp();
+		int spawn = 0;
+
+		for (Participant participant : List.copyOf(this.participants.values())) {
+			Optional<ServerPlayer> player = online(participant);
+
+			if (player.isPresent()) {
+				moveIn(player.get(), participant, spawn++);
+			} else {
+				// Disconnected during loading and not removed (should not happen): forget them.
+				this.participants.remove(participant.id());
+				this.manager.unbind(participant.id(), this);
+			}
+		}
+
+		setState(RoundState.PLAYING);
+		this.objectives.start();
+		this.script.start();
+		broadcast(Component.translatable("message.polnoch.trial.started", trialName(), timeLimitTicks() / 1200).withStyle(ChatFormatting.GOLD));
+	}
+
+	private void tickPlaying() {
+		this.playTicks++;
+		this.zones.tick();
+		this.objectives.tick();
+		this.script.tick();
+		this.director.tick();
+
+		if (this.ticks % 10 == 0) {
+			keepInBounds();
+		}
+
+		if (this.state == RoundState.PLAYING) {
+			checkEnd();
+		}
+	}
+
+	private void checkEnd() {
+		if (this.objectives.allDone()) {
+			finish(RoundOutcome.SUCCESS);
+			return;
+		}
+
+		if (this.playTicks >= timeLimitTicks()) {
+			finish(RoundOutcome.TIME_LIMIT);
+			return;
+		}
+
+		long inPlay = this.participants.values().stream().filter(Participant::activeAndConnected).count();
+		long away = this.participants.values().stream().filter(p -> p.role().inPlay() && !p.connected() && !p.left()).count();
+
+		if (inPlay > 0) {
+			this.noPlayersTicks = 0;
+		} else if (away > 0) {
+			if (++this.noPlayersTicks >= Math.round(this.timings.rejoinGraceSeconds() * 20)) {
+				finish(RoundOutcome.NO_PLAYERS);
+			}
+		} else {
+			finish(RoundOutcome.ALL_OUT);
+		}
+	}
+
+	/**
+	 * Ends the round with an outcome: the finale, then the results, then everyone goes home. A round that
+	 * has not started playing yet is simply cancelled.
+	 */
+	public void finish(RoundOutcome result) {
+		if (this.outcome != RoundOutcome.NONE || this.state == RoundState.CLOSED) {
+			return;
+		}
+
+		this.outcome = result;
+
+		if (!this.state.playersInside()) {
+			broadcast(Component.translatable("message.polnoch.trial.cancelled", trialName()).withStyle(ChatFormatting.YELLOW));
+			close();
+			return;
+		}
+
+		this.director.stopAll();
+		setState(RoundState.FINALE);
+		showTitle(Component.translatable("trial.polnoch.finale." + result.id() + ".title"),
+				Component.translatable("trial.polnoch.finale." + result.id() + ".subtitle"));
+		playSoundToAll(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(result.success() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.BEACON_DEACTIVATE),
+				1.0F, result.success() ? 0.7F : 0.5F);
+	}
+
+	private void tickFinale() {
+		this.director.tick();
+
+		if (stateOver(this.timings.finaleSeconds())) {
+			this.results = countResults();
+			setState(RoundState.RESULTS);
+			announceResults();
+		}
+	}
+
+	private void tickResults() {
+		if (stateOver(this.timings.resultsSeconds())) {
+			setState(RoundState.RETURNING);
+		}
+	}
+
+	private void returnEveryone() {
+		for (Participant participant : this.participants.values()) {
+			if (participant.inside() && !participant.left()) {
+				online(participant).ifPresent(player -> sendHome(player, participant));
+			}
+		}
+
+		close();
+	}
+
+	/** Frees the instance and forgets the round. */
+	private void close() {
+		if (this.instance != null) {
+			this.manager.instances().release(this.instance);
+		}
+
+		for (Participant participant : this.participants.values()) {
+			online(participant).ifPresent(player -> PolnochNetwork.send(player, TrialHudPayload.HIDDEN));
+		}
+
+		if (this.state != RoundState.CLOSED) {
+			setState(RoundState.CLOSED);
+		}
+
+		this.manager.closed(this);
+	}
+
+	/** Shortens the current state: waiting, briefing, loading (places the rest of the map now), finale, results. */
+	public void skip() {
+		this.skipRequested = true;
+	}
+
+	/** Server stopping: everyone online goes home now; offline players get their things back when they log in. */
+	void shutdown() {
+		if (this.outcome == RoundOutcome.NONE) {
+			this.outcome = RoundOutcome.ABORTED;
+		}
+
+		for (Participant participant : this.participants.values()) {
+			if (participant.inside() && !participant.left()) {
+				online(participant).ifPresent(player -> {
+					try {
+						sendHome(player, participant);
+					} catch (RuntimeException e) {
+						Polnoch.LOGGER.warn("Round #{}: could not send {} home on shutdown; they get their things back on next login", this.id, participant.name(), e);
+					}
+				});
+			}
+		}
+
+		if (this.instance != null) {
+			this.manager.instances().release(this.instance);
+			this.instance = null;
+		}
+
+		this.state = RoundState.CLOSED;
+		this.history.add(RoundState.CLOSED);
+	}
+
+	// --- Moving players in and out -------------------------------------------------------------------
+
+	private void moveIn(ServerPlayer player, Participant participant, int spawnIndex) {
+		ServerLevel from = player.level();
+		PlayerSnapshot snapshot;
+
+		if (TrialManager.isInstanceLevel(from)) {
+			// Never remember an instance as home: back to the world spawn instead.
+			ServerLevel overworld = this.server.overworld();
+			snapshot = PlayerSnapshot.capture(player, this.id, overworld.dimension(), Vec3.atBottomCenterOf(overworld.getRespawnData().pos()), 0.0F, 0.0F);
+		} else {
+			snapshot = PlayerSnapshot.capture(player, this.id, from.dimension(), player.position(), player.getYRot(), player.getXRot());
+		}
+
+		player.closeContainer();
+
+		if (player.isPassenger()) {
+			player.stopRiding();
+		}
+
+		PlayerSnapshot existing = player.getAttached(PolnochAttachments.RETURN_POINT);
+
+		if (existing == null) {
+			player.setAttached(PolnochAttachments.RETURN_POINT, snapshot);
+		} else {
+			// The things of an earlier round were never given back: keep that snapshot, it is the real home state.
+			Polnoch.LOGGER.warn("Round #{}: {} still has a return point of round #{}; it is kept", this.id, participant.name(), existing.round());
+		}
+
+		player.getInventory().clearContent();
+		player.removeAllEffects();
+		player.setHealth(player.getMaxHealth());
+		player.getFoodData().setFoodLevel(20);
+		player.getFoodData().setSaturation(5.0F);
+		player.clearFire();
+		teleportToSpawn(player, spawnIndex);
+		player.setGameMode(participant.role().gameType());
+		participant.setInside(true);
+		participant.setLastHud(null);
+	}
+
+	private void teleportToSpawn(ServerPlayer player, int spawnIndex) {
+		MapTemplate.Spawn spawn = this.map.spawns().get(Math.floorMod(spawnIndex, this.map.spawns().size()));
+		player.teleport(new TeleportTransition(this.instance.level(), this.instance.standAt(spawn.pos()), Vec3.ZERO, spawn.yaw(), 0.0F,
+				TeleportTransition.DO_NOTHING));
+		player.resetFallDistance();
+	}
+
+	private void sendHome(ServerPlayer player, Participant participant) {
+		TrialManager.restoreHome(player);
+		participant.setInside(false);
+		PolnochNetwork.send(player, TrialHudPayload.HIDDEN);
+		participant.setLastHud(TrialHudPayload.HIDDEN);
+		player.sendSystemMessage(Component.translatable("message.polnoch.trial.returned").withStyle(ChatFormatting.GREEN));
+	}
+
+	private void keepInBounds() {
+		for (Participant participant : this.participants.values()) {
+			if (!participant.inside() || participant.left()) {
+				continue;
+			}
+
+			online(participant).ifPresent(player -> {
+				if (player.level() == this.instance.level() && player.getY() < this.instance.mapBounds().minY() - 8) {
+					teleportToSpawn(player, 0);
+				}
+			});
+		}
+	}
+
+	/** Key items a player carries fall where they stand (so the team can still use them). */
+	private void dropKeyItems(ServerPlayer player) {
+		if (this.instance == null || player.level() != this.instance.level()) {
+			return;
+		}
+
+		Inventory inventory = player.getInventory();
+
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack stack = inventory.getItem(slot);
+
+			if (!stack.isEmpty() && this.keyItems.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+				ItemEntity drop = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(), stack.copy());
+				drop.setUnlimitedLifetime();
+				drop.setPickUpDelay(10);
+				player.level().addFreshEntity(drop);
+				inventory.setItem(slot, ItemStack.EMPTY);
+			}
+		}
+	}
+
+	// --- Player events ---------------------------------------------------------------------------------
+
+	/** The player logged out (or the world closed). */
+	void onDisconnect(ServerPlayer player) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null) {
+			return;
+		}
+
+		if (!participant.inside()) {
+			// Still gathering: the player simply leaves the group.
+			this.participants.remove(player.getUUID());
+			this.manager.unbind(player.getUUID(), this);
+			broadcast(Component.translatable("message.polnoch.trial.left_group", player.getName()));
+			flush();
+			return;
+		}
+
+		participant.setConnected(false);
+
+		if (this.state == RoundState.PLAYING && participant.role().inPlay()) {
+			dropKeyItems(player);
+		}
+
+		this.objectives.playerGone(player.getUUID());
+		this.zones.forget(player.getUUID());
+		post(TrialEvent.of(EventKind.PLAYER_LEFT, participant.name(), player.getUUID()));
+		broadcast(Component.translatable("message.polnoch.trial.disconnected", player.getName()).withStyle(ChatFormatting.YELLOW));
+		Polnoch.LOGGER.info("Round #{}: {} disconnected mid-round (role {})", this.id, participant.name(), participant.role().id());
+		flush();
+	}
+
+	/** The player logged in again while the round still runs. */
+	void onRejoin(ServerPlayer player) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null) {
+			return;
+		}
+
+		participant.setConnected(true);
+		participant.setName(player.getName().getString());
+		participant.setLastHud(null);
+		this.noPlayersTicks = 0;
+
+		if (player.level() != this.instance.level()) {
+			teleportToSpawn(player, 0);
+		}
+
+		player.setGameMode(participant.role().gameType());
+		post(TrialEvent.of(EventKind.PLAYER_REJOINED, participant.name(), player.getUUID()));
+		broadcast(Component.translatable("message.polnoch.trial.rejoined", player.getName()).withStyle(ChatFormatting.GREEN));
+		Polnoch.LOGGER.info("Round #{}: {} came back (role {})", this.id, participant.name(), participant.role().id());
+		flush();
+	}
+
+	/** {@code /polnoch trial leave}: out of the round and back home right away. */
+	void leave(ServerPlayer player) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null) {
+			return;
+		}
+
+		if (!participant.inside()) {
+			this.participants.remove(player.getUUID());
+			this.manager.unbind(player.getUUID(), this);
+			broadcast(Component.translatable("message.polnoch.trial.left_group", player.getName()));
+			player.sendSystemMessage(Component.translatable("message.polnoch.trial.you_left_group"));
+			flush();
+			return;
+		}
+
+		if (participant.role().inPlay()) {
+			dropKeyItems(player);
+			participant.setRole(PlayerRole.OUT);
+			post(TrialEvent.of(EventKind.ROLE_CHANGED, PlayerRole.OUT.id(), player.getUUID()));
+		}
+
+		this.objectives.playerGone(player.getUUID());
+		this.zones.forget(player.getUUID());
+		participant.setLeft(true);
+		sendHome(player, participant);
+		participant.setConnected(false);
+		this.manager.unbind(player.getUUID(), this);
+		broadcast(Component.translatable("message.polnoch.trial.left_round", player.getName()).withStyle(ChatFormatting.YELLOW));
+		flush();
+	}
+
+	/**
+	 * A fatal hit inside the trial: instead of dying, the player drops out ({@link PlayerRole#OUT}) and
+	 * watches. Returns whether the death may happen (only outside the instance).
+	 */
+	boolean onFatalDamage(ServerPlayer player) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null || !participant.inside() || !this.state.playersInside()) {
+			return true;
+		}
+
+		player.setHealth(player.getMaxHealth());
+		player.clearFire();
+
+		if (this.state == RoundState.PLAYING && participant.role().inPlay()) {
+			setRole(player, PlayerRole.OUT);
+			broadcast(Component.translatable("message.polnoch.trial.out", player.getName()).withStyle(ChatFormatting.RED));
+		}
+
+		if (player.level() == this.instance.level() && player.getY() < this.instance.mapBounds().minY() - 2) {
+			teleportToSpawn(player, 0);
+		}
+
+		flush();
+		return false;
+	}
+
+	/** A right click on a block of the instance. */
+	UseResult onUseBlock(ServerPlayer player, BlockPos pos) {
+		Optional<RoundObject> object = objectAt(pos);
+
+		if (object.isEmpty()) {
+			return UseResult.IGNORED;
+		}
+
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (this.state != RoundState.PLAYING || participant == null || !participant.activeAndConnected()) {
+			return UseResult.CONSUME;
+		}
+
+		post(TrialEvent.of(EventKind.OBJECT_USED, object.get().id(), player.getUUID()));
+		UseResult result = this.objectives.use(player, object.get());
+		flush();
+		return result;
+	}
+
+	/** Sets a role by command (debug until stage 2 drives health stages). */
+	public void setRoleFromCommand(ServerPlayer player, PlayerRole role) {
+		setRole(player, role);
+		flush();
+	}
+
+	// --- Results -----------------------------------------------------------------------------------------
+
+	private TrialResults countResults() {
+		List<TrialResults.PlayerResult> players = new ArrayList<>();
+
+		for (Participant participant : this.participants.values()) {
+			if (participant.role() != PlayerRole.SPECTATOR) {
+				players.add(new TrialResults.PlayerResult(participant.id(), participant.name(), participant.role(), participant.tasks(),
+						participant.connected()));
+			}
+		}
+
+		int stagesTotal = this.definition.stages().size();
+		int stagesDone = this.objectives.stagesDone();
+		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, 0, stagesDone, stagesTotal, this.balance);
+		return new TrialResults(this.trialId, this.seed, this.outcome, this.playTicks, stagesDone, stagesTotal, this.objectives.tasksDone(),
+				this.objectives.tasks().size(), 0, 0, this.objectives.cooperativeDone(), rating, List.copyOf(players));
+	}
+
+	private void announceResults() {
+		TrialResults r = this.results;
+		broadcast(Component.translatable("message.polnoch.trial.results.header", trialName()).withStyle(ChatFormatting.GOLD));
+		broadcast(Component.translatable("message.polnoch.trial.results.outcome", Component.translatable(r.outcome().langKey()),
+				Component.literal(r.rating().name()).withStyle(ChatFormatting.BOLD)));
+		broadcast(Component.translatable("message.polnoch.trial.results.progress", r.time(), r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal()));
+		broadcast(Component.translatable("message.polnoch.trial.results.team", r.detections(), r.revives(), r.cooperative()));
+
+		for (TrialResults.PlayerResult player : r.players()) {
+			broadcast(Component.translatable("message.polnoch.trial.results.player", player.name(), Component.translatable(player.role().langKey()), player.tasks()));
+		}
+
+		broadcast(Component.translatable("message.polnoch.trial.results.seed", Long.toString(r.seed())).withStyle(ChatFormatting.DARK_GRAY));
+		Polnoch.LOGGER.info("Round #{} results: {} rating {} in {} (stages {}/{}, tasks {}/{}, seed {})", this.id, r.outcome().id(), r.rating(),
+				r.time(), r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal(), r.seed());
+	}
+
+	// --- HUD ---------------------------------------------------------------------------------------------
+
+	private void updateHud() {
+		if (this.state == RoundState.CLOSED) {
+			return;
+		}
+
+		for (Participant participant : this.participants.values()) {
+			if (participant.left()) {
+				continue;
+			}
+
+			online(participant).ifPresent(player -> {
+				TrialHudPayload hud = hud(participant);
+
+				if (!hud.equals(participant.lastHud())) {
+					participant.setLastHud(hud);
+					PolnochNetwork.send(player, hud);
+				}
+			});
+		}
+	}
+
+	TrialHudPayload hud(Participant participant) {
+		Optional<StageRuntime> stage = this.state.ordinal() >= RoundState.PLAYING.ordinal() ? this.objectives.currentStage() : Optional.empty();
+		List<TrialHudPayload.Line> lines = new ArrayList<>();
+
+		stage.ifPresent(current -> {
+			for (TaskRuntime task : current.tasks()) {
+				int flags = (task.isDone() ? TrialHudPayload.Line.DONE : 0)
+						| (task.status() == TaskRuntime.Status.LOCKED ? TrialHudPayload.Line.LOCKED : 0)
+						| (task.definition().optional() ? TrialHudPayload.Line.OPTIONAL : 0);
+				lines.add(new TrialHudPayload.Line(task.definition().title(), task.progress(), task.target(), flags));
+			}
+		});
+
+		int seconds = switch (this.state) {
+			case WAITING -> secondsLeft(this.timings.waitingSeconds());
+			case BRIEFING -> secondsLeft(this.timings.briefingSeconds());
+			case PLAYING -> Math.max(0, (timeLimitTicks() - this.playTicks + 19) / 20);
+			case FINALE, RETURNING, CLOSED, LOADING -> 0;
+			case RESULTS -> secondsLeft(this.timings.resultsSeconds());
+		};
+
+		String status = "";
+		String statusArg = "";
+
+		switch (this.state) {
+			case WAITING -> {
+				status = "hud.polnoch.trial.status.waiting";
+				statusArg = Integer.toString(playersCount());
+			}
+			case BRIEFING -> status = this.instance == null ? "hud.polnoch.trial.status.no_instance" : "hud.polnoch.trial.status.briefing";
+			case LOADING -> {
+				status = "hud.polnoch.trial.status.loading";
+				statusArg = Integer.toString(this.placer == null ? 0 : (int) Math.floor(this.placer.progress() * 100));
+			}
+			case FINALE -> status = this.outcome.langKey();
+			case RESULTS -> {
+				status = "hud.polnoch.trial.status.rating";
+				statusArg = this.results == null ? "?" : this.results.rating().name();
+			}
+			default -> {
+			}
+		}
+
+		return new TrialHudPayload(true, this.id, this.definition.name(), this.state.ordinal(),
+				stage.map(current -> current.definition().title()).orElse(""), stage.map(current -> current.index() + 1).orElse(0),
+				this.definition.stages().size(), List.copyOf(lines), seconds, participant.role().ordinal(), status, statusArg);
+	}
+
+	private int secondsLeft(double stateSeconds) {
+		return Math.max(0, (int) Math.ceil(stateSeconds - this.stateTicks / 20.0));
+	}
+
+	// --- RoundContext ------------------------------------------------------------------------------------
+
+	@Override
+	public ServerLevel level() {
+		return this.instance.level();
+	}
+
+	@Override
+	public MapTemplate map() {
+		return this.map;
+	}
+
+	@Override
+	public BlockPos toWorld(BlockPos relative) {
+		return this.instance.toWorld(relative);
+	}
+
+	@Override
+	public AABB zoneBox(String zone) {
+		return this.map.zone(zone).orElseThrow(() -> new IllegalArgumentException("no zone " + zone)).boxAt(this.instance.origin());
+	}
+
+	@Override
+	public Optional<RoundObject> object(String objectId) {
+		return Optional.ofNullable(this.objects.get(objectId));
+	}
+
+	@Override
+	public Optional<RoundObject> objectAt(BlockPos pos) {
+		String objectId = this.objectsByPos.get(pos);
+		return objectId == null ? Optional.empty() : object(objectId);
+	}
+
+	@Override
+	public RoundObject addObject(String objectId, BlockPos pos, Optional<String> label) {
+		removeObject(objectId);
+		RoundObject object = new RoundObject(objectId, pos.immutable(), label);
+		this.objects.put(objectId, object);
+		this.objectsByPos.put(object.pos(), objectId);
+		return object;
+	}
+
+	@Override
+	public void removeObject(String objectId) {
+		RoundObject removed = this.objects.remove(objectId);
+
+		if (removed != null) {
+			this.objectsByPos.remove(removed.pos(), objectId);
+		}
+	}
+
+	@Override
+	public RoundObject moveObject(String objectId, BlockPos pos) {
+		RoundObject object = this.objects.get(objectId);
+
+		if (object == null) {
+			throw new IllegalArgumentException("no object " + objectId);
+		}
+
+		return addObject(objectId, pos, object.label());
+	}
+
+	@Override
+	public List<ServerPlayer> playersInPlay() {
+		List<ServerPlayer> players = new ArrayList<>();
+
+		for (Participant participant : this.participants.values()) {
+			if (participant.activeAndConnected() && participant.inside()) {
+				online(participant).filter(player -> this.instance != null && player.level() == this.instance.level()).ifPresent(players::add);
+			}
+		}
+
+		return players;
+	}
+
+	@Override
+	public List<ServerPlayer> playersInPlayIn(String zone) {
+		AABB box = zoneBox(zone);
+		return playersInPlay().stream().filter(player -> box.contains(player.position())).toList();
+	}
+
+	@Override
+	public Optional<ServerPlayer> player(UUID player) {
+		Participant participant = this.participants.get(player);
+		return participant == null || participant.left() ? Optional.empty() : online(participant);
+	}
+
+	@Override
+	public Optional<PlayerRole> role(UUID player) {
+		return participant(player).map(Participant::role);
+	}
+
+	@Override
+	public void setRole(ServerPlayer player, PlayerRole role) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null || participant.role() == role) {
+			return;
+		}
+
+		PlayerRole previous = participant.role();
+		participant.setRole(role);
+
+		if (participant.inside()) {
+			player.setGameMode(role.gameType());
+		}
+
+		if (previous.inPlay() && !role.inPlay()) {
+			if (role == PlayerRole.OUT) {
+				dropKeyItems(player);
+			}
+
+			this.objectives.playerGone(player.getUUID());
+			this.zones.forget(player.getUUID());
+		}
+
+		post(TrialEvent.of(EventKind.ROLE_CHANGED, role.id(), player.getUUID()));
+	}
+
+	@Override
+	public void creditTask(UUID player) {
+		Participant participant = this.participants.get(player);
+
+		if (participant != null) {
+			participant.creditTask();
+		}
+	}
+
+	@Override
+	public void post(TrialEvent event) {
+		this.events.post(event);
+	}
+
+	@Override
+	public void broadcast(Component message) {
+		for (ServerPlayer player : connectedPlayers()) {
+			player.sendSystemMessage(message);
+		}
+	}
+
+	@Override
+	public void actionBar(ServerPlayer player, Component message) {
+		player.sendOverlayMessage(message);
+	}
+
+	@Override
+	public void message(ServerPlayer player, Component message) {
+		player.sendSystemMessage(message);
+	}
+
+	@Override
+	public boolean isTaskDone(String task) {
+		return this.objectives.isTaskDone(task);
+	}
+
+	@Override
+	public boolean isStageDone(String stage) {
+		return this.objectives.isStageDone(stage);
+	}
+
+	// --- Effects used by scripts -------------------------------------------------------------------------
+
+	public void showTitle(Component title, Component subtitle) {
+		for (ServerPlayer player : connectedPlayers()) {
+			player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
+
+			if (subtitle != null) {
+				player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
+			}
+
+			player.connection.send(new ClientboundSetTitleTextPacket(title));
+		}
+	}
+
+	public void playSoundToAll(Holder<SoundEvent> sound, float volume, float pitch) {
+		for (ServerPlayer player : connectedPlayers()) {
+			player.connection.send(new ClientboundSoundPacket(sound, SoundSource.MASTER, player.getX(), player.getY(), player.getZ(), volume, pitch,
+					player.getRandom().nextLong()));
+		}
+	}
+
+	/** Opens or closes a door object (both halves). */
+	public void setDoor(String objectId, boolean open) {
+		object(objectId).ifPresent(object -> {
+			for (BlockPos pos : List.of(object.pos(), object.pos().above())) {
+				BlockState state = level().getBlockState(pos);
+
+				if (state.hasProperty(BlockStateProperties.OPEN)) {
+					level().setBlock(pos, state.setValue(BlockStateProperties.OPEN, open), BlockPlacer.FLAGS);
+				}
+			}
+
+			level().playSound(null, object.pos(), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
+		});
+	}
+
+	/** Replaces the block of an object (a lamp lights up). */
+	public void setObjectBlock(String objectId, BlockState state) {
+		object(objectId).ifPresent(object -> level().setBlock(object.pos(), state, BlockPlacer.FLAGS));
+	}
+
+	/** Invite for the players who are not in a round: "[Join]". */
+	Component invite() {
+		MutableComponent button = Component.translatable("message.polnoch.trial.invite.button")
+				.withStyle(style -> style.withColor(ChatFormatting.GREEN).withUnderlined(true)
+						.withClickEvent(new ClickEvent.RunCommand("/polnoch trial join " + this.id))
+						.withHoverEvent(new HoverEvent.ShowText(Component.translatable("message.polnoch.trial.invite.hover", trialName()))));
+		return Component.translatable("message.polnoch.trial.invite", trialName(), this.id, button);
+	}
+
+	@Override
+	public String toString() {
+		return "Round #" + this.id + " (" + this.trialId + ", " + this.state + ")";
+	}
+}

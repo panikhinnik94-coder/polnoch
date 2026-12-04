@@ -20,6 +20,9 @@ public final class PolnochItems {
 	/** Debug tool: will mark points, routes and objective slots in the map editor (stage 12). */
 	public static final Item DEBUG_MARKER = register("debug_marker", properties -> new Item(properties.stacksTo(1)));
 
+	/** Key item of Полигон-0: a fuse for the switchboard. Only exists inside a trial. */
+	public static final Item FUSE = register("fuse", properties -> new Item(properties.stacksTo(16)));
+
 	private PolnochItems() {
 	}
 

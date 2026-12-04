@@ -4,8 +4,13 @@
     python tools/check_lang.py
 
 Checks that ru_ru (main language) and en_us (full translation) are valid JSON with the same keys,
-non-empty values and the same %s placeholders; that every translation key used in Java code exists;
-and that every item has a name.
+non-empty values and the same %s placeholders, and that every key the mod uses exists:
+
+- keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
+  our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
+- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome), listed in DYNAMIC below;
+- keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
+- the name of every item.
 """
 
 from __future__ import annotations
@@ -16,13 +21,24 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from polnoch_tools import ASSETS, ROOT, annotate  # noqa: E402
+from polnoch_tools import ASSETS, RESOURCES, ROOT, annotate  # noqa: E402
 
 LANG_DIR = ASSETS / "lang"
 LANGUAGES = ("ru_ru", "en_us")
 JAVA_DIRS = [ROOT / "src" / "main" / "java", ROOT / "src" / "client" / "java"]
 KEY_IN_CODE = re.compile(r'Component\.translatable(?:WithFallback)?\(\s*"([^"]+)"')
+KEY_LITERAL = re.compile(r'"((?:item|block|entity|commands|hud|screen|message|trial)\.polnoch\.[a-z0-9_.]+)"')
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?s")
+TRIAL_KEY_FIELDS = ("name", "title", "text", "subtitle")
+
+# Keys built at run time: (Java file, enum name, key patterns with {id} = the lowercase constant, skipped constants).
+DYNAMIC = [
+    ("src/main/java/dev/polnoch/trial/RoundState.java", "RoundState", ["trial.polnoch.state.{id}"], set()),
+    ("src/main/java/dev/polnoch/player/PlayerRole.java", "PlayerRole", ["trial.polnoch.role.{id}"], set()),
+    ("src/main/java/dev/polnoch/trial/RoundOutcome.java", "RoundOutcome", ["trial.polnoch.outcome.{id}"], set()),
+    ("src/main/java/dev/polnoch/trial/RoundOutcome.java", "RoundOutcome",
+     ["trial.polnoch.finale.{id}.title", "trial.polnoch.finale.{id}.subtitle"], {"none"}),
+]
 
 
 def load(language: str) -> dict[str, str]:
@@ -41,6 +57,70 @@ def placeholders(text: str) -> list[str]:
     for index, match in enumerate(PLACEHOLDER.finditer(text), start=1):
         found.append(match.group(1) or str(index))
     return sorted(found)
+
+
+def enum_constants(source: Path, name: str) -> list[str]:
+    """Constants of `enum name` in a Java file (the identifiers before the first ';' of its body)."""
+    text = source.read_text(encoding="utf-8")
+    match = re.search(r"\benum\s+" + re.escape(name) + r"\b[^{]*\{(.*?);", text, re.S)
+    if not match:
+        raise ValueError(f"enum {name} not found in {source}")
+    body = re.sub(r"/\*.*?\*/|//[^\n]*", "", match.group(1), flags=re.S)
+    body = re.sub(r"\([^)]*\)", "", body)  # constructor arguments
+    return [part.strip() for part in body.split(",") if part.strip()]
+
+
+def keys_in_code() -> dict[str, str]:
+    used: dict[str, str] = {}
+    for directory in JAVA_DIRS:
+        for java in sorted(directory.rglob("*.java")):
+            text = java.read_text(encoding="utf-8")
+            source = str(java.relative_to(ROOT))
+            for key in KEY_IN_CODE.findall(text) + KEY_LITERAL.findall(text):
+                if not key.endswith("."):
+                    used.setdefault(key, source)
+    return used
+
+
+def keys_in_trials() -> dict[str, str]:
+    used: dict[str, str] = {}
+
+    def walk(node: object, source: str) -> None:
+        if isinstance(node, dict):
+            for field, value in node.items():
+                if field in TRIAL_KEY_FIELDS and isinstance(value, str):
+                    used.setdefault(value, source)
+                elif field == "briefing" and isinstance(value, list):
+                    for line in value:
+                        if isinstance(line, str):
+                            used.setdefault(line, source)
+                else:
+                    walk(value, source)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, source)
+
+    for trial in sorted((RESOURCES / "data").glob("*/polnoch/trial/**/*.json")):
+        source = str(trial.relative_to(ROOT))
+        walk(json.loads(trial.read_text(encoding="utf-8")), source)
+    return used
+
+
+def dynamic_keys(problems: list[tuple[str, str]]) -> dict[str, str]:
+    used: dict[str, str] = {}
+    for file, enum, patterns, skipped in DYNAMIC:
+        try:
+            constants = enum_constants(ROOT / file, enum)
+        except (OSError, ValueError) as error:
+            problems.append((file, f"cannot read the constants of {enum}: {error}"))
+            continue
+        for constant in constants:
+            identifier = constant.lower()
+            if identifier in skipped:
+                continue
+            for pattern in patterns:
+                used.setdefault(pattern.format(id=identifier), f"{file} ({enum}.{constant})")
+    return used
 
 
 def main() -> int:
@@ -71,11 +151,11 @@ def main() -> int:
                 if placeholders(langs[main_lang][key]) != placeholders(langs[other][key]):
                     problems.append((f"lang/{other}.json", f"placeholders of {key} differ from {main_lang}"))
 
-        used: dict[str, str] = {}
-        for directory in JAVA_DIRS:
-            for java in sorted(directory.rglob("*.java")):
-                for key in KEY_IN_CODE.findall(java.read_text(encoding="utf-8")):
-                    used.setdefault(key, str(java.relative_to(ROOT)))
+        used = keys_in_code()
+        for key, source in keys_in_trials().items():
+            used.setdefault(key, source)
+        for key, source in dynamic_keys(problems).items():
+            used.setdefault(key, source)
         for key, source in sorted(used.items()):
             for language in LANGUAGES:
                 if key not in langs[language]:

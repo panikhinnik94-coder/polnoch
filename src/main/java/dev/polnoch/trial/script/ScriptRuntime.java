@@ -1,0 +1,172 @@
+package dev.polnoch.trial.script;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundOutcome;
+import dev.polnoch.trial.TrialDefinition;
+
+/**
+ * The scripted side of a round: flags, timers and triggers from the trial JSON, and the actions they run
+ * (the director runs the same actions in its scenes).
+ */
+public final class ScriptRuntime {
+	private final Round round;
+	private final List<TriggerDefinition> triggers;
+	private final boolean[] fired;
+	private final Map<String, Boolean> flags = new HashMap<>();
+	private final Map<String, Timer> timers = new LinkedHashMap<>();
+
+	public ScriptRuntime(Round round, TrialDefinition definition) {
+		this.round = round;
+		this.triggers = definition.triggers();
+		this.fired = new boolean[this.triggers.size()];
+
+		for (TimerDefinition timer : definition.timers()) {
+			this.timers.put(timer.id(), new Timer(timer));
+		}
+	}
+
+	/** Starts the autostart timers (when the round starts playing). */
+	public void start() {
+		for (Timer timer : this.timers.values()) {
+			if (timer.definition.autostart()) {
+				timer.start();
+			}
+		}
+	}
+
+	public void tick() {
+		for (Timer timer : this.timers.values()) {
+			if (timer.running && --timer.remaining <= 0) {
+				if (timer.definition.repeat()) {
+					timer.remaining = timer.definition.ticks();
+				} else {
+					timer.running = false;
+				}
+
+				this.round.post(TrialEvent.of(EventKind.TIMER_FIRED, timer.definition.id()));
+			}
+		}
+	}
+
+	/** Runs the triggers that match the event and whose conditions hold. */
+	public void onEvent(TrialEvent event) {
+		for (int i = 0; i < this.triggers.size(); i++) {
+			TriggerDefinition trigger = this.triggers.get(i);
+
+			if ((trigger.once() && this.fired[i]) || !trigger.matches(event) || !trigger.conditions().stream().allMatch(this::holds)) {
+				continue;
+			}
+
+			this.fired[i] = true;
+
+			for (ActionDefinition action : trigger.actions()) {
+				run(action);
+			}
+		}
+	}
+
+	public boolean holds(ConditionDefinition condition) {
+		return switch (condition.type()) {
+			case TASK_COMPLETED -> this.round.isTaskDone(condition.task().orElse("")) == condition.value();
+			case STAGE_COMPLETED -> this.round.isStageDone(condition.stage().orElse("")) == condition.value();
+			case FLAG -> flag(condition.flag().orElse("")) == condition.value();
+			case PLAYERS_IN_ZONE -> this.round.playersInPlayIn(condition.zone().orElse("")).size() >= condition.count();
+			case ELAPSED -> this.round.playTicks() >= condition.seconds() * 20;
+			case ACTIVE_PLAYERS -> this.round.playersInPlay().size() >= condition.count();
+		};
+	}
+
+	public void run(ActionDefinition action) {
+		switch (action.type()) {
+			case MESSAGE -> message(action);
+			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional)
+					.ifPresent(sound -> this.round.playSoundToAll(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), action.volume(), action.pitch()));
+			case START_TIMER -> action.timer().ifPresent(this::startTimer);
+			case STOP_TIMER -> action.timer().ifPresent(this::stopTimer);
+			case SET_FLAG -> action.flag().ifPresent(flag -> this.flags.put(flag, action.value()));
+			case COMPLETE_TASK -> action.task().ifPresent(task -> this.round.objectives().completeTask(task));
+			case PLAY_SCENE -> action.scene().ifPresent(scene -> this.round.director().play(scene));
+			case DOOR -> action.object().ifPresent(object -> this.round.setDoor(object, action.value()));
+			case SET_BLOCK -> action.object().ifPresent(object -> action.block().ifPresent(state -> this.round.setObjectBlock(object, state)));
+			case END_ROUND -> this.round.finish(action.value() ? RoundOutcome.SUCCESS : RoundOutcome.FAILED);
+		}
+	}
+
+	private void message(ActionDefinition action) {
+		Component text = Component.translatable(action.text().orElse(""));
+
+		switch (action.display()) {
+			case CHAT -> this.round.broadcast(text);
+			case ACTIONBAR -> {
+				for (ServerPlayer player : this.round.connectedPlayers()) {
+					this.round.actionBar(player, text);
+				}
+			}
+			case TITLE -> this.round.showTitle(text, action.subtitle().map(Component::translatable).orElse(null));
+		}
+	}
+
+	public void startTimer(String id) {
+		Timer timer = this.timers.get(id);
+
+		if (timer == null) {
+			Polnoch.LOGGER.warn("Round #{}: no timer '{}'", this.round.id(), id);
+			return;
+		}
+
+		timer.start();
+	}
+
+	public void stopTimer(String id) {
+		Timer timer = this.timers.get(id);
+
+		if (timer != null) {
+			timer.running = false;
+		}
+	}
+
+	public boolean isTimerRunning(String id) {
+		Timer timer = this.timers.get(id);
+		return timer != null && timer.running;
+	}
+
+	/** Ticks until a running timer fires. */
+	public Optional<Integer> timerRemaining(String id) {
+		Timer timer = this.timers.get(id);
+		return timer != null && timer.running ? Optional.of(timer.remaining) : Optional.empty();
+	}
+
+	public boolean flag(String flag) {
+		return this.flags.getOrDefault(flag, false);
+	}
+
+	public void setFlag(String flag, boolean value) {
+		this.flags.put(flag, value);
+	}
+
+	private static final class Timer {
+		private final TimerDefinition definition;
+		private boolean running;
+		private int remaining;
+
+		private Timer(TimerDefinition definition) {
+			this.definition = definition;
+		}
+
+		private void start() {
+			this.running = true;
+			this.remaining = this.definition.ticks();
+		}
+	}
+}

@@ -1,0 +1,276 @@
+package dev.polnoch.objective;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import dev.polnoch.trial.TrialDefinition;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
+
+/**
+ * Runs the stage and task graph of a round. A stage starts when the stages it requires are done; inside an
+ * active stage a task starts when the tasks it requires are done. A stage is done when enough of its
+ * non-optional tasks are; the trial is won when every stage is done.
+ */
+public final class ObjectiveTracker {
+	private final RoundContext round;
+	private final List<StageRuntime> stages = new ArrayList<>();
+	private final Map<String, TaskRuntime> tasks = new LinkedHashMap<>();
+	private boolean started;
+
+	public ObjectiveTracker(RoundContext round, TrialDefinition definition) {
+		this.round = round;
+
+		for (int i = 0; i < definition.stages().size(); i++) {
+			StageRuntime stage = new StageRuntime(definition.stages().get(i), i, definition.stageRequires(i));
+			this.stages.add(stage);
+
+			for (TaskDefinition taskDefinition : stage.definition().tasks()) {
+				TaskRuntime task = TaskRuntime.create(taskDefinition, round, stage);
+				task.attach(this);
+				stage.add(task);
+				this.tasks.put(task.id(), task);
+			}
+		}
+	}
+
+	/** Starts the stages that require nothing. */
+	public void start() {
+		if (!this.started) {
+			this.started = true;
+			activateReadyStages();
+		}
+	}
+
+	public void tick() {
+		for (StageRuntime stage : this.stages) {
+			if (stage.status() == TaskRuntime.Status.ACTIVE) {
+				for (TaskRuntime task : stage.tasks()) {
+					if (task.status() == TaskRuntime.Status.ACTIVE) {
+						task.tick();
+					}
+				}
+			}
+		}
+	}
+
+	/** A player in play used an object of the round. */
+	public UseResult use(ServerPlayer player, RoundObject object) {
+		UseResult result = UseResult.IGNORED;
+
+		for (TaskRuntime task : List.copyOf(this.tasks.values())) {
+			if (!task.ownsObject(object.id())) {
+				continue;
+			}
+
+			UseResult taskResult = switch (task.status()) {
+				case ACTIVE -> task.use(player, object);
+				case DONE -> task.useAfterDone(player, object);
+				case LOCKED -> {
+					explainLocked(player, task);
+					yield UseResult.CONSUME;
+				}
+			};
+
+			if (taskResult.ordinal() > result.ordinal()) {
+				result = taskResult;
+			}
+		}
+
+		return result;
+	}
+
+	private void explainLocked(ServerPlayer player, TaskRuntime task) {
+		Component message;
+
+		if (task.stage().status() == TaskRuntime.Status.LOCKED) {
+			message = Component.translatable("message.polnoch.trial.locked.stage", Component.translatable(task.stage().definition().title()));
+		} else {
+			String first = task.definition().requires().stream().filter(id -> !isTaskDone(id)).findFirst().orElse(task.id());
+			message = Component.translatable("message.polnoch.trial.locked.task", Component.translatable(this.tasks.get(first).definition().title()));
+		}
+
+		this.round.actionBar(player, message);
+	}
+
+	void taskCompleted(TaskRuntime task, UUID player) {
+		if (player != null) {
+			this.round.creditTask(player);
+			this.round.post(TrialEvent.of(EventKind.TASK_COMPLETED, task.id(), player));
+		} else {
+			this.round.post(TrialEvent.of(EventKind.TASK_COMPLETED, task.id()));
+		}
+
+		StageRuntime stage = task.stage();
+
+		if (stage.status() == TaskRuntime.Status.ACTIVE) {
+			activateReadyTasks(stage);
+
+			if (stage.status() == TaskRuntime.Status.ACTIVE && stage.finished()) {
+				completeStage(stage);
+			}
+		}
+	}
+
+	private void completeStage(StageRuntime stage) {
+		stage.setStatus(TaskRuntime.Status.DONE);
+		this.round.post(TrialEvent.of(EventKind.STAGE_COMPLETED, stage.id()));
+		activateReadyStages();
+	}
+
+	private void activateReadyStages() {
+		for (StageRuntime stage : this.stages) {
+			if (stage.status() == TaskRuntime.Status.LOCKED && stage.requires().stream().allMatch(this::isStageDone)) {
+				stage.setStatus(TaskRuntime.Status.ACTIVE);
+				this.round.post(TrialEvent.of(EventKind.STAGE_STARTED, stage.id()));
+				activateReadyTasks(stage);
+
+				if (stage.status() == TaskRuntime.Status.ACTIVE && stage.finished()) {
+					completeStage(stage);
+				}
+			}
+		}
+	}
+
+	private void activateReadyTasks(StageRuntime stage) {
+		for (TaskRuntime task : stage.tasks()) {
+			if (task.status() == TaskRuntime.Status.LOCKED && task.definition().requires().stream().allMatch(this::isTaskDone)) {
+				task.activate();
+			}
+		}
+	}
+
+	/**
+	 * Completes a task without its conditions (command, trigger action). Only tasks of a started stage can
+	 * be completed this way.
+	 *
+	 * @return false when there is no such task, it is done already, or its stage has not started
+	 */
+	public boolean completeTask(String id) {
+		TaskRuntime task = this.tasks.get(id);
+
+		if (task == null || task.isDone() || task.stage().status() == TaskRuntime.Status.LOCKED) {
+			return false;
+		}
+
+		task.forceComplete();
+		return true;
+	}
+
+	/** Completes every remaining task, stage by stage (debug). Returns how many tasks were completed. */
+	public int completeAll() {
+		int completed = 0;
+
+		for (int guard = 0; guard < 1000 && !allDone(); guard++) {
+			Optional<StageRuntime> stage = this.stages.stream().filter(s -> s.status() == TaskRuntime.Status.ACTIVE).findFirst();
+
+			if (stage.isEmpty()) {
+				break;
+			}
+
+			for (TaskRuntime task : stage.get().tasks()) {
+				if (!task.isDone() && stage.get().status() == TaskRuntime.Status.ACTIVE) {
+					task.forceComplete();
+					completed++;
+				}
+			}
+		}
+
+		return completed;
+	}
+
+	/** Completes the tasks of the current stage (debug). */
+	public int completeCurrentStage() {
+		Optional<StageRuntime> stage = this.stages.stream().filter(s -> s.status() == TaskRuntime.Status.ACTIVE).findFirst();
+		int completed = 0;
+
+		if (stage.isPresent()) {
+			for (TaskRuntime task : stage.get().tasks()) {
+				if (!task.isDone() && stage.get().status() == TaskRuntime.Status.ACTIVE) {
+					task.forceComplete();
+					completed++;
+				}
+			}
+		}
+
+		return completed;
+	}
+
+	public void playerGone(UUID player) {
+		for (TaskRuntime task : this.tasks.values()) {
+			if (task.status() == TaskRuntime.Status.ACTIVE) {
+				task.playerGone(player);
+			}
+		}
+	}
+
+	public boolean allDone() {
+		return this.stages.stream().allMatch(StageRuntime::isDone);
+	}
+
+	public boolean isTaskDone(String id) {
+		TaskRuntime task = this.tasks.get(id);
+		return task != null && task.isDone();
+	}
+
+	public boolean isStageDone(String id) {
+		return this.stages.stream().anyMatch(stage -> stage.id().equals(id) && stage.isDone());
+	}
+
+	/** The stage shown in the HUD: the first active one, or the last stage when everything is done. */
+	public Optional<StageRuntime> currentStage() {
+		Optional<StageRuntime> active = this.stages.stream().filter(stage -> stage.status() == TaskRuntime.Status.ACTIVE).findFirst();
+		return active.isPresent() || this.stages.isEmpty() || !allDone() ? active : Optional.of(this.stages.getLast());
+	}
+
+	public List<StageRuntime> stages() {
+		return List.copyOf(this.stages);
+	}
+
+	public Collection<TaskRuntime> tasks() {
+		return List.copyOf(this.tasks.values());
+	}
+
+	public Optional<TaskRuntime> task(String id) {
+		return Optional.ofNullable(this.tasks.get(id));
+	}
+
+	public int stagesDone() {
+		return (int) this.stages.stream().filter(StageRuntime::isDone).count();
+	}
+
+	public int tasksDone() {
+		return (int) this.tasks.values().stream().filter(TaskRuntime::isDone).count();
+	}
+
+	public int cooperativeDone() {
+		return (int) this.tasks.values().stream().filter(task -> task.isDone() && task.cooperative()).count();
+	}
+
+	/** Item positions of a collect task still lying at their slots (tests, debug). */
+	public List<BlockPos> pickupPositions(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof CollectTask collect ? collect.pickupPositions() : List.of();
+	}
+
+	/** The button order of a puzzle task (tests, debug). */
+	public List<String> puzzleCode(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof PuzzleTask puzzle ? puzzle.code() : List.of();
+	}
+
+	/** Players carrying the load of a carry task (tests, HUD). */
+	public List<UUID> carriers(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof CarryTask carry ? carry.carriers() : List.of();
+	}
+}

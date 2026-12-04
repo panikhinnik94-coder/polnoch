@@ -1,10 +1,14 @@
 package dev.polnoch.data;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
@@ -25,6 +29,61 @@ public final class PolnochCodecs {
 	/** A required field whose decoding errors are prefixed with the field name. */
 	public static <A> MapCodec<A> field(String name, Codec<A> codec) {
 		return named(name, codec).fieldOf(name);
+	}
+
+	/** An optional field: {@code defaultValue} when absent; a present but invalid value is an error naming the field. */
+	public static <A> MapCodec<A> optional(String name, Codec<A> codec, A defaultValue) {
+		return named(name, codec).optionalFieldOf(name, defaultValue);
+	}
+
+	/** An optional field without a default. */
+	public static <A> MapCodec<Optional<A>> optional(String name, Codec<A> codec) {
+		return named(name, codec).optionalFieldOf(name);
+	}
+
+	/**
+	 * An enum written as its id ({@code "collect"}). An unknown value lists the allowed ones and suggests the
+	 * closest: {@code unknown value 'colect' (did you mean 'collect'?)}.
+	 */
+	public static <E extends Enum<E>> Codec<E> enumCodec(Class<E> type, Function<E, String> id) {
+		Map<String, E> byId = new LinkedHashMap<>();
+
+		for (E value : type.getEnumConstants()) {
+			byId.put(id.apply(value), value);
+		}
+
+		return Codec.STRING.comapFlatMap(text -> {
+			E value = byId.get(text);
+			return value != null ? DataResult.success(value) : DataResult.error(() -> unknownValue(text, byId.keySet()));
+		}, id);
+	}
+
+	/** "unknown value 'x' (did you mean 'y'?)" or "unknown value 'x' (allowed: a, b, c)". */
+	public static String unknownValue(String value, Collection<String> allowed) {
+		String best = closest(value, allowed);
+
+		if (best != null) {
+			return "unknown value '" + value + "' (did you mean '" + best + "'?)";
+		}
+
+		return "unknown value '" + value + "' (allowed: " + String.join(", ", allowed) + ")";
+	}
+
+	/** The allowed value closest to {@code value}, if it is close enough to be a typo. */
+	public static String closest(String value, Collection<String> allowed) {
+		String best = null;
+		int bestDistance = Integer.MAX_VALUE;
+
+		for (String candidate : allowed) {
+			int distance = levenshtein(value, candidate);
+
+			if (distance < bestDistance) {
+				best = candidate;
+				bestDistance = distance;
+			}
+		}
+
+		return best != null && bestDistance <= Math.max(2, value.length() / 3) ? best : null;
 	}
 
 	/** Prefixes every decoding error of {@code codec} with {@code name}. */
@@ -134,19 +193,9 @@ public final class PolnochCodecs {
 	}
 
 	static String unknownField(String key, Set<String> known) {
-		String best = null;
-		int bestDistance = Integer.MAX_VALUE;
+		String best = closest(key, known);
 
-		for (String candidate : known) {
-			int distance = levenshtein(key, candidate);
-
-			if (distance < bestDistance) {
-				best = candidate;
-				bestDistance = distance;
-			}
-		}
-
-		if (best != null && bestDistance <= Math.max(2, key.length() / 3)) {
+		if (best != null) {
 			return "unknown field '" + key + "' (did you mean '" + best + "'?)";
 		}
 

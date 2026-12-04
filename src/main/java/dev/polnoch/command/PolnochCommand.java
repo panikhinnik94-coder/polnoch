@@ -27,9 +27,10 @@ import dev.polnoch.net.PolnochNetwork;
  * /polnoch [version]      mod, network protocol, Minecraft and loader versions (everyone)
  * /polnoch reload         re-reads config/polnoch.json and all content (operators)
  * /polnoch debug [on|off] shows or switches debug mode for the whole server (operators)
+ * /polnoch trial ...      rounds of trials, see {@link TrialCommand}
  * </pre>
  *
- * <p>Later stages add trial start/stop, spawning and item giving here.
+ * <p>Later stages add spawning and item giving here.
  */
 public final class PolnochCommand {
 	/** Permission for the operator subcommands; defaults to operator level 2. */
@@ -56,7 +57,8 @@ public final class PolnochCommand {
 						.then(Commands.literal("on")
 								.executes(context -> setDebug(context, true)))
 						.then(Commands.literal("off")
-								.executes(context -> setDebug(context, false)))));
+								.executes(context -> setDebug(context, false))))
+				.then(TrialCommand.build()));
 	}
 
 	private static int version(CommandContext<CommandSourceStack> context) {

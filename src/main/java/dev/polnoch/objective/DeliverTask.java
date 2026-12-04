@@ -1,0 +1,81 @@
+package dev.polnoch.objective;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/** Bring {@code count} key items to an object: a right click puts in everything the player carries. */
+final class DeliverTask extends TaskRuntime {
+	private int delivered;
+
+	DeliverTask(TaskDefinition definition, RoundContext round, StageRuntime stage) {
+		super(definition, round, stage);
+	}
+
+	@Override
+	public int progress() {
+		return isDone() ? target() : this.delivered;
+	}
+
+	@Override
+	public int target() {
+		return this.definition.count();
+	}
+
+	@Override
+	public boolean ownsObject(String objectId) {
+		return this.definition.object().map(objectId::equals).orElse(false);
+	}
+
+	@Override
+	protected UseResult use(ServerPlayer player, RoundObject object) {
+		Item item = BuiltInRegistries.ITEM.getValue(this.definition.item().orElseThrow());
+		int taken = take(player.getInventory(), item, target() - this.delivered);
+
+		if (taken == 0) {
+			this.round.actionBar(player, Component.translatable("message.polnoch.trial.deliver.need",
+					new ItemStack(item).getHoverName(), this.delivered, target()));
+			return UseResult.CONSUME;
+		}
+
+		this.delivered += taken;
+		this.round.level().playSound(null, object.pos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
+		this.round.actionBar(player, Component.translatable("message.polnoch.trial.deliver.done", this.delivered, target()));
+
+		if (this.delivered >= target()) {
+			complete(player);
+		}
+
+		return UseResult.CONSUME;
+	}
+
+	/** Removes up to {@code max} items from the inventory; returns how many. */
+	static int take(Inventory inventory, Item item, int max) {
+		int taken = 0;
+
+		for (int slot = 0; slot < inventory.getContainerSize() && taken < max; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+
+			if (!stack.isEmpty() && stack.is(item)) {
+				int amount = Math.min(stack.getCount(), max - taken);
+				stack.shrink(amount);
+				taken += amount;
+
+				if (stack.isEmpty()) {
+					inventory.setItem(slot, ItemStack.EMPTY);
+				}
+			}
+		}
+
+		if (taken > 0) {
+			inventory.setChanged();
+		}
+
+		return taken;
+	}
+}

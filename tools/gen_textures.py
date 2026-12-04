@@ -134,6 +134,47 @@ def draw_debug_marker() -> np.ndarray:
     return image
 
 
+# --- Fuse: a ceramic cartridge fuse with brass caps, lying diagonally (16x16) --------------------
+
+def draw_fuse() -> np.ndarray:
+    outline = hex_color("#231d16")
+    ceramic = hex_color("#e7dfcc")
+    ceramic_light = hex_color("#f8f3e6")
+    ceramic_shade = hex_color("#b9ad93")
+    brass = hex_color("#c9a24a")
+    brass_light = hex_color("#f0d58a")
+    brass_shade = hex_color("#8a6a26")
+    pin = hex_color("#6f6a63")
+    red = hex_color("#b3261e")
+
+    image = canvas(16, 16)
+    ys, xs = np.mgrid[0:16, 0:16]
+    along = xs + (15 - ys)  # 0 at the bottom left, 30 at the top right
+    across = xs - (15 - ys)  # 0 on the diagonal
+
+    body = (np.abs(across) <= 2) & (along >= 7) & (along <= 23)
+    pins = (np.abs(across) <= 0) & (((along >= 4) & (along <= 6)) | ((along >= 24) & (along <= 26)))
+    shape = body | pins
+
+    grown = shape.copy()
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            grown |= np.roll(np.roll(shape, dy, axis=0), dx, axis=1)
+    image[grown & ~shape] = outline
+
+    caps = body & ((along <= 9) | (along >= 21))
+    ceramic_part = body & ~caps
+    image[ceramic_part] = ceramic
+    image[ceramic_part & (across == -2)] = ceramic_light
+    image[ceramic_part & (across == 2)] = ceramic_shade
+    image[ceramic_part & (along >= 14) & (along <= 16)] = red
+    image[caps] = brass
+    image[caps & (across == -2)] = brass_light
+    image[caps & (across >= 1)] = brass_shade
+    image[pins] = pin
+    return image
+
+
 # --- Mod icon: a CRT monitor showing 00:00 (128x128) ---------------------------------------------
 
 DIGIT_ZERO = [
@@ -219,6 +260,7 @@ def draw_icon() -> np.ndarray:
 
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
+    Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

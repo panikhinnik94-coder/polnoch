@@ -1,0 +1,153 @@
+{
+	"map": "polnoch:polygon_0",
+	"name": "trial.polnoch.polygon_0.name",
+	"briefing": [
+		"trial.polnoch.polygon_0.briefing.1",
+		"trial.polnoch.polygon_0.briefing.2",
+		"trial.polnoch.polygon_0.briefing.3"
+	],
+	"timings": {
+		"waiting_seconds": 10,
+		"briefing_seconds": 8,
+		"finale_seconds": 5,
+		"results_seconds": 15
+	},
+	"stages": [
+		{
+			"id": "power",
+			"title": "trial.polnoch.polygon_0.stage.power",
+			"tasks": [
+				{
+					"id": "fuses",
+					"type": "collect",
+					"title": "trial.polnoch.polygon_0.task.fuses",
+					"slots": "fuse",
+					"count": 3,
+					"item": "polnoch:fuse"
+				},
+				{
+					"id": "fuse_box",
+					"type": "deliver",
+					"title": "trial.polnoch.polygon_0.task.fuse_box",
+					"object": "fuse_box",
+					"item": "polnoch:fuse",
+					"count": 3
+				},
+				{
+					"id": "switch",
+					"type": "interact",
+					"title": "trial.polnoch.polygon_0.task.switch",
+					"object": "switch",
+					"requires": ["fuse_box"]
+				}
+			]
+		},
+		{
+			"id": "cargo",
+			"title": "trial.polnoch.polygon_0.stage.cargo",
+			"tasks": [
+				{
+					"id": "crate",
+					"type": "carry_together",
+					"title": "trial.polnoch.polygon_0.task.crate",
+					"object": "crate",
+					"zone": "dock"
+				},
+				{
+					"id": "code",
+					"type": "puzzle",
+					"title": "trial.polnoch.polygon_0.task.code",
+					"objects": ["button_red", "button_green", "button_blue", "button_yellow"],
+					"hint": "note"
+				},
+				{
+					"id": "radio",
+					"type": "hold_zone",
+					"title": "trial.polnoch.polygon_0.task.radio",
+					"zone": "radio",
+					"seconds": 10
+				}
+			]
+		},
+		{
+			"id": "exit",
+			"title": "trial.polnoch.polygon_0.stage.exit",
+			"tasks": [
+				{
+					"id": "escape",
+					"type": "escape",
+					"title": "trial.polnoch.polygon_0.task.escape",
+					"zone": "exit"
+				}
+			]
+		}
+	],
+	"timers": [
+		{"id": "hint", "seconds": 90, "autostart": true}
+	],
+	"triggers": [
+		{
+			"event": "state_changed",
+			"id": "playing",
+			"actions": [{"type": "play_scene", "scene": "intro"}]
+		},
+		{
+			"event": "zone_entered",
+			"id": "storage",
+			"conditions": [{"type": "task_completed", "task": "fuses", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.storage", "display": "actionbar"}]
+		},
+		{
+			"event": "timer_fired",
+			"id": "hint",
+			"conditions": [{"type": "task_completed", "task": "fuses", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.hint"}]
+		},
+		{
+			"event": "task_completed",
+			"id": "fuse_box",
+			"actions": [
+				{"type": "set_block", "object": "fuse_box", "block": {"Name": "minecraft:copper_bulb", "Properties": {"lit": "true", "powered": "false"}}},
+				{"type": "message", "text": "trial.polnoch.polygon_0.msg.fuse_box", "display": "actionbar"}
+			]
+		},
+		{
+			"event": "stage_completed",
+			"id": "power",
+			"actions": [
+				{"type": "message", "text": "trial.polnoch.polygon_0.msg.power_on"},
+				{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.8, "pitch": 0.7}
+			]
+		},
+		{
+			"event": "stage_started",
+			"id": "exit",
+			"actions": [
+				{"type": "door", "object": "exit_door_left"},
+				{"type": "door", "object": "exit_door_right"},
+				{"type": "message", "text": "trial.polnoch.polygon_0.msg.exit_open", "display": "title", "subtitle": "trial.polnoch.polygon_0.msg.exit_open.subtitle"}
+			]
+		}
+	],
+	"scenes": {
+		"intro": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.polygon_0.scene.intro.subtitle"},
+						{"type": "sound", "sound": "minecraft:block.note_block.bell", "pitch": 0.6}
+					]
+				},
+				{
+					"at": 4,
+					"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.speaker1"}]
+				},
+				{
+					"at": 9,
+					"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.speaker2"}]
+				}
+			]
+		}
+	}
+}

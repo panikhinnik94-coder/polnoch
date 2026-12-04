@@ -25,7 +25,7 @@ import dev.polnoch.Polnoch;
  * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
  */
 public final class PolnochNetwork {
-	public static final int PROTOCOL_VERSION = 1;
+	public static final int PROTOCOL_VERSION = 2;
 	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
 	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
 
@@ -37,6 +37,7 @@ public final class PolnochNetwork {
 
 		// Server → client
 		PayloadTypeRegistry.clientboundPlay().register(DebugStatePayload.TYPE, DebugStatePayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TrialHudPayload.TYPE, TrialHudPayload.STREAM_CODEC);
 	}
 
 	public static String versionString() {

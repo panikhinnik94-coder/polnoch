@@ -13,13 +13,15 @@ import dev.polnoch.config.ConfigManager;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.debug.DebugMode;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochRegistries;
+import dev.polnoch.trial.TrialManager;
 
 /**
  * Common entry point of the mod. Runs on both the client and the dedicated server.
  *
- * <p>Initialization order matters: config first (other systems read it), then registries,
- * content loading, networking, server state and commands.
+ * <p>Initialization order matters: config first (other systems read it), then registries and
+ * attachments, content loading, networking, server state, trials and commands.
  */
 public final class Polnoch implements ModInitializer {
 	public static final String MOD_ID = "polnoch";
@@ -31,9 +33,11 @@ public final class Polnoch implements ModInitializer {
 	public void onInitialize() {
 		ConfigManager.load();
 		PolnochRegistries.init();
+		PolnochAttachments.init();
 		ContentManager.init();
 		PolnochNetwork.init();
 		DebugMode.init();
+		TrialManager.init();
 		PolnochCommand.init();
 
 		initialized = true;

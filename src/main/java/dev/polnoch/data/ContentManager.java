@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.trial.TrialDefinition;
 
 /**
  * Loads every {@link ContentType} from data packs on server start and on {@code /reload}
@@ -39,6 +40,9 @@ public final class ContentManager {
 
 	/** Starting balance numbers from docs/BIBLE.md. */
 	public static final ContentType<BalanceDefinition> BALANCE = register(new ContentType<>("balance", BalanceDefinition.CODEC, BalanceDefinition::validate));
+
+	/** Trials: maps, stages and tasks, scripts (stage 1). */
+	public static final ContentType<TrialDefinition> TRIAL = register(new ContentType<>("trial", TrialDefinition.CODEC, TrialDefinition::validate));
 
 	private static volatile ContentReport lastReport = ContentReport.EMPTY;
 

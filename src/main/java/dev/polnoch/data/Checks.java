@@ -49,6 +49,33 @@ public final class Checks {
 		return this;
 	}
 
+	/** Records a problem with the field at {@code path} unless {@code ok}. */
+	public Checks require(boolean ok, String path, String message) {
+		if (!ok) {
+			this.problems.add(path + ": " + message);
+		}
+
+		return this;
+	}
+
+	public Checks problem(String path, String message) {
+		this.problems.add(path + ": " + message);
+		return this;
+	}
+
+	/** Adds problems found by another check, each prefixed with {@code path}. */
+	public Checks nested(String path, List<String> nested) {
+		for (String problem : nested) {
+			this.problems.add(path + "." + problem);
+		}
+
+		return this;
+	}
+
+	public boolean isEmpty() {
+		return this.problems.isEmpty();
+	}
+
 	public List<String> problems() {
 		return List.copyOf(this.problems);
 	}
