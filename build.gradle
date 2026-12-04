@@ -160,6 +160,20 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
 	runDir.set(layout.buildDirectory.dir("run/prodClientGameTest"))
 }
 
+// The Fabric API jar that players get from Modrinth has no test framework modules; the pack run adds them.
+configurations {
+	packGameTestMods {
+		canBeConsumed = false
+		canBeResolved = true
+		transitive = false
+	}
+}
+
+dependencies {
+	packGameTestMods fabricApi.module("fabric-gametest-api-v1", project.fabric_api_version)
+	packGameTestMods fabricApi.module("fabric-client-gametest-api-v1", project.fabric_api_version)
+}
+
 def preparePackRun = tasks.register("preparePackClientGameTest", PrepareTestRunDirectory) {
 	runDirectory = layout.buildDirectory.dir("run/packClientGameTest")
 }
@@ -168,8 +182,8 @@ tasks.register("runPackClientGameTest", net.fabricmc.loom.task.prod.ClientProduc
 	group = "polnoch"
 	description = "Runs the client gametests with every client mod of the .mrpack (see pack/build_pack.py)."
 	dependsOn preparePackRun
-	// Replaces the default mod list: Fabric API comes from the pack itself.
-	mods.setFrom(tasks.named("jar"), gametestJar, fileTree("build/pack/client-mods") { include "*.jar" })
+	// Replaces the default mod list: Fabric API comes from the pack itself, the test framework modules are added.
+	mods.setFrom(tasks.named("jar"), gametestJar, configurations.packGameTestMods, fileTree("build/pack/client-mods") { include "*.jar" })
 	jvmArgs.addAll(clientTestJvmArgs)
 	jvmArgs.add("-Dpolnoch.test.variant=pack")
 	useXVFB = false

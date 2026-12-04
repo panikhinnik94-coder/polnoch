@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Fabric API | 0.168.0+26.3 | release | Apache-2.0 | да (клиент и сервер) | Обязателен |
 | e4mc | 6.2.3-fabric-modern | release | MIT | да (клиент) | Выбран для игры по ссылке. Альтернатива World Host под 26.3 не вышла. Требует Fabric API |
-| Sodium | mc26.3-0.9.4-beta.2-fabric | только beta | PolyForm Shield 1.0.0 | да (клиент) | Под 26.3 есть только бета. Проверяется в CI прогоном клиента со всей сборкой. Совместимость с нашими эффектами — этап 9 |
+| Sodium | mc26.3-0.9.4-beta.2-fabric | только beta | PolyForm Shield 1.0.0 | да (клиент) | Под 26.3 есть только бета. Проверяется в CI прогоном клиента со всей сборкой — на программном Vulkan, потому что OpenGL в CI нет. Совместимость с нашими эффектами — этап 9 |
 | Lithium | mc26.3-0.26.4-fabric | release | LGPL-3.0-only | да (клиент и сервер) | |
 | FerriteCore | 9.0.0-fabric | release | MIT | да (клиент и сервер) | |
 | Mod Menu | 21.0.2 | release | MIT | да (клиент) | Требует Fabric API и Text Placeholder API 3.2.0+26.3 (LGPL-3.0-only), он тоже в сборке |
@@ -177,6 +177,9 @@
 
 Клиентский тест запускается в «продакшен»-клиенте (Loom `ClientProductionRunTask`) — так же, как игру запускает лаунчер:
 `runProductionClientGameTest` — наш мод и Fabric API; `runPackClientGameTest` — наш мод и все клиентские моды `.mrpack`.
+Fabric API с Modrinth (тот, что получают игроки) не содержит модулей тестового фреймворка, поэтому прогон со сборкой
+добавляет `fabric-gametest-api-v1` и `fabric-client-gametest-api-v1` из Maven той же версии Fabric API (конфигурация
+`packGameTestMods`). Без них тест не стартует и игра стоит на экране первого запуска.
 Перед запуском папка запуска очищается и в неё пишется `eula.txt`: тест поднимает выделенный сервер.
 
 ## CI и релиз
