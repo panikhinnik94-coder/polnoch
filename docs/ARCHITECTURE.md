@@ -200,6 +200,11 @@ Fabric API с Modrinth (тот, что получают игроки) не со�
 `tools/check_logs.py` валит прогон на любой строке ERROR/FATAL и на любом исключении; исключения из этого правила
 перечислены в `tools/log-allowlist.txt`, у каждого — причина.
 
+Клиент в CI запускается через `tools/ci/client-test.sh`: Xvfb с 24-битным экраном, Mesa (OpenGL и Vulkan на процессоре),
+звук OpenAL в режиме «без устройства» (`ALSOFT_DRIVERS=null`), сторож с дампом потоков и снимком экрана при зависании.
+Под Xvfb игре не достаётся GLX-визуал, поэтому она работает на Vulkan (lavapipe). Скриншоты, превью текстур и снимки
+сторожа печатаются в лог job (`tools/ci/print_images.py`): артефакты из песочницы Claude не скачиваются, а логи читаются через API.
+
 `.github/workflows/release.yml` на тег `vX.Y.Z`: весь CI (вызовом `ci.yml`), сверка тега с `mod_version`,
 заметки к релизу из `CHANGELOG.md` и состава сборки, публикация `.mrpack`, серверного пакета и jar в GitHub Releases.
 
@@ -224,4 +229,6 @@ Fabric API с Modrinth (тот, что получают игроки) не со�
 | `check_lang.py` | Одинаковые ключи и плейсхолдеры в `ru_ru`/`en_us`, ключи из кода существуют, у каждого предмета есть имя |
 | `check_logs.py` | Ищет в логах игры ERROR, FATAL и исключения; обязательные строки; отчёты о падении |
 | `release_notes.py` | Текст релиза из `CHANGELOG.md` и lock-файла сборки |
+| `ci/client-test.sh` | Запуск клиентского теста в CI: Xvfb, сторож при зависании |
+| `ci/print_images.py` | Печатает картинки в лог job и достаёт их обратно (`--extract`) |
 | `polnoch_tools.py` | Общие пути и аннотации GitHub Actions |
