@@ -33,9 +33,11 @@ def main() -> int:
     parts = [changelog_section(args.version)]
     if args.lock and args.lock.exists():
         lock = json.loads(args.lock.read_text(encoding="utf-8"))
+        env = {"required": "да", "optional": "по желанию", "unsupported": "—"}
         rows = ["| Мод | Версия | Клиент | Сервер |", "| --- | --- | --- | --- |"]
+        rows.append(f"| Протокол «Полночь» | {lock['mod_version']} | да | да |")
         for mod in lock["mods"]:
-            rows.append(f"| {mod['title']} | {mod['version_number']} | {mod['env']['client']} | {mod['env']['server']} |")
+            rows.append(f"| {mod['title']} | {mod['version_number']} | {env[mod['env']['client']]} | {env[mod['env']['server']]} |")
         parts.append("### Состав сборки\n\n"
                      f"Minecraft {lock['minecraft']}, Fabric Loader {lock['fabric_loader']}.\n\n" + "\n".join(rows))
     parts.append("### Как установить\n\n"

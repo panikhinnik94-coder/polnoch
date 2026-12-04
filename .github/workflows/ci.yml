@@ -63,6 +63,9 @@ jobs:
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1 \(0 errors\)"
+      - name: Print the texture preview into the log (readable through the GitHub API)
+        if: ${{ !cancelled() }}
+        run: python tools/ci/print_images.py build/previews
       - name: Upload jars
         uses: actions/upload-artifact@v7
         with:
@@ -95,6 +98,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Pillow (screenshots into the log)
+        run: pip install Pillow==13.0.0
       - name: Install Xvfb and Mesa (software OpenGL and Vulkan)
         run: |
           sudo apt-get update
@@ -135,6 +140,12 @@ jobs:
           python tools/check_logs.py build/run/packClientGameTest/logs/latest.log
           --crash-dir build/run/packClientGameTest/crash-reports
           --require "Polnoch client gametest passed \(variant pack\)"
+      - name: Print screenshots into the log (readable through the GitHub API)
+        if: ${{ !cancelled() }}
+        run: >
+          python tools/ci/print_images.py
+          build/run/prodClientGameTest/screenshots build/run/packClientGameTest/screenshots
+          build/run/prodClientGameTest/diagnostics build/run/packClientGameTest/diagnostics
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

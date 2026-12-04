@@ -17,13 +17,6 @@
 			"why": "Игра с друзьями по ссылке: хост открывает мир для сети, e4mc выдаёт адрес без проброса портов."
 		},
 		{
-			"project": "sodium",
-			"version_property": "sodium_version",
-			"client": "required",
-			"server": "unsupported",
-			"why": "Производительность клиента."
-		},
-		{
 			"project": "lithium",
 			"version_property": "lithium_version",
 			"client": "required",

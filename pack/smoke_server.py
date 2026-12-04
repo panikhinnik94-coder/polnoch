@@ -23,8 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 SERVER_PROPERTIES = """\
-level-type=minecraft\\:flat
-generate-structures=false
 online-mode=false
 spawn-protection=0
 view-distance=4

@@ -16,3 +16,8 @@
 
 # The CI runner has no text-to-speech library (flite), so the narrator is disabled.
 \[Render thread/ERROR\]:? .*Error while loading the narrator
+
+# Minecraft 26.3 tries OpenGL first and falls back to Vulkan. On the CI runner SDL finds no accelerated GLX
+# visual under Xvfb (Mesa llvmpipe is a software renderer), so the game runs on Vulkan (lavapipe): the next
+# log line is "Using graphics backend Vulkan". CI only; OpenGL in CI is a task for stage 9 (shaders).
+\[Render thread/ERROR\]:? .*Failed to create backend OpenGL

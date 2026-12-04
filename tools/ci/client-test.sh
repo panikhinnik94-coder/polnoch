@@ -21,10 +21,11 @@ watchdog() {
 	echo "::warning::the game is still running after ${hang_after}s; saving a thread dump and a screenshot"
 	mkdir -p "$run_dir/diagnostics"
 	jstack "$pid" > "$run_dir/diagnostics/threads.txt" 2>&1 || true
-	local display
+	local display xauthority
 	display=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^DISPLAY=//p')
+	xauthority=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^XAUTHORITY=//p')
 	if [ -n "$display" ] && command -v import > /dev/null; then
-		import -display "$display" -window root "$run_dir/diagnostics/screen.png" || true
+		XAUTHORITY="$xauthority" import -display "$display" -window root "$run_dir/diagnostics/screen.png" || true
 	fi
 	grep -A 40 '"Render thread"' "$run_dir/diagnostics/threads.txt" || true
 }
