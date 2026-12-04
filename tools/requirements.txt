@@ -1,0 +1,5 @@
+# Python tools of the project (Python 3.13). Install: pip install -r tools/requirements.txt
+Pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1
+nbtlib==2.0.4

@@ -1,0 +1,60 @@
+{
+	"players": {
+		"min": 1,
+		"max": 4
+	},
+	"enemies": {
+		"base": 2,
+		"per_player": 1,
+		"host_appears_at_stage": 2
+	},
+	"trial_minutes": {
+		"target_min": 15,
+		"target_max": 25,
+		"limit": 30
+	},
+	"stamina": {
+		"sprint_seconds": 6,
+		"full_recovery_seconds": 4
+	},
+	"noise_radius": {
+		"crouch_step": 2,
+		"walk": 6,
+		"run": 14,
+		"landing": 10,
+		"door": 6,
+		"door_slam": 16,
+		"glass_underfoot": 12,
+		"thrown_item": 20,
+		"voice_min": 4,
+		"voice_max": 24
+	},
+	"visibility": {
+		"range_full_light": 24,
+		"full_light_level": 15,
+		"dark_multiplier": 0.35,
+		"dark_light_threshold": 4,
+		"crouch_multiplier": 0.5,
+		"cover_multiplier": 0.2,
+		"full_detection_seconds": 1.2
+	},
+	"night_vision": {
+		"full_charge_seconds": 120,
+		"battery_restore_percent": 40,
+		"flicker_below_percent": 10
+	},
+	"downed": {
+		"revive_window_seconds": 60,
+		"revive_duration_seconds": 4,
+		"health_after_revive_percent": 30
+	},
+	"hiding_search": {
+		"base_find_chance": 0.25,
+		"seen_entering_bonus": 0.5,
+		"hold_breath_find_chance": 0.1
+	},
+	"rating_s": {
+		"max_minutes": 12,
+		"max_detections": 2
+	}
+}

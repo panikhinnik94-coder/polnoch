@@ -1,0 +1,3 @@
+# Log lines that tools/check_logs.py ignores. One Python regex per line.
+# Every pattern MUST have a comment above it that says why the line is harmless and where it comes from.
+# Keep this list short: a real error must never be hidden here.

@@ -1,0 +1,72 @@
+package dev.polnoch.net;
+
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import net.fabricmc.fabric.api.modprotocol.v1.ModProtocolRegistry;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.api.VersionParsingException;
+import net.fabricmc.loader.api.metadata.version.VersionPredicate;
+
+import dev.polnoch.Polnoch;
+
+/**
+ * Network layer: protocol version and payload registration.
+ *
+ * <p>The protocol version is checked by Fabric's Mod Protocol API while a player connects: a client
+ * without the mod or with another protocol version is refused with a screen that names the
+ * mismatch, and the server list shows the problem before connecting.
+ *
+ * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
+ */
+public final class PolnochNetwork {
+	public static final int PROTOCOL_VERSION = 1;
+	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
+	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
+
+	private PolnochNetwork() {
+	}
+
+	public static void init() {
+		ModProtocolRegistry.register(PROTOCOL_ID, PROTOCOL_NAME, versionString(), requirement());
+
+		// Server → client
+		PayloadTypeRegistry.clientboundPlay().register(DebugStatePayload.TYPE, DebugStatePayload.STREAM_CODEC);
+	}
+
+	public static String versionString() {
+		return Integer.toString(PROTOCOL_VERSION);
+	}
+
+	/** Version predicate the other side has to satisfy: exactly our protocol version. */
+	public static String requirement() {
+		return "=" + PROTOCOL_VERSION;
+	}
+
+	/** Whether a remote side speaking {@code remoteVersion} can talk to us. Same check as the handshake. */
+	public static boolean isCompatible(String remoteVersion) {
+		try {
+			return VersionPredicate.parse(requirement()).test(Version.parse(remoteVersion));
+		} catch (VersionParsingException e) {
+			return false;
+		}
+	}
+
+	/** Sends a payload if the player's client can receive it. */
+	public static void send(ServerPlayer player, CustomPacketPayload payload) {
+		if (ServerPlayNetworking.canSend(player, payload.type())) {
+			ServerPlayNetworking.send(player, payload);
+		}
+	}
+
+	public static void broadcast(MinecraftServer server, CustomPacketPayload payload) {
+		for (ServerPlayer player : PlayerLookup.all(server)) {
+			send(player, payload);
+		}
+	}
+}

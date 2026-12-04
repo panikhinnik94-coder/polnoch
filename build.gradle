@@ -1,0 +1,137 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Loom adds the Mojang and Fabric repositories by itself.
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"polnoch" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "polnoch-test"
+		enableGameTests = true
+		enableClientGameTests = true
+		// Accepts the Minecraft EULA (https://aka.ms/MinecraftEULA) for the automated test runs.
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Mods added to the production run tasks below.
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+// Server GameTests run as part of `check` (and so of `build`); they also write a JUnit report.
+loom {
+	runs {
+		gameTest {
+			systemProperties.put("fabric-api.gametest.report-file", file("build/run/gameTest/TEST-polnoch-gametest.xml").absolutePath)
+		}
+	}
+}
+
+processResources {
+	def props = [
+		"version"          : project.version,
+		"minecraft_version": project.minecraft_version,
+		"loader_version"   : project.loader_version,
+		"fabric_api_min"   : project.fabric_api_version.split("\\+")[0]
+	]
+	inputs.properties props
+
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// --- Client tests in a production-like client (what players actually run) ----------------------
+//
+// runProductionClientGameTest: polnoch + Fabric API.
+// runPackClientGameTest:       polnoch + every client mod of the .mrpack
+//                              (download them first: python pack/build_pack.py --download-client-mods build/pack/client-mods).
+// Both need a display; on Linux CI they run under Xvfb with Mesa's software Vulkan driver.
+
+/** Prepares an empty run directory with an accepted EULA (the tests also start a dedicated server). */
+@UntrackedTask(because = "Always starts from a fresh run directory")
+abstract class PrepareTestRunDirectory extends DefaultTask {
+	@Internal
+	abstract DirectoryProperty getRunDirectory()
+
+	@TaskAction
+	void prepare() {
+		File dir = runDirectory.get().asFile
+		dir.deleteDir()
+		dir.mkdirs()
+		new File(dir, "eula.txt").text = "# Written by the polnoch build for automated tests: the Minecraft EULA (https://aka.ms/MinecraftEULA) is accepted.\neula=true\n"
+	}
+}
+
+def gametestJar = tasks.register("gametestJar", Jar) {
+	group = "polnoch"
+	description = "Packs the gametest source set as a mod jar for production test runs."
+	archiveClassifier = "gametest"
+	destinationDirectory = layout.buildDirectory.dir("test-mods")
+	from sourceSets.gametest.output
+}
+
+def prepareProdRun = tasks.register("prepareProductionClientGameTest", PrepareTestRunDirectory) {
+	runDirectory = layout.buildDirectory.dir("run/prodClientGameTest")
+}
+
+tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	group = "polnoch"
+	description = "Runs the client gametests in a production client with polnoch and Fabric API."
+	dependsOn prepareProdRun
+	mods.from(gametestJar)
+	jvmArgs.addAll("-Dfabric.client.gametest", "-Dpolnoch.test.variant=prod")
+	runDir.set(layout.buildDirectory.dir("run/prodClientGameTest"))
+}
+
+def preparePackRun = tasks.register("preparePackClientGameTest", PrepareTestRunDirectory) {
+	runDirectory = layout.buildDirectory.dir("run/packClientGameTest")
+}
+
+tasks.register("runPackClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	group = "polnoch"
+	description = "Runs the client gametests with every client mod of the .mrpack (see pack/build_pack.py)."
+	dependsOn preparePackRun
+	// Replaces the default mod list: Fabric API comes from the pack itself.
+	mods.setFrom(tasks.named("jar"), gametestJar, fileTree("build/pack/client-mods") { include "*.jar" })
+	jvmArgs.addAll("-Dfabric.client.gametest", "-Dpolnoch.test.variant=pack")
+	runDir.set(layout.buildDirectory.dir("run/packClientGameTest"))
+}

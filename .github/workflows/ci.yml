@@ -1,0 +1,203 @@
+# Builds the mod and checks it in a real game:
+#   build   — compile, server GameTests, asset/lang validators, log check
+#   client  — production client under Xvfb: world + dedicated server, screenshots;
+#             then the same test with every client mod of the .mrpack
+#   package — .mrpack and server package, server smoke test
+# release.yml calls this workflow for tags and publishes its artifacts.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '25'
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  build:
+    name: Build + server GameTests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - name: Install Python tools
+        run: pip install -r tools/requirements.txt
+      - name: Check generated textures and lang files
+        run: |
+          python tools/gen_textures.py --check
+          python tools/check_lang.py
+      - name: Cache Minecraft files
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/fabric-loom
+          key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
+          restore-keys: loom-${{ runner.os }}-
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and run server GameTests
+        run: ./gradlew build --stacktrace
+      - name: Check server GameTest log
+        if: ${{ !cancelled() }}
+        run: >
+          python tools/check_logs.py build/run/gameTest/logs/latest.log
+          --crash-dir build/run/gameTest/crash-reports
+          --require "Polnoch .* initialized"
+          --require "Content loaded: balance=1 \(0 errors\)"
+      - name: Upload jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: polnoch-jars
+          path: build/libs/*.jar
+          if-no-files-found: error
+      - name: Upload server GameTest logs and reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gametest-server-logs
+          path: |
+            build/run/gameTest/logs/
+            build/run/gameTest/crash-reports/
+            build/run/gameTest/TEST-*.xml
+            build/reports/
+            build/previews/
+          if-no-files-found: ignore
+
+  client:
+    name: Client tests (Xvfb, screenshots)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Xvfb and Mesa (software Vulkan)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - name: Cache Minecraft files
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/fabric-loom
+          key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
+          restore-keys: loom-${{ runner.os }}-
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Client gametests (production client, polnoch + Fabric API)
+        run: ./gradlew runProductionClientGameTest --stacktrace
+      - name: Check client log
+        if: ${{ !cancelled() }}
+        run: >
+          python tools/check_logs.py build/run/prodClientGameTest/logs/latest.log
+          --crash-dir build/run/prodClientGameTest/crash-reports
+          --require "Polnoch .* initialized"
+          --require "Polnoch client initialized"
+          --require "Polnoch client gametest passed \(variant prod\)"
+      - name: Download the client mods of the .mrpack
+        if: ${{ !cancelled() }}
+        run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
+      - name: Client gametests with every mod of the .mrpack
+        if: ${{ !cancelled() }}
+        run: ./gradlew runPackClientGameTest --stacktrace
+      - name: Check pack client log
+        if: ${{ !cancelled() }}
+        run: >
+          python tools/check_logs.py build/run/packClientGameTest/logs/latest.log
+          --crash-dir build/run/packClientGameTest/crash-reports
+          --require "Polnoch client gametest passed \(variant pack\)"
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-screenshots
+          path: |
+            build/run/prodClientGameTest/screenshots/
+            build/run/packClientGameTest/screenshots/
+          if-no-files-found: warn
+      - name: Upload client logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-logs
+          path: |
+            build/run/prodClientGameTest/logs/
+            build/run/prodClientGameTest/crash-reports/
+            build/run/packClientGameTest/logs/
+            build/run/packClientGameTest/crash-reports/
+            build/pack/modpack-lock.json
+          if-no-files-found: ignore
+
+  package:
+    name: Pack (.mrpack, server package) + server smoke test
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: polnoch-jars
+          path: build/libs
+      - name: Build .mrpack and server package
+        run: python pack/build_pack.py
+      - name: Server smoke test
+        run: python pack/smoke_server.py --workdir build/smoke-server
+      - name: Check server log
+        if: ${{ !cancelled() }}
+        run: >
+          python tools/check_logs.py build/smoke-server/*/logs/latest.log
+          --crash-dir build/smoke-server/polnoch-server-*/crash-reports
+          --require "Polnoch .* initialized"
+          --require "Content loaded: balance=1 \(0 errors\)"
+          --require "network protocol 1"
+      - name: Upload .mrpack
+        uses: actions/upload-artifact@v7
+        with:
+          name: polnoch-mrpack
+          path: |
+            build/pack/*.mrpack
+            build/pack/modpack-lock.json
+          if-no-files-found: error
+      - name: Upload server package
+        uses: actions/upload-artifact@v7
+        with:
+          name: polnoch-server
+          path: build/pack/polnoch-server-*.zip
+          if-no-files-found: error
+      - name: Upload smoke test logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-smoke-logs
+          path: build/smoke-server/*/logs/
+          if-no-files-found: ignore

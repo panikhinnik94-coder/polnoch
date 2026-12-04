@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "polnoch-test",
+	"version": "0.0.0",
+	"name": "Polnoch automated tests",
+	"description": "Server GameTests and client gametests of Протокол «Полночь». Not shipped to players.",
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"dev.polnoch.test.PolnochGameTests"
+		],
+		"fabric-client-gametest": [
+			"dev.polnoch.test.PolnochClientGameTest"
+		]
+	},
+	"depends": {
+		"polnoch": "*",
+		"fabric-api": "*"
+	}
+}

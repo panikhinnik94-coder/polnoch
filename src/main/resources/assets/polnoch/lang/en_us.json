@@ -1,0 +1,20 @@
+{
+	"modmenu.nameTranslation.polnoch": "Midnight Protocol",
+	"modmenu.descriptionTranslation.polnoch": "A co-op stealth horror for 1–4 players: night trials on the sets of the Institute of the Silent Hour.",
+
+	"item.polnoch.debug_marker": "Debug Marker",
+
+	"commands.polnoch.version": "Midnight Protocol %1$s · network protocol %2$s · Minecraft %3$s · Fabric Loader %4$s",
+	"commands.polnoch.reload.started": "Reloading config and content…",
+	"commands.polnoch.reload.success": "Reload finished: %1$s content entries, %2$s errors",
+	"commands.polnoch.reload.failed": "Reload failed: %1$s",
+	"commands.polnoch.reload.config_error": "config/polnoch.json has an error, defaults are used: %1$s",
+	"commands.polnoch.reload.content_error": "First content error (the rest are in the log): %1$s",
+	"commands.polnoch.debug.status": "Debug mode: %1$s",
+	"commands.polnoch.debug.changed": "Debug mode for the whole server: %1$s",
+	"commands.polnoch.debug.on": "on",
+	"commands.polnoch.debug.off": "off",
+
+	"hud.polnoch.debug.title": "MIDNIGHT · DEBUG",
+	"hud.polnoch.debug.info": "mod %1$s · network protocol %2$s"
+}

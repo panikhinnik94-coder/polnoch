@@ -1,0 +1,153 @@
+package dev.polnoch.data;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.google.gson.JsonElement;
+
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.StrictJsonParser;
+
+import net.fabricmc.fabric.api.resource.v1.DataResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.data.balance.BalanceDefinition;
+
+/**
+ * Loads every {@link ContentType} from data packs on server start and on {@code /reload}
+ * ({@code /polnoch reload}).
+ *
+ * <p>A broken file never breaks the reload: it is skipped, and the log gets one ERROR line per
+ * problem with the file path and the field, e.g.
+ * {@code [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'}.
+ */
+public final class ContentManager {
+	private static final List<ContentType<?>> TYPES = new ArrayList<>();
+	private static final AtomicInteger RELOADS = new AtomicInteger();
+
+	/** Starting balance numbers from docs/BIBLE.md. */
+	public static final ContentType<BalanceDefinition> BALANCE = register(new ContentType<>("balance", BalanceDefinition.CODEC, BalanceDefinition::validate));
+
+	private static volatile ContentReport lastReport = ContentReport.EMPTY;
+
+	private ContentManager() {
+	}
+
+	private static <T> ContentType<T> register(ContentType<T> type) {
+		TYPES.add(type);
+		return type;
+	}
+
+	public static void init() {
+		DataResourceLoader.get().registerReloadListener(Polnoch.id("content"), new Listener());
+	}
+
+	public static List<ContentType<?>> types() {
+		return Collections.unmodifiableList(TYPES);
+	}
+
+	public static ContentReport lastReport() {
+		return lastReport;
+	}
+
+	/** How many reloads have finished since the game started. */
+	public static int reloadCount() {
+		return RELOADS.get();
+	}
+
+	/** Parses {@code text} as JSON and decodes it as {@code type}. Never throws; used by tests and tools. */
+	public static <T> ContentType.Decoded<T> decodeText(ContentType<T> type, String text) {
+		JsonElement json;
+
+		try (Reader reader = new StringReader(text)) {
+			json = StrictJsonParser.parse(reader);
+		} catch (IOException | RuntimeException e) {
+			return ContentType.Decoded.failed(List.of("invalid JSON: " + e.getMessage()));
+		}
+
+		return type.decode(json);
+	}
+
+	private static <T> Loaded<T> load(ContentType<T> type, ResourceManager manager, List<ContentProblem> problems) {
+		FileToIdConverter lister = type.lister();
+		Map<Identifier, T> entries = new TreeMap<>();
+
+		for (Map.Entry<Identifier, Resource> entry : lister.listMatchingResources(manager).entrySet()) {
+			Identifier file = entry.getKey();
+			Identifier id = lister.fileToId(file);
+			ContentType.Decoded<T> decoded;
+
+			try (Reader reader = entry.getValue().openAsReader()) {
+				decoded = type.decode(StrictJsonParser.parse(reader));
+			} catch (IOException | RuntimeException e) {
+				decoded = ContentType.Decoded.failed(List.of("invalid JSON: " + e.getMessage()));
+			}
+
+			if (decoded.value().isPresent()) {
+				entries.put(id, decoded.value().get());
+			} else {
+				for (String message : decoded.problems()) {
+					problems.add(new ContentProblem(type.name(), id, file, message));
+				}
+			}
+		}
+
+		return new Loaded<>(type, entries);
+	}
+
+	private record Prepared(List<Loaded<?>> loaded, List<ContentProblem> problems) {
+	}
+
+	private record Loaded<T>(ContentType<T> type, Map<Identifier, T> entries) {
+		void apply() {
+			this.type.replace(this.entries);
+		}
+	}
+
+	private static final class Listener extends SimpleReloadListener<Prepared> {
+		@Override
+		protected Prepared prepare(SharedState state) {
+			ResourceManager manager = state.resourceManager();
+			List<ContentProblem> problems = new ArrayList<>();
+			List<Loaded<?>> loaded = new ArrayList<>();
+
+			for (ContentType<?> type : TYPES) {
+				loaded.add(load(type, manager, problems));
+			}
+
+			return new Prepared(loaded, problems);
+		}
+
+		@Override
+		protected void apply(Prepared prepared, SharedState state) {
+			Map<String, Integer> counts = new LinkedHashMap<>();
+
+			for (Loaded<?> loaded : prepared.loaded()) {
+				loaded.apply();
+				counts.put(loaded.type().name(), loaded.entries().size());
+			}
+
+			ContentReport report = new ContentReport(Collections.unmodifiableMap(counts), List.copyOf(prepared.problems()));
+			lastReport = report;
+			RELOADS.incrementAndGet();
+
+			for (ContentProblem problem : report.problems()) {
+				Polnoch.LOGGER.error("Content error {}", problem.describe());
+			}
+
+			Polnoch.LOGGER.info("Content loaded: {} ({} errors)", report.summary(), report.problems().size());
+		}
+	}
+}

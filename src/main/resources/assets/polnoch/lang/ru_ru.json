@@ -1,0 +1,20 @@
+{
+	"modmenu.nameTranslation.polnoch": "Протокол «Полночь»",
+	"modmenu.descriptionTranslation.polnoch": "Кооперативный стелс-хоррор на 1–4 игроков: ночные испытания в декорациях Института Тихого Часа.",
+
+	"item.polnoch.debug_marker": "Отладочная метка",
+
+	"commands.polnoch.version": "Протокол «Полночь» %1$s · сетевой протокол %2$s · Minecraft %3$s · Fabric Loader %4$s",
+	"commands.polnoch.reload.started": "Перечитываю конфиг и контент…",
+	"commands.polnoch.reload.success": "Перезагрузка завершена: записей контента — %1$s, ошибок — %2$s",
+	"commands.polnoch.reload.failed": "Перезагрузка не удалась: %1$s",
+	"commands.polnoch.reload.config_error": "В config/polnoch.json ошибка, взяты значения по умолчанию: %1$s",
+	"commands.polnoch.reload.content_error": "Первая ошибка контента (остальные в логе): %1$s",
+	"commands.polnoch.debug.status": "Режим отладки: %1$s",
+	"commands.polnoch.debug.changed": "Режим отладки для всего сервера: %1$s",
+	"commands.polnoch.debug.on": "включён",
+	"commands.polnoch.debug.off": "выключен",
+
+	"hud.polnoch.debug.title": "ПОЛНОЧЬ · ОТЛАДКА",
+	"hud.polnoch.debug.info": "мод %1$s · сетевой протокол %2$s"
+}

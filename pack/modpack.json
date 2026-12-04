@@ -1,0 +1,55 @@
+{
+	"name": "Протокол «Полночь»",
+	"summary": "Кооперативный стелс-хоррор на 1–4 игроков внутри Minecraft. Сборка для Modrinth App.",
+	"mods": [
+		{
+			"project": "fabric-api",
+			"version_property": "fabric_api_version",
+			"client": "required",
+			"server": "required",
+			"why": "Основа мода polnoch."
+		},
+		{
+			"project": "e4mc",
+			"version_property": "e4mc_version",
+			"client": "required",
+			"server": "unsupported",
+			"why": "Игра с друзьями по ссылке: хост открывает мир для сети, e4mc выдаёт адрес без проброса портов."
+		},
+		{
+			"project": "sodium",
+			"version_property": "sodium_version",
+			"client": "required",
+			"server": "unsupported",
+			"why": "Производительность клиента."
+		},
+		{
+			"project": "lithium",
+			"version_property": "lithium_version",
+			"client": "required",
+			"server": "required",
+			"why": "Производительность сервера, в том числе встроенного сервера хоста."
+		},
+		{
+			"project": "ferrite-core",
+			"version_property": "ferritecore_version",
+			"client": "required",
+			"server": "required",
+			"why": "Меньше памяти на клиенте и сервере."
+		},
+		{
+			"project": "modmenu",
+			"version_property": "modmenu_version",
+			"client": "required",
+			"server": "unsupported",
+			"why": "Список модов и их настройки в меню."
+		},
+		{
+			"project": "placeholder-api",
+			"version_property": "placeholder_api_version",
+			"client": "required",
+			"server": "unsupported",
+			"why": "Обязательная зависимость Mod Menu."
+		}
+	]
+}
