@@ -6,7 +6,7 @@
 
 	"commands.polnoch.version": "Midnight Protocol %1$s · network protocol %2$s · Minecraft %3$s · Fabric Loader %4$s",
 	"commands.polnoch.reload.started": "Reloading config and content…",
-	"commands.polnoch.reload.success": "Reload finished: %1$s content entries, %2$s errors",
+	"commands.polnoch.reload.success": "Reload finished: content entries: %1$s, errors: %2$s",
 	"commands.polnoch.reload.failed": "Reload failed: %1$s",
 	"commands.polnoch.reload.config_error": "config/polnoch.json has an error, defaults are used: %1$s",
 	"commands.polnoch.reload.content_error": "First content error (the rest are in the log): %1$s",
