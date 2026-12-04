@@ -186,6 +186,8 @@ tasks.register("runPackClientGameTest", net.fabricmc.loom.task.prod.ClientProduc
 	mods.setFrom(tasks.named("jar"), gametestJar, configurations.packGameTestMods, fileTree("build/pack/client-mods") { include "*.jar" })
 	jvmArgs.addAll(clientTestJvmArgs)
 	jvmArgs.add("-Dpolnoch.test.variant=pack")
+	// No dedicated server here: it would run with the client-only mods loaded (e4mc crashes such a server).
+	jvmArgs.add("-Dpolnoch.test.dedicatedServer=false")
 	useXVFB = false
 	runDir.set(layout.buildDirectory.dir("run/packClientGameTest"))
 }

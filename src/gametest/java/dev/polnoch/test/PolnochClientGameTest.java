@@ -57,17 +57,21 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			context.waitFor(client -> !ClientDebugState.isEnabled(), TIMEOUT_TICKS);
 		}
 
-		acceptEulaIfAllowed();
+		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
+		// loaded, and e4mc 6.2.3 crashes a dedicated 26.x server on player join (see docs/ARCHITECTURE.md).
+		if (Boolean.parseBoolean(System.getProperty("polnoch.test.dedicatedServer", "true"))) {
+			acceptEulaIfAllowed();
 
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
-			try (TestDedicatedServerConnection connection = server.connect()) {
-				// Being in the world means the server accepted our network protocol version.
-				waitForWorld(context, connection, variant);
+			try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
+				try (TestDedicatedServerConnection connection = server.connect()) {
+					// Being in the world means the server accepted our network protocol version.
+					waitForWorld(context, connection, variant);
 
-				server.runCommand("polnoch debug on");
-				context.waitFor(client -> ClientDebugState.isEnabled(), TIMEOUT_TICKS);
-				context.waitTicks(10);
-				context.takeScreenshot("polnoch-" + variant + "-dedicated-server");
+					server.runCommand("polnoch debug on");
+					context.waitFor(client -> ClientDebugState.isEnabled(), TIMEOUT_TICKS);
+					context.waitTicks(10);
+					context.takeScreenshot("polnoch-" + variant + "-dedicated-server");
+				}
 			}
 		}
 

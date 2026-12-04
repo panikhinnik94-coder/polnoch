@@ -63,6 +63,9 @@ jobs:
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1 \(0 errors\)"
+      - name: Show the GameTest report
+        if: ${{ !cancelled() }}
+        run: cat build/run/gameTest/TEST-polnoch-gametest.xml || true
       - name: Print the texture preview into the log (readable through the GitHub API)
         if: ${{ !cancelled() }}
         run: python tools/ci/print_images.py build/previews
