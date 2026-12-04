@@ -1,5 +1,10 @@
 package dev.polnoch.test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -52,6 +57,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			context.waitFor(client -> !ClientDebugState.isEnabled(), TIMEOUT_TICKS);
 		}
 
+		acceptEulaIfAllowed();
+
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
 			try (TestDedicatedServerConnection connection = server.connect()) {
 				// Being in the world means the server accepted our network protocol version.
@@ -65,6 +72,23 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		Polnoch.LOGGER.info("Polnoch client gametest passed (variant {})", variant);
+	}
+
+	/**
+	 * The dedicated server reads eula.txt from the working directory. The build accepts the EULA for test runs
+	 * with -Dpolnoch.test.acceptEula=true (see build.gradle); the file is written here, right before the server
+	 * starts, because Gradle may clean the run directory before the task runs.
+	 */
+	private static void acceptEulaIfAllowed() {
+		if (!Boolean.getBoolean("polnoch.test.acceptEula")) {
+			return;
+		}
+
+		try {
+			Files.writeString(Path.of("eula.txt"), "# Accepted by the polnoch build for automated tests (https://aka.ms/MinecraftEULA)\neula=true\n");
+		} catch (IOException e) {
+			throw new UncheckedIOException("cannot write eula.txt", e);
+		}
 	}
 
 	private static void waitForWorld(ClientGameTestContext context, TestServerConnection connection, String variant) {

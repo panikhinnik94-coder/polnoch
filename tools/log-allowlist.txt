@@ -1,3 +1,18 @@
 # Log lines that tools/check_logs.py ignores. One Python regex per line.
-# Every pattern MUST have a comment above it that says why the line is harmless and where it comes from.
-# Keep this list short: a real error must never be hidden here.
+# Every pattern MUST have a comment above it that says where the line comes from and why it is harmless.
+# Keep this list short: a real error must never be hidden here. Stack traces of an ignored line are ignored too.
+
+# --- Client test environment (CI only) -------------------------------------------------------------
+
+# The Fabric client gametest framework sets anisotropic filtering to 0 for stable screenshots
+# (ClientGameTestContextImpl.initGameOptions); Minecraft 26.3 rejects 0 and keeps its default. Test runs only.
+\[Render thread/ERROR\]:? .*Illegal option value 0 for Anisotropic Filtering
+
+# CI plays with an offline test account: Mojang's player-attributes service answers 401.
+\[Download-\d+/ERROR\]:? .*Failed to fetch user properties
+
+# Same offline account: Realms cannot authorize it.
+\[Download-\d+/ERROR\]:? .*(Failed to fetch Realms feature flags|Couldn't connect to realms)
+
+# The CI runner has no text-to-speech library (flite), so the narrator is disabled.
+\[Render thread/ERROR\]:? .*Error while loading the narrator

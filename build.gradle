@@ -53,6 +53,33 @@ loom {
 	}
 }
 
+/**
+ * A fresh dedicated server logs an ERROR with a stack trace when server.properties is missing.
+ * The GameTest server gets one up front so its log stays free of errors (CI fails on any ERROR).
+ */
+@UntrackedTask(because = "Writes a tiny file only when it is missing")
+abstract class WriteServerProperties extends DefaultTask {
+	@Internal
+	abstract RegularFileProperty getPropertiesFile()
+
+	@TaskAction
+	void write() {
+		File file = propertiesFile.get().asFile
+		file.parentFile.mkdirs()
+		if (!file.exists()) {
+			file.text = "# Written by the polnoch build; the server fills in the defaults.\n"
+		}
+	}
+}
+
+def gameTestServerProperties = tasks.register("prepareGameTestServerProperties", WriteServerProperties) {
+	propertiesFile = layout.buildDirectory.file("run/gameTest/server.properties")
+}
+
+tasks.named("runGameTest") {
+	dependsOn gameTestServerProperties
+}
+
 processResources {
 	def props = [
 		"version"          : project.version,
@@ -84,9 +111,11 @@ java {
 // runProductionClientGameTest: polnoch + Fabric API.
 // runPackClientGameTest:       polnoch + every client mod of the .mrpack
 //                              (download them first: python pack/build_pack.py --download-client-mods build/pack/client-mods).
-// Both need a display; on Linux CI they run under Xvfb with Mesa's software Vulkan driver.
+// Both need a display. CI provides one with tools/ci/client-test.sh (Xvfb with a 24-bit screen and Mesa, so the
+// game gets OpenGL like on players' machines). Loom's own Xvfb mode is off: it starts an 8-bit screen without GLX.
+// -Dpolnoch.test.acceptEula=true lets the test write eula.txt for the dedicated server it starts.
 
-/** Prepares an empty run directory with an accepted EULA (the tests also start a dedicated server). */
+/** Empties a test run directory so every run starts like a fresh install. */
 @UntrackedTask(because = "Always starts from a fresh run directory")
 abstract class PrepareTestRunDirectory extends DefaultTask {
 	@Internal
@@ -97,9 +126,16 @@ abstract class PrepareTestRunDirectory extends DefaultTask {
 		File dir = runDirectory.get().asFile
 		dir.deleteDir()
 		dir.mkdirs()
-		new File(dir, "eula.txt").text = "# Written by the polnoch build for automated tests: the Minecraft EULA (https://aka.ms/MinecraftEULA) is accepted.\neula=true\n"
 	}
 }
+
+def clientTestJvmArgs = [
+	"-Dfabric.client.gametest",
+	// We accept the Minecraft EULA (https://aka.ms/MinecraftEULA) for the dedicated server started by the tests.
+	"-Dpolnoch.test.acceptEula=true",
+	// Lets the game fall back to Vulkan on a CPU device (Mesa llvmpipe) when OpenGL is unavailable.
+	"-Drenderpearl.vulkan.allowcpudevice=true"
+]
 
 def gametestJar = tasks.register("gametestJar", Jar) {
 	group = "polnoch"
@@ -118,7 +154,9 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
 	description = "Runs the client gametests in a production client with polnoch and Fabric API."
 	dependsOn prepareProdRun
 	mods.from(gametestJar)
-	jvmArgs.addAll("-Dfabric.client.gametest", "-Dpolnoch.test.variant=prod")
+	jvmArgs.addAll(clientTestJvmArgs)
+	jvmArgs.add("-Dpolnoch.test.variant=prod")
+	useXVFB = false
 	runDir.set(layout.buildDirectory.dir("run/prodClientGameTest"))
 }
 
@@ -132,6 +170,8 @@ tasks.register("runPackClientGameTest", net.fabricmc.loom.task.prod.ClientProduc
 	dependsOn preparePackRun
 	// Replaces the default mod list: Fabric API comes from the pack itself.
 	mods.setFrom(tasks.named("jar"), gametestJar, fileTree("build/pack/client-mods") { include "*.jar" })
-	jvmArgs.addAll("-Dfabric.client.gametest", "-Dpolnoch.test.variant=pack")
+	jvmArgs.addAll(clientTestJvmArgs)
+	jvmArgs.add("-Dpolnoch.test.variant=pack")
+	useXVFB = false
 	runDir.set(layout.buildDirectory.dir("run/packClientGameTest"))
 }

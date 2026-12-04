@@ -95,10 +95,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: Install Xvfb and Mesa (software Vulkan)
+      - name: Install Xvfb and Mesa (software OpenGL and Vulkan)
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb mesa-vulkan-drivers
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
+          command -v import > /dev/null || sudo apt-get install -y imagemagick
       - name: Cache Minecraft files
         uses: actions/cache@v6
         with:
@@ -107,7 +108,10 @@ jobs:
           restore-keys: loom-${{ runner.os }}-
       - uses: gradle/actions/setup-gradle@v6
       - name: Client gametests (production client, polnoch + Fabric API)
-        run: ./gradlew runProductionClientGameTest --stacktrace
+        timeout-minutes: 15
+        env:
+          ALSOFT_DRIVERS: 'null'  # OpenAL Soft "null" output: the sound engine starts without an audio device
+        run: tools/ci/client-test.sh runProductionClientGameTest build/run/prodClientGameTest
       - name: Check client log
         if: ${{ !cancelled() }}
         run: >
@@ -121,7 +125,10 @@ jobs:
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
       - name: Client gametests with every mod of the .mrpack
         if: ${{ !cancelled() }}
-        run: ./gradlew runPackClientGameTest --stacktrace
+        timeout-minutes: 15
+        env:
+          ALSOFT_DRIVERS: 'null'
+        run: tools/ci/client-test.sh runPackClientGameTest build/run/packClientGameTest
       - name: Check pack client log
         if: ${{ !cancelled() }}
         run: >
@@ -147,6 +154,7 @@ jobs:
             build/run/prodClientGameTest/crash-reports/
             build/run/packClientGameTest/logs/
             build/run/packClientGameTest/crash-reports/
+            build/run/*/diagnostics/
             build/pack/modpack-lock.json
           if-no-files-found: ignore
 
