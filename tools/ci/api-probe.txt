@@ -1,20 +1,6 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 1, round 2: block groups, effects, sounds, registries.
-class net.minecraft.world.level.block.Blocks
-class net.minecraft.world.effect.MobEffects
-class net.minecraft.sounds.SoundEvents
-class net.minecraft.core.Registry
-class net.minecraft.core.DefaultedRegistry
-class net.minecraft.world.level.dimension.DimensionType$Skybox
-find ^net\.minecraft\.world\.level\.block\.(WeatheringCopper|ColorMap|ColoredBlocks|DyeColor)
-find ColorMap|ColoredBlock|BlockFamily|BlockColorSet
-class net.minecraft.client.Options
-class net.minecraft.world.entity.player.Player
-class net.minecraft.server.network.CommonListenerCookie
-class net.minecraft.network.Connection
-class net.minecraft.commands.arguments.IdentifierArgument
-class net.minecraft.world.level.LevelHeightAccessor
-class net.minecraft.world.level.chunk.ChunkAccess
-class net.minecraft.world.level.EntityGetter
-class net.minecraft.world.entity.EntityTypes
-resource data/minecraft/dimension_type/the_nether.json
+# Stage 1, round 3: block collections.
+class net.minecraft.world.level.block.ColorCollection
+class net.minecraft.world.level.block.WeatheringCopperCollection
+class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
+class net.minecraft.client.gui.Gui
