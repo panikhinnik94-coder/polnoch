@@ -10,6 +10,12 @@
 Геймплея пока нет: проверяем, что сборка ставится в один клик, мод загружается и всё на месте.
 Нужно: лицензия Minecraft Java и [Modrinth App](https://modrinth.com/app).
 
+### Релиз — 1 минута и 10–15 минут ожидания
+
+- [ ] [Actions → Release](https://github.com/panikhinnik94-coder/polnoch/actions/workflows/release.yml) → «Run workflow» → версия `0.0.1` → «Run workflow».
+- [ ] Прогон зелёный, на странице [релиза v0.0.1](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.0.1)
+  три файла: `polnoch-0.0.1.mrpack`, `polnoch-server-0.0.1.zip`, `polnoch-0.0.1.jar`.
+
 ### Установка — 5 минут
 
 - [ ] Скачать `polnoch-0.0.1.mrpack` со страницы [релиза v0.0.1](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.0.1).

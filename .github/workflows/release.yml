@@ -1,36 +1,73 @@
-# Publishes a GitHub release for a version tag (vX.Y.Z): runs the whole CI, then attaches the
-# .mrpack, the server package and the mod jar built by that run.
+# Publishes a GitHub release: runs the whole CI, then attaches the .mrpack, the server package and the
+# mod jar built by that run.
+#
+# Three ways to start it (any of them gives the same release):
+#   - Actions -> Release -> Run workflow, version 0.0.1: the run creates the tag v0.0.1 on the commit it built;
+#   - Releases -> Draft a new release, new tag v0.0.1 on main -> Publish: the tag starts this workflow,
+#     which adds the files and notes to that release;
+#   - git push of a tag v0.0.1.
+# The version must equal mod_version in gradle.properties.
 
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v", equal to mod_version in gradle.properties (e.g. 0.0.1)'
+        required: true
 
 permissions:
   contents: write
+
+# One release at a time; a second start waits instead of racing the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
   release:
-    name: Publish ${{ github.ref_name }}
+    name: Publish the release
     needs: ci
     runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Check that the tag matches mod_version
+      - name: Check the version against gradle.properties
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match mod_version=${version} in gradle.properties"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            requested="${GITHUB_REF_NAME#v}"
+          else
+            requested="${INPUT_VERSION#v}"
+          fi
+          if [ "${requested}" != "${version}" ]; then
+            echo "::error::release ${requested} does not match mod_version=${version} in gradle.properties"
             exit 1
           fi
           echo "VERSION=${version}" >> "$GITHUB_ENV"
+          echo "TAG=v${version}" >> "$GITHUB_ENV"
+      - name: Check that an existing tag points at the built commit
+        run: |
+          tagged=$(git ls-remote --tags origin | awk -v t="refs/tags/${TAG}" \
+            '$2 == t {sha = $1} $2 == t "^{}" {peeled = $1} END {print (peeled != "" ? peeled : sha)}')
+          if [ -n "${tagged}" ] && [ "${tagged}" != "${GITHUB_SHA}" ]; then
+            echo "::error::tag ${TAG} points at ${tagged}, but this run built ${GITHUB_SHA}. Run the workflow from the tag (Use workflow from: ${TAG}) or delete the tag."
+            exit 1
+          fi
+          echo "tag ${TAG}: ${tagged:-not created yet, the release will create it on ${GITHUB_SHA}}"
       - uses: actions/download-artifact@v8
         with:
           name: polnoch-mrpack
@@ -46,12 +83,14 @@ jobs:
       - name: Release notes
         run: python tools/release_notes.py "$VERSION" --lock dist/modpack-lock.json > notes.md
       - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "dist/polnoch-${VERSION}.mrpack" \
-            "dist/polnoch-server-${VERSION}.zip" \
-            "dist/jars/polnoch-${VERSION}.jar" \
-            --title "Протокол «Полночь» ${GITHUB_REF_NAME}" \
-            --notes-file notes.md
+          files=("dist/polnoch-${VERSION}.mrpack" "dist/polnoch-server-${VERSION}.zip" "dist/jars/polnoch-${VERSION}.jar")
+          ls -l "${files[@]}"
+          title="Протокол «Полночь» ${TAG}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --title "$title" --notes-file notes.md
+          else
+            gh release create "$TAG" "${files[@]}" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+          fi
+          gh release view "$TAG"

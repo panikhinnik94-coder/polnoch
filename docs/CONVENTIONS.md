@@ -60,8 +60,10 @@
 
 ## Версии и релизы
 
-- SemVer, до релиза 1.0 — `0.x`. Этап закрывается тегом `vX.Y.Z`; `mod_version` в `gradle.properties` совпадает с тегом
-  (`release.yml` это проверяет).
+- SemVer, до релиза 1.0 — `0.x`. Этап закрывается релизом `vX.Y.Z`; `mod_version` в `gradle.properties` совпадает
+  с версией релиза (`release.yml` это проверяет). Релиз запускает владелец кнопкой Actions → Release → Run workflow,
+  тег создаёт сам workflow: сессия Claude теги не пушит. Сессия готовит всё остальное и пишет в `STATE.md`, что
+  релиз ждёт кнопки.
 - Версии Minecraft, Fabric и модов меняются только в `gradle.properties`, состав сборки — только в `pack/modpack.json`.
 - `CHANGELOG.md` — раздел на каждую версию; из него собираются заметки к релизу.
 - У сохранений игроков и у конфига есть версия схемы и миграции (как `schema_version` в `config/polnoch.json`).
