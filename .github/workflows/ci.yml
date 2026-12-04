@@ -49,13 +49,17 @@ jobs:
         run: |
           python tools/gen_textures.py --check
           python tools/check_lang.py
+      # setup-gradle first: if ~/.gradle already exists, it does not restore its cache, and then every run downloads
+      # all dependencies from Maven Central, which answers 429 Too Many Requests to busy runners.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-home-cache-excludes: caches/fabric-loom
       - name: Cache Minecraft files
         uses: actions/cache@v6
         with:
           path: ~/.gradle/caches/fabric-loom
           key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
           restore-keys: loom-${{ runner.os }}-
-      - uses: gradle/actions/setup-gradle@v6
       - name: Build and run server GameTests
         run: ./gradlew build --stacktrace
       - name: Check server GameTest log
@@ -110,13 +114,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
           command -v import > /dev/null || sudo apt-get install -y imagemagick
+      # setup-gradle first: if ~/.gradle already exists, it does not restore its cache, and then every run downloads
+      # all dependencies from Maven Central, which answers 429 Too Many Requests to busy runners.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-home-cache-excludes: caches/fabric-loom
       - name: Cache Minecraft files
         uses: actions/cache@v6
         with:
           path: ~/.gradle/caches/fabric-loom
           key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
           restore-keys: loom-${{ runner.os }}-
-      - uses: gradle/actions/setup-gradle@v6
       - name: Client gametests (production client, polnoch + Fabric API)
         timeout-minutes: 15
         env:

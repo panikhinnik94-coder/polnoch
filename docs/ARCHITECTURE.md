@@ -200,6 +200,12 @@ Fabric API с Modrinth (тот, что получают игроки) не со�
 `tools/check_logs.py` валит прогон на любой строке ERROR/FATAL и на любом исключении; исключения из этого правила
 перечислены в `tools/log-allowlist.txt`, у каждого — причина.
 
+Кэши: `setup-gradle` хранит зависимости и обёртку Gradle, отдельный `actions/cache` — файлы Minecraft
+(`~/.gradle/caches/fabric-loom`, ключ — хэш `gradle.properties`). Порядок важен: сначала `setup-gradle`, потом кэш
+Minecraft. Иначе `setup-gradle` находит уже созданный `~/.gradle`, свой кэш не восстанавливает, и каждый прогон качает
+зависимости с Maven Central заново. Maven Central отвечает загруженным раннерам 429 Too Many Requests; Gradle такие
+запросы повторяет, а в `gradle.properties` попыток больше, чем по умолчанию: 6 вместо 3, с паузами 2–32 с.
+
 Клиент в CI запускается через `tools/ci/client-test.sh`: Xvfb с 24-битным экраном, Mesa (OpenGL и Vulkan на процессоре),
 звук OpenAL в режиме «без устройства» (`ALSOFT_DRIVERS=null`), сторож с дампом потоков и снимком экрана при зависании.
 Под Xvfb игре не достаётся GLX-визуал, поэтому она работает на Vulkan (lavapipe). Скриншоты, превью текстур и снимки
