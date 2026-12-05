@@ -1,13 +1,9 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 1, round 4: dimensions of the GameTest server.
-private net.minecraft.gametest.framework.GameTestServer
-class net.minecraft.world.level.levelgen.WorldDimensions
-class net.minecraft.world.level.levelgen.WorldDimensions$Complete
-class net.minecraft.server.WorldLoader
-class net.minecraft.server.WorldLoader$DataLoadContext
-class net.minecraft.server.WorldLoader$DataLoadOutput
-class net.minecraft.core.RegistryAccess
-# Block state format of 26.3 data files.
-resource data/minecraft/worldgen/configured_feature/oak.json
-resource data/minecraft/worldgen/configured_feature/ore_iron.json
-class net.minecraft.world.level.block.state.BlockState
+# Stage 1, round 5: block state format of 26.3 data files.
+resources data/minecraft/worldgen/processor_list/
+resource data/minecraft/worldgen/processor_list/farm_plains.json
+resource data/minecraft/worldgen/processor_list/mossify_10_percent.json
+resources data/minecraft/worldgen/configured_feature/
+class net.minecraft.world.level.block.state.StateHolder
+find BlockStateParser
+class net.minecraft.commands.arguments.blocks.BlockStateParser
