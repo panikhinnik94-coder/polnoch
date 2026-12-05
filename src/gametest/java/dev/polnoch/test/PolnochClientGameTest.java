@@ -14,6 +14,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -202,6 +203,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);
 		server.runOnServer(BodyClientChecks::teammateArrived);
+		// Chat and the intro title would cover the hints and the ring on the screenshots.
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
 		context.waitTicks(20);
 
 		// A door: a click pushes it open with a bang, a click slams it, holding opens it slowly through «ajar».
@@ -214,8 +218,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.OPEN, TIMEOUT_TICKS);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-body-door-pushed");
+		// The open door stands at the side of the doorway (hinge on the left, facing south: the east edge).
+		lookAt(context, new Vec3(door.target().getX() + 0.9, door.target().getY() + 0.4, door.target().getZ() + 0.5));
+		context.waitTicks(5);
 		context.getInput().pressKey(options -> options.keyUse);
 		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.CLOSED, TIMEOUT_TICKS);
+		context.getInput().lookAt(door.target());
+		context.waitTicks(5);
 		context.waitTicks(10);
 		context.getInput().holdKey(options -> options.keyUse);
 		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.AJAR, TIMEOUT_TICKS);
@@ -312,7 +321,22 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 				TestPlayers.leave(s, mate);
 			}
 		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
+	}
+
+	/** Turns the camera to a point of the world. */
+	private static void lookAt(ClientGameTestContext context, Vec3 point) {
+		float[] angles = context.computeOnClient(client -> angles(client.player.getEyePosition(), point));
+		context.getInput().lookAt(angles[0], angles[1]);
+	}
+
+	/** Yaw and pitch from {@code eye} to {@code target}. */
+	private static float[] angles(Vec3 eye, Vec3 target) {
+		Vec3 to = target.subtract(eye);
+		float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+		float pitch = (float) Math.toDegrees(-Math.atan2(to.y, Math.hypot(to.x, to.z)));
+		return new float[] {yaw, pitch};
 	}
 
 	/** Moves the player of the client (not the test teammate) and turns them. */
@@ -329,16 +353,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 	/** Turns the camera to the middle of the lying teammate. */
 	private static void lookAtTeammate(ClientGameTestContext context) {
-		float[] angles = context.computeOnClient(client -> {
-			Vec3 eye = client.player.getEyePosition();
-			Vec3 target = client.level.players().stream().filter(player -> player.getName().getString().equals(TEAMMATE)).findFirst()
-					.orElseThrow(() -> new AssertionError("the teammate is not in sight")).getBoundingBox().getCenter();
-			Vec3 to = target.subtract(eye);
-			float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
-			float pitch = (float) Math.toDegrees(-Math.atan2(to.y, Math.hypot(to.x, to.z)));
-			return new float[] {yaw, pitch};
-		});
-		context.getInput().lookAt(angles[0], angles[1]);
+		Vec3 target = context.computeOnClient(client -> client.level.players().stream().filter(player -> player.getName().getString().equals(TEAMMATE))
+				.findFirst().orElseThrow(() -> new AssertionError("the teammate is not in sight")).getBoundingBox().getCenter());
+		lookAt(context, target);
 	}
 
 	/** Shortens waiting and briefing until the player is in the instance. */
