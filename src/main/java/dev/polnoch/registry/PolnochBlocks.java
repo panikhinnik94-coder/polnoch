@@ -28,7 +28,7 @@ public final class PolnochBlocks {
 			.strength(3.0F)
 			.sound(SoundType.WOOD)
 			.noOcclusion()
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	private PolnochBlocks() {
 	}
