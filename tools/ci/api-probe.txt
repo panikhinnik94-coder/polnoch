@@ -7,3 +7,7 @@ class net.minecraft.server.WorldLoader
 class net.minecraft.server.WorldLoader$DataLoadContext
 class net.minecraft.server.WorldLoader$DataLoadOutput
 class net.minecraft.core.RegistryAccess
+# Block state format of 26.3 data files.
+resource data/minecraft/worldgen/configured_feature/oak.json
+resource data/minecraft/worldgen/configured_feature/ore_iron.json
+class net.minecraft.world.level.block.state.BlockState
