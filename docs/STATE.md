@@ -49,8 +49,8 @@
 
 ## Чем подтверждено
 
-Прогон CI [47507578139](https://github.com/panikhinnik94-coder/polnoch/actions/runs/47507578139) (коммит `ae87247`,
-ветка `stage-1`), все три job зелёные:
+Прогон CI [47508206224](https://github.com/panikhinnik94-coder/polnoch/actions/runs/47508206224) (коммит `dead46b`,
+ветка `stage-1`, уже с версией 0.0.2), все три job зелёные:
 
 - серверные GameTest: все 17 прошли. В логе: раунд двух тестовых игроков — `success rating S in 0:10 (stages 3/3,
   tasks 7/7, seed 12345)`, оба вернулись со своими вещами (5 и 1 предмет); первая установка Полигона-0 — 4041 блок
@@ -61,8 +61,9 @@
   `-trial-results` — итоги, «Broadcast rating: S»; `-trial-returned` — снова в обычном мире, 5 алмазов в руке, «You are
   back»; `-trial-rejoined` — после перезахода на выделенный сервер раунд идёт, «… is back on the air». Прогон со всей
   сборкой (Sodium и др.) — то же в одиночной игре;
-- серверный пакет стартует, `polnoch version` отвечает «network protocol 2», `Content loaded: balance=1, trial=1 (0 errors)`,
-  в логах ни одной ошибки.
+- сборка: `polnoch-0.0.2.mrpack` (284 027 байт) и `polnoch-server-0.0.2.zip` (3 120 775 байт); серверный пакет
+  стартует за 3 с, `polnoch version` отвечает «Midnight Protocol 0.0.2 · network protocol 2», `Content loaded: balance=1,
+  trial=1 (0 errors)`, в логах ни одной ошибки.
 
 Финальная проверка — CI на `main` после слияния ветки `stage-1` (fast-forward).
 
