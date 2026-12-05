@@ -1,10 +1,7 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 1, round 7: how the login prepares the spawn, where "client loaded" lives.
-find PrepareSpawnTask
-private net.minecraft.server.network.config.PrepareSpawnTask
-private net.minecraft.server.network.config.PrepareSpawnTask$Ready
-private net.minecraft.server.network.config.PrepareSpawnTask$Preparing
-class net.minecraft.server.network.ServerGamePacketListenerImpl
-class net.minecraft.world.entity.Entity
-class net.minecraft.util.ProblemReporter
-class net.minecraft.server.players.NameAndId
+# Stage 1, round 8: saved position of a player, the "client loaded" packet.
+find ServerPlayer\$
+class net.minecraft.server.level.ServerPlayer$SavedPosition
+class net.minecraft.util.ProblemReporter$ScopedCollector
+class net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket
+class net.minecraft.world.level.storage.ValueInput
