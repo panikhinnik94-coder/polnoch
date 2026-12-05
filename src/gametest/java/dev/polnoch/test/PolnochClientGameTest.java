@@ -131,7 +131,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("give @a minecraft:diamond 5");
 		context.waitFor(client -> count(client, Items.DIAMOND) == 5, TIMEOUT_TICKS);
 
-		server.runCommand("polnoch trial start " + TRIAL + " @a 20261205");
+		// The command from the roadmap: the short id means polnoch:polygon_0.
+		server.runCommand("polnoch trial start polygon_0 @a 20261205");
 		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);

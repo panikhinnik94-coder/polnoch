@@ -29,6 +29,7 @@ import net.minecraft.server.permissions.PermissionLevel;
 
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 
+import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.objective.StageRuntime;
 import dev.polnoch.objective.TaskRuntime;
@@ -183,7 +184,7 @@ public final class TrialCommand {
 	private static int start(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, OptionalLong seed) throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		Collection<ServerPlayer> group = players != null ? players : List.of(source.getPlayerOrException());
-		Identifier trial = IdentifierArgument.getId(context, "trial");
+		Identifier trial = trialId(IdentifierArgument.getId(context, "trial"));
 
 		try {
 			Round round = requireManager(context).start(trial, group, new RoundOptions(seed, false));
@@ -194,6 +195,18 @@ public final class TrialCommand {
 			source.sendFailure(e.component());
 			return 0;
 		}
+	}
+
+	/**
+	 * {@code polygon_0} means {@code polnoch:polygon_0}: an id typed without a namespace reads as {@code minecraft:},
+	 * and trials never live there.
+	 */
+	static Identifier trialId(Identifier typed) {
+		if (typed.getNamespace().equals("minecraft") && ContentManager.TRIAL.get(typed).isEmpty()) {
+			return Polnoch.id(typed.getPath());
+		}
+
+		return typed;
 	}
 
 	private static int join(CommandContext<CommandSourceStack> context, Integer roundId) throws CommandSyntaxException {

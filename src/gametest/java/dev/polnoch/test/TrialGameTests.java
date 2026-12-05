@@ -523,10 +523,23 @@ public class TrialGameTests {
 			helper.assertTrue(trial.getChild(child) != null, "/polnoch trial " + child + " is not registered");
 		}
 
+		ServerPlayer player = TestPlayers.join(server, "command_j");
+
 		try {
 			dispatcher.execute("polnoch trial list", server.createCommandSourceStack());
+
+			// As in the roadmap: the short id means polnoch:polygon_0.
+			int id = dispatcher.execute("polnoch trial start polygon_0 command_j 3", server.createCommandSourceStack());
+			Round round = manager(helper).round(id).orElseThrow(() -> helper.assertionException("/polnoch trial start polygon_0 started no round"));
+			helper.assertValueEqual(round.trialId(), Polnoch.id("polygon_0"), "trial of the round");
+			helper.assertValueEqual(round.seed(), 3L, "seed from the command");
+			helper.assertValueEqual(round.state(), RoundState.WAITING, "a new round waits for the group");
+			dispatcher.execute("polnoch trial stop " + id, server.createCommandSourceStack());
+			helper.assertValueEqual(round.outcome(), RoundOutcome.ABORTED, "outcome after /polnoch trial stop");
 		} catch (CommandSyntaxException e) {
-			throw helper.assertionException("/polnoch trial list failed: " + e.getMessage());
+			throw helper.assertionException("/polnoch trial failed: " + e.getMessage());
+		} finally {
+			TestPlayers.leave(server, player);
 		}
 
 		helper.succeed();
