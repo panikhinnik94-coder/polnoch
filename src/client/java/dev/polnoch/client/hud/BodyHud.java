@@ -117,8 +117,9 @@ public final class BodyHud {
 		graphics.fill(0, 0, width, height, 0x60200000);
 		edges(graphics, 0x90, time);
 
+		// Below the hint under the crosshair, clear of the trial panel at the top left.
 		int cx = width / 2;
-		int y = height / 4;
+		int y = height / 2 + 44;
 		graphics.centeredText(font, Component.translatable("hud.polnoch.body.downed"), cx, y, DOWNED_TITLE);
 		long seconds = state.downedSecondsLeft(now);
 		Component timer = Component.translatable("hud.polnoch.body.downed.timer", String.format("%d:%02d", seconds / 60, seconds % 60));

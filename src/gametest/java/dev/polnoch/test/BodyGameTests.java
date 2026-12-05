@@ -546,6 +546,64 @@ public class BodyGameTests {
 	}
 
 	/**
+	 * A slide: only right after sprinting; it takes a quarter of the stamina, makes a running noise and carries the
+	 * player several blocks lying low, then they stand up.
+	 */
+	@GameTest(maxTicks = 300)
+	public void slideAfterSprint(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "slide_a");
+		Round round = start(helper, List.of(player), 2009L);
+		AtomicReference<Boolean> sliding = new AtomicReference<>(false);
+		AtomicInteger noises = new AtomicInteger();
+		AtomicReference<Vec3> from = new AtomicReference<>();
+		AtomicInteger sprintFrom = new AtomicInteger(-1);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " " + describe(player) + " at " + player.position())
+				.everyTick(() -> {
+					if (sprintFrom.get() >= 0) {
+						player.setSprinting(true);
+					}
+
+					if (sliding.get()) {
+						body(round, player).stepTestMove(player);
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					float east = -90.0F;
+					Vec3 start = feet(round, 5, 15);
+					player.snapTo(start.x, start.y, start.z, east, 0.0F);
+					helper.assertTrue(!body(round, player).startMove(player, Motion.SLIDE, player.position(), east), "no slide without running");
+					helper.assertValueEqual(stamina(player).percent(), 100, "a refused slide costs nothing");
+					sprintFrom.set(round.playTicks());
+				})
+				.then("running", () -> round.playTicks() >= sprintFrom.get() + 3, () -> {
+					sprintFrom.set(-1);
+					player.setSprinting(false);
+					float east = -90.0F;
+					noises.set(round.noises().size());
+					from.set(player.position());
+					helper.assertTrue(body(round, player).startMove(player, Motion.SLIDE, player.position(), east), "a slide right after running");
+					helper.assertValueEqual(state(helper, player).motion(), Motion.SLIDE, "the body slides");
+					helper.assertValueEqual(player.getPose(), Pose.SWIMMING, "sliding lying low");
+					helper.assertTrue(stamina(player).percent() <= 75, "a slide takes 25 % stamina: " + stamina(player));
+					assertNoise(helper, round, noises.get(), NoiseKind.RUN, 14.0);
+					sliding.set(true);
+				})
+				.then("slid", () -> state(helper, player).motion() == Motion.NONE, () -> {
+					sliding.set(false);
+					double distance = player.position().x - from.get().x;
+					helper.assertTrue(distance > 3.0 && distance < 8.0, "a slide carries the player 3–8 blocks, went " + distance);
+					helper.assertTrue(Math.abs(player.getZ() - from.get().z) < 0.01, "straight along the look");
+					helper.assertValueEqual(player.getPose(), Pose.STANDING, "standing after the slide");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
 	 * Team marks: on a block a point, on an item an item, on a creature an enemy that the mark follows. One mark per
 	 * player (a new one replaces the old), not more often than every half second, and not farther than the range.
 	 */

@@ -244,7 +244,7 @@
 	"trial.polnoch.polygon_0.object.shock_panel": "the bare panel",
 	"trial.polnoch.polygon_0.msg.shock": "The panel gives a shock. Do not touch bare wires",
 	"trial.polnoch.polygon_0.msg.downed": "Speaker: «A subject is down. Help them up: hold RMB next to them»",
-	"trial.polnoch.polygon_0.msg.barrier": "A barricade: vault it (walk into it and jump) or crawl through the duct (crouch and walk on)",
+	"trial.polnoch.polygon_0.msg.barrier": "Barricade: walk into it and jump. Duct: crouch and walk in",
 	"trial.polnoch.polygon_0.scene.intro.title": "PROVING GROUND 0",
 	"trial.polnoch.polygon_0.scene.intro.subtitle": "equipment check",
 	"trial.polnoch.polygon_0.scene.intro.speaker1": "Speaker: \"Proving Ground speaking. The switchboard is down the corridor, third door on the left\"",

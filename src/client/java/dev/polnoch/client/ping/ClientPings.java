@@ -67,7 +67,7 @@ public final class ClientPings {
 				}
 			}
 
-			return this.pos.add(0, 0.5, 0);
+			return this.pos.add(0, 0.2, 0);
 		}
 	}
 

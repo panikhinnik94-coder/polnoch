@@ -39,6 +39,7 @@ import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
+import dev.polnoch.door.InstituteDoorBlock;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.PlayerRole;
@@ -228,6 +229,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.getInput().holdKey(options -> options.keyUse);
 		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.AJAR, TIMEOUT_TICKS);
+		// The block update reaches the client a tick later: picture the door once the client has it ajar.
+		BlockPos doorLower = door.target().below();
+		context.waitFor(client -> client.level.getBlockState(doorLower).getBlock() instanceof InstituteDoorBlock
+				&& client.level.getBlockState(doorLower).getValue(InstituteDoorBlock.AJAR), TIMEOUT_TICKS);
 		context.takeScreenshot("polnoch-" + variant + "-body-door-ajar");
 		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.OPEN, TIMEOUT_TICKS);
 		context.getInput().releaseKey(options -> options.keyUse);
@@ -273,6 +278,30 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientBody.get().motion() == Motion.NONE && client.player.getPose() == Pose.STANDING, TIMEOUT_TICKS);
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		context.waitTicks(10);
+
+		// A slide: run along the corridor and crouch.
+		Vec3 run = server.computeOnServer(s -> BodyClientChecks.feet(s, 4, 15));
+		teleport(server, dimension, run, -90.0F, 5.0F);
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keySprint);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitFor(client -> client.player.isSprinting(), TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.getInput().holdKeyFor(options -> options.keyShift, 2);
+		context.waitFor(client -> ClientBody.get().motion() == Motion.SLIDE, TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(4);
+		context.takeScreenshot("polnoch-" + variant + "-body-slide");
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.getInput().releaseKey(options -> options.keySprint);
+		context.waitFor(client -> ClientBody.get().motion() == Motion.NONE, TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(10);
+		Vec3 slid = context.computeOnClient(client -> client.player.position());
+
+		if (server.computeOnServer(s -> BodyClientChecks.position(s, me)).distanceTo(slid) > 0.5) {
+			throw new AssertionError("the server does not agree where the slide ended: client " + slid);
+		}
 
 		// An unconscious teammate: look at them and hold the button until they are up.
 		server.runCommand("polnoch trial role " + TEAMMATE + " downed");

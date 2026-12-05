@@ -244,7 +244,7 @@
 	"trial.polnoch.polygon_0.object.shock_panel": "оголённый щиток",
 	"trial.polnoch.polygon_0.msg.shock": "Щиток бьёт током. Не трогайте голые провода",
 	"trial.polnoch.polygon_0.msg.downed": "Динамик: «Испытуемый без сознания. Поднимите его: удерживайте ПКМ рядом»",
-	"trial.polnoch.polygon_0.msg.barrier": "Завал: перелезьте (идите на него и прыгайте) или проползите в лаз (присядьте и идите вперёд)",
+	"trial.polnoch.polygon_0.msg.barrier": "Завал: идите на него и прыгайте. Лаз: присядьте и идите в него",
 	"trial.polnoch.polygon_0.scene.intro.title": "ПОЛИГОН-0",
 	"trial.polnoch.polygon_0.scene.intro.subtitle": "проверка оборудования",
 	"trial.polnoch.polygon_0.scene.intro.speaker1": "Динамик: «Говорит Полигон. Щитовая — по коридору, третья дверь слева»",
