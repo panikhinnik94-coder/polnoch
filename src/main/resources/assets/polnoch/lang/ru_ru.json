@@ -147,7 +147,7 @@
 	"message.polnoch.trial.deliver.done": "Вставлено: %1$s/%2$s",
 	"message.polnoch.trial.carry.need_more": "Слишком тяжело, нужен ещё кто-то: %1$s/%2$s",
 	"message.polnoch.trial.carry.help": "%1$s пытается поднять ящик — помогите",
-	"message.polnoch.trial.carry.lifted": "Подняли. Несите в отмеченную зону и не расходитесь дальше четырёх шагов",
+	"message.polnoch.trial.carry.lifted": "Подняли. С ящиком только шагом: не бежать и не прыгать. Несите в отмеченную зону и не расходитесь дальше четырёх шагов",
 	"message.polnoch.trial.carry.dropped_apart": "Ящик выскользнул: вы разошлись",
 	"message.polnoch.trial.carry.dropped_gone": "Ящик упал: один из носильщиков выбыл",
 	"message.polnoch.trial.hold.progress": "Удержание: %1$s/%2$s с",

@@ -33,6 +33,8 @@ import dev.polnoch.player.PolnochAttachments;
  *     crouch again.</li>
  * </ul>
  *
+ * <p>No move starts while the player carries a load ({@link BodyState#burdened()}): the server would refuse it.
+ *
  * <p>Other players' poses come from their {@code polnoch:body} attachment, which the server keeps for everyone.
  */
 public final class ClientBody implements BodyPoses.Client {
@@ -148,7 +150,7 @@ public final class ClientBody implements BodyPoses.Client {
 				keepCrawling(local, keys);
 				yield false;
 			}
-			case NONE -> start(local, keys, jumpPressed, shiftPressed);
+			case NONE -> !state.burdened() && start(local, keys, jumpPressed, shiftPressed);
 		};
 	}
 

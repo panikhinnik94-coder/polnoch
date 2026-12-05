@@ -457,7 +457,7 @@ public final class Round implements RoundContext, Body.Host {
 		}
 	}
 
-	/** Bodies of the players in play: health, stamina, moves, the unconscious timer. */
+	/** Bodies of the players in play: health, stamina, moves, the unconscious timer, carrying a load. */
 	private void tickBodies() {
 		for (Participant participant : List.copyOf(this.participants.values())) {
 			if (!participant.inside() || participant.left() || !participant.role().inPlay()) {
@@ -467,6 +467,7 @@ public final class Round implements RoundContext, Body.Host {
 			Optional<ServerPlayer> player = online(participant);
 
 			if (player.isPresent() && player.get().level() == this.instance.level() && participant.body().attached()) {
+				participant.body().setBurdened(player.get(), this.objectives.carrying(participant.id()));
 				participant.body().tick(player.get());
 			} else if (player.isEmpty() && participant.role() == PlayerRole.DOWNED && gameTime() >= participant.body().state().downedUntil()) {
 				// Unconscious and away: the timer runs out all the same.

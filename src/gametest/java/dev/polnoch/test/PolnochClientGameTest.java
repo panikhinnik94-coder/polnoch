@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -190,9 +191,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 	/**
 	 * Stage 2 on Полигон-0 with real input, as the roadmap asks: open and slam a door, vault the barricade, crawl
-	 * through the duct, help an unconscious teammate up, fall unconscious and get up, put a team mark. The teammate is a
-	 * test player of the integrated server (no client): what it does is done by commands. Screenshots are taken of
-	 * each, some in third person to see the poses.
+	 * through the duct, help an unconscious teammate up, fall unconscious and get up, put a team mark, carry the crate
+	 * with the teammate at a walk. The teammate is a test player of the integrated server (no client): what it does is
+	 * done by commands. Screenshots are taken of each, some in third person to see the poses.
 	 */
 	private static void playBody(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
@@ -341,6 +342,51 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-body-limp");
 
+		// The crate, lifted together with the teammate, is carried at a walk. Jumping along used to make it faster (in
+		// the air slowness does not count): now the jump and sprint keys change nothing while carrying.
+		server.runCommand("polnoch trial next_stage");
+		server.runCommand("title @a clear");
+		TrialClientChecks.Spot crate = server.computeOnServer(BodyClientChecks::crateSpot);
+		teleport(server, crate.dimension(), Vec3.atBottomCenterOf(crate.feet()), -90.0F, 0.0F);
+		server.runOnServer(BodyClientChecks::teammateGrabsCrate);
+		context.waitTicks(10);
+		context.getInput().lookAt(crate.target());
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(s -> BodyClientChecks.carrying(s, me), TIMEOUT_TICKS);
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::burdened).orElse(false), TIMEOUT_TICKS);
+
+		if (context.computeOnClient(client -> client.screen != null)) {
+			throw new AssertionError("lifting the crate opened a screen");
+		}
+
+		context.getInput().lookAt(-90.0F, 0.0F);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(10);
+		double walking = carrySpeed(context, 15);
+		context.getInput().holdKey(options -> options.keySprint);
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(5);
+		double jumping = carrySpeed(context, 15);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.getInput().releaseKey(options -> options.keySprint);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(10);
+
+		if (walking < 0.03 || jumping > walking * 1.15 + 0.003) {
+			throw new AssertionError(String.format(Locale.ROOT, "carrying: %.3f blocks a tick walking, %.3f with jump and sprint held", walking, jumping));
+		}
+
+		if (!server.computeOnServer(s -> BodyClientChecks.carrying(s, me))) {
+			throw new AssertionError("the crate fell while it was carried at a walk");
+		}
+
+		Vec3 carried = context.computeOnClient(client -> client.player.position());
+
+		if (server.computeOnServer(s -> BodyClientChecks.position(s, me)).distanceTo(carried) > 0.5) {
+			throw new AssertionError("the server does not agree where the carrier is: client " + carried);
+		}
+
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
 		server.runOnServer(s -> {
@@ -352,6 +398,34 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		});
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
+	}
+
+	/**
+	 * Blocks a tick the local player covers over {@code ticks} ticks of carrying a load. Every tick they must stay on the
+	 * ground and not sprint, whatever keys are held.
+	 */
+	private static double carrySpeed(ClientGameTestContext context, int ticks) {
+		Vec3 from = context.computeOnClient(client -> client.player.position());
+
+		for (int tick = 0; tick < ticks; tick++) {
+			context.waitTick();
+			String wrong = context.computeOnClient(client -> {
+				LocalPlayer player = client.player;
+
+				if (!player.onGround() || player.getY() > from.y + 0.01) {
+					return "left the ground: y " + player.getY() + " from " + from.y;
+				}
+
+				return player.isSprinting() ? "sprints" : null;
+			});
+
+			if (wrong != null) {
+				throw new AssertionError("a player carrying the crate " + wrong);
+			}
+		}
+
+		Vec3 to = context.computeOnClient(client -> client.player.position());
+		return Math.hypot(to.x - from.x, to.z - from.z) / ticks;
 	}
 
 	/** Turns the camera to a point of the world. */
@@ -505,6 +579,32 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static PlayerRole role(MinecraftServer server, String name) {
 			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
 			return player == null ? PlayerRole.SPECTATOR : TrialClientChecks.round(server).flatMap(round -> round.role(player.getUUID())).orElse(PlayerRole.SPECTATOR);
+		}
+
+		/** Where to stand to lift the crate (on the way to the dock, clear of the log stacks), and the crate itself. */
+		static TrialClientChecks.Spot crateSpot(MinecraftServer server) {
+			Round round = TrialClientChecks.round(server).orElseThrow(() -> new AssertionError("no round is running"));
+			BlockPos crate = round.object("crate").orElseThrow(() -> new AssertionError("no crate on the map")).pos();
+			return new TrialClientChecks.Spot(round.level().dimension().identifier().toString(), round.toWorld(new BlockPos(15, 1, 23)), crate);
+		}
+
+		/** The teammate takes hold of the crate (a client would click it), standing beside the way to the dock. */
+		static void teammateGrabsCrate(MinecraftServer server) {
+			Round round = TrialClientChecks.round(server).orElseThrow(() -> new AssertionError("no round is running"));
+			ServerPlayer teammate = server.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (teammate == null) {
+				throw new AssertionError("the test teammate is not on the server");
+			}
+
+			TestPlayers.teleport(teammate, round.level(), Vec3.atBottomCenterOf(round.toWorld(new BlockPos(18, 1, 25))));
+			round.onUseBlock(teammate, round.object("crate").orElseThrow(() -> new AssertionError("no crate on the map")).pos());
+		}
+
+		/** Whether a player carries a load on the server. */
+		static boolean carrying(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player != null && TrialClientChecks.round(server).map(round -> round.objectives().carrying(player.getUUID())).orElse(false);
 		}
 
 		/** How far the teammate is helped up, 0–1000. */

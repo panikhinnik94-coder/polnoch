@@ -24,14 +24,20 @@ import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.stealth.NoiseKind;
 
 /**
- * The body of one player in a round, on the server: health stage, stamina, limp and blood, the unconscious state and
- * the moves (crawl, vault, slide). The round owns one per participant, ticks it while playing, and publishes it to
- * clients through the attachments {@code polnoch:body} (everyone) and {@code polnoch:stamina} (the owner).
+ * The body of one player in a round, on the server: health stage, stamina, limp and blood, the unconscious state,
+ * the moves (crawl, vault, slide) and carrying a load. The round owns one per participant, ticks it while playing,
+ * and publishes it to clients through the attachments {@code polnoch:body} (everyone) and {@code polnoch:stamina}
+ * (the owner).
  *
  * <p>Inside a round health only goes down: natural regeneration (food, peaceful difficulty, effects) is undone every
  * tick; only the body itself heals (getting up). The food bar is kept at {@value #FOOD_OK}, which never regenerates
  * health; an empty stamina bar drops it to {@value #FOOD_NO_SPRINT}, and at that level the game itself does not let
  * the player sprint.
+ *
+ * <p>A player who carries a load (the round says so every tick, see {@link #setBurdened}) only walks: the food bar is
+ * kept at {@value #FOOD_NO_SPRINT}, jumping is switched off like for an unconscious player, and no move starts. In the
+ * air the game moves a player at a speed that slowness does not lower, and a jump while sprinting pushes them forward:
+ * jumping along used to carry a load faster than walking without it.
  */
 public final class Body {
 	/** Food level inside a round: enough to sprint, too low for natural regeneration (18). */
@@ -120,6 +126,34 @@ public final class Body {
 		return this.exhausted;
 	}
 
+	/** Carries a load: walking only. */
+	public boolean burdened() {
+		return this.state.burdened();
+	}
+
+	/**
+	 * Whether the player carries a load now (the round asks its carry tasks every tick). A burdened player cannot sprint,
+	 * jump or start a move; the client is told through the body attachment and does not try.
+	 */
+	public void setBurdened(ServerPlayer player, boolean on) {
+		if (this.state.burdened() == on) {
+			return;
+		}
+
+		this.state = this.state.withBurdened(on);
+
+		if (!this.attached) {
+			return;
+		}
+
+		if (on) {
+			player.setSprinting(false);
+		}
+
+		applyModifiers(player);
+		publish(player);
+	}
+
 	public Set<Habit> habits() {
 		return this.habits;
 	}
@@ -192,6 +226,7 @@ public final class Body {
 	/** The player leaves the round's play (home, out, escaped): the body lets go of them. */
 	public void detach(ServerPlayer player) {
 		this.attached = false;
+		this.state = this.state.withBurdened(false);
 		removeModifiers(player);
 		player.removeAttached(PolnochAttachments.BODY);
 		player.removeAttached(PolnochAttachments.STAMINA);
@@ -224,10 +259,11 @@ public final class Body {
 		tickStamina(player, balance);
 		tickMove(player);
 		tickBlood(player, balance);
-		player.getFoodData().setFoodLevel(this.exhausted || this.state.downed() ? FOOD_NO_SPRINT : FOOD_OK);
+		boolean noSprint = this.exhausted || this.state.burdened();
+		player.getFoodData().setFoodLevel(noSprint || this.state.downed() ? FOOD_NO_SPRINT : FOOD_OK);
 		player.getFoodData().setSaturation(0.0F);
 
-		if (this.exhausted && player.isSprinting()) {
+		if (noSprint && player.isSprinting()) {
 			player.setSprinting(false);
 		}
 
@@ -435,6 +471,11 @@ public final class Body {
 			return motion == Motion.NONE;
 		}
 
+		if (this.state.burdened() && motion != Motion.NONE) {
+			// With a load on their hands nobody vaults, slides or crawls.
+			return false;
+		}
+
 		BalanceDefinition.Stamina rules = this.host.balance().stamina();
 
 		switch (motion) {
@@ -570,7 +611,7 @@ public final class Body {
 		if (jump != null) {
 			jump.removeModifier(NO_JUMP);
 
-			if (this.state.downed()) {
+			if (this.state.downed() || this.state.burdened()) {
 				jump.addOrUpdateTransientModifier(new AttributeModifier(NO_JUMP, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 			}
 		}

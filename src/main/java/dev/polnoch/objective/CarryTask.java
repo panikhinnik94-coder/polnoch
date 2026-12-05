@@ -26,6 +26,8 @@ import dev.polnoch.player.PlayerRole;
 /**
  * A heavy load carried together. Players grab it with a right click; when enough of them grabbed it
  * within {@value #GRAB_WINDOW_TICKS} ticks, it is lifted: the block disappears and the carriers walk slowly.
+ * They only walk: the round sees them in {@link ObjectiveTracker#carrying} and their bodies take sprinting,
+ * jumping and the moves away ({@code Body.setBurdened}).
  * If they move more than {@value #MAX_DISTANCE} blocks apart, or one of them drops out, the load falls
  * where they are. When every carrier is inside the target zone, the load is put down there and the task
  * is done. A player alone in the round can carry it alone, but much slower.
@@ -78,6 +80,10 @@ final class CarryTask extends TaskRuntime {
 	/** Players carrying the load right now. */
 	List<UUID> carriers() {
 		return List.copyOf(this.carriers);
+	}
+
+	boolean carries(UUID player) {
+		return this.carriers.contains(player);
 	}
 
 	@Override

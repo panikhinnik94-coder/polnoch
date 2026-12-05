@@ -65,8 +65,8 @@ import dev.polnoch.trial.TrialManager;
 /**
  * Server GameTests of stage 2, the body of a test subject: health stages and no regeneration, stamina, falling
  * unconscious and getting up (with a teammate, alone with «Стальной хребет»), a hit while unconscious, everyone down,
- * the watching camera, interactions with doors (click and hold, locks), vaulting and crawling on Полигон-0, team marks
- * and the trial's damage action. Rounds of Полигон-0 run with {@link RoundOptions#instant}.
+ * the watching camera, interactions with doors (click and hold, locks), vaulting and crawling on Полигон-0, carrying the
+ * crate at a walk, team marks and the trial's damage action. Rounds of Полигон-0 run with {@link RoundOptions#instant}.
  *
  * <p>Test players have no client: what a client does is done here. Holding the use button is a call of
  * {@link InteractionManager#use} every tick (a real client repeats the click every 4 ticks), letting go is
@@ -600,6 +600,110 @@ public class BodyGameTests {
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * Carrying the crate is walking only. In the air the game moves a player at a speed that slowness does not lower,
+	 * and a jump while sprinting pushes them forward, so jumping along used to carry the crate faster than walking.
+	 * Now the carriers' food bar stays at 6 (no sprint), their jump strength is 0, and a slide, a vault or a crawl is
+	 * refused even where it would start, at no cost. Once the crate is put down in the dock, all of it comes back.
+	 */
+	@GameTest(maxTicks = 400)
+	public void carriersOnlyWalk(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer a = TestPlayers.join(server, "carry_a");
+		ServerPlayer b = TestPlayers.join(server, "carry_b");
+		Round round = start(helper, List.of(a, b), 2011L);
+		AtomicReference<Boolean> sprinting = new AtomicReference<>(false);
+		AtomicInteger mark = new AtomicInteger(-1);
+		AtomicReference<Double> jumpStrength = new AtomicReference<>(0.0);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " " + describe(a) + " / " + describe(b) + " carriers " + round.objectives().carriers("crate"))
+				.everyTick(() -> {
+					if (sprinting.get()) {
+						a.setSprinting(true);
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					jumpStrength.set(a.getAttributeValue(Attributes.JUMP_STRENGTH));
+					helper.assertTrue(jumpStrength.get() > 0.4, "a player on their feet jumps: " + jumpStrength.get());
+					round.objectives().completeCurrentStage();
+					helper.assertTrue(round.isStageDone("power"), "the first stage is done (debug path)");
+					// The first carrier runs up to the crate.
+					sprinting.set(true);
+					mark.set(round.playTicks());
+				})
+				.then("lifted", () -> round.playTicks() >= mark.get() + 3, () -> {
+					sprinting.set(false);
+					BlockPos crate = object(round, "crate");
+					round.onUseBlock(a, crate);
+					round.onUseBlock(b, crate);
+					helper.assertValueEqual(round.objectives().carriers("crate").size(), 2, "two players lift the crate");
+					mark.set(round.playTicks());
+				})
+				.then("burdened", () -> round.playTicks() >= mark.get() + 2, () -> {
+					for (ServerPlayer player : List.of(a, b)) {
+						String name = player.getName().getString();
+						helper.assertTrue(round.objectives().carrying(player.getUUID()), name + " carries the crate");
+						helper.assertTrue(body(round, player).burdened() && state(helper, player).burdened(), name + "'s body is burdened, clients know it");
+						helper.assertTrue(player.getAttributeValue(Attributes.JUMP_STRENGTH) == 0.0,
+								name + " cannot jump with the crate: jump strength " + player.getAttributeValue(Attributes.JUMP_STRENGTH));
+						helper.assertValueEqual(player.getFoodData().getFoodLevel(), Body.FOOD_NO_SPRINT, name + "'s food bar keeps them from sprinting");
+						helper.assertTrue(!player.isSprinting(), name + " does not sprint with the crate");
+					}
+
+					ServerLevel level = round.level();
+					Body body = body(round, a);
+					float east = -90.0F;
+					int stamina = stamina(a).percent();
+					helper.assertTrue(stamina >= 25, "enough stamina for a slide: " + stamina(a));
+
+					// Right after running a slide would start; not with the crate.
+					helper.assertTrue(!body.startMove(a, Motion.SLIDE, a.position(), east), "no slide with the crate, even right after running");
+
+					// The barricade and the duct of the corridor: both carriers go there together.
+					Vec3 before = feet(round, PolygonZero.BARRIER_X - 1, 14);
+					Vec3 behind = feet(round, PolygonZero.BARRIER_X - 3, 14);
+					a.snapTo(before.x, before.y, before.z, east, 0.0F);
+					b.snapTo(behind.x, behind.y, behind.z, east, 0.0F);
+					helper.assertTrue(MotionPlanner.planVault(level, a, before, east, 1.6, 12).isPresent(), "the barricade could be vaulted from " + before);
+					helper.assertTrue(!body.startMove(a, Motion.VAULT, a.position(), east), "no vault with the crate");
+					Vec3 duct = feet(round, PolygonZero.BARRIER_X - 1, 16);
+					a.snapTo(duct.x, duct.y, duct.z, east, 0.0F);
+					helper.assertTrue(MotionPlanner.lowGapAhead(level, a, a.position(), east), "a low gap ahead");
+					helper.assertTrue(!body.startMove(a, Motion.PRONE, a.position(), east), "no crawling with the crate");
+					helper.assertValueEqual(state(helper, a).motion(), Motion.NONE, "the carrier keeps walking");
+					helper.assertValueEqual(a.getPose(), Pose.STANDING, "the carrier stands");
+					helper.assertTrue(stamina(a).percent() >= stamina, "refused moves cost nothing: " + stamina + " -> " + stamina(a));
+					helper.assertTrue(body.startMove(a, Motion.NONE, a.position(), east), "standing still is always allowed");
+
+					AABB dock = round.zoneBox("dock");
+					TestPlayers.teleport(a, level, new Vec3(dock.getCenter().x - 1, dock.minY, dock.getCenter().z));
+					TestPlayers.teleport(b, level, new Vec3(dock.getCenter().x + 1, dock.minY, dock.getCenter().z));
+				})
+				.then("delivered", () -> round.isTaskDone("crate") && !body(round, a).burdened() && !body(round, b).burdened(), () -> {
+					helper.assertTrue(round.objectives().carriers("crate").isEmpty(), "nobody carries a delivered crate");
+
+					for (ServerPlayer player : List.of(a, b)) {
+						String name = player.getName().getString();
+						helper.assertTrue(!state(helper, player).burdened(), name + "'s clients know the crate is down");
+						helper.assertTrue(player.getAttribute(Attributes.JUMP_STRENGTH).getModifier(Polnoch.id("no_jump")) == null, name + " jumps again");
+						helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.JUMP_STRENGTH) - jumpStrength.get()) < 1e-6,
+								name + "'s jump strength is back: " + player.getAttributeValue(Attributes.JUMP_STRENGTH));
+					}
+
+					mark.set(round.playTicks());
+				})
+				.then("can sprint", () -> round.playTicks() >= mark.get() + 2, () -> {
+					helper.assertValueEqual(a.getFoodData().getFoodLevel(), Body.FOOD_OK, "the food bar lets a free player sprint again");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TestPlayers.leave(server, a);
+					TestPlayers.leave(server, b);
+				})
 				.start();
 	}
 

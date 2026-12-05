@@ -7,8 +7,9 @@ import net.minecraft.network.codec.StreamCodec;
 
 /**
  * What everyone may know about a player's body in a round: the health stage, the current move, the unconscious
- * timer and who is helping them up. Attachment {@code polnoch:body}, synced to every client that sees the player
- * (poses and animations of others need it); not saved. The server is the only one that sets it.
+ * timer, who is helping them up and whether they carry a load. Attachment {@code polnoch:body}, synced to every
+ * client that sees the player (poses and animations of others need it); not saved. The server is the only one that
+ * sets it.
  *
  * @param stage        health stage
  * @param motion       the move the player makes (crawl, vault, slide), confirmed by the server
@@ -16,9 +17,11 @@ import net.minecraft.network.codec.StreamCodec;
  * @param revive       progress of being helped up, 0–1000 (0 when nobody helps)
  * @param reviver      name of the helper ("" when nobody helps; the player's own name for «Стальной хребет»)
  * @param selfRevive   the player can get up alone (habit «Стальной хребет», once per trial)
+ * @param burdened     the player carries a heavy load (a carry task): walking only — no sprinting, jumping or moves
  */
-public record BodyState(HealthStage stage, Motion motion, long downedUntil, int revive, String reviver, boolean selfRevive) {
-	public static final BodyState DEFAULT = new BodyState(HealthStage.INTACT, Motion.NONE, 0L, 0, "", false);
+public record BodyState(HealthStage stage, Motion motion, long downedUntil, int revive, String reviver, boolean selfRevive,
+		boolean burdened) {
+	public static final BodyState DEFAULT = new BodyState(HealthStage.INTACT, Motion.NONE, 0L, 0, "", false, false);
 
 	public static final StreamCodec<ByteBuf, BodyState> STREAM_CODEC = StreamCodec.of(BodyState::write, BodyState::read);
 
@@ -29,6 +32,7 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 		ByteBufCodecs.VAR_INT.encode(buf, state.revive);
 		ByteBufCodecs.STRING_UTF8.encode(buf, state.reviver);
 		ByteBufCodecs.BOOL.encode(buf, state.selfRevive);
+		ByteBufCodecs.BOOL.encode(buf, state.burdened);
 	}
 
 	private static BodyState read(ByteBuf buf) {
@@ -38,8 +42,10 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 		int revive = ByteBufCodecs.VAR_INT.decode(buf);
 		String reviver = ByteBufCodecs.STRING_UTF8.decode(buf);
 		boolean selfRevive = ByteBufCodecs.BOOL.decode(buf);
+		boolean burdened = ByteBufCodecs.BOOL.decode(buf);
 		HealthStage[] stages = HealthStage.values();
-		return new BodyState(stages[Math.floorMod(stage, stages.length)], Motion.byOrdinal(motion), downedUntil, revive, reviver, selfRevive);
+		return new BodyState(stages[Math.floorMod(stage, stages.length)], Motion.byOrdinal(motion), downedUntil, revive, reviver, selfRevive,
+				burdened);
 	}
 
 	public boolean downed() {
@@ -57,22 +63,26 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 	}
 
 	public BodyState withStage(HealthStage value) {
-		return new BodyState(value, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive);
+		return new BodyState(value, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened);
 	}
 
 	public BodyState withMotion(Motion value) {
-		return new BodyState(this.stage, value, this.downedUntil, this.revive, this.reviver, this.selfRevive);
+		return new BodyState(this.stage, value, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened);
 	}
 
 	public BodyState withDownedUntil(long value) {
-		return new BodyState(this.stage, this.motion, value, this.revive, this.reviver, this.selfRevive);
+		return new BodyState(this.stage, this.motion, value, this.revive, this.reviver, this.selfRevive, this.burdened);
 	}
 
 	public BodyState withRevive(int value, String by) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, value, by, this.selfRevive);
+		return new BodyState(this.stage, this.motion, this.downedUntil, value, by, this.selfRevive, this.burdened);
 	}
 
 	public BodyState withSelfRevive(boolean value) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, value);
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, value, this.burdened);
+	}
+
+	public BodyState withBurdened(boolean value) {
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, value);
 	}
 }

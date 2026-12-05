@@ -147,7 +147,7 @@
 	"message.polnoch.trial.deliver.done": "Inserted: %1$s/%2$s",
 	"message.polnoch.trial.carry.need_more": "Too heavy, you need someone else: %1$s/%2$s",
 	"message.polnoch.trial.carry.help": "%1$s is trying to lift the crate — help them",
-	"message.polnoch.trial.carry.lifted": "Lifted. Carry it to the marked zone and stay within four steps of each other",
+	"message.polnoch.trial.carry.lifted": "Lifted. With the crate you can only walk: no running, no jumping. Carry it to the marked zone and stay within four steps of each other",
 	"message.polnoch.trial.carry.dropped_apart": "The crate slipped: you moved apart",
 	"message.polnoch.trial.carry.dropped_gone": "The crate fell: one of the carriers is gone",
 	"message.polnoch.trial.hold.progress": "Holding: %1$s/%2$s s",

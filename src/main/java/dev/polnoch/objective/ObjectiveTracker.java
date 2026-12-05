@@ -313,4 +313,15 @@ public final class ObjectiveTracker {
 		TaskRuntime task = this.tasks.get(taskId);
 		return task instanceof CarryTask carry ? carry.carriers() : List.of();
 	}
+
+	/** Whether the player carries a load of any task now: the round keeps such a player at a walk. */
+	public boolean carrying(UUID player) {
+		for (TaskRuntime task : this.tasks.values()) {
+			if (task instanceof CarryTask carry && carry.carries(player)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
 }
