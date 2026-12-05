@@ -373,9 +373,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyUp);
 		context.waitTicks(10);
 
+		String speeds = String.format(Locale.ROOT, "%.3f blocks a tick walking, %.3f with jump and sprint held", walking, jumping);
+
 		if (walking < 0.03 || jumping > walking * 1.15 + 0.003) {
-			throw new AssertionError(String.format(Locale.ROOT, "carrying: %.3f blocks a tick walking, %.3f with jump and sprint held", walking, jumping));
+			throw new AssertionError("carrying the crate: " + speeds);
 		}
+
+		Polnoch.LOGGER.info("Carrying the crate ({}): {}, never off the ground, no sprint", variant, speeds);
 
 		if (!server.computeOnServer(s -> BodyClientChecks.carrying(s, me))) {
 			throw new AssertionError("the crate fell while it was carried at a walk");
