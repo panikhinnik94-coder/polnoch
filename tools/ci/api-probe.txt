@@ -1,10 +1,10 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 1, round 6: how a player logs in (saved data), client-loaded and dimension-change flags.
-class net.minecraft.server.players.PlayerList
-private net.minecraft.server.network.ServerConfigurationPacketListenerImpl
-class net.minecraft.world.level.storage.PlayerDataStorage
-class net.minecraft.world.level.storage.TagValueInput
-find NameAndId
-class net.minecraft.world.entity.player.Player
-class net.minecraft.server.level.ServerPlayer
-class net.minecraft.gametest.framework.GameTestHelper
+# Stage 1, round 7: how the login prepares the spawn, where "client loaded" lives.
+find PrepareSpawnTask
+private net.minecraft.server.network.config.PrepareSpawnTask
+private net.minecraft.server.network.config.PrepareSpawnTask$Ready
+private net.minecraft.server.network.config.PrepareSpawnTask$Preparing
+class net.minecraft.server.network.ServerGamePacketListenerImpl
+class net.minecraft.world.entity.Entity
+class net.minecraft.util.ProblemReporter
+class net.minecraft.server.players.NameAndId
