@@ -752,8 +752,8 @@ public final class Round implements RoundContext {
 		return false;
 	}
 
-	/** A right click on a block of the instance. */
-	UseResult onUseBlock(ServerPlayer player, BlockPos pos) {
+	/** A right click on a block of the instance (also called by tests to use objects). */
+	public UseResult onUseBlock(ServerPlayer player, BlockPos pos) {
 		Optional<RoundObject> object = objectAt(pos);
 
 		if (object.isEmpty()) {

@@ -8,7 +8,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"dev.polnoch.test.PolnochGameTests"
+			"dev.polnoch.test.PolnochGameTests",
+			"dev.polnoch.test.TrialGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

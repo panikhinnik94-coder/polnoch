@@ -40,10 +40,10 @@ public final class PolygonZero {
 	public static final int SIZE_Z = 31;
 
 	private static final BlockState FLOOR = Blocks.POLISHED_ANDESITE.defaultBlockState();
-	private static final BlockState CORRIDOR_FLOOR = Blocks.GRAY_CONCRETE.defaultBlockState();
+	private static final BlockState CORRIDOR_FLOOR = Blocks.CONCRETE.gray().defaultBlockState();
 	private static final BlockState CEILING = Blocks.SMOOTH_STONE.defaultBlockState();
-	private static final BlockState WALL_LOW = Blocks.CYAN_TERRACOTTA.defaultBlockState();
-	private static final BlockState WALL_HIGH = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+	private static final BlockState WALL_LOW = Blocks.DYED_TERRACOTTA.cyan().defaultBlockState();
+	private static final BlockState WALL_HIGH = Blocks.DYED_TERRACOTTA.white().defaultBlockState();
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 	private static final BlockState SHELF = Blocks.SPRUCE_PLANKS.defaultBlockState();
 
@@ -157,7 +157,8 @@ public final class PolygonZero {
 
 	private static void switchboard(MapTemplate.Builder map) {
 		// Fuse box on the north wall and the main switch next to it.
-		map.object("fuse_box", 26, 2, 1, Blocks.COPPER_BULB.defaultBlockState().setValue(BlockStateProperties.LIT, false));
+		// Waxed copper: the map must not change by itself (oxidation) during a round.
+		map.object("fuse_box", 26, 2, 1, Blocks.COPPER_BULB.waxed().unaffected().defaultBlockState().setValue(BlockStateProperties.LIT, false));
 		map.object("switch", 29, 2, 1, Blocks.LEVER.defaultBlockState()
 				.setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
@@ -176,7 +177,7 @@ public final class PolygonZero {
 
 	private static void radioRoom(MapTemplate.Builder map) {
 		map.zone("radio", 36, 1, 4, 41, 4, 9);
-		map.fill(36, 0, 4, 41, 0, 9, Blocks.ORANGE_CONCRETE.defaultBlockState());
+		map.fill(36, 0, 4, 41, 0, 9, Blocks.CONCRETE.orange().defaultBlockState());
 
 		// Radio desk with "equipment".
 		map.fill(37, 1, 1, 41, 1, 1, SHELF);
@@ -197,7 +198,7 @@ public final class PolygonZero {
 		// Four coloured buttons on the south wall; the colour plates are in the wall above them.
 		String[] colours = {"red", "green", "blue", "yellow"};
 		String[] labels = {"trial.polnoch.color.red", "trial.polnoch.color.green", "trial.polnoch.color.blue", "trial.polnoch.color.yellow"};
-		Block[] plates = {Blocks.RED_CONCRETE, Blocks.LIME_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.YELLOW_CONCRETE};
+		Block[] plates = {Blocks.CONCRETE.red(), Blocks.CONCRETE.lime(), Blocks.CONCRETE.blue(), Blocks.CONCRETE.yellow()};
 		BlockState button = Blocks.STONE_BUTTON.defaultBlockState()
 				.setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
@@ -221,7 +222,7 @@ public final class PolygonZero {
 	private static void loadingBay(MapTemplate.Builder map) {
 		map.object("crate", 14, 1, 26, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
 		map.zone("dock", 28, 1, 20, 31, 4, 27);
-		map.fill(28, 0, 20, 31, 0, 27, Blocks.YELLOW_CONCRETE.defaultBlockState());
+		map.fill(28, 0, 20, 31, 0, 27, Blocks.CONCRETE.yellow().defaultBlockState());
 
 		// Stacks of logs: obstacles to carry the crate around.
 		map.fill(19, 1, 20, 20, 2, 21, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
@@ -235,7 +236,7 @@ public final class PolygonZero {
 		door(map, "exit_door_left", 38, DoorHingeSide.LEFT);
 		door(map, "exit_door_right", 39, DoorHingeSide.RIGHT);
 		map.zone("exit", 35, 1, 25, 42, 4, 29);
-		map.fill(35, 0, 25, 42, 0, 29, Blocks.LIME_CONCRETE.defaultBlockState());
+		map.fill(35, 0, 25, 42, 0, 29, Blocks.CONCRETE.lime().defaultBlockState());
 	}
 
 	private static void door(MapTemplate.Builder map, String objectId, int x, DoorHingeSide hinge) {

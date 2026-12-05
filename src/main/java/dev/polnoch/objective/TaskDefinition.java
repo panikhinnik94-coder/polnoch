@@ -31,7 +31,7 @@ import dev.polnoch.map.MapTemplate;
  * @param slots    slot group of the map where the items appear (collect)
  * @param count    how many items (collect, deliver) or how long the code is (puzzle; 0 = every button)
  * @param item     the key item (collect gives it, deliver takes it)
- * @param block    block that shows an item lying at its slot (collect; a lightning rod by default)
+ * @param block    block that shows an item lying at its slot (collect; a waxed lightning rod by default)
  * @param zone     map zone: where to carry (carry_together), to stay (hold_zone), the exit (escape)
  * @param seconds  how long to hold the zone (hold_zone)
  * @param players  players needed: carriers (carry_together, 2 by default) or in the zone (hold_zone, 1 by default);
@@ -56,7 +56,7 @@ public record TaskDefinition(
 		Optional<String> hint
 ) {
 	public static final Pattern ID = Pattern.compile("[a-z0-9_]+");
-	public static final BlockState DEFAULT_PICKUP_BLOCK = Blocks.LIGHTNING_ROD.defaultBlockState();
+	public static final BlockState DEFAULT_PICKUP_BLOCK = Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState();
 
 	public static final Codec<TaskDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TaskDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("id", Codec.STRING).forGetter(TaskDefinition::id),

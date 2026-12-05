@@ -46,7 +46,7 @@ public final class TrialHud {
 		TrialHudPayload hud = ClientTrialState.hud();
 		Minecraft minecraft = Minecraft.getInstance();
 
-		if (!hud.active() || minecraft.options.hideGui) {
+		if (!hud.active()) {
 			return;
 		}
 
