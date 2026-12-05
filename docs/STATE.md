@@ -60,8 +60,8 @@
 
 ## Чем подтверждено
 
-Прогон CI [RUN_ID](https://github.com/panikhinnik94-coder/polnoch/actions/runs/RUN_ID) (коммит `COMMIT`, ветка `stage-2`,
-версия 0.0.3), все три job зелёные:
+Прогон CI [47569824066](https://github.com/panikhinnik94-coder/polnoch/actions/runs/47569824066) (коммит `60df5fa`,
+ветка `stage-2`, версия 0.0.3), все три job зелёные:
 
 - серверные GameTest: все 26 прошли. Тело — 10 тестов: стадии и хромота, без регенерации, кровь при ходьбе; выносливость
   и истощение; подъём товарищем с прерыванием уроном; «Стальной хребет» один раз и проигрыш одиночки; удар по лежащему,
@@ -75,10 +75,12 @@
   `-body-mark` — ромб «Point · 1 m» с именем; `-body-downed` — красный экран, «UNCONSCIOUS», «Help can still come for 0:59»,
   подсказка «get up alone (Steel spine)»; `-body-limp` — «badly wounded», красные края. Сервер согласен с клиентом,
   где кончились перелезание и подкат; «moved wrongly» в логах нет;
-- сборка: `.mrpack` и серверный пакет; серверный пакет отвечает «network protocol 3», в логах ни одной ошибки.
+- сборка: `polnoch-0.0.3.mrpack` (442 979 байт) и `polnoch-server-0.0.3.zip` (3 279 728 байт); серверный пакет
+  стартует за 4 с, `polnoch version` отвечает «Midnight Protocol 0.0.3 · network protocol 3», в логах ни одной ошибки.
 
-Финальная проверка — CI на `main` после слияния ветки `stage-2` (fast-forward): прогон
-[MAIN_RUN_ID](https://github.com/panikhinnik94-coder/polnoch/actions/runs/MAIN_RUN_ID).
+Ветка `stage-2` слита в `main` перемоткой (fast-forward); CI на `main` для того же коммита зелёный:
+[47570248551](https://github.com/panikhinnik94-coder/polnoch/actions/runs/47570248551). Следующий коммит меняет только
+этот файл (номера прогонов).
 
 ## Не сделано или частично
 
