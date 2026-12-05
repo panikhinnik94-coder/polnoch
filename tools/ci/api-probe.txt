@@ -1,9 +1,10 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 1, round 5: block state format of 26.3 data files.
-resources data/minecraft/worldgen/processor_list/
-resource data/minecraft/worldgen/processor_list/farm_plains.json
-resource data/minecraft/worldgen/processor_list/mossify_10_percent.json
-resources data/minecraft/worldgen/configured_feature/
-class net.minecraft.world.level.block.state.StateHolder
-find BlockStateParser
-class net.minecraft.commands.arguments.blocks.BlockStateParser
+# Stage 1, round 6: how a player logs in (saved data), client-loaded and dimension-change flags.
+class net.minecraft.server.players.PlayerList
+private net.minecraft.server.network.ServerConfigurationPacketListenerImpl
+class net.minecraft.world.level.storage.PlayerDataStorage
+class net.minecraft.world.level.storage.TagValueInput
+find NameAndId
+class net.minecraft.world.entity.player.Player
+class net.minecraft.server.level.ServerPlayer
+class net.minecraft.gametest.framework.GameTestHelper
