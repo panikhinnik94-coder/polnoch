@@ -117,9 +117,10 @@ public final class BodyHud {
 		graphics.fill(0, 0, width, height, 0x60200000);
 		edges(graphics, 0x90, time);
 
-		// Below the hint under the crosshair, clear of the trial panel at the top left.
+		// Below the hint under the crosshair (clear of the trial panel at the top left) and, on small screens, above the
+		// action bar (the game draws it 68 pixels above the bottom).
 		int cx = width / 2;
-		int y = height / 2 + 30;
+		int y = Math.max(height / 2 + 28, Math.min(height / 2 + 30, height - 72 - (font.lineHeight * 2 + 4)));
 		graphics.centeredText(font, Component.translatable("hud.polnoch.body.downed"), cx, y, DOWNED_TITLE);
 		long seconds = state.downedSecondsLeft(now);
 		Component timer = Component.translatable("hud.polnoch.body.downed.timer", String.format("%d:%02d", seconds / 60, seconds % 60));
