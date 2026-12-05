@@ -166,39 +166,47 @@ public class TrialGameTests {
 		helper.succeed();
 	}
 
-	/** Placing a map writes every block; the reset after a round writes back only what changed and clears items. */
-	@GameTest(maxTicks = 100)
+	/**
+	 * Placing a map writes every block; the reset after a round writes back only what changed and clears items.
+	 * The item is dropped after the chunks are loaded and waits until the world sees it, as in a real round:
+	 * entities of a chunk that is still loading are hidden from searches by area.
+	 */
+	@GameTest(maxTicks = 200)
 	public void mapResetRestoresBlocks(GameTestHelper helper) {
 		TrialManager manager = manager(helper);
 		TrialInstance instance = manager.instances().acquire(0).orElseThrow(() -> helper.assertionException("no free instance"));
+		ServerLevel level = instance.level();
+		MapTemplate map = TrialMaps.get(PolygonZero.ID).orElseThrow();
+		BlockPos origin = instance.origin();
+		AtomicReference<ItemEntity> junk = new AtomicReference<>();
 
-		try {
-			ServerLevel level = instance.level();
-			MapTemplate map = TrialMaps.get(PolygonZero.ID).orElseThrow();
-			BlockPlacer first = instance.startPlacing(map);
-			first.runToCompletion();
-			instance.placementDone();
-			assertMapPlaced(helper, level, map, instance.origin(), "after placing");
-
-			BlockPos origin = instance.origin();
-			level.setBlock(origin.offset(0, 1, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-			level.setBlock(origin.offset(5, 2, 6), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-			level.setBlock(origin.offset(20, 3, 15), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
-			ItemEntity junk = new ItemEntity(level, origin.getX() + 5.5, origin.getY() + 1.5, origin.getZ() + 5.5, new ItemStack(Items.STICK));
-			level.addFreshEntity(junk);
-
-			BlockPlacer reset = instance.startPlacing(map);
-			reset.runToCompletion();
-			instance.placementDone();
-			assertMapPlaced(helper, level, map, origin, "after reset");
-			helper.assertTrue(reset.checked() >= map.volume(), "reset must check the whole map, checked " + reset.checked());
-			helper.assertTrue(reset.changed() >= 3 && reset.changed() < 20, "reset must rewrite only the 3 changed blocks, wrote " + reset.changed());
-			helper.assertTrue(junk.isRemoved(), "an item lying in the instance must be cleared by the reset");
-		} finally {
-			manager.instances().release(instance);
-		}
-
-		helper.succeed();
+		new Scenario(helper)
+				.diagnostics(() -> "(item " + junk.get() + ")")
+				.cleanup(() -> manager.instances().release(instance))
+				.then("map placed", () -> true, () -> {
+					BlockPlacer first = instance.startPlacing(map);
+					first.runToCompletion();
+					instance.placementDone();
+					assertMapPlaced(helper, level, map, origin, "after placing");
+				})
+				.then("map damaged", () -> true, () -> {
+					level.setBlock(origin.offset(0, 1, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+					level.setBlock(origin.offset(5, 2, 6), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+					level.setBlock(origin.offset(20, 3, 15), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+					ItemEntity item = new ItemEntity(level, origin.getX() + 5.5, origin.getY() + 1.5, origin.getZ() + 5.5, new ItemStack(Items.STICK));
+					helper.assertTrue(level.addFreshEntity(item), "the item must be added to the instance");
+					junk.set(item);
+				})
+				.then("item visible", () -> !level.getEntitiesOfClass(ItemEntity.class, junk.get().getBoundingBox().inflate(1.0), item -> item == junk.get()).isEmpty(), () -> {
+					BlockPlacer reset = instance.startPlacing(map);
+					reset.runToCompletion();
+					instance.placementDone();
+					assertMapPlaced(helper, level, map, origin, "after reset");
+					helper.assertTrue(reset.checked() >= map.volume(), "reset must check the whole map, checked " + reset.checked());
+					helper.assertTrue(reset.changed() >= 3 && reset.changed() < 20, "reset must rewrite only the 3 changed blocks, wrote " + reset.changed());
+					helper.assertTrue(junk.get().isRemoved(), "an item lying in the instance must be cleared by the reset");
+				})
+				.start();
 	}
 
 	/**
@@ -480,6 +488,9 @@ public class TrialGameTests {
 				.diagnostics(() -> describe(round))
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					ServerLevel instance = round.level();
+					// A client confirms the move into the instance within a tick; until then the server ignores damage.
+					TestPlayers.acceptTeleport(h);
+					TestPlayers.acceptTeleport(i);
 					round.onUseBlock(h, round.objectives().pickupPositions("fuses").getFirst());
 					h.hurtServer(instance, h.damageSources().fellOutOfWorld(), 1000.0F);
 					helper.assertTrue(h.isAlive() && h.getHealth() > 0, "a fatal hit in a trial must not kill");

@@ -10,12 +10,21 @@ import net.minecraft.gametest.framework.GameTestHelper;
 /**
  * A GameTest that runs over many ticks: each step waits for its condition, then runs its action.
  * The test succeeds after the last step. If it times out, the message names the step it was waiting for.
+ *
+ * <p>At most one step runs per tick, and nothing runs after a failed step. The GameTest framework may call
+ * {@link GameTestHelper#onEachTick} callbacks of several ticks in one go (it counts ticks by game time), and a
+ * step that ran again after a failure would replace the real error with a confusing one.
  */
 final class Scenario {
 	private final GameTestHelper helper;
 	private final List<Step> steps = new ArrayList<>();
 	private Supplier<String> diagnostics = () -> "";
+	private Runnable cleanup = () -> {
+	};
+	private boolean cleanedUp;
 	private int index;
+	private long lastTick = -1;
+	private boolean failed;
 
 	Scenario(GameTestHelper helper) {
 		this.helper = helper;
@@ -32,33 +41,58 @@ final class Scenario {
 		return this;
 	}
 
+	/** Runs once when the scenario ends: after the last step, after a failed step or at the timeout. */
+	Scenario cleanup(Runnable cleanup) {
+		this.cleanup = cleanup;
+		return this;
+	}
+
 	void start() {
 		this.helper.onEachTick(this::tick);
 		this.helper.runBeforeTestEnd(() -> {
-			if (this.index < this.steps.size()) {
+			cleanUp();
+
+			if (!this.failed && this.index < this.steps.size()) {
 				throw this.helper.assertionException("timed out waiting for step '" + this.steps.get(this.index).name() + "' " + this.diagnostics.get());
 			}
 		});
 	}
 
 	private void tick() {
-		while (this.index < this.steps.size()) {
-			Step step = this.steps.get(this.index);
+		long tick = this.helper.getTick();
 
-			if (!step.condition().getAsBoolean()) {
-				return;
-			}
-
-			step.action().run();
-			this.index++;
-
-			if (this.index == this.steps.size()) {
-				this.helper.succeed();
-				return;
-			}
-
-			// The next step waits at least one tick, so the round reacts to what this step did.
+		if (this.failed || tick == this.lastTick || this.index >= this.steps.size()) {
 			return;
+		}
+
+		this.lastTick = tick;
+		Step step = this.steps.get(this.index);
+
+		if (!step.condition().getAsBoolean()) {
+			return;
+		}
+
+		try {
+			step.action().run();
+		} catch (RuntimeException | Error e) {
+			this.failed = true;
+			cleanUp();
+			throw e;
+		}
+
+		// The next step waits at least one tick, so the round reacts to what this step did.
+		this.index++;
+
+		if (this.index == this.steps.size()) {
+			cleanUp();
+			this.helper.succeed();
+		}
+	}
+
+	private void cleanUp() {
+		if (!this.cleanedUp) {
+			this.cleanedUp = true;
+			this.cleanup.run();
 		}
 	}
 
