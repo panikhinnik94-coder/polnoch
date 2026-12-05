@@ -1,6 +1,7 @@
 package dev.polnoch.objective;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.network.chat.Component;
@@ -133,13 +134,33 @@ public abstract class TaskRuntime {
 		return this.round.playersInPlay();
 	}
 
-	/** Players a task needs: what it asks for, but never more than the players still in play (and at least one). */
+	/** Players a task needs: what it asks for, but never more than the players on their feet (and at least one). */
 	protected int playersNeeded() {
-		return Math.max(1, Math.min(this.definition.playersNeeded(), playersInPlay().size()));
+		return Math.max(1, Math.min(this.definition.playersNeeded(), this.round.playersAble().size()));
 	}
 
 	protected Component title() {
 		return Component.translatable(this.definition.title());
+	}
+
+	/** The hint a player sees aiming at one of the task's objects while the task is active. */
+	public Component hint(ServerPlayer player, RoundObject object) {
+		return Component.translatable(holdTicks(player, object) > 0 ? "hud.polnoch.hint.hold" : "hud.polnoch.hint.click", title());
+	}
+
+	/** What a player does while holding the button on the object (next to the ring). */
+	public Component holdLabel(ServerPlayer player, RoundObject object) {
+		return title();
+	}
+
+	/** Ticks a player holds the use button on the object to use it; 0 — a click is enough. */
+	public int holdTicks(ServerPlayer player, RoundObject object) {
+		return isDone() ? 0 : this.definition.holdTicks();
+	}
+
+	/** The hint after the task is done; empty — the object has nothing more to offer. */
+	public Optional<Component> hintAfterDone(ServerPlayer player, RoundObject object) {
+		return Optional.empty();
 	}
 
 	public enum Status {

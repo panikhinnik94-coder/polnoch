@@ -26,7 +26,11 @@ public record BalanceDefinition(
 		NightVision nightVision,
 		Downed downed,
 		HidingSearch hidingSearch,
-		RatingS ratingS
+		RatingS ratingS,
+		Health health,
+		Moves moves,
+		Doors doors,
+		Pings pings
 ) {
 	/** The balance used by trials unless a trial names another one. */
 	public static final Identifier DEFAULT_ID = Polnoch.id("default");
@@ -41,7 +45,11 @@ public record BalanceDefinition(
 			PolnochCodecs.field("night_vision", NightVision.CODEC).forGetter(BalanceDefinition::nightVision),
 			PolnochCodecs.field("downed", Downed.CODEC).forGetter(BalanceDefinition::downed),
 			PolnochCodecs.field("hiding_search", HidingSearch.CODEC).forGetter(BalanceDefinition::hidingSearch),
-			PolnochCodecs.field("rating_s", RatingS.CODEC).forGetter(BalanceDefinition::ratingS)
+			PolnochCodecs.field("rating_s", RatingS.CODEC).forGetter(BalanceDefinition::ratingS),
+			PolnochCodecs.field("health", Health.CODEC).forGetter(BalanceDefinition::health),
+			PolnochCodecs.field("moves", Moves.CODEC).forGetter(BalanceDefinition::moves),
+			PolnochCodecs.field("doors", Doors.CODEC).forGetter(BalanceDefinition::doors),
+			PolnochCodecs.field("pings", Pings.CODEC).forGetter(BalanceDefinition::pings)
 	).apply(instance, BalanceDefinition::new)));
 
 	/** Enemies at the start of a trial for the given number of players. */
@@ -66,7 +74,11 @@ public record BalanceDefinition(
 				.atMost("trial_minutes.target_max", this.trialMinutes.targetMax(), "trial_minutes.limit", this.trialMinutes.limit());
 
 		checks.positive("stamina.sprint_seconds", this.stamina.sprintSeconds())
-				.positive("stamina.full_recovery_seconds", this.stamina.fullRecoverySeconds());
+				.positive("stamina.full_recovery_seconds", this.stamina.fullRecoverySeconds())
+				.range("stamina.recovery_delay_seconds", this.stamina.recoveryDelaySeconds(), 0, 10)
+				.range("stamina.sprint_again_percent", this.stamina.sprintAgainPercent(), 0, 100)
+				.range("stamina.vault_cost_percent", this.stamina.vaultCostPercent(), 0, 100)
+				.range("stamina.slide_cost_percent", this.stamina.slideCostPercent(), 0, 100);
 
 		NoiseRadius noise = this.noiseRadius;
 		checks.range("noise_radius.crouch_step", noise.crouchStep(), 0, 128)
@@ -98,7 +110,33 @@ public record BalanceDefinition(
 		checks.positive("downed.revive_window_seconds", this.downed.reviveWindowSeconds())
 				.positive("downed.revive_duration_seconds", this.downed.reviveDurationSeconds())
 				.lessThan("downed.revive_duration_seconds", this.downed.reviveDurationSeconds(), "downed.revive_window_seconds", this.downed.reviveWindowSeconds())
-				.range("downed.health_after_revive_percent", this.downed.healthAfterRevivePercent(), 1, 100);
+				.range("downed.health_after_revive_percent", this.downed.healthAfterRevivePercent(), 1, 100)
+				.range("downed.revive_range", this.downed.reviveRange(), 1, 8);
+
+		Health health = this.health;
+		checks.range("health.wounded_below_percent", health.woundedBelowPercent(), 1, 100)
+				.range("health.badly_wounded_below_percent", health.badlyWoundedBelowPercent(), 1, 100)
+				.lessThan("health.badly_wounded_below_percent", health.badlyWoundedBelowPercent(), "health.wounded_below_percent", health.woundedBelowPercent())
+				.range("health.wounded_slowdown_percent", health.woundedSlowdownPercent(), 0, 90)
+				.range("health.badly_wounded_slowdown_percent", health.badlyWoundedSlowdownPercent(), 0, 90)
+				.positive("health.blood_wounded_seconds", health.bloodWoundedSeconds())
+				.positive("health.blood_badly_wounded_seconds", health.bloodBadlyWoundedSeconds());
+
+		Moves moves = this.moves;
+		checks.range("moves.vault_seconds", moves.vaultSeconds(), 0.2, 3)
+				.range("moves.vault_max_height", moves.vaultMaxHeight(), 0.5, 2.5)
+				.range("moves.slide_seconds", moves.slideSeconds(), 0.2, 3)
+				.range("moves.slide_speed", moves.slideSpeed(), 1, 20);
+
+		Doors doors = this.doors;
+		checks.range("doors.open_seconds", doors.openSeconds(), 0.1, 10)
+				.range("doors.close_seconds", doors.closeSeconds(), 0.1, 10)
+				.range("doors.ajar_percent", doors.ajarPercent(), 1, 99)
+				.range("doors.unlock_seconds", doors.unlockSeconds(), 0.1, 10)
+				.range("doors.unboard_seconds", doors.unboardSeconds(), 0.1, 30);
+
+		checks.range("pings.lifetime_seconds", this.pings.lifetimeSeconds(), 1, 120)
+				.range("pings.range", this.pings.range(), 8, 256);
 
 		checks.range("hiding_search.base_find_chance", this.hidingSearch.baseFindChance(), 0, 1)
 				.range("hiding_search.seen_entering_bonus", this.hidingSearch.seenEnteringBonus(), 0, 1)
@@ -138,11 +176,20 @@ public record BalanceDefinition(
 		).apply(instance, TrialMinutes::new)));
 	}
 
-	/** Sprint stamina, in seconds. */
-	public record Stamina(double sprintSeconds, double fullRecoverySeconds) {
+	/**
+	 * Sprint stamina: a full bar lasts sprint_seconds of running and refills in full_recovery_seconds, starting
+	 * recovery_delay_seconds after the sprint stops. An empty bar locks sprinting until it is back at
+	 * sprint_again_percent. A vault and a slide cost a share of the bar.
+	 */
+	public record Stamina(double sprintSeconds, double fullRecoverySeconds, double recoveryDelaySeconds, int sprintAgainPercent,
+			int vaultCostPercent, int slideCostPercent) {
 		public static final Codec<Stamina> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Stamina>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("sprint_seconds", Codec.DOUBLE).forGetter(Stamina::sprintSeconds),
-				PolnochCodecs.field("full_recovery_seconds", Codec.DOUBLE).forGetter(Stamina::fullRecoverySeconds)
+				PolnochCodecs.field("full_recovery_seconds", Codec.DOUBLE).forGetter(Stamina::fullRecoverySeconds),
+				PolnochCodecs.field("recovery_delay_seconds", Codec.DOUBLE).forGetter(Stamina::recoveryDelaySeconds),
+				PolnochCodecs.field("sprint_again_percent", Codec.INT).forGetter(Stamina::sprintAgainPercent),
+				PolnochCodecs.field("vault_cost_percent", Codec.INT).forGetter(Stamina::vaultCostPercent),
+				PolnochCodecs.field("slide_cost_percent", Codec.INT).forGetter(Stamina::slideCostPercent)
 		).apply(instance, Stamina::new)));
 	}
 
@@ -189,12 +236,13 @@ public record BalanceDefinition(
 		).apply(instance, NightVision::new)));
 	}
 
-	/** Unconscious state: time to be revived, revive duration, health after revive. */
-	public record Downed(double reviveWindowSeconds, double reviveDurationSeconds, int healthAfterRevivePercent) {
+	/** Unconscious state: time to be revived, revive duration, health after revive, how close the helper must stay. */
+	public record Downed(double reviveWindowSeconds, double reviveDurationSeconds, int healthAfterRevivePercent, double reviveRange) {
 		public static final Codec<Downed> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Downed>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("revive_window_seconds", Codec.DOUBLE).forGetter(Downed::reviveWindowSeconds),
 				PolnochCodecs.field("revive_duration_seconds", Codec.DOUBLE).forGetter(Downed::reviveDurationSeconds),
-				PolnochCodecs.field("health_after_revive_percent", Codec.INT).forGetter(Downed::healthAfterRevivePercent)
+				PolnochCodecs.field("health_after_revive_percent", Codec.INT).forGetter(Downed::healthAfterRevivePercent),
+				PolnochCodecs.field("revive_range", Codec.DOUBLE).forGetter(Downed::reviveRange)
 		).apply(instance, Downed::new)));
 	}
 
@@ -205,6 +253,52 @@ public record BalanceDefinition(
 				PolnochCodecs.field("seen_entering_bonus", Codec.DOUBLE).forGetter(HidingSearch::seenEnteringBonus),
 				PolnochCodecs.field("hold_breath_find_chance", Codec.DOUBLE).forGetter(HidingSearch::holdBreathFindChance)
 		).apply(instance, HidingSearch::new)));
+	}
+
+	/**
+	 * Health stages (stage 2): below wounded_below_percent of max health a player is wounded, below
+	 * badly_wounded_below_percent badly wounded. Each stage slows walking (the limp) and leaves a blood drop every
+	 * blood_*_seconds while moving.
+	 */
+	public record Health(int woundedBelowPercent, int badlyWoundedBelowPercent, int woundedSlowdownPercent, int badlyWoundedSlowdownPercent,
+			double bloodWoundedSeconds, double bloodBadlyWoundedSeconds) {
+		public static final Codec<Health> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Health>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("wounded_below_percent", Codec.INT).forGetter(Health::woundedBelowPercent),
+				PolnochCodecs.field("badly_wounded_below_percent", Codec.INT).forGetter(Health::badlyWoundedBelowPercent),
+				PolnochCodecs.field("wounded_slowdown_percent", Codec.INT).forGetter(Health::woundedSlowdownPercent),
+				PolnochCodecs.field("badly_wounded_slowdown_percent", Codec.INT).forGetter(Health::badlyWoundedSlowdownPercent),
+				PolnochCodecs.field("blood_wounded_seconds", Codec.DOUBLE).forGetter(Health::bloodWoundedSeconds),
+				PolnochCodecs.field("blood_badly_wounded_seconds", Codec.DOUBLE).forGetter(Health::bloodBadlyWoundedSeconds)
+		).apply(instance, Health::new)));
+	}
+
+	/** Movement moves (stage 2): vaulting over obstacles up to vault_max_height blocks, sliding at slide_speed blocks per second. */
+	public record Moves(double vaultSeconds, double vaultMaxHeight, double slideSeconds, double slideSpeed) {
+		public static final Codec<Moves> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Moves>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("vault_seconds", Codec.DOUBLE).forGetter(Moves::vaultSeconds),
+				PolnochCodecs.field("vault_max_height", Codec.DOUBLE).forGetter(Moves::vaultMaxHeight),
+				PolnochCodecs.field("slide_seconds", Codec.DOUBLE).forGetter(Moves::slideSeconds),
+				PolnochCodecs.field("slide_speed", Codec.DOUBLE).forGetter(Moves::slideSpeed)
+		).apply(instance, Moves::new)));
+	}
+
+	/** Doors (stage 2): how long holding takes to open, close, unlock with a key card and tear the boards off. */
+	public record Doors(double openSeconds, double closeSeconds, int ajarPercent, double unlockSeconds, double unboardSeconds) {
+		public static final Codec<Doors> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Doors>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("open_seconds", Codec.DOUBLE).forGetter(Doors::openSeconds),
+				PolnochCodecs.field("close_seconds", Codec.DOUBLE).forGetter(Doors::closeSeconds),
+				PolnochCodecs.field("ajar_percent", Codec.INT).forGetter(Doors::ajarPercent),
+				PolnochCodecs.field("unlock_seconds", Codec.DOUBLE).forGetter(Doors::unlockSeconds),
+				PolnochCodecs.field("unboard_seconds", Codec.DOUBLE).forGetter(Doors::unboardSeconds)
+		).apply(instance, Doors::new)));
+	}
+
+	/** Team marks (stage 2): how long a mark stays and how far a player can put one. */
+	public record Pings(double lifetimeSeconds, double range) {
+		public static final Codec<Pings> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Pings>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("lifetime_seconds", Codec.DOUBLE).forGetter(Pings::lifetimeSeconds),
+				PolnochCodecs.field("range", Codec.DOUBLE).forGetter(Pings::range)
+		).apply(instance, Pings::new)));
 	}
 
 	/** Requirements for the S broadcast rating. */

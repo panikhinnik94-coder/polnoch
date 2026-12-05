@@ -3,9 +3,12 @@ package dev.polnoch.player;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.body.BodyState;
+import dev.polnoch.body.StaminaState;
 
 /** Data the mod attaches to players and levels (Fabric Data Attachment API). */
 public final class PolnochAttachments {
@@ -24,11 +27,24 @@ public final class PolnochAttachments {
 	public static final AttachmentType<BoundingBox> INSTANCE_AREA = AttachmentRegistry.create(Polnoch.id("instance_area"),
 			builder -> builder.persistent(BoundingBox.CODEC));
 
+	/**
+	 * On a player in a round: health stage, move, unconscious timer, who helps them up ({@link BodyState}). Synced to
+	 * every client that sees the player (others need it for poses and animations); not saved, a round never survives a
+	 * restart.
+	 */
+	public static final AttachmentType<BodyState> BODY = AttachmentRegistry.create(Polnoch.id("body"),
+			builder -> builder.syncWith(BodyState.STREAM_CODEC, AttachmentSyncPredicate.all()));
+
+	/** On a player in a round: the stamina bar ({@link StaminaState}), synced only to its owner; not saved. */
+	public static final AttachmentType<StaminaState> STAMINA = AttachmentRegistry.create(Polnoch.id("stamina"),
+			builder -> builder.syncWith(StaminaState.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
 	private PolnochAttachments() {
 	}
 
 	/** Loads the class, which registers the attachment types. */
 	public static void init() {
-		Polnoch.LOGGER.debug("Registered attachments {} and {}", RETURN_POINT.identifier(), INSTANCE_AREA.identifier());
+		Polnoch.LOGGER.debug("Registered attachments {}, {}, {} and {}", RETURN_POINT.identifier(), INSTANCE_AREA.identifier(),
+				BODY.identifier(), STAMINA.identifier());
 	}
 }

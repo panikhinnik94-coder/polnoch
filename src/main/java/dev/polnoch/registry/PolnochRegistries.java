@@ -12,7 +12,8 @@ public final class PolnochRegistries {
 	}
 
 	public static void init() {
+		int blocks = PolnochBlocks.init();
 		int items = PolnochItems.init();
-		Polnoch.LOGGER.debug("Registered {} items", items);
+		Polnoch.LOGGER.debug("Registered {} blocks and {} items", blocks, items);
 	}
 }

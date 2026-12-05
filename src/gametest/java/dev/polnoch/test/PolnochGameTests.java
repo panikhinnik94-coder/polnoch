@@ -81,6 +81,30 @@ public class PolnochGameTests {
 		helper.assertValueEqual(balance.hidingSearch().holdBreathFindChance(), 0.1, "hiding_search.hold_breath_find_chance");
 		helper.assertValueEqual(balance.ratingS().maxMinutes(), 12.0, "rating_s.max_minutes");
 		helper.assertValueEqual(balance.ratingS().maxDetections(), 2, "rating_s.max_detections");
+
+		// Stage 2: «Числа этапа 2» in docs/BIBLE.md.
+		helper.assertValueEqual(balance.stamina().recoveryDelaySeconds(), 0.5, "stamina.recovery_delay_seconds");
+		helper.assertValueEqual(balance.stamina().sprintAgainPercent(), 25, "stamina.sprint_again_percent");
+		helper.assertValueEqual(balance.stamina().vaultCostPercent(), 15, "stamina.vault_cost_percent");
+		helper.assertValueEqual(balance.stamina().slideCostPercent(), 25, "stamina.slide_cost_percent");
+		helper.assertValueEqual(balance.downed().reviveRange(), 2.5, "downed.revive_range");
+		helper.assertValueEqual(balance.health().woundedBelowPercent(), 70, "health.wounded_below_percent");
+		helper.assertValueEqual(balance.health().badlyWoundedBelowPercent(), 35, "health.badly_wounded_below_percent");
+		helper.assertValueEqual(balance.health().woundedSlowdownPercent(), 10, "health.wounded_slowdown_percent");
+		helper.assertValueEqual(balance.health().badlyWoundedSlowdownPercent(), 25, "health.badly_wounded_slowdown_percent");
+		helper.assertValueEqual(balance.health().bloodWoundedSeconds(), 2.0, "health.blood_wounded_seconds");
+		helper.assertValueEqual(balance.health().bloodBadlyWoundedSeconds(), 1.0, "health.blood_badly_wounded_seconds");
+		helper.assertValueEqual(balance.moves().vaultSeconds(), 0.6, "moves.vault_seconds");
+		helper.assertValueEqual(balance.moves().vaultMaxHeight(), 1.6, "moves.vault_max_height");
+		helper.assertValueEqual(balance.moves().slideSeconds(), 0.8, "moves.slide_seconds");
+		helper.assertValueEqual(balance.moves().slideSpeed(), 9.0, "moves.slide_speed");
+		helper.assertValueEqual(balance.doors().openSeconds(), 1.5, "doors.open_seconds");
+		helper.assertValueEqual(balance.doors().closeSeconds(), 1.0, "doors.close_seconds");
+		helper.assertValueEqual(balance.doors().ajarPercent(), 35, "doors.ajar_percent");
+		helper.assertValueEqual(balance.doors().unlockSeconds(), 1.0, "doors.unlock_seconds");
+		helper.assertValueEqual(balance.doors().unboardSeconds(), 4.0, "doors.unboard_seconds");
+		helper.assertValueEqual(balance.pings().lifetimeSeconds(), 8.0, "pings.lifetime_seconds");
+		helper.assertValueEqual(balance.pings().range(), 64.0, "pings.range");
 		helper.succeed();
 	}
 

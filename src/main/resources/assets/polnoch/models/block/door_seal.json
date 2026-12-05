@@ -1,0 +1,127 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/door_seal",
+		"seal": "polnoch:block/door_seal"
+	},
+	"elements": [
+		{
+			"from": [
+				-0.5,
+				1,
+				1
+			],
+			"to": [
+				0,
+				15,
+				15
+			],
+			"faces": {
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#seal"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#seal"
+				},
+				"down": {
+					"uv": [
+						0,
+						15,
+						16,
+						16
+					],
+					"texture": "#seal"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#seal"
+				},
+				"south": {
+					"uv": [
+						15,
+						0,
+						16,
+						16
+					],
+					"texture": "#seal"
+				}
+			}
+		},
+		{
+			"from": [
+				3,
+				1,
+				1
+			],
+			"to": [
+				3.5,
+				15,
+				15
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#seal"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#seal"
+				},
+				"down": {
+					"uv": [
+						0,
+						15,
+						16,
+						16
+					],
+					"texture": "#seal"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#seal"
+				},
+				"south": {
+					"uv": [
+						15,
+						0,
+						16,
+						16
+					],
+					"texture": "#seal"
+				}
+			}
+		}
+	]
+}

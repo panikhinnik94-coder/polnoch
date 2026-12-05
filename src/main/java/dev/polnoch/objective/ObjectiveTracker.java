@@ -89,6 +89,46 @@ public final class ObjectiveTracker {
 		return result;
 	}
 
+	/**
+	 * What a player sees aiming at an object of the round and how they use it: the hint of the first task that owns
+	 * the object. Empty when no task uses the object (or none has anything more to offer).
+	 */
+	public Optional<ObjectUse> describe(ServerPlayer player, RoundObject object) {
+		for (TaskRuntime task : this.tasks.values()) {
+			if (!task.ownsObject(object.id())) {
+				continue;
+			}
+
+			switch (task.status()) {
+				case ACTIVE -> {
+					return Optional.of(new ObjectUse(task.hint(player, object), task.holdLabel(player, object), task.holdTicks(player, object)));
+				}
+				case LOCKED -> {
+					return Optional.of(new ObjectUse(Component.translatable("hud.polnoch.hint.locked"), Component.empty(), 0));
+				}
+				case DONE -> {
+					Optional<Component> after = task.hintAfterDone(player, object);
+
+					if (after.isPresent()) {
+						return Optional.of(new ObjectUse(after.get(), Component.empty(), 0));
+					}
+				}
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/**
+	 * How an object of the round is used now.
+	 *
+	 * @param hint      the hint under the crosshair
+	 * @param label     what holding does (next to the ring)
+	 * @param holdTicks ticks to hold the use button; 0 — a click
+	 */
+	public record ObjectUse(Component hint, Component label, int holdTicks) {
+	}
+
 	private void explainLocked(ServerPlayer player, TaskRuntime task) {
 		Component message;
 

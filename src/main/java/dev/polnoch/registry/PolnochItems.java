@@ -3,13 +3,17 @@ package dev.polnoch.registry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 
 import dev.polnoch.Polnoch;
 
@@ -23,12 +27,30 @@ public final class PolnochItems {
 	/** Key item of Полигон-0: a fuse for the switchboard. Only exists inside a trial. */
 	public static final Item FUSE = register("fuse", properties -> new Item(properties.stacksTo(16)));
 
+	/** «Ключ-карта»: opens doors with a card reader. A key item of trials. */
+	public static final Item KEYCARD = register("keycard", properties -> new Item(properties.stacksTo(1)));
+
+	/** The door of the Institute as an item (two blocks high when placed). */
+	public static final Item DOOR = registerBlock(PolnochBlocks.DOOR, (block, properties) -> new DoubleHighBlockItem(block, properties));
+
 	private PolnochItems() {
 	}
 
 	private static Item register(String name, Function<Item.Properties, Item> factory) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Polnoch.id(name));
 		Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
+		ALL.add(item);
+		return item;
+	}
+
+	private static Item registerBlock(Block block, BiFunction<Block, Item.Properties, Item> factory) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(block));
+		Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(block, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+
+		if (item instanceof BlockItem blockItem) {
+			blockItem.registerBlocks(Item.BY_BLOCK, item);
+		}
+
 		ALL.add(item);
 		return item;
 	}

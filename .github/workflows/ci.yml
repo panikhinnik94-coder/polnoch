@@ -46,9 +46,10 @@ jobs:
           cache-dependency-path: tools/requirements.txt
       - name: Install Python tools
         run: pip install -r tools/requirements.txt
-      - name: Check generated textures and lang files
+      - name: Check generated textures, models and lang files
         run: |
           python tools/gen_textures.py --check
+          python tools/gen_models.py --check
           python tools/check_lang.py
       # setup-gradle first: if ~/.gradle already exists, it does not restore its cache, and then every run downloads
       # all dependencies from Maven Central, which answers 429 Too Many Requests to busy runners.
@@ -212,7 +213,7 @@ jobs:
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=1 \(0 errors\)"
-          --require "network protocol 2"
+          --require "network protocol 3"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

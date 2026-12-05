@@ -1,5 +1,6 @@
 package dev.polnoch.trial.script;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,6 +10,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.RoundState;
 
 /**
@@ -68,6 +70,8 @@ public record TriggerDefinition(EventKind event, Optional<String> id, List<Condi
 			case PLAYER_LEFT, PLAYER_REJOINED -> {
 				// Player names are not known in advance.
 			}
+			case NOISE -> checks.require(Arrays.stream(NoiseKind.values()).anyMatch(kind -> kind.id().equals(value)), path,
+					PolnochCodecs.unknownValue(value, Arrays.stream(NoiseKind.values()).map(NoiseKind::id).toList()) + " for event 'noise'");
 		}
 	}
 }

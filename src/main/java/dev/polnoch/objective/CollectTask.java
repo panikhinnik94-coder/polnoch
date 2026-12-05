@@ -45,6 +45,13 @@ final class CollectTask extends TaskRuntime {
 		return objectId.startsWith(id() + "#");
 	}
 
+	@Override
+	public Component hint(ServerPlayer player, RoundObject object) {
+		Item item = BuiltInRegistries.ITEM.getValue(this.definition.item().orElseThrow());
+		return Component.translatable(holdTicks(player, object) > 0 ? "hud.polnoch.hint.pick_up.hold" : "hud.polnoch.hint.pick_up",
+				new ItemStack(item).getHoverName());
+	}
+
 	/** World positions of the items still lying at their slots. */
 	List<BlockPos> pickupPositions() {
 		return this.pickups.stream().map(this.round::object).flatMap(Optional::stream).map(RoundObject::pos).toList();

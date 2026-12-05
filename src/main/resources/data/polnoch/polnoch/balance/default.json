@@ -15,7 +15,11 @@
 	},
 	"stamina": {
 		"sprint_seconds": 6,
-		"full_recovery_seconds": 4
+		"full_recovery_seconds": 4,
+		"recovery_delay_seconds": 0.5,
+		"sprint_again_percent": 25,
+		"vault_cost_percent": 15,
+		"slide_cost_percent": 25
 	},
 	"noise_radius": {
 		"crouch_step": 2,
@@ -46,7 +50,8 @@
 	"downed": {
 		"revive_window_seconds": 60,
 		"revive_duration_seconds": 4,
-		"health_after_revive_percent": 30
+		"health_after_revive_percent": 30,
+		"revive_range": 2.5
 	},
 	"hiding_search": {
 		"base_find_chance": 0.25,
@@ -56,5 +61,30 @@
 	"rating_s": {
 		"max_minutes": 12,
 		"max_detections": 2
+	},
+	"health": {
+		"wounded_below_percent": 70,
+		"badly_wounded_below_percent": 35,
+		"wounded_slowdown_percent": 10,
+		"badly_wounded_slowdown_percent": 25,
+		"blood_wounded_seconds": 2,
+		"blood_badly_wounded_seconds": 1
+	},
+	"moves": {
+		"vault_seconds": 0.6,
+		"vault_max_height": 1.6,
+		"slide_seconds": 0.8,
+		"slide_speed": 9
+	},
+	"doors": {
+		"open_seconds": 1.5,
+		"close_seconds": 1,
+		"ajar_percent": 35,
+		"unlock_seconds": 1,
+		"unboard_seconds": 4
+	},
+	"pings": {
+		"lifetime_seconds": 8,
+		"range": 64
 	}
 }

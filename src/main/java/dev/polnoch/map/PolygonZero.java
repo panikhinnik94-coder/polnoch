@@ -13,24 +13,29 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.door.DoorLock;
+import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.registry.PolnochBlocks;
 
 /**
- * «Полигон-0» — the test map of stage 1, built by code. A low concrete block of the Institute with a
- * corridor and eight rooms; every kind of objective object is here:
+ * «Полигон-0» — the test map of stages 1 and 2, built by code. A low concrete block of the Institute with a
+ * corridor and eight rooms; every kind of objective object is here, and since stage 2 everything the body can do:
  *
  * <pre>
  *  z  x→  1........10 12.......21 23.......32 34.......43
  *  1      Spawn room   Storage     Switchboard Radio room
- *         (4 spawns)   (fuse slots)(fuse box,  (zone "radio")
- *                                   switch)
- * 13      ── wall ── openings to every room ─────────────
- * 14-16   corridor
- * 17      ── wall ── openings; double iron door to the exit
+ *         (4 spawns)   (fuse slots,(fuse box,  (zone "radio")
+ *                      crates with switch,
+ *                      a ladder)   shock panel)
+ * 13      ── wall ── doors to every room (the radio room's is boarded up) ──
+ * 14-16   corridor; at x=24 a barricade to vault over (z 14–15) and a duct to crawl under (z 16)
+ * 17      ── wall ── card-reader door to the control room, open way and door to the bay, sealed double door
  * 18      Control      Loading bay (crate, zone "dock")    Exit hall
  * 29      (4 buttons, note)                                (zone "exit")
  * </pre>
  *
- * Fuse slots: 8 positions on shelves and tables (group "fuse"); a round picks some of them by its seed.
+ * Fuse slots: 8 positions on shelves and tables plus one on top of the crates (group "fuse"); key card slots: 3
+ * (group "keycard"). A round picks some of them by its seed.
  */
 public final class PolygonZero {
 	public static final Identifier ID = Polnoch.id("polygon_0");
@@ -38,6 +43,8 @@ public final class PolygonZero {
 	public static final int SIZE_X = 45;
 	public static final int SIZE_Y = 6;
 	public static final int SIZE_Z = 31;
+	/** The corridor barricade (vault) and duct (crawl) stand at this x. */
+	public static final int BARRIER_X = 24;
 
 	private static final BlockState FLOOR = Blocks.POLISHED_ANDESITE.defaultBlockState();
 	private static final BlockState CORRIDOR_FLOOR = Blocks.CONCRETE.gray().defaultBlockState();
@@ -91,7 +98,51 @@ public final class PolygonZero {
 		controlRoom(map);
 		loadingBay(map);
 		exitHall(map);
+		doors(map);
+		barrier(map);
 		return map.build();
+	}
+
+	/**
+	 * Doors of the Institute in the openings (stage 2): plain ones to the spawn room, the storage, the switchboard and
+	 * the loading bay; the radio room is boarded up; the control room has a card reader. Each opening narrows to the door.
+	 */
+	private static void doors(MapTemplate.Builder map) {
+		door(map, "door_spawn", 5, 13, Direction.SOUTH, DoorLock.NONE);
+		door(map, "door_storage", 16, 13, Direction.SOUTH, DoorLock.NONE);
+		door(map, "door_switchboard", 27, 13, Direction.SOUTH, DoorLock.NONE);
+		door(map, "door_radio", 38, 13, Direction.SOUTH, DoorLock.BOARDED);
+		door(map, "door_control", 5, 17, Direction.SOUTH, DoorLock.KEYCARD);
+		door(map, "door_bay", 27, 17, Direction.SOUTH, DoorLock.NONE);
+	}
+
+	/** A single door at the left of a two-block opening; the right block becomes wall again. */
+	private static void door(MapTemplate.Builder map, String objectId, int x, int z, Direction facing, DoorLock lock) {
+		BlockState lower = PolnochBlocks.DOOR.defaultBlockState()
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, facing)
+				.setValue(BlockStateProperties.DOOR_HINGE, DoorHingeSide.LEFT)
+				.setValue(BlockStateProperties.OPEN, false)
+				.setValue(BlockStateProperties.POWERED, false)
+				.setValue(InstituteDoorBlock.AJAR, false)
+				.setValue(InstituteDoorBlock.LOCK, lock)
+				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+		map.object(objectId, x, 1, z, lower);
+		map.set(x, 2, z, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		map.set(x, 3, z, WALL_HIGH);
+		map.fill(x + 1, 1, z, x + 1, 2, z, WALL_LOW);
+		map.set(x + 1, 3, z, WALL_HIGH);
+	}
+
+	/**
+	 * Across the corridor at x=24: a waist-high barricade (a block and a slab, 1.5 blocks: too high to jump, low enough
+	 * to vault) over two thirds of the width, and a duct with a gap one block high to crawl under in the last third.
+	 */
+	private static void barrier(MapTemplate.Builder map) {
+		BlockState slab = Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, SlabType.BOTTOM);
+		map.fill(BARRIER_X, 1, 14, BARRIER_X, 1, 15, Blocks.POLISHED_ANDESITE.defaultBlockState());
+		map.fill(BARRIER_X, 2, 14, BARRIER_X, 2, 15, slab);
+		map.fill(BARRIER_X, 2, 16, BARRIER_X, 4, 16, Blocks.CONCRETE.gray().defaultBlockState());
+		map.zone("barrier", BARRIER_X - 1, 1, 14, BARRIER_X + 1, 4, 16);
 	}
 
 	/** A wall from (x1, z1) to (x2, z2): painted lower half, white upper half. */
@@ -153,6 +204,14 @@ public final class PolygonZero {
 		map.set(12, 1, 12, Blocks.SPRUCE_LOG.defaultBlockState());
 		map.set(12, 1, 11, Blocks.SPRUCE_LOG.defaultBlockState());
 		map.set(12, 2, 12, Blocks.SPRUCE_LOG.defaultBlockState());
+
+		// Crates stacked two high in the south-east corner, a ladder up their west side; a fuse and a key card may lie on top.
+		map.fill(19, 1, 11, 21, 2, 12, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+		BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST);
+		map.set(18, 1, 12, ladder);
+		map.set(18, 2, 12, ladder);
+		map.slot("fuse", 20, 3, 11);
+		map.slot("keycard", 21, 3, 12);
 	}
 
 	private static void switchboard(MapTemplate.Builder map) {
@@ -169,10 +228,16 @@ public final class PolygonZero {
 		map.fill(31, 1, 1, 32, 3, 1, Blocks.IRON_BLOCK.defaultBlockState());
 		map.set(27, 1, 1, Blocks.IRON_BARS.defaultBlockState());
 
-		// Work table with a fuse slot.
+		// Work table with a fuse slot and a key card slot.
 		map.set(24, 1, 10, SHELF);
 		map.set(25, 1, 10, SHELF);
 		map.slot("fuse", 24, 2, 10);
+		map.slot("keycard", 25, 2, 10);
+
+		// A broken panel with bare wires on the east wall: touching it gives a shock (the trial's script).
+		map.set(32, 3, 6, Blocks.CONCRETE.red().defaultBlockState());
+		map.object("shock_panel", 32, 2, 6, Blocks.OBSERVER.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.WEST),
+				"trial.polnoch.polygon_0.object.shock_panel");
 	}
 
 	private static void radioRoom(MapTemplate.Builder map) {
@@ -189,9 +254,11 @@ public final class PolygonZero {
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
 				.setValue(BlockStateProperties.HALF, Half.BOTTOM));
 
-		// Side table with a fuse slot.
+		// Side tables with a fuse slot and a key card slot.
 		map.set(42, 1, 11, SHELF);
 		map.slot("fuse", 42, 2, 11);
+		map.set(35, 1, 11, SHELF);
+		map.slot("keycard", 35, 2, 11);
 	}
 
 	private static void controlRoom(MapTemplate.Builder map) {
@@ -232,19 +299,21 @@ public final class PolygonZero {
 	}
 
 	private static void exitHall(MapTemplate.Builder map) {
-		// Double iron door from the corridor: opens when the exit stage starts.
-		door(map, "exit_door_left", 38, DoorHingeSide.LEFT);
-		door(map, "exit_door_right", 39, DoorHingeSide.RIGHT);
+		// Sealed double door from the corridor: the trial opens it when the exit stage starts.
+		exitDoor(map, "exit_door_left", 38, DoorHingeSide.LEFT);
+		exitDoor(map, "exit_door_right", 39, DoorHingeSide.RIGHT);
 		map.zone("exit", 35, 1, 25, 42, 4, 29);
 		map.fill(35, 0, 25, 42, 0, 29, Blocks.CONCRETE.lime().defaultBlockState());
 	}
 
-	private static void door(MapTemplate.Builder map, String objectId, int x, DoorHingeSide hinge) {
-		BlockState lower = Blocks.IRON_DOOR.defaultBlockState()
+	private static void exitDoor(MapTemplate.Builder map, String objectId, int x, DoorHingeSide hinge) {
+		BlockState lower = PolnochBlocks.DOOR.defaultBlockState()
 				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
 				.setValue(BlockStateProperties.DOOR_HINGE, hinge)
 				.setValue(BlockStateProperties.OPEN, false)
 				.setValue(BlockStateProperties.POWERED, false)
+				.setValue(InstituteDoorBlock.AJAR, false)
+				.setValue(InstituteDoorBlock.LOCK, DoorLock.SEALED)
 				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
 		map.object(objectId, x, 1, 17, lower);
 		map.set(x, 2, 17, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));

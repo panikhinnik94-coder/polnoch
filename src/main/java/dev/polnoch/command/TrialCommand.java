@@ -33,6 +33,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.objective.StageRuntime;
 import dev.polnoch.objective.TaskRuntime;
+import dev.polnoch.player.Habit;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
@@ -53,7 +54,8 @@ import dev.polnoch.trial.TrialManager;
  * list | status [round]             what is running
  * skip | stop [round]               shorten the current state / end the round (operators)
  * complete &lt;task&gt; | next_stage | finish [round]   complete objectives (operators, debug)
- * role &lt;player&gt; &lt;role&gt;             set a player's role (operators, debug)
+ * role &lt;player&gt; &lt;role&gt;             set a player's role (operators, debug); health roles set the health
+ * habit &lt;player&gt; &lt;habit&gt; [on|off]   give or take a habit (operators, debug until stage 5)
  * </pre>
  */
 public final class TrialCommand {
@@ -69,6 +71,8 @@ public final class TrialCommand {
 					.map(TaskRuntime::id)).orElse(Stream.empty()).distinct(), builder);
 	private static final SuggestionProvider<CommandSourceStack> ROLES = (context, builder) ->
 			SharedSuggestionProvider.suggest(PlayerRole.ids(), builder);
+	private static final SuggestionProvider<CommandSourceStack> HABITS = (context, builder) ->
+			SharedSuggestionProvider.suggest(Habit.ids(), builder);
 
 	private TrialCommand() {
 	}
@@ -110,7 +114,14 @@ public final class TrialCommand {
 						.requires(admin())
 						.then(Commands.argument("player", EntityArgument.player())
 								.then(Commands.argument("role", StringArgumentType.word()).suggests(ROLES)
-										.executes(TrialCommand::role))));
+										.executes(TrialCommand::role))))
+				.then(Commands.literal("habit")
+						.requires(admin())
+						.then(Commands.argument("player", EntityArgument.player())
+								.then(Commands.argument("habit", StringArgumentType.word()).suggests(HABITS)
+										.executes(context -> habit(context, true))
+										.then(Commands.literal("on").executes(context -> habit(context, true)))
+										.then(Commands.literal("off").executes(context -> habit(context, false))))));
 	}
 
 	private static Predicate<CommandSourceStack> admin() {
@@ -350,6 +361,29 @@ public final class TrialCommand {
 			ctx.getSource().sendFailure(Component.translatable("commands.polnoch.trial.cannot_complete", task, round.id()));
 			return 0;
 		});
+	}
+
+	private static int habit(CommandContext<CommandSourceStack> context, boolean on) throws CommandSyntaxException {
+		ServerPlayer player = EntityArgument.getPlayer(context, "player");
+		String habitId = StringArgumentType.getString(context, "habit");
+		Optional<Habit> habit = Habit.byId(habitId);
+
+		if (habit.isEmpty()) {
+			context.getSource().sendFailure(Component.translatable("commands.polnoch.trial.unknown_habit", habitId, String.join(", ", Habit.ids())));
+			return 0;
+		}
+
+		Optional<Participant> participant = manager(context).flatMap(m -> m.roundOf(player.getUUID())).flatMap(r -> r.participant(player.getUUID()));
+
+		if (participant.isEmpty()) {
+			context.getSource().sendFailure(Component.translatable("commands.polnoch.trial.not_inside", player.getName()));
+			return 0;
+		}
+
+		participant.get().body().setHabit(player, habit.get(), on);
+		context.getSource().sendSuccess(() -> Component.translatable(on ? "commands.polnoch.trial.habit_on" : "commands.polnoch.trial.habit_off",
+				player.getName(), Component.translatable(habit.get().langKey())), true);
+		return 1;
 	}
 
 	private static int role(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

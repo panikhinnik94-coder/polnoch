@@ -1,0 +1,145 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "minecraft:block/spruce_planks",
+		"boards": "minecraft:block/spruce_planks"
+	},
+	"elements": [
+		{
+			"from": [
+				-1,
+				6,
+				-2
+			],
+			"to": [
+				0,
+				9,
+				18
+			],
+			"rotation": {
+				"origin": [
+					-0.5,
+					7.5,
+					8
+				],
+				"axis": "x",
+				"angle": 22.5
+			},
+			"faces": {
+				"west": {
+					"uv": [
+						0,
+						4,
+						16,
+						7
+					],
+					"texture": "#boards"
+				},
+				"up": {
+					"uv": [
+						0,
+						4,
+						16,
+						5
+					],
+					"texture": "#boards"
+				},
+				"down": {
+					"uv": [
+						0,
+						6,
+						16,
+						7
+					],
+					"texture": "#boards"
+				},
+				"north": {
+					"uv": [
+						0,
+						4,
+						1,
+						7
+					],
+					"texture": "#boards"
+				},
+				"south": {
+					"uv": [
+						15,
+						4,
+						16,
+						7
+					],
+					"texture": "#boards"
+				}
+			}
+		},
+		{
+			"from": [
+				3,
+				6,
+				-2
+			],
+			"to": [
+				4,
+				9,
+				18
+			],
+			"rotation": {
+				"origin": [
+					3.5,
+					7.5,
+					8
+				],
+				"axis": "x",
+				"angle": 22.5
+			},
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						4,
+						16,
+						7
+					],
+					"texture": "#boards"
+				},
+				"up": {
+					"uv": [
+						0,
+						4,
+						16,
+						5
+					],
+					"texture": "#boards"
+				},
+				"down": {
+					"uv": [
+						0,
+						6,
+						16,
+						7
+					],
+					"texture": "#boards"
+				},
+				"north": {
+					"uv": [
+						0,
+						4,
+						1,
+						7
+					],
+					"texture": "#boards"
+				},
+				"south": {
+					"uv": [
+						15,
+						4,
+						16,
+						7
+					],
+					"texture": "#boards"
+				}
+			}
+		}
+	]
+}

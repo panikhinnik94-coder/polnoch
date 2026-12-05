@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -41,9 +42,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.body.Body;
+import dev.polnoch.body.HealthStage;
+import dev.polnoch.body.Motion;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.door.DoorLock;
+import dev.polnoch.door.DoorOpening;
+import dev.polnoch.door.Doors;
+import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
+import dev.polnoch.net.MoveRejectedPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.objective.ObjectiveTracker;
@@ -54,9 +63,12 @@ import dev.polnoch.objective.TaskDefinition;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.objective.TaskType;
 import dev.polnoch.objective.UseResult;
+import dev.polnoch.ping.Pings;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PlayerSnapshot;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.stealth.Noise;
+import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.instance.BlockPlacer;
 import dev.polnoch.trial.instance.TrialInstance;
 import dev.polnoch.trial.script.Director;
@@ -67,12 +79,16 @@ import dev.polnoch.trial.script.TrialEvent;
 import dev.polnoch.trial.script.ZoneTracker;
 
 /**
- * One round of a trial: the state machine ({@link RoundState}), its players, its instance and its objectives.
- * Everything runs on the server thread, driven by {@link TrialManager}.
+ * One round of a trial: the state machine ({@link RoundState}), its players and their bodies, its instance and its
+ * objectives. Everything runs on the server thread, driven by {@link TrialManager}.
  */
-public final class Round implements RoundContext {
+public final class Round implements RoundContext, Body.Host {
 	/** Time per tick a round may spend placing its map. */
 	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
+	/** When nobody in play is on their feet and nobody can get up alone, the unconscious drop out after this. */
+	static final int ALL_DOWN_TICKS = 60;
+	/** Noises kept for tests and debugging (stage 3 gives them to enemies). */
+	static final int NOISE_LOG = 64;
 
 	private final int id;
 	private final Identifier trialId;
@@ -92,12 +108,15 @@ public final class Round implements RoundContext {
 	private final ScriptRuntime script;
 	private final Director director;
 	private final ZoneTracker zones;
+	private final Pings pings;
+	private final List<Noise> noises = new ArrayList<>();
 	private final List<RoundState> history = new ArrayList<>();
 	private RoundState state = RoundState.WAITING;
 	private int ticks;
 	private int stateTicks;
 	private int playTicks;
 	private int noPlayersTicks;
+	private int allDownTicks;
 	private boolean skipRequested;
 	private boolean noInstanceShown;
 	private TrialInstance instance;
@@ -120,6 +139,7 @@ public final class Round implements RoundContext {
 		this.script = new ScriptRuntime(this, definition);
 		this.director = new Director(this, definition.scenes());
 		this.zones = new ZoneTracker(this);
+		this.pings = new Pings(this);
 		this.history.add(RoundState.WAITING);
 
 		for (TaskDefinition task : definition.allTasks()) {
@@ -201,6 +221,21 @@ public final class Round implements RoundContext {
 		return this.zones;
 	}
 
+	/** Team marks of the round. */
+	public Pings pings() {
+		return this.pings;
+	}
+
+	/** The latest noises, oldest first. */
+	public List<Noise> noises() {
+		return List.copyOf(this.noises);
+	}
+
+	@Override
+	public BalanceDefinition balance() {
+		return this.balance;
+	}
+
 	/** Ticks since the round was created. */
 	public int ticks() {
 		return this.ticks;
@@ -228,7 +263,7 @@ public final class Round implements RoundContext {
 			return false;
 		}
 
-		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role);
+		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role, new Body(this));
 		this.participants.put(player.getUUID(), participant);
 
 		if (this.state.playersInside()) {
@@ -242,7 +277,7 @@ public final class Round implements RoundContext {
 		return (int) this.participants.values().stream().filter(p -> p.role() != PlayerRole.SPECTATOR).count();
 	}
 
-	private Optional<ServerPlayer> online(Participant participant) {
+	Optional<ServerPlayer> online(Participant participant) {
 		return participant.connected() ? Optional.ofNullable(this.server.getPlayerList().getPlayer(participant.id())) : Optional.empty();
 	}
 
@@ -282,7 +317,7 @@ public final class Round implements RoundContext {
 	}
 
 	/** Handles the queued events: triggers, listeners. Every entry point of the round ends with it. */
-	void flush() {
+	public void flush() {
 		this.events.drain();
 	}
 
@@ -405,18 +440,90 @@ public final class Round implements RoundContext {
 
 	private void tickPlaying() {
 		this.playTicks++;
+		tickBodies();
 		this.zones.tick();
 		this.objectives.tick();
 		this.script.tick();
 		this.director.tick();
+		this.pings.tick();
 
 		if (this.ticks % 10 == 0) {
 			keepInBounds();
+			followTeammates();
 		}
 
 		if (this.state == RoundState.PLAYING) {
 			checkEnd();
 		}
+	}
+
+	/** Bodies of the players in play: health, stamina, moves, the unconscious timer. */
+	private void tickBodies() {
+		for (Participant participant : List.copyOf(this.participants.values())) {
+			if (!participant.inside() || participant.left() || !participant.role().inPlay()) {
+				continue;
+			}
+
+			Optional<ServerPlayer> player = online(participant);
+
+			if (player.isPresent() && player.get().level() == this.instance.level() && participant.body().attached()) {
+				participant.body().tick(player.get());
+			} else if (player.isEmpty() && participant.role() == PlayerRole.DOWNED && gameTime() >= participant.body().state().downedUntil()) {
+				// Unconscious and away: the timer runs out all the same.
+				participant.setRole(PlayerRole.OUT);
+				post(TrialEvent.of(EventKind.ROLE_CHANGED, PlayerRole.OUT.id(), participant.id()));
+				broadcast(Component.translatable("message.polnoch.trial.bled_out", participant.name()).withStyle(ChatFormatting.RED));
+			}
+		}
+	}
+
+	/**
+	 * Players who watch (out, escaped, spectators) see through a teammate's eyes: when they start watching, and again
+	 * when the teammate they watch leaves play. Sneaking out of the camera (the game's own control) leaves them free
+	 * until they next stop playing; clicking a teammate (also the game's own control) watches that one.
+	 */
+	private void followTeammates() {
+		List<ServerPlayer> inPlay = playersInPlay();
+
+		for (Participant participant : this.participants.values()) {
+			if (!participant.inside() || participant.left() || participant.role().inPlay()) {
+				continue;
+			}
+
+			online(participant).filter(player -> player.level() == this.instance.level()).ifPresent(player -> {
+				Entity camera = player.getCamera();
+
+				if (camera != player) {
+					if (!inPlay.contains(camera)) {
+						if (inPlay.isEmpty()) {
+							player.setCamera(player);
+						} else {
+							watch(player, participant, inPlay);
+						}
+					}
+
+					return;
+				}
+
+				if (participant.watching() != null && inPlay.stream().anyMatch(other -> other.getUUID().equals(participant.watching()))) {
+					// Back in their own camera while the teammate still plays: they left it on purpose.
+					participant.setFreeCamera(true);
+					participant.setWatching(null);
+				}
+
+				if (!participant.freeCamera() && !inPlay.isEmpty()) {
+					watch(player, participant, inPlay);
+				}
+			});
+		}
+	}
+
+	private void watch(ServerPlayer player, Participant participant, List<ServerPlayer> inPlay) {
+		ServerPlayer target = inPlay.stream().filter(other -> role(other.getUUID()).map(PlayerRole::able).orElse(false)).findFirst()
+				.orElse(inPlay.getFirst());
+		player.setCamera(target);
+		participant.setWatching(target.getUUID());
+		player.sendOverlayMessage(Component.translatable("message.polnoch.trial.watching", target.getName()));
 	}
 
 	private void checkEnd() {
@@ -430,6 +537,7 @@ public final class Round implements RoundContext {
 			return;
 		}
 
+		checkAllDown();
 		long inPlay = this.participants.values().stream().filter(Participant::activeAndConnected).count();
 		long away = this.participants.values().stream().filter(p -> p.role().inPlay() && !p.connected() && !p.left()).count();
 
@@ -441,6 +549,42 @@ public final class Round implements RoundContext {
 			}
 		} else {
 			finish(RoundOutcome.ALL_OUT);
+		}
+	}
+
+	/**
+	 * Nobody in play is on their feet (everyone left is unconscious, or away) and nobody can get up alone: after a short
+	 * pause the unconscious drop out, since nobody is left to help them.
+	 */
+	private void checkAllDown() {
+		boolean someoneDown = false;
+
+		for (Participant participant : this.participants.values()) {
+			if (participant.left() || !participant.role().inPlay()) {
+				continue;
+			}
+
+			if (participant.role().able() || participant.body().canSelfRevive()) {
+				this.allDownTicks = 0;
+				return;
+			}
+
+			someoneDown = true;
+		}
+
+		if (!someoneDown || ++this.allDownTicks < ALL_DOWN_TICKS) {
+			return;
+		}
+
+		this.allDownTicks = 0;
+
+		for (Participant participant : List.copyOf(this.participants.values())) {
+			if (participant.role() == PlayerRole.DOWNED && !participant.left()) {
+				online(participant).ifPresent(player -> {
+					setRole(player, PlayerRole.OUT);
+					broadcast(Component.translatable("message.polnoch.trial.bled_out", player.getName()).withStyle(ChatFormatting.RED));
+				});
+			}
 		}
 	}
 
@@ -583,6 +727,12 @@ public final class Round implements RoundContext {
 		player.setGameMode(participant.role().gameType());
 		participant.setInside(true);
 		participant.setLastHud(null);
+
+		if (participant.role().inPlay()) {
+			participant.body().attach(player);
+		}
+
+		this.pings.sendAll(player);
 	}
 
 	private void teleportToSpawn(ServerPlayer player, int spawnIndex) {
@@ -593,6 +743,9 @@ public final class Round implements RoundContext {
 	}
 
 	private void sendHome(ServerPlayer player, Participant participant) {
+		participant.body().detach(player);
+		player.setCamera(player);
+		this.pings.clearFor(player);
 		TrialManager.restoreHome(player);
 		participant.setInside(false);
 		PolnochNetwork.send(player, TrialHudPayload.HIDDEN);
@@ -686,6 +839,12 @@ public final class Round implements RoundContext {
 		}
 
 		player.setGameMode(participant.role().gameType());
+
+		if (participant.role().inPlay()) {
+			participant.body().attach(player);
+		}
+
+		this.pings.sendAll(player);
 		post(TrialEvent.of(EventKind.PLAYER_REJOINED, participant.name(), player.getUUID()));
 		broadcast(Component.translatable("message.polnoch.trial.rejoined", player.getName()).withStyle(ChatFormatting.GREEN));
 		Polnoch.LOGGER.info("Round #{}: {} came back (role {})", this.id, participant.name(), participant.role().id());
@@ -736,12 +895,17 @@ public final class Round implements RoundContext {
 			return true;
 		}
 
-		player.setHealth(player.getMaxHealth());
 		player.clearFire();
 
-		if (this.state == RoundState.PLAYING && participant.role().inPlay()) {
+		if (this.state == RoundState.PLAYING && participant.role() == PlayerRole.DOWNED) {
+			// Hit again while unconscious: out of the round.
 			setRole(player, PlayerRole.OUT);
 			broadcast(Component.translatable("message.polnoch.trial.out", player.getName()).withStyle(ChatFormatting.RED));
+		} else if (this.state == RoundState.PLAYING && participant.role().inPlay()) {
+			// A fatal hit knocks the player unconscious; teammates have time to help them up.
+			participant.body().down(player);
+		} else {
+			player.setHealth(player.getMaxHealth());
 		}
 
 		if (player.level() == this.instance.level() && player.getY() < this.instance.mapBounds().minY() - 2) {
@@ -750,6 +914,66 @@ public final class Round implements RoundContext {
 
 		flush();
 		return false;
+	}
+
+	/** Damage was dealt to a player of the round (after armour): a hit while unconscious puts them out. */
+	void onDamaged(ServerPlayer player, float taken) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null || !participant.inside() || this.state != RoundState.PLAYING || taken <= 0) {
+			return;
+		}
+
+		if (participant.role() == PlayerRole.DOWNED && player.isAlive() && !participant.body().downedJustNow()) {
+			setRole(player, PlayerRole.OUT);
+			broadcast(Component.translatable("message.polnoch.trial.out", player.getName()).withStyle(ChatFormatting.RED));
+		} else if (participant.role().inPlay() && participant.body().attached()) {
+			participant.body().hurt(player);
+		}
+
+		flush();
+	}
+
+	/**
+	 * A teammate helped an unconscious player up ({@code by} is the player themselves for «Стальной хребет»): they stand
+	 * with {@code downed.health_after_revive_percent} of their health.
+	 */
+	public void revive(ServerPlayer target, ServerPlayer by) {
+		Participant participant = this.participants.get(target.getUUID());
+
+		if (participant == null || participant.role() != PlayerRole.DOWNED || this.state != RoundState.PLAYING) {
+			return;
+		}
+
+		participant.body().revive(target, by);
+
+		if (by == target) {
+			broadcast(Component.translatable("message.polnoch.trial.self_revived", target.getName()).withStyle(ChatFormatting.GREEN));
+		} else {
+			Participant helper = this.participants.get(by.getUUID());
+
+			if (helper != null) {
+				helper.creditRevive();
+			}
+
+			broadcast(Component.translatable("message.polnoch.trial.revived", by.getName(), target.getName()).withStyle(ChatFormatting.GREEN));
+		}
+
+		target.level().playSound(null, target.blockPosition(), SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.PLAYERS, 1.0F, 0.8F);
+		flush();
+	}
+
+	/** The client of a player started a move: the body checks it; a refused move is stopped on the client. */
+	void onMove(ServerPlayer player, Motion motion, Vec3 from, float yaw) {
+		Participant participant = this.participants.get(player.getUUID());
+		boolean allowed = participant != null && participant.inside() && this.state == RoundState.PLAYING && participant.role().inPlay()
+				&& participant.body().startMove(player, motion, from, yaw);
+
+		if (!allowed && motion != Motion.NONE) {
+			PolnochNetwork.send(player, new MoveRejectedPayload(motion));
+		}
+
+		flush();
 	}
 
 	/** A right click on a block of the instance (also called by tests to use objects). */
@@ -762,7 +986,7 @@ public final class Round implements RoundContext {
 
 		Participant participant = this.participants.get(player.getUUID());
 
-		if (this.state != RoundState.PLAYING || participant == null || !participant.activeAndConnected()) {
+		if (this.state != RoundState.PLAYING || participant == null || !participant.activeAndConnected() || !participant.role().able()) {
 			return UseResult.CONSUME;
 		}
 
@@ -772,9 +996,24 @@ public final class Round implements RoundContext {
 		return result;
 	}
 
-	/** Sets a role by command (debug until stage 2 drives health stages). */
+	/**
+	 * Sets a role by command or test. A health role goes through the body: «ранен» sets the health to the middle of
+	 * that stage, «без сознания» knocks the player down.
+	 */
 	public void setRoleFromCommand(ServerPlayer player, PlayerRole role) {
-		setRole(player, role);
+		Participant participant = this.participants.get(player.getUUID());
+		Optional<HealthStage> stage = HealthStage.ofRole(role);
+
+		if (participant != null && participant.inside() && stage.isPresent()) {
+			if (!participant.role().inPlay()) {
+				setRole(player, PlayerRole.INTACT);
+			}
+
+			participant.body().setStageDirectly(player, stage.get());
+		} else {
+			setRole(player, role);
+		}
+
 		flush();
 	}
 
@@ -793,8 +1032,9 @@ public final class Round implements RoundContext {
 		int stagesTotal = this.definition.stages().size();
 		int stagesDone = this.objectives.stagesDone();
 		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, 0, stagesDone, stagesTotal, this.balance);
+		int revives = this.participants.values().stream().mapToInt(Participant::revives).sum();
 		return new TrialResults(this.trialId, this.seed, this.outcome, this.playTicks, stagesDone, stagesTotal, this.objectives.tasksDone(),
-				this.objectives.tasks().size(), 0, 0, this.objectives.cooperativeDone(), rating, List.copyOf(players));
+				this.objectives.tasks().size(), 0, revives, this.objectives.cooperativeDone(), rating, List.copyOf(players));
 	}
 
 	private void announceResults() {
@@ -965,6 +1205,23 @@ public final class Round implements RoundContext {
 	}
 
 	@Override
+	public List<ServerPlayer> playersAble() {
+		return playersInPlay().stream().filter(player -> role(player.getUUID()).map(PlayerRole::able).orElse(false)).toList();
+	}
+
+	@Override
+	public void noise(Vec3 pos, NoiseKind kind, Optional<UUID> source) {
+		Noise noise = new Noise(pos, kind, kind.radius(this.balance.noiseRadius()), source, this.playTicks);
+		this.noises.add(noise);
+
+		while (this.noises.size() > NOISE_LOG) {
+			this.noises.removeFirst();
+		}
+
+		post(source.map(player -> TrialEvent.of(EventKind.NOISE, kind.id(), player)).orElseGet(() -> TrialEvent.of(EventKind.NOISE, kind.id())));
+	}
+
+	@Override
 	public List<ServerPlayer> playersInPlayIn(String zone) {
 		AABB box = zoneBox(zone);
 		return playersInPlay().stream().filter(player -> box.contains(player.position())).toList();
@@ -1003,9 +1260,60 @@ public final class Round implements RoundContext {
 
 			this.objectives.playerGone(player.getUUID());
 			this.zones.forget(player.getUUID());
+			participant.body().detach(player);
+			player.setHealth(player.getMaxHealth());
+			participant.setFreeCamera(false);
+			participant.setWatching(null);
+		} else if (previous.able() && role == PlayerRole.DOWNED) {
+			// Unconscious: drops what they carried together, keeps the items in the pockets.
+			this.objectives.playerGone(player.getUUID());
+		} else if (!previous.inPlay() && role.inPlay() && participant.inside()) {
+			player.setCamera(player);
+			participant.body().attach(player);
+		}
+
+		if (previous.inPlay() != role.inPlay() || role == PlayerRole.DOWNED) {
+			InteractionManager.get(player).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.lost"));
 		}
 
 		post(TrialEvent.of(EventKind.ROLE_CHANGED, role.id(), player.getUUID()));
+	}
+
+	// --- Body.Host -----------------------------------------------------------------------------------------
+
+	@Override
+	public long gameTime() {
+		return this.instance == null ? 0L : this.instance.level().getGameTime();
+	}
+
+	@Override
+	public void stageChanged(ServerPlayer player, HealthStage from, HealthStage to) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null || !participant.role().inPlay()) {
+			return;
+		}
+
+		setRole(player, to.role());
+
+		if (to == HealthStage.DOWNED) {
+			broadcast(Component.translatable("message.polnoch.trial.downed", player.getName()).withStyle(ChatFormatting.RED));
+			player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_BIG_FALL, SoundSource.PLAYERS, 1.0F, 0.7F);
+		} else if (to.ordinal() > from.ordinal()) {
+			actionBar(player, Component.translatable("message.polnoch.trial.hurt." + to.id()).withStyle(ChatFormatting.RED));
+		}
+	}
+
+	@Override
+	public void bledOut(ServerPlayer player) {
+		setRole(player, PlayerRole.OUT);
+		broadcast(Component.translatable("message.polnoch.trial.bled_out", player.getName()).withStyle(ChatFormatting.RED));
+		flush();
+	}
+
+	@Override
+	public void noise(ServerPlayer player, NoiseKind kind, Vec3 pos) {
+		noise(pos, kind, Optional.of(player.getUUID()));
 	}
 
 	@Override
@@ -1070,9 +1378,22 @@ public final class Round implements RoundContext {
 		}
 	}
 
-	/** Opens or closes a door object (both halves). */
+	/**
+	 * Opens or closes a door object (both halves). A door of the Institute that the script opens is unlocked too (a
+	 * sealed exit opens for good); vanilla doors just switch.
+	 */
 	public void setDoor(String objectId, boolean open) {
 		object(objectId).ifPresent(object -> {
+			if (Doors.isDoor(level(), object.pos())) {
+				if (open) {
+					Doors.setLock(level(), object.pos(), DoorLock.NONE);
+				}
+
+				Doors.set(level(), object.pos(), open ? DoorOpening.OPEN : DoorOpening.CLOSED);
+				level().playSound(null, object.pos(), open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
+				return;
+			}
+
 			for (BlockPos pos : List.of(object.pos(), object.pos().above())) {
 				BlockState state = level().getBlockState(pos);
 

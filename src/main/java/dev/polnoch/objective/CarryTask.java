@@ -65,6 +65,16 @@ final class CarryTask extends TaskRuntime {
 		return true;
 	}
 
+	@Override
+	public Component hint(ServerPlayer player, RoundObject object) {
+		return Component.translatable("hud.polnoch.hint.lift", title());
+	}
+
+	@Override
+	public int holdTicks(ServerPlayer player, RoundObject object) {
+		return this.carriers.isEmpty() ? super.holdTicks(player, object) : 0;
+	}
+
 	/** Players carrying the load right now. */
 	List<UUID> carriers() {
 		return List.copyOf(this.carriers);
@@ -94,7 +104,7 @@ final class CarryTask extends TaskRuntime {
 		} else {
 			this.round.actionBar(player, Component.translatable("message.polnoch.trial.carry.need_more", this.grabs.size(), needed));
 
-			for (ServerPlayer other : playersInPlay()) {
+			for (ServerPlayer other : this.round.playersAble()) {
 				if (other != player) {
 					this.round.actionBar(other, Component.translatable("message.polnoch.trial.carry.help", player.getName()));
 				}
@@ -227,8 +237,9 @@ final class CarryTask extends TaskRuntime {
 		return this.definition.object().orElseThrow();
 	}
 
+	/** On their feet and online: an unconscious carrier drops the load. */
 	private boolean inPlay(UUID player) {
-		return this.round.role(player).map(PlayerRole::inPlay).orElse(false) && this.round.player(player).isPresent();
+		return this.round.role(player).map(PlayerRole::able).orElse(false) && this.round.player(player).isPresent();
 	}
 
 	/** Nearest air block with a solid floor and no player in it, around {@code near}. */

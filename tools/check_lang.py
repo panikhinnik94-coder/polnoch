@@ -8,9 +8,10 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 
 - keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
   our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
-- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome), listed in DYNAMIC below;
+- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, Habit, PingKind), listed in
+  DYNAMIC below;
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
-- the name of every item.
+- the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ LANG_DIR = ASSETS / "lang"
 LANGUAGES = ("ru_ru", "en_us")
 JAVA_DIRS = [ROOT / "src" / "main" / "java", ROOT / "src" / "client" / "java"]
 KEY_IN_CODE = re.compile(r'Component\.translatable(?:WithFallback)?\(\s*"([^"]+)"')
-KEY_LITERAL = re.compile(r'"((?:item|block|entity|commands|hud|screen|message|trial)\.polnoch\.[a-z0-9_.]+)"')
+KEY_LITERAL = re.compile(r'"((?:item|block|entity|commands|hud|screen|message|trial|key)\.polnoch\.[a-z0-9_.]+)"')
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?s")
 TRIAL_KEY_FIELDS = ("name", "title", "text", "subtitle")
 
@@ -38,7 +39,15 @@ DYNAMIC = [
     ("src/main/java/dev/polnoch/trial/RoundOutcome.java", "RoundOutcome", ["trial.polnoch.outcome.{id}"], set()),
     ("src/main/java/dev/polnoch/trial/RoundOutcome.java", "RoundOutcome",
      ["trial.polnoch.finale.{id}.title", "trial.polnoch.finale.{id}.subtitle"], {"none"}),
+    # Round.stageChanged: the action bar when a hit makes the stage worse (unconscious has its own chat message).
+    ("src/main/java/dev/polnoch/body/HealthStage.java", "HealthStage", ["message.polnoch.trial.hurt.{id}"], {"intact", "downed"}),
+    ("src/main/java/dev/polnoch/player/Habit.java", "Habit", ["trial.polnoch.habit.{id}"], set()),
+    ("src/main/java/dev/polnoch/ping/PingKind.java", "PingKind", ["hud.polnoch.ping.{id}"], set()),
 ]
+# Keys the game builds from our ids (key mapping categories).
+FIXED = {
+    "key.category.polnoch.polnoch": "src/client/java/dev/polnoch/client/ping/ClientPings.java (KeyMapping.Category)",
+}
 
 
 def load(language: str) -> dict[str, str]:
@@ -156,13 +165,17 @@ def main() -> int:
             used.setdefault(key, source)
         for key, source in dynamic_keys(problems).items():
             used.setdefault(key, source)
+        for key, source in FIXED.items():
+            used.setdefault(key, source)
         for key, source in sorted(used.items()):
             for language in LANGUAGES:
                 if key not in langs[language]:
                     problems.append((source, f"translation key {key} is missing in {language}"))
 
         for item_model in sorted((ASSETS / "items").glob("*.json")):
-            key = f"item.polnoch.{item_model.stem}"
+            # The item of a block is named after the block.
+            is_block = (ASSETS / "blockstates" / item_model.name).exists()
+            key = f"{'block' if is_block else 'item'}.polnoch.{item_model.stem}"
             for language in LANGUAGES:
                 if key not in langs[language]:
                     problems.append((f"lang/{language}.json", f"item {item_model.stem} has no name ({key})"))

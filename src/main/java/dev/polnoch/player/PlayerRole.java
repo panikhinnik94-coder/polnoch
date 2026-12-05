@@ -12,14 +12,17 @@ import net.minecraft.world.level.GameType;
 import dev.polnoch.data.PolnochCodecs;
 
 /**
- * Role of a player in a round. Health stages (intact → wounded → downed) are driven by stage 2;
- * at stage 1 a fatal hit makes a player {@link #OUT} and roles can be set by command.
+ * Role of a player in a round. The first four are the health stages of {@code dev.polnoch.body.HealthStage}
+ * (цел → ранен → тяжело ранен → без сознания), driven by the player's body; the last three mean the player
+ * watches. Roles can also be set by command for debugging.
  */
 public enum PlayerRole {
 	/** Цел: in play, unhurt. */
 	INTACT(true, GameType.ADVENTURE),
-	/** Ранен: in play, hurt. */
+	/** Ранен: in play, hurt: limps and bleeds. */
 	WOUNDED(true, GameType.ADVENTURE),
+	/** Тяжело ранен: in play, badly hurt: limps more and bleeds faster. */
+	BADLY_WOUNDED(true, GameType.ADVENTURE),
 	/** Без сознания: in play, waiting for a teammate to help. */
 	DOWNED(true, GameType.ADVENTURE),
 	/** Выбыл: out of the round, watches the others. */
@@ -43,9 +46,14 @@ public enum PlayerRole {
 		return this.name().toLowerCase(Locale.ROOT);
 	}
 
-	/** Whether the player still takes part: can use objects, counts for tasks and for the end of the round. */
+	/** Whether the player still takes part: counts for tasks and for the end of the round. */
 	public boolean inPlay() {
 		return this.inPlay;
+	}
+
+	/** In play and on their feet: can use objects, carry, open doors, help others. */
+	public boolean able() {
+		return this.inPlay && this != DOWNED;
 	}
 
 	/** Game mode a player with this role has inside the trial. */

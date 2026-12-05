@@ -1,0 +1,127 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/card_reader",
+		"reader": "polnoch:block/card_reader"
+	},
+	"elements": [
+		{
+			"from": [
+				-1,
+				10,
+				6
+			],
+			"to": [
+				0,
+				14,
+				10
+			],
+			"faces": {
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#reader"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#reader"
+				},
+				"down": {
+					"uv": [
+						0,
+						15,
+						16,
+						16
+					],
+					"texture": "#reader"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#reader"
+				},
+				"south": {
+					"uv": [
+						15,
+						0,
+						16,
+						16
+					],
+					"texture": "#reader"
+				}
+			}
+		},
+		{
+			"from": [
+				3,
+				10,
+				6
+			],
+			"to": [
+				4,
+				14,
+				10
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#reader"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#reader"
+				},
+				"down": {
+					"uv": [
+						0,
+						15,
+						16,
+						16
+					],
+					"texture": "#reader"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#reader"
+				},
+				"south": {
+					"uv": [
+						15,
+						0,
+						16,
+						16
+					],
+					"texture": "#reader"
+				}
+			}
+		}
+	]
+}

@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -71,7 +72,7 @@ public final class ScriptRuntime {
 			this.fired[i] = true;
 
 			for (ActionDefinition action : trigger.actions()) {
-				run(action);
+				run(action, event.player());
 			}
 		}
 	}
@@ -87,7 +88,13 @@ public final class ScriptRuntime {
 		};
 	}
 
+	/** Runs an action of a scene (no player of its own). */
 	public void run(ActionDefinition action) {
+		run(action, Optional.empty());
+	}
+
+	/** Runs an action; {@code player} is the player of the event that fired the trigger, if any. */
+	public void run(ActionDefinition action, Optional<UUID> player) {
 		switch (action.type()) {
 			case MESSAGE -> message(action);
 			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional)
@@ -100,6 +107,19 @@ public final class ScriptRuntime {
 			case DOOR -> action.object().ifPresent(object -> this.round.setDoor(object, action.value()));
 			case SET_BLOCK -> action.object().ifPresent(object -> action.block().ifPresent(state -> this.round.setObjectBlock(object, state)));
 			case END_ROUND -> this.round.finish(action.value() ? RoundOutcome.SUCCESS : RoundOutcome.FAILED);
+			case DAMAGE -> damage(action.amount(), player);
+		}
+	}
+
+	/** Hurts the event's player (or every player in play on their feet) by {@code percent} of their max health. */
+	private void damage(int percent, Optional<UUID> player) {
+		List<ServerPlayer> targets = player.flatMap(this.round::player)
+				.filter(target -> this.round.role(target.getUUID()).map(role -> role.inPlay()).orElse(false))
+				.map(List::of)
+				.orElseGet(this.round::playersAble);
+
+		for (ServerPlayer target : targets) {
+			target.hurtServer(target.level(), target.damageSources().generic(), target.getMaxHealth() * percent / 100.0F);
 		}
 	}
 

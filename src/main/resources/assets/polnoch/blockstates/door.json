@@ -1,0 +1,855 @@
+{
+	"multipart": [
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_ajar"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_open",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_ajar"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_open",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_ajar"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_open",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_ajar"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_open",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_ajar",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_open",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_ajar",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_open"
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_ajar",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_open",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_ajar",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_open"
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_ajar",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_open",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_ajar",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_open",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_ajar",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_open",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_ajar",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_open",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_ajar",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_left_open"
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_ajar",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_bottom_right_open",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"hinge": "left",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_ajar",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"hinge": "left",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_left_open"
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "false"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"hinge": "right",
+				"open": "false",
+				"ajar": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_ajar",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"hinge": "right",
+				"open": "true"
+			},
+			"apply": {
+				"model": "polnoch:block/door_top_right_open",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_bottom"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_top"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_card_reader"
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_bottom",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_top",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_card_reader",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_bottom",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_top",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_card_reader",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_bottom",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "boarded"
+			},
+			"apply": {
+				"model": "polnoch:block/door_boards_top",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_seal",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_card_reader",
+				"y": 270
+			}
+		}
+	]
+}

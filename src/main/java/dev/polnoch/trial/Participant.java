@@ -2,24 +2,35 @@ package dev.polnoch.trial;
 
 import java.util.UUID;
 
+import dev.polnoch.body.Body;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
 
-/** A player of a round: role, connection and what they did. */
+/** A player of a round: role, connection, body and what they did. */
 public final class Participant {
 	private final UUID id;
+	private final Body body;
 	private String name;
 	private PlayerRole role;
 	private boolean connected = true;
 	private boolean inside;
 	private boolean left;
 	private int tasks;
+	private int revives;
+	private boolean freeCamera;
+	private UUID watching;
 	private TrialHudPayload lastHud;
 
-	Participant(UUID id, String name, PlayerRole role) {
+	Participant(UUID id, String name, PlayerRole role, Body body) {
 		this.id = id;
 		this.name = name;
 		this.role = role;
+		this.body = body;
+	}
+
+	/** The player's body in this round: health stage, stamina, moves. */
+	public Body body() {
+		return this.body;
 	}
 
 	public UUID id() {
@@ -80,6 +91,33 @@ public final class Participant {
 
 	void creditTask() {
 		this.tasks++;
+	}
+
+	/** Teammates this player helped up. */
+	public int revives() {
+		return this.revives;
+	}
+
+	void creditRevive() {
+		this.revives++;
+	}
+
+	/** A watching player left the teammate's camera on purpose: do not put them back into it. */
+	boolean freeCamera() {
+		return this.freeCamera;
+	}
+
+	void setFreeCamera(boolean value) {
+		this.freeCamera = value;
+	}
+
+	/** The teammate whose camera the round last gave this watching player. */
+	UUID watching() {
+		return this.watching;
+	}
+
+	void setWatching(UUID player) {
+		this.watching = player;
 	}
 
 	TrialHudPayload lastHud() {

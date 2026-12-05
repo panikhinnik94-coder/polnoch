@@ -4,16 +4,21 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Optional;
 
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -24,10 +29,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.body.BodyState;
+import dev.polnoch.body.Motion;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.data.ContentManager;
+import dev.polnoch.door.DoorOpening;
+import dev.polnoch.door.Doors;
+import dev.polnoch.map.PolygonZero;
 import dev.polnoch.objective.TaskRuntime;
+import dev.polnoch.player.PlayerRole;
+import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundState;
@@ -38,6 +52,7 @@ import dev.polnoch.trial.instance.InstancePool;
  * Client test: a real client creates a world, plays a trial round and joins a dedicated server with the mod.
  * It checks the network layer end to end (protocol handshake, server → client payloads), the commands,
  * content reload, the registry, a trial from start to return (with a real right click on an objective),
+ * the body of stage 2 with real keys (doors, vault, crawl, helping a teammate up, getting up, team marks)
  * and leaving and rejoining a dedicated server mid-round; screenshots are taken for review.
  *
  * <p>Screenshots land in {@code <run dir>/screenshots/polnoch-<variant>-*.png}; the variant
@@ -48,6 +63,8 @@ import dev.polnoch.trial.instance.InstancePool;
 public class PolnochClientGameTest implements FabricClientGameTest {
 	private static final int TIMEOUT_TICKS = 20 * 30;
 	private static final String TRIAL = "polnoch:polygon_0";
+	/** The test teammate of the stage 2 part (a server-side test player). */
+	private static final String TEAMMATE = "Teammate";
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -76,6 +93,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			context.waitFor(client -> !ClientDebugState.isEnabled(), TIMEOUT_TICKS);
 
 			playTrial(context, world.getServer(), world.getConnection(), variant);
+			playBody(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -168,6 +186,161 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-trial-returned");
 	}
 
+	/**
+	 * Stage 2 on Полигон-0 with real input, as the roadmap asks: open and slam a door, vault the barricade, crawl
+	 * through the duct, help an unconscious teammate up, fall unconscious and get up, put a team mark. The teammate is a
+	 * test player of the integrated server (no client): what it does is done by commands. Screenshots are taken of
+	 * each, some in third person to see the poses.
+	 */
+	private static void playBody(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runOnServer(s -> {
+			TestPlayers.join(s, TEAMMATE);
+		});
+		server.runCommand("polnoch trial start polygon_0 @a 20261206");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.waitTicks(20);
+
+		// A door: a click pushes it open with a bang, a click slams it, holding opens it slowly through «ajar».
+		TrialClientChecks.Spot door = server.computeOnServer(s -> BodyClientChecks.doorSpot(s, "door_storage"));
+		teleport(server, door.dimension(), Vec3.atBottomCenterOf(door.feet()), 180.0F, 0.0F);
+		context.waitTicks(10);
+		context.getInput().lookAt(door.target());
+		context.waitTicks(5);
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.OPEN, TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-body-door-pushed");
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.CLOSED, TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.AJAR, TIMEOUT_TICKS);
+		context.takeScreenshot("polnoch-" + variant + "-body-door-ajar");
+		server.waitFor(s -> BodyClientChecks.opening(s, "door_storage") == DoorOpening.OPEN, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(10);
+
+		// The barricade: walk into it and jump.
+		Vec3 barricade = server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.BARRIER_X - 1, 14));
+		String dimension = door.dimension();
+		teleport(server, dimension, barricade, -90.0F, 10.0F);
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(2);
+		// Jumping reads the held key (a press shorter than a tick is never seen by the movement).
+		context.getInput().holdKeyFor(options -> options.keyJump, 2);
+		context.waitFor(client -> ClientBody.get().motion() == Motion.VAULT || client.player.getX() > barricade.x + 1.5, TIMEOUT_TICKS);
+		context.takeScreenshot("polnoch-" + variant + "-body-vault");
+		context.waitFor(client -> ClientBody.get().motion() == Motion.NONE && client.player.onGround(), TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(10);
+		Vec3 landed = context.computeOnClient(client -> client.player.position());
+
+		if (landed.x < barricade.x + 1.5) {
+			throw new AssertionError("the vault did not get over the barricade: from " + barricade + " to " + landed);
+		}
+
+		if (server.computeOnServer(s -> BodyClientChecks.position(s, me)).distanceTo(landed) > 0.5) {
+			throw new AssertionError("the server does not agree where the vault ended: client " + landed);
+		}
+
+		// The duct: crouch and walk into it, crawl through, get up behind it. Seen from behind (third person).
+		Vec3 duct = server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.BARRIER_X - 1, 16));
+		teleport(server, dimension, duct, -90.0F, 10.0F);
+		context.waitTicks(10);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.getInput().holdKey(options -> options.keyShift);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitFor(client -> ClientBody.get().motion() == Motion.PRONE, TIMEOUT_TICKS);
+		context.waitTicks(8);
+		context.takeScreenshot("polnoch-" + variant + "-body-crawl");
+		context.waitFor(client -> client.player.getX() > duct.x + 2.2, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.getInput().releaseKey(options -> options.keyShift);
+		context.waitFor(client -> ClientBody.get().motion() == Motion.NONE && client.player.getPose() == Pose.STANDING, TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(10);
+
+		// An unconscious teammate: look at them and hold the button until they are up.
+		server.runCommand("polnoch trial role " + TEAMMATE + " downed");
+		server.waitFor(s -> BodyClientChecks.role(s, TEAMMATE) == PlayerRole.DOWNED, TIMEOUT_TICKS);
+		Vec3 teammate = server.computeOnServer(s -> BodyClientChecks.position(s, TEAMMATE));
+		Vec3 beside = teammate.add(1.6, 0.0, 0.0);
+		teleport(server, dimension, beside, 90.0F, 40.0F);
+		context.waitFor(PolnochClientGameTest::teammateSeen, TIMEOUT_TICKS);
+		context.waitTicks(10);
+		lookAtTeammate(context);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-body-teammate-down");
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> BodyClientChecks.reviveProgress(s, TEAMMATE) > 300, TIMEOUT_TICKS);
+		context.takeScreenshot("polnoch-" + variant + "-body-reviving");
+		server.waitFor(s -> BodyClientChecks.role(s, TEAMMATE) == PlayerRole.BADLY_WOUNDED, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(10);
+
+		// A team mark on the floor ahead.
+		context.getInput().lookAt(-90.0F, 30.0F);
+		context.waitTicks(2);
+		context.getInput().pressKey(ClientPings.key());
+		context.waitFor(client -> !ClientPings.marks().isEmpty(), TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-body-mark");
+
+		// Unconscious ourselves: the screen darkens; «Стальной хребет» gets us up by holding the button.
+		server.runCommand("polnoch trial habit " + me + " steel_spine on");
+		server.runCommand("polnoch trial role " + me + " downed");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::downed).orElse(false), TIMEOUT_TICKS);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-body-downed");
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> BodyClientChecks.role(s, me) == PlayerRole.BADLY_WOUNDED, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-body-limp");
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		waitForWorld(context, connection, variant);
+	}
+
+	/** Moves the player of the client (not the test teammate) and turns them. */
+	private static void teleport(TestServerContext server, String dimension, Vec3 pos, float yaw, float pitch) {
+		server.runCommand(String.format(Locale.ROOT, "execute in %s run tp @a[name=!%s] %.3f %.3f %.3f %.1f %.1f", dimension, TEAMMATE, pos.x, pos.y,
+				pos.z, yaw, pitch));
+	}
+
+	/** The test teammate is in sight (its entity has arrived on the client, lying low). */
+	private static boolean teammateSeen(Minecraft client) {
+		return client.level != null && client.level.players().stream().anyMatch(player -> player.getName().getString().equals(TEAMMATE)
+				&& ClientBody.state(player).map(BodyState::downed).orElse(false) && player.getPose() == Pose.SWIMMING);
+	}
+
+	/** Turns the camera to the middle of the lying teammate. */
+	private static void lookAtTeammate(ClientGameTestContext context) {
+		float[] angles = context.computeOnClient(client -> {
+			Vec3 eye = client.player.getEyePosition();
+			Vec3 target = client.level.players().stream().filter(player -> player.getName().getString().equals(TEAMMATE)).findFirst()
+					.orElseThrow(() -> new AssertionError("the teammate is not in sight")).getBoundingBox().getCenter();
+			Vec3 to = target.subtract(eye);
+			float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+			float pitch = (float) Math.toDegrees(-Math.atan2(to.y, Math.hypot(to.x, to.z)));
+			return new float[] {yaw, pitch};
+		});
+		context.getInput().lookAt(angles[0], angles[1]);
+	}
+
 	/** Shortens waiting and briefing until the player is in the instance. */
 	private static void enterInstance(ClientGameTestContext context, TestServerContext server) {
 		for (int attempt = 0; attempt < 40 && !context.computeOnClient(PolnochClientGameTest::inInstance); attempt++) {
@@ -235,6 +408,64 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			context.waitTicks(100);
 		} else {
 			connection.waitForChunksRender();
+		}
+	}
+
+	/** Server-side checks of the stage 2 client test (run on the server thread). */
+	static final class BodyClientChecks {
+		private BodyClientChecks() {
+		}
+
+		/** The test teammate confirms its move into the instance (a client would). */
+		static void teammateArrived(MinecraftServer server) {
+			ServerPlayer teammate = server.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (teammate == null) {
+				throw new AssertionError("the test teammate is not on the server");
+			}
+
+			TestPlayers.acceptTeleport(teammate);
+		}
+
+		/** Where to stand in the corridor in front of a door of Полигон-0, and the door's upper half to look at. */
+		static TrialClientChecks.Spot doorSpot(MinecraftServer server, String door) {
+			Round round = TrialClientChecks.round(server).orElseThrow(() -> new AssertionError("no round is running"));
+			BlockPos lower = round.object(door).orElseThrow(() -> new AssertionError("no " + door + " on the map")).pos();
+			return new TrialClientChecks.Spot(round.level().dimension().identifier().toString(), lower.south(), lower.above());
+		}
+
+		static DoorOpening opening(MinecraftServer server, String door) {
+			return TrialClientChecks.round(server).flatMap(round -> round.object(door).flatMap(object -> Doors.opening(round.level(), object.pos())))
+					.orElse(DoorOpening.CLOSED);
+		}
+
+		/** The middle of the floor of Полигон-0 at map column (x, z). */
+		static Vec3 feet(MinecraftServer server, int x, int z) {
+			Round round = TrialClientChecks.round(server).orElseThrow(() -> new AssertionError("no round is running"));
+			return Vec3.atBottomCenterOf(round.toWorld(new BlockPos(x, 1, z)));
+		}
+
+		/** Where a player is on the server. */
+		static Vec3 position(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+
+			if (player == null) {
+				throw new AssertionError("no player " + name);
+			}
+
+			return player.position();
+		}
+
+		static PlayerRole role(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player == null ? PlayerRole.SPECTATOR : TrialClientChecks.round(server).flatMap(round -> round.role(player.getUUID())).orElse(PlayerRole.SPECTATOR);
+		}
+
+		/** How far the teammate is helped up, 0–1000. */
+		static int reviveProgress(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			BodyState state = player == null ? null : player.getAttached(PolnochAttachments.BODY);
+			return state == null ? 0 : state.revive();
 		}
 	}
 

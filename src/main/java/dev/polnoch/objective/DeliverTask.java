@@ -33,6 +33,40 @@ final class DeliverTask extends TaskRuntime {
 	}
 
 	@Override
+	public Component hint(ServerPlayer player, RoundObject object) {
+		Item item = BuiltInRegistries.ITEM.getValue(this.definition.item().orElseThrow());
+		Component name = new ItemStack(item).getHoverName();
+
+		if (count(player.getInventory(), item) == 0) {
+			return Component.translatable("hud.polnoch.hint.deliver.need", name, this.delivered, target());
+		}
+
+		return Component.translatable(holdTicks(player, object) > 0 ? "hud.polnoch.hint.deliver.hold" : "hud.polnoch.hint.deliver", name,
+				this.delivered, target());
+	}
+
+	@Override
+	public int holdTicks(ServerPlayer player, RoundObject object) {
+		// Without the item there is nothing to hold: the click says what is missing.
+		Item item = BuiltInRegistries.ITEM.getValue(this.definition.item().orElseThrow());
+		return count(player.getInventory(), item) == 0 ? 0 : super.holdTicks(player, object);
+	}
+
+	private static int count(Inventory inventory, Item item) {
+		int total = 0;
+
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack stack = inventory.getItem(slot);
+
+			if (stack.is(item)) {
+				total += stack.getCount();
+			}
+		}
+
+		return total;
+	}
+
+	@Override
 	protected UseResult use(ServerPlayer player, RoundObject object) {
 		Item item = BuiltInRegistries.ITEM.getValue(this.definition.item().orElseThrow());
 		int taken = take(player.getInventory(), item, target() - this.delivered);

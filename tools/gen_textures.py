@@ -175,6 +175,187 @@ def draw_fuse() -> np.ndarray:
     return image
 
 
+# --- Institute door: pale green paint over wood, a kick plate, a wired-glass window (16x16 x2) ------
+
+DOOR_PAINT = "#8fa58f"
+DOOR_PAINT_LIGHT = "#a9bea7"
+DOOR_PAINT_DARK = "#6f866f"
+DOOR_EDGE = "#566b57"
+
+
+def door_base() -> np.ndarray:
+    """The painted face shared by both halves: paint, a darker edge on the hinge and handle sides, scuffs."""
+    image = canvas(16, 16, hex_color(DOOR_PAINT))
+    for y in range(16):
+        put(image, 0, y, hex_color(DOOR_EDGE))
+        put(image, 15, y, hex_color(DOOR_EDGE))
+        put(image, 1, y, hex_color(DOOR_PAINT_DARK))
+        put(image, 14, y, hex_color(DOOR_PAINT_DARK))
+    return image
+
+
+def bevel(image: np.ndarray, x0: int, y0: int, x1: int, y1: int, fill: str, light: str, dark: str) -> None:
+    """A recessed panel: dark top and left inner edges (in shadow), light bottom and right edges."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            color = fill
+            if y == y0 or x == x0:
+                color = dark
+            elif y == y1 or x == x1:
+                color = light
+            put(image, x, y, hex_color(color))
+
+
+def draw_door_bottom() -> np.ndarray:
+    image = door_base()
+    # A recessed panel and a scuffed steel kick plate at the floor.
+    bevel(image, 3, 4, 12, 11, "#879d87", DOOR_PAINT_LIGHT, DOOR_PAINT_DARK)
+    for x in range(2, 14):
+        put(image, x, 13, hex_color("#9a9d9f"))
+        put(image, x, 14, hex_color("#83878a"))
+        put(image, x, 15, hex_color("#5e6265"))
+    for x, y in ((4, 14), (9, 13), (11, 14)):
+        put(image, x, y, hex_color("#b7babc"))
+    # Lever handle and keyhole on the handle side (the right edge of the texture), at the top of the lower half.
+    for x in range(10, 14):
+        put(image, x, 1, hex_color("#2f3133"))
+    put(image, 13, 0, hex_color("#2f3133"))
+    put(image, 13, 2, hex_color("#4a4d50"))
+    put(image, 13, 3, hex_color("#1b1c1d"))
+    for x in range(10, 13):
+        put(image, x, 2, hex_color("#6b6e71"))
+    # Paint wear: a few lighter and darker spots.
+    for x, y in ((5, 2), (8, 12), (2, 7), (12, 3)):
+        put(image, x, y, hex_color(DOOR_PAINT_LIGHT))
+    for x, y in ((6, 6), (10, 9), (3, 12)):
+        put(image, x, y, hex_color(DOOR_PAINT_DARK))
+    return image
+
+
+def draw_door_top() -> np.ndarray:
+    image = door_base()
+    # Wired glass in a frame: dark glass, a wire grid and a pale reflection.
+    for y in range(2, 11):
+        for x in range(3, 13):
+            frame = y in (2, 10) or x in (3, 12)
+            put(image, x, y, hex_color("#4f644f" if frame else "#2e3b40"))
+    for y in range(3, 10):
+        for x in range(4, 12):
+            if (x - 4) % 3 == 1 or (y - 3) % 3 == 1:
+                put(image, x, y, hex_color("#46555b"))
+    for x, y in ((5, 8), (6, 7), (7, 6), (8, 5), (9, 4)):
+        put(image, x, y, hex_color("#7d9299"))
+    # The room plate under the window: white enamel with a dark number.
+    for x in range(5, 11):
+        put(image, x, 12, hex_color("#e8e6dc"))
+        put(image, x, 13, hex_color("#d2d0c6"))
+    for x in (6, 8, 9):
+        put(image, x, 12, hex_color("#2b2b2b"))
+    put(image, 7, 13, hex_color("#2b2b2b"))
+    for x, y in ((2, 13), (13, 5)):
+        put(image, x, y, hex_color(DOOR_PAINT_LIGHT))
+    return image
+
+
+# --- Card reader on a locked door: a dark box with a slot and a red lamp (16x16) ------------------
+
+def draw_card_reader() -> np.ndarray:
+    image = canvas(16, 16, hex_color("#3b3f44"))
+    for y in range(1, 15):
+        for x in range(1, 15):
+            put(image, x, y, hex_color("#23272b"))
+    for x in range(1, 15):
+        put(image, x, 1, hex_color("#4c5157"))
+    for x in range(3, 13):
+        put(image, x, 8, hex_color("#060708"))
+        put(image, x, 9, hex_color("#14171a"))
+    for x, y in ((11, 3), (12, 3), (11, 4), (12, 4)):
+        put(image, x, y, hex_color("#ff3b2f"))
+    put(image, 11, 3, hex_color("#ffb3a8"))
+    for x, y in ((10, 3), (13, 4), (11, 5), (12, 2)):
+        put(image, x, y, hex_color("#6e2a26"))
+    for x in range(3, 8):
+        put(image, x, 4, hex_color("#5b6066"))
+    for x in range(3, 6):
+        put(image, x, 12, hex_color("#5b6066"))
+    return image
+
+
+# --- Seal over a door: a riveted steel plate with a hazard band (16x16) ---------------------------
+
+def draw_door_seal() -> np.ndarray:
+    image = canvas(16, 16, hex_color("#7d8387"))
+    for y in range(16):
+        for x in range(16):
+            if x in (0, 15) or y in (0, 15):
+                put(image, x, y, hex_color("#555a5e"))
+            elif (x * 7 + y * 3) % 11 == 0:
+                put(image, x, y, hex_color("#868c90"))
+    for y in range(6, 10):
+        for x in range(1, 15):
+            stripe = ((x + y) // 2) % 2 == 0
+            put(image, x, y, hex_color("#d9b52b" if stripe else "#1f1f1f"))
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        put(image, x, y, hex_color("#3d4245"))
+        put(image, x - 1, y - 1, hex_color("#a7adb1"))
+    return image
+
+
+# --- Door item: a small green door with a window (16x16) ------------------------------------------
+
+def draw_door_item() -> np.ndarray:
+    image = canvas(16, 16)
+    outline = hex_color("#2b3a2c")
+    for y in range(0, 16):
+        for x in range(3, 13):
+            edge = x in (3, 12) or y in (0, 15)
+            put(image, x, y, outline if edge else hex_color(DOOR_PAINT))
+    for y in range(1, 15):
+        put(image, 4, y, hex_color(DOOR_PAINT_LIGHT))
+        put(image, 11, y, hex_color(DOOR_PAINT_DARK))
+    for y in range(2, 7):
+        for x in range(5, 11):
+            frame = y in (2, 6) or x in (5, 10)
+            put(image, x, y, hex_color("#4f644f" if frame else "#2e3b40"))
+    put(image, 7, 4, hex_color("#7d9299"))
+    put(image, 8, 3, hex_color("#7d9299"))
+    for x in range(8, 11):
+        put(image, x, 9, hex_color("#2f3133"))
+    put(image, 10, 10, hex_color("#1b1c1d"))
+    for y in range(12, 15):
+        for x in range(4, 12):
+            put(image, x, y, hex_color("#8d9093" if y < 14 else "#6a6e71"))
+    return image
+
+
+# --- Keycard: a white plastic pass with a red stripe and a chip (16x16) ---------------------------
+
+def draw_keycard() -> np.ndarray:
+    image = canvas(16, 16)
+    outline = hex_color("#2a2622")
+    left, right, top, bottom = 1, 14, 4, 12
+    for y in range(top, bottom + 1):
+        for x in range(left, right + 1):
+            corner = (x in (left, right)) and (y in (top, bottom))
+            if corner:
+                continue
+            edge = x in (left, right) or y in (top, bottom)
+            put(image, x, y, outline if edge else hex_color("#ece8dd"))
+    for x in range(left + 1, right):
+        put(image, x, top + 1, hex_color("#b3261e"))
+        put(image, x, top + 2, hex_color("#8f1c16"))
+    for y in range(top + 4, top + 7):
+        for x in range(3, 6):
+            put(image, x, y, hex_color("#c9a24a" if (x + y) % 2 == 0 else "#a8852f"))
+    for x in range(7, 13):
+        put(image, x, top + 4, hex_color("#5a554e"))
+    for x in range(7, 11):
+        put(image, x, top + 6, hex_color("#8a847a"))
+    for x in range(left + 1, right):
+        put(image, x, bottom - 1, hex_color("#cfcabd"))
+    return image
+
+
 # --- Mod icon: a CRT monitor showing 00:00 (128x128) ---------------------------------------------
 
 DIGIT_ZERO = [
@@ -261,6 +442,12 @@ def draw_icon() -> np.ndarray:
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
+    Texture("textures/item/keycard.png", draw_keycard, preview_scale=8),
+    Texture("textures/item/door.png", draw_door_item, preview_scale=8),
+    Texture("textures/block/door_bottom.png", draw_door_bottom, preview_scale=8),
+    Texture("textures/block/door_top.png", draw_door_top, preview_scale=8),
+    Texture("textures/block/card_reader.png", draw_card_reader, preview_scale=8),
+    Texture("textures/block/door_seal.png", draw_door_seal, preview_scale=8),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

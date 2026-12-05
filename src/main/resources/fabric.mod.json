@@ -22,6 +22,13 @@
 			"dev.polnoch.client.PolnochClient"
 		]
 	},
+	"mixins": [
+		"polnoch.mixins.json",
+		{
+			"config": "polnoch.client.mixins.json",
+			"environment": "client"
+		}
+	],
 	"depends": {
 		"fabricloader": ">=${loader_version}",
 		"minecraft": "~${minecraft_version}",

@@ -1,0 +1,132 @@
+package dev.polnoch.client.body;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+
+import dev.polnoch.body.BodyState;
+import dev.polnoch.body.HealthStage;
+import dev.polnoch.body.Motion;
+
+/**
+ * Poses of a player's model seen from outside, on top of the game's own: a wounded player limps on the right leg and
+ * holds the right side, a badly wounded one more so; an unconscious one crawls with the head down; a player who
+ * helps someone up reaches down with both hands; a vault is a dive with the arms ahead, a slide goes one arm first.
+ */
+public final class BodyAnimations {
+	private static final float LIMP_WOUNDED = 0.5F;
+	private static final float LIMP_BADLY_WOUNDED = 0.85F;
+
+	private BodyAnimations() {
+	}
+
+	public static void apply(PlayerModel model, AvatarRenderState render) {
+		Minecraft minecraft = Minecraft.getInstance();
+
+		if (minecraft.level == null) {
+			return;
+		}
+
+		Entity entity = minecraft.level.getEntity(render.id);
+
+		if (!(entity instanceof Player player)) {
+			return;
+		}
+
+		BodyState state = ClientBody.state(player).orElse(null);
+
+		if (state == null) {
+			return;
+		}
+
+		Motion motion = player == minecraft.player ? ClientBody.get().motion() : state.motion();
+
+		if (state.downed()) {
+			unconscious(model, render);
+		} else if (motion == Motion.VAULT) {
+			vault(model);
+		} else if (motion == Motion.SLIDE) {
+			slide(model);
+		} else if (motion == Motion.NONE && (state.stage() == HealthStage.WOUNDED || state.stage() == HealthStage.BADLY_WOUNDED)) {
+			limp(model, render, state.stage() == HealthStage.WOUNDED ? LIMP_WOUNDED : LIMP_BADLY_WOUNDED);
+		}
+
+		if (!state.downed() && helping(minecraft, player)) {
+			model.rightArm.xRot = -1.05F;
+			model.leftArm.xRot = -1.05F;
+			model.rightArm.yRot = -0.15F;
+			model.leftArm.yRot = 0.15F;
+			model.rightArm.zRot = 0.0F;
+			model.leftArm.zRot = 0.0F;
+		}
+	}
+
+	/** The right leg hardly bends, the body tips towards it on every step, the right arm holds the side. */
+	private static void limp(PlayerModel model, AvatarRenderState render, float strength) {
+		float step = render.walkAnimationPos * 0.6662F;
+		float speed = Math.min(1.0F, render.walkAnimationSpeed);
+		model.rightLeg.xRot *= 1.0F - 0.7F * strength;
+		model.leftLeg.xRot *= 1.0F + 0.25F * strength;
+		float sway = Mth.sin(step) * speed * 0.14F * strength;
+		model.body.zRot += sway;
+		model.head.zRot += sway * 0.6F;
+		model.rightArm.xRot = model.rightArm.xRot * 0.2F - 0.45F * strength;
+		model.rightArm.yRot = -0.35F * strength;
+		model.rightArm.zRot = 0.1F * strength;
+		model.leftArm.zRot -= sway;
+	}
+
+	/** Crawling unconscious: the head hangs, the arms drag slowly. */
+	private static void unconscious(PlayerModel model, AvatarRenderState render) {
+		model.head.xRot = Math.min(model.head.xRot, 0.0F) * 0.4F - 0.6F;
+		float drag = Mth.sin(render.walkAnimationPos * 0.35F) * Math.min(1.0F, render.walkAnimationSpeed) * 0.5F;
+		model.rightArm.xRot = -2.6F + drag;
+		model.leftArm.xRot = -2.2F - drag;
+		model.rightLeg.xRot *= 0.4F;
+		model.leftLeg.xRot *= 0.4F;
+	}
+
+	/** Over an obstacle head first: arms stretched ahead, legs together. */
+	private static void vault(PlayerModel model) {
+		model.rightArm.xRot = -2.9F;
+		model.leftArm.xRot = -2.9F;
+		model.rightArm.yRot = 0.0F;
+		model.leftArm.yRot = 0.0F;
+		model.rightArm.zRot = -0.18F;
+		model.leftArm.zRot = 0.18F;
+		model.rightLeg.xRot = 0.12F;
+		model.leftLeg.xRot = -0.12F;
+	}
+
+	/** A slide: one arm ahead, the other back, the legs apart. */
+	private static void slide(PlayerModel model) {
+		model.rightArm.xRot = -2.7F;
+		model.leftArm.xRot = 0.6F;
+		model.rightArm.zRot = -0.1F;
+		model.leftArm.zRot = 0.3F;
+		model.rightLeg.xRot = -0.35F;
+		model.leftLeg.xRot = 0.35F;
+	}
+
+	/** Whether the player is helping an unconscious teammate up right now. */
+	private static boolean helping(Minecraft minecraft, Player player) {
+		String name = player.getName().getString();
+
+		for (Player other : minecraft.level.players()) {
+			if (other == player) {
+				continue;
+			}
+
+			BodyState state = ClientBody.state(other).orElse(null);
+
+			if (state != null && state.downed() && state.revive() > 0 && name.equals(state.reviver())) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+}

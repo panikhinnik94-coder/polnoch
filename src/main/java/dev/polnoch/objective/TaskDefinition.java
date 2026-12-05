@@ -37,6 +37,8 @@ import dev.polnoch.map.MapTemplate;
  * @param players  players needed: carriers (carry_together, 2 by default) or in the zone (hold_zone, 1 by default);
  *                 never more than the players still in play
  * @param hint     map object with the note that shows the code (puzzle)
+ * @param holdSeconds how long a player holds the use button on the task's object (interact, collect, deliver,
+ *                 carry_together); 0 (default) — a click is enough
  */
 public record TaskDefinition(
 		String id,
@@ -53,7 +55,8 @@ public record TaskDefinition(
 		Optional<String> zone,
 		double seconds,
 		Optional<Integer> players,
-		Optional<String> hint
+		Optional<String> hint,
+		double holdSeconds
 ) {
 	public static final Pattern ID = Pattern.compile("[a-z0-9_]+");
 	public static final BlockState DEFAULT_PICKUP_BLOCK = Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState();
@@ -73,7 +76,8 @@ public record TaskDefinition(
 			PolnochCodecs.optional("zone", Codec.STRING).forGetter(TaskDefinition::zone),
 			PolnochCodecs.optional("seconds", Codec.DOUBLE, 0.0).forGetter(TaskDefinition::seconds),
 			PolnochCodecs.optional("players", Codec.INT).forGetter(TaskDefinition::players),
-			PolnochCodecs.optional("hint", Codec.STRING).forGetter(TaskDefinition::hint)
+			PolnochCodecs.optional("hint", Codec.STRING).forGetter(TaskDefinition::hint),
+			PolnochCodecs.optional("hold_seconds", Codec.DOUBLE, 0.0).forGetter(TaskDefinition::holdSeconds)
 	).apply(instance, TaskDefinition::new)));
 
 	/** Players the task needs (before limiting to the players still in play). */
@@ -90,11 +94,21 @@ public record TaskDefinition(
 		return this.block.orElse(DEFAULT_PICKUP_BLOCK);
 	}
 
+	/** Ticks of holding the use button on the task's object; 0 — a click. */
+	public int holdTicks() {
+		return (int) Math.round(this.holdSeconds * 20);
+	}
+
 	/** Checks the fields against the task type and the map. Problems are added under {@code path}. */
 	void validate(String path, MapTemplate map, Checks checks) {
 		checks.require(ID.matcher(this.id).matches(), path + ".id", "must match [a-z0-9_]+, got '" + this.id + "'");
 		checks.require(!this.title.isBlank(), path + ".title", "must not be empty");
 		List<String> used = new ArrayList<>(List.of("id", "type", "title", "requires", "optional"));
+		checks.range(path + ".hold_seconds", this.holdSeconds, 0, 30);
+
+		if (this.holdSeconds > 0) {
+			used.add("hold_seconds");
+		}
 
 		switch (this.type) {
 			case INTERACT -> {
@@ -201,6 +215,11 @@ public record TaskDefinition(
 
 		if (this.hint.isPresent()) {
 			present.add("hint");
+		}
+
+		if (this.holdSeconds != 0 && !List.of(TaskType.INTERACT, TaskType.COLLECT, TaskType.DELIVER, TaskType.CARRY_TOGETHER).contains(this.type)) {
+			present.add("hold_seconds");
+			used.remove("hold_seconds");
 		}
 
 		for (String field : present) {

@@ -68,7 +68,8 @@ import dev.polnoch.trial.script.TrialEvent;
 
 /**
  * Server GameTests of stage 1: trials, rounds, instances, objectives, scripts. Rounds run with
- * {@link RoundOptions#instant}: every service state lasts one tick, the playing state is real.
+ * {@link RoundOptions#instant}: every service state lasts one tick, the playing state is real. What happens to the
+ * body of a player (wounds, falling unconscious, getting up, moves, doors) is in {@link BodyGameTests}.
  */
 public class TrialGameTests {
 	private static final Identifier POLYGON = Polnoch.id("polygon_0");
@@ -81,20 +82,22 @@ public class TrialGameTests {
 
 		TrialDefinition definition = polygon(helper);
 		helper.assertValueEqual(definition.stages().size(), 3, "stages of Полигон-0");
-		helper.assertValueEqual(definition.allTasks().size(), 7, "tasks of Полигон-0");
+		helper.assertValueEqual(definition.allTasks().size(), 8, "tasks of Полигон-0");
 		Set<TaskType> types = definition.allTasks().stream().map(TaskDefinition::type).collect(Collectors.toCollection(() -> EnumSet.noneOf(TaskType.class)));
 		helper.assertValueEqual(types, EnumSet.allOf(TaskType.class), "task types of Полигон-0");
 
 		MapTemplate map = definition.mapTemplate();
 		helper.assertTrue(map.spawns().size() >= 4, "Полигон-0 needs a spawn point for each of 4 players, has " + map.spawns().size());
 		helper.assertTrue(map.slots().getOrDefault("fuse", List.of()).size() >= 3, "fuse slots: " + map.slots());
+		helper.assertTrue(map.slots().getOrDefault("keycard", List.of()).size() >= 3, "key card slots: " + map.slots());
 
 		for (String object : List.of("fuse_box", "switch", "crate", "button_red", "button_green", "button_blue", "button_yellow", "note",
-				"exit_door_left", "exit_door_right")) {
+				"exit_door_left", "exit_door_right", "door_spawn", "door_storage", "door_switchboard", "door_radio", "door_control", "door_bay",
+				"shock_panel")) {
 			helper.assertTrue(map.object(object).isPresent(), "object " + object + " is missing on Полигон-0");
 		}
 
-		for (String zone : List.of("storage", "dock", "radio", "exit")) {
+		for (String zone : List.of("storage", "dock", "radio", "exit", "barrier")) {
 			helper.assertTrue(map.zone(zone).isPresent(), "zone " + zone + " is missing on Полигон-0");
 		}
 
@@ -141,6 +144,10 @@ public class TrialGameTests {
 		action.addProperty("timer", "nope");
 		badTimer.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(action);
 		expect(helper, badTimer, "timer 'nope' is not in the trial");
+
+		JsonObject heldPuzzle = valid.deepCopy();
+		task(heldPuzzle, 1, 1).addProperty("hold_seconds", 2);
+		expect(helper, heldPuzzle, "(code).hold_seconds", "is not used by type 'puzzle'");
 
 		JsonObject unknownField = valid.deepCopy();
 		task(unknownField, 1, 0).addProperty("zones", "dock");
@@ -247,6 +254,11 @@ public class TrialGameTests {
 					helper.assertValueEqual(count(a, PolnochItems.FUSE), 3, "fuses in the inventory");
 					helper.assertTrue(round.isTaskDone("fuses"), "collect task must be done");
 
+					List<BlockPos> cards = round.objectives().pickupPositions("keycard");
+					helper.assertValueEqual(cards.size(), 1, "one key card lies at its slot");
+					round.onUseBlock(b, cards.getFirst());
+					helper.assertValueEqual(count(b, PolnochItems.KEYCARD), 1, "the key card is picked up");
+
 					BlockPos lever = object(round, "switch");
 					helper.assertValueEqual(round.onUseBlock(b, lever), UseResult.CONSUME, "the switch is locked until the fuse box is full");
 					helper.assertTrue(!round.isTaskDone("switch"), "a locked switch must not count");
@@ -305,7 +317,7 @@ public class TrialGameTests {
 					helper.assertValueEqual(round.outcome(), RoundOutcome.SUCCESS, "outcome");
 					TrialResults results = round.results().orElseThrow(() -> helper.assertionException("no results"));
 					helper.assertValueEqual(results.stagesDone(), 3, "stages done");
-					helper.assertValueEqual(results.tasksDone(), 7, "tasks done");
+					helper.assertValueEqual(results.tasksDone(), 8, "tasks done");
 					helper.assertValueEqual(results.cooperative(), 1, "tasks done together");
 					helper.assertValueEqual(results.rating(), Rating.S, "a fast clean run is rated S");
 					helper.assertTrue(results.players().stream().allMatch(p -> p.role() == PlayerRole.ESCAPED), "both escaped: " + results.players());
@@ -314,7 +326,7 @@ public class TrialGameTests {
 						helper.assertTrue(indexOf(events, EventKind.STAGE_STARTED, stage) >= 0, "stage " + stage + " must have started: " + events);
 					}
 
-					helper.assertValueEqual((int) events.stream().filter(e -> e.kind() == EventKind.TASK_COMPLETED).count(), 7, "task_completed events");
+					helper.assertValueEqual((int) events.stream().filter(e -> e.kind() == EventKind.TASK_COMPLETED).count(), 8, "task_completed events");
 
 					assertHome(helper, a, homeA);
 					assertHome(helper, b, homeB);
@@ -473,45 +485,6 @@ public class TrialGameTests {
 				.start();
 	}
 
-	/** A fatal hit in a trial does not kill: the player drops out; when nobody is left in play the round is lost. */
-	@GameTest(maxTicks = 600)
-	public void fatalDamageMakesPlayerOut(GameTestHelper helper) {
-		MinecraftServer server = helper.getLevel().getServer();
-		TrialManager manager = manager(helper);
-		ServerPlayer h = TestPlayers.join(server, "death_h");
-		ServerPlayer i = TestPlayers.join(server, "death_i");
-		h.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 4));
-		Vec3 homeH = h.position();
-		Round round = start(helper, manager, List.of(h, i), RoundOptions.instant(99L));
-
-		new Scenario(helper)
-				.diagnostics(() -> describe(round))
-				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
-					ServerLevel instance = round.level();
-					// A client confirms the move into the instance within a tick; until then the server ignores damage.
-					TestPlayers.acceptTeleport(h);
-					TestPlayers.acceptTeleport(i);
-					round.onUseBlock(h, round.objectives().pickupPositions("fuses").getFirst());
-					h.hurtServer(instance, h.damageSources().fellOutOfWorld(), 1000.0F);
-					helper.assertTrue(h.isAlive() && h.getHealth() > 0, "a fatal hit in a trial must not kill");
-					helper.assertValueEqual(round.participant(h.getUUID()).orElseThrow().role(), PlayerRole.OUT, "role after a fatal hit");
-					helper.assertValueEqual(round.state(), RoundState.PLAYING, "one player is still in play");
-					helper.assertValueEqual(instance.getEntitiesOfClass(ItemEntity.class, new AABB(h.blockPosition()).inflate(3),
-							item -> item.getItem().is(PolnochItems.FUSE)).size(), 1, "the fuse of a player who drops out falls to the floor");
-					i.hurtServer(instance, i.damageSources().fellOutOfWorld(), 1000.0F);
-				})
-				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
-					helper.assertValueEqual(round.outcome(), RoundOutcome.ALL_OUT, "outcome");
-					helper.assertValueEqual(round.results().orElseThrow().rating(), Rating.D, "nothing done: rating D");
-					assertHome(helper, h, homeH);
-					helper.assertTrue(h.getInventory().getItem(0).is(Items.IRON_INGOT), "iron back in slot 0");
-					helper.assertTrue(i.level().dimension() == Level.OVERWORLD, "the other player is home too");
-					TestPlayers.leave(server, h);
-					TestPlayers.leave(server, i);
-				})
-				.start();
-	}
-
 	@GameTest
 	public void trialCommand(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
@@ -519,7 +492,8 @@ public class TrialGameTests {
 		CommandNode<CommandSourceStack> trial = dispatcher.getRoot().getChild("polnoch").getChild("trial");
 		helper.assertTrue(trial != null, "/polnoch trial is not registered");
 
-		for (String child : List.of("start", "join", "spectate", "leave", "list", "status", "skip", "stop", "next_stage", "finish", "complete", "role")) {
+		for (String child : List.of("start", "join", "spectate", "leave", "list", "status", "skip", "stop", "next_stage", "finish", "complete", "role",
+				"habit")) {
 			helper.assertTrue(trial.getChild(child) != null, "/polnoch trial " + child + " is not registered");
 		}
 

@@ -36,7 +36,9 @@ public enum EventKind {
 	/** A player disconnected mid-round; id = player name. */
 	PLAYER_LEFT,
 	/** A player came back mid-round; id = player name. */
-	PLAYER_REJOINED;
+	PLAYER_REJOINED,
+	/** Something made a noise; id = the kind of noise ({@code "door_slam"}). */
+	NOISE;
 
 	public static final Codec<EventKind> CODEC = PolnochCodecs.enumCodec(EventKind.class, EventKind::id);
 

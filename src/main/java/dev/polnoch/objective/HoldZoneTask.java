@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Stay in a zone: time runs while enough players in play are inside it and stops (without resetting)
@@ -37,7 +38,9 @@ final class HoldZoneTask extends TaskRuntime {
 
 	@Override
 	protected void tick() {
-		List<ServerPlayer> inside = this.round.playersInPlayIn(this.definition.zone().orElseThrow());
+		AABB zone = this.round.zoneBox(this.definition.zone().orElseThrow());
+		// Only players on their feet hold the zone; an unconscious one does not count.
+		List<ServerPlayer> inside = this.round.playersAble().stream().filter(player -> zone.contains(player.position())).toList();
 		int needed = playersNeeded();
 
 		if (inside.size() >= needed) {

@@ -11,14 +11,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,14 +23,16 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.net.MovePayload;
+import dev.polnoch.net.PingRequestPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.net.TrialHudPayload;
-import dev.polnoch.objective.UseResult;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PlayerSnapshot;
 import dev.polnoch.player.PolnochAttachments;
@@ -41,8 +40,9 @@ import dev.polnoch.trial.instance.InstancePool;
 import dev.polnoch.trial.script.TrialEvent;
 
 /**
- * All rounds of a server: starts them, ticks them and routes player events (join, leave, death, right
- * clicks) to the round of the player. One manager per running server.
+ * All rounds of a server: starts them, ticks them and routes player events (join, leave, damage, death, moves and
+ * marks from the client) to the round of the player. Right clicks reach rounds through the interaction system
+ * ({@link RoundInteractions}). One manager per running server.
  */
 public final class TrialManager {
 	private static final Map<MinecraftServer, TrialManager> MANAGERS = new ConcurrentHashMap<>();
@@ -89,14 +89,34 @@ public final class TrialManager {
 
 			return true;
 		});
-		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
-				return InteractionResult.PASS;
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
+			if (entity instanceof ServerPlayer player) {
+				get(player.level().getServer()).flatMap(manager -> manager.roundOf(player.getUUID()))
+						.ifPresent(round -> round.onDamaged(player, damageTaken));
 			}
-
-			return get(serverLevel.getServer()).map(manager -> manager.onUseBlock(serverPlayer, serverLevel, hand, hit.getBlockPos()))
-					.orElse(InteractionResult.PASS);
 		});
+		ServerPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> round.onMove(context.player(), payload.motion(), payload.pos(), payload.yaw())));
+		ServerPlayNetworking.registerGlobalReceiver(PingRequestPayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> {
+							round.pings().request(context.player(), payload.pos(), payload.entity());
+							round.flush();
+						}));
+		// Objects of a round, unconscious teammates, getting up alone; doors come after (their own provider).
+		InteractionManager.register(new RoundInteractions());
+	}
+
+	/** The round playing in an instance level, if any. */
+	public Optional<Round> roundIn(ServerLevel level) {
+		for (Round round : this.rounds.values()) {
+			if (round.instance().map(instance -> instance.level() == level).orElse(false)) {
+				return Optional.of(round);
+			}
+		}
+
+		return Optional.empty();
 	}
 
 	public static Optional<TrialManager> get(MinecraftServer server) {
@@ -302,22 +322,6 @@ public final class TrialManager {
 	private boolean allowDeath(ServerPlayer player) {
 		Round round = this.byPlayer.get(player.getUUID());
 		return round == null || round.onFatalDamage(player);
-	}
-
-	private InteractionResult onUseBlock(ServerPlayer player, ServerLevel level, InteractionHand hand, BlockPos pos) {
-		Round round = this.byPlayer.get(player.getUUID());
-
-		if (round == null || round.instance().map(instance -> instance.level() != level).orElse(true)) {
-			return InteractionResult.PASS;
-		}
-
-		if (hand != InteractionHand.MAIN_HAND) {
-			// The main hand already handled the click; the off hand never uses objects twice.
-			return round.objectAt(pos).isPresent() ? InteractionResult.SUCCESS : InteractionResult.PASS;
-		}
-
-		UseResult result = round.onUseBlock(player, pos);
-		return result == UseResult.CONSUME ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 
 	void unbind(UUID player, Round round) {

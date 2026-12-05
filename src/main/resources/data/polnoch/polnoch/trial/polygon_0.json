@@ -31,7 +31,8 @@
 					"title": "trial.polnoch.polygon_0.task.fuse_box",
 					"object": "fuse_box",
 					"item": "polnoch:fuse",
-					"count": 3
+					"count": 3,
+					"hold_seconds": 1.5
 				},
 				{
 					"id": "switch",
@@ -39,6 +40,15 @@
 					"title": "trial.polnoch.polygon_0.task.switch",
 					"object": "switch",
 					"requires": ["fuse_box"]
+				},
+				{
+					"id": "keycard",
+					"type": "collect",
+					"title": "trial.polnoch.polygon_0.task.keycard",
+					"slots": "keycard",
+					"count": 1,
+					"item": "polnoch:keycard",
+					"block": "minecraft:heavy_weighted_pressure_plate"
 				}
 			]
 		},
@@ -118,6 +128,30 @@
 				{"type": "message", "text": "trial.polnoch.polygon_0.msg.power_on"},
 				{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.8, "pitch": 0.7}
 			]
+		},
+		{
+			"event": "object_used",
+			"id": "shock_panel",
+			"once": false,
+			"actions": [
+				{"type": "damage", "amount": 35},
+				{"type": "sound", "sound": "minecraft:block.redstone_torch.burnout", "pitch": 0.8}
+			]
+		},
+		{
+			"event": "object_used",
+			"id": "shock_panel",
+			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.shock"}]
+		},
+		{
+			"event": "role_changed",
+			"id": "downed",
+			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.downed"}]
+		},
+		{
+			"event": "zone_entered",
+			"id": "barrier",
+			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.barrier", "display": "actionbar"}]
 		},
 		{
 			"event": "stage_started",

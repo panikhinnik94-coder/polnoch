@@ -25,7 +25,7 @@ import dev.polnoch.Polnoch;
  * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
  */
 public final class PolnochNetwork {
-	public static final int PROTOCOL_VERSION = 2;
+	public static final int PROTOCOL_VERSION = 3;
 	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
 	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
 
@@ -38,6 +38,15 @@ public final class PolnochNetwork {
 		// Server → client
 		PayloadTypeRegistry.clientboundPlay().register(DebugStatePayload.TYPE, DebugStatePayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TrialHudPayload.TYPE, TrialHudPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(InteractionHudPayload.TYPE, InteractionHudPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BodyRulesPayload.TYPE, BodyRulesPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MoveRejectedPayload.TYPE, MoveRejectedPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PingPayload.TYPE, PingPayload.STREAM_CODEC);
+
+		// Client → server
+		PayloadTypeRegistry.serverboundPlay().register(MovePayload.TYPE, MovePayload.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(UseReleasedPayload.TYPE, UseReleasedPayload.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PingRequestPayload.TYPE, PingRequestPayload.STREAM_CODEC);
 	}
 
 	public static String versionString() {

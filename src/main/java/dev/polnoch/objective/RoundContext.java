@@ -9,9 +9,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.script.TrialEvent;
 
 /**
@@ -51,8 +54,17 @@ public interface RoundContext {
 	/** Moves an object (a carried load put down elsewhere). */
 	RoundObject moveObject(String id, BlockPos pos);
 
-	/** Players still in play who are connected and inside the instance. */
+	/** The balance numbers the round uses. */
+	BalanceDefinition balance();
+
+	/** Players still in play who are connected and inside the instance (unconscious ones included). */
 	List<ServerPlayer> playersInPlay();
+
+	/** Players in play who are on their feet: they can carry, hold a zone, use objects. */
+	List<ServerPlayer> playersAble();
+
+	/** A noise in the round (doors, landing): logged and posted as a {@code noise} event. */
+	void noise(Vec3 pos, NoiseKind kind, Optional<UUID> source);
 
 	/** Connected players in play inside a zone. */
 	List<ServerPlayer> playersInPlayIn(String zone);

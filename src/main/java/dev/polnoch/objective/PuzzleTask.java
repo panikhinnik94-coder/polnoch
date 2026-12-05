@@ -1,6 +1,7 @@
 package dev.polnoch.objective;
 
 import java.util.List;
+import java.util.Optional;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -79,6 +80,21 @@ final class PuzzleTask extends TaskRuntime {
 		}
 
 		return UseResult.PASS;
+	}
+
+	@Override
+	public Component hint(ServerPlayer player, RoundObject object) {
+		if (isHint(object)) {
+			return Component.translatable("hud.polnoch.hint.read");
+		}
+
+		return Component.translatable("hud.polnoch.hint.press",
+				object.label().map(key -> (Component) Component.translatable(key)).orElse(Component.literal(object.id())));
+	}
+
+	@Override
+	public Optional<Component> hintAfterDone(ServerPlayer player, RoundObject object) {
+		return isHint(object) ? Optional.of(Component.translatable("hud.polnoch.hint.read")) : Optional.empty();
 	}
 
 	private boolean isHint(RoundObject object) {

@@ -21,6 +21,8 @@ final class Scenario {
 	private Supplier<String> diagnostics = () -> "";
 	private Runnable cleanup = () -> {
 	};
+	private Runnable everyTick = () -> {
+	};
 	private boolean cleanedUp;
 	private int index;
 	private long lastTick = -1;
@@ -38,6 +40,15 @@ final class Scenario {
 	/** Extra state for the timeout message (the round state, for example). */
 	Scenario diagnostics(Supplier<String> diagnostics) {
 		this.diagnostics = diagnostics;
+		return this;
+	}
+
+	/**
+	 * Runs once every tick before the step (holding a button, moving a test player). The GameTest framework keeps one
+	 * per-tick callback per test, so per-tick work goes here rather than into another {@link GameTestHelper#onEachTick}.
+	 */
+	Scenario everyTick(Runnable action) {
+		this.everyTick = action;
 		return this;
 	}
 
@@ -68,11 +79,13 @@ final class Scenario {
 		this.lastTick = tick;
 		Step step = this.steps.get(this.index);
 
-		if (!step.condition().getAsBoolean()) {
-			return;
-		}
-
 		try {
+			this.everyTick.run();
+
+			if (!step.condition().getAsBoolean()) {
+				return;
+			}
+
 			step.action().run();
 		} catch (RuntimeException | Error e) {
 			this.failed = true;
