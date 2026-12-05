@@ -356,7 +356,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> BodyClientChecks.carrying(s, me), TIMEOUT_TICKS);
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::burdened).orElse(false), TIMEOUT_TICKS);
 
-		if (context.computeOnClient(client -> client.screen != null)) {
+		if (context.computeOnClient(client -> client.gui.screen() != null)) {
 			throw new AssertionError("lifting the crate opened a screen");
 		}
 
