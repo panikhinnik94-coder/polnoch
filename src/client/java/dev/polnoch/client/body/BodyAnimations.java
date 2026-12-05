@@ -23,16 +23,25 @@ public final class BodyAnimations {
 	private BodyAnimations() {
 	}
 
+	/** Lies flat at once during a vault or a slide (the game turns a body over in about half a second). */
+	public static void lieFlat(AvatarRenderState render) {
+		Player player = player(render);
+		BodyState state = player == null ? null : ClientBody.state(player).orElse(null);
+
+		if (state != null && !state.downed()) {
+			Motion motion = motion(player, state);
+
+			if (motion == Motion.VAULT || motion == Motion.SLIDE) {
+				render.swimAmount = 1.0F;
+			}
+		}
+	}
+
 	public static void apply(PlayerModel model, AvatarRenderState render) {
 		Minecraft minecraft = Minecraft.getInstance();
+		Player player = player(render);
 
-		if (minecraft.level == null) {
-			return;
-		}
-
-		Entity entity = minecraft.level.getEntity(render.id);
-
-		if (!(entity instanceof Player player)) {
+		if (player == null) {
 			return;
 		}
 
@@ -42,7 +51,7 @@ public final class BodyAnimations {
 			return;
 		}
 
-		Motion motion = player == minecraft.player ? ClientBody.get().motion() : state.motion();
+		Motion motion = motion(player, state);
 
 		if (state.downed()) {
 			unconscious(model, render);
@@ -109,6 +118,18 @@ public final class BodyAnimations {
 		model.leftArm.zRot = 0.3F;
 		model.rightLeg.xRot = -0.35F;
 		model.leftLeg.xRot = 0.35F;
+	}
+
+	/** The player a render state belongs to, if it is one. */
+	private static Player player(AvatarRenderState render) {
+		Minecraft minecraft = Minecraft.getInstance();
+		Entity entity = minecraft.level == null ? null : minecraft.level.getEntity(render.id);
+		return entity instanceof Player player ? player : null;
+	}
+
+	/** The local player's move as the client makes it; others' as the server confirmed it. */
+	private static Motion motion(Player player, BodyState state) {
+		return player == Minecraft.getInstance().player ? ClientBody.get().motion() : state.motion();
 	}
 
 	/** Whether the player is helping an unconscious teammate up right now. */
