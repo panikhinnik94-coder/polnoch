@@ -637,6 +637,11 @@ public class BodyGameTests {
 				})
 				.then("lifted", () -> round.playTicks() >= mark.get() + 3, () -> {
 					sprinting.set(false);
+					// Both next to the crate: carriers farther than 4.5 blocks apart drop it at once.
+					Vec3 nearA = feet(round, 15, 23);
+					Vec3 nearB = feet(round, 17, 23);
+					a.snapTo(nearA.x, nearA.y, nearA.z, -90.0F, 0.0F);
+					b.snapTo(nearB.x, nearB.y, nearB.z, -90.0F, 0.0F);
 					BlockPos crate = object(round, "crate");
 					round.onUseBlock(a, crate);
 					round.onUseBlock(b, crate);
