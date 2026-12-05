@@ -69,7 +69,7 @@ public record TaskDefinition(
 			PolnochCodecs.optional("slots", Codec.STRING).forGetter(TaskDefinition::slots),
 			PolnochCodecs.optional("count", Codec.INT, 1).forGetter(TaskDefinition::count),
 			PolnochCodecs.optional("item", Identifier.CODEC).forGetter(TaskDefinition::item),
-			PolnochCodecs.optional("block", BlockState.CODEC).forGetter(TaskDefinition::block),
+			PolnochCodecs.optional("block", PolnochCodecs.BLOCK_STATE).forGetter(TaskDefinition::block),
 			PolnochCodecs.optional("zone", Codec.STRING).forGetter(TaskDefinition::zone),
 			PolnochCodecs.optional("seconds", Codec.DOUBLE, 0.0).forGetter(TaskDefinition::seconds),
 			PolnochCodecs.optional("players", Codec.INT).forGetter(TaskDefinition::players),

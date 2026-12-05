@@ -15,6 +15,9 @@
 			"dev.polnoch.test.PolnochClientGameTest"
 		]
 	},
+	"mixins": [
+		"polnoch-test.mixins.json"
+	],
 	"depends": {
 		"polnoch": "*",
 		"fabric-api": "*"

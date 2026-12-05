@@ -26,7 +26,7 @@ import dev.polnoch.data.PolnochCodecs;
  * {"type": "complete_task", "task": "switch"}
  * {"type": "play_scene", "scene": "intro"}
  * {"type": "door", "object": "exit_door", "value": true}     opens (true) or closes a door object
- * {"type": "set_block", "object": "fuse_box", "block": {"Name": "minecraft:copper_bulb", "Properties": {"lit": "true"}}}
+ * {"type": "set_block", "object": "fuse_box", "block": "minecraft:copper_bulb[lit=true]"}   command syntax
  * {"type": "end_round", "value": true}                       ends the round: won (true) or lost
  * </pre>
  * Messages and sounds go to every player of the round.
@@ -48,7 +48,7 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 			PolnochCodecs.optional("task", Codec.STRING).forGetter(ActionDefinition::task),
 			PolnochCodecs.optional("scene", Codec.STRING).forGetter(ActionDefinition::scene),
 			PolnochCodecs.optional("object", Codec.STRING).forGetter(ActionDefinition::object),
-			PolnochCodecs.optional("block", BlockState.CODEC).forGetter(ActionDefinition::block)
+			PolnochCodecs.optional("block", PolnochCodecs.BLOCK_STATE).forGetter(ActionDefinition::block)
 	).apply(instance, ActionDefinition::new)));
 
 	void validate(String path, ScriptRefs refs, Checks checks) {

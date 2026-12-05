@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -17,13 +18,32 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.MapLike;
 
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.state.BlockState;
+
 /**
  * Codec helpers that turn DataFixerUpper errors into messages a person can act on:
  * every error names the field it belongs to, missing and unknown fields are spelled out,
  * and typos get a "did you mean" hint.
  */
 public final class PolnochCodecs {
+	/**
+	 * A block state written as in commands: {@code "minecraft:waxed_copper_bulb[lit=true]"}. Properties left out keep
+	 * their default values. Vanilla's codec of 26.3 takes only a bare block id as a string, which cannot say
+	 * "a lit bulb", and its object form is wordier than what map builders already type in {@code /setblock}.
+	 */
+	public static final Codec<BlockState> BLOCK_STATE = Codec.STRING.comapFlatMap(PolnochCodecs::parseBlockState, BlockStateParser::serialize);
+
 	private PolnochCodecs() {
+	}
+
+	private static DataResult<BlockState> parseBlockState(String text) {
+		try {
+			return DataResult.success(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState());
+		} catch (CommandSyntaxException e) {
+			return DataResult.error(() -> "invalid block state '" + text + "': " + e.getRawMessage().getString());
+		}
 	}
 
 	/** A required field whose decoding errors are prefixed with the field name. */

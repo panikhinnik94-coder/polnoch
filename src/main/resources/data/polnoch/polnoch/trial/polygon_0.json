@@ -107,7 +107,7 @@
 			"event": "task_completed",
 			"id": "fuse_box",
 			"actions": [
-				{"type": "set_block", "object": "fuse_box", "block": {"Name": "minecraft:waxed_copper_bulb", "Properties": {"lit": "true", "powered": "false"}}},
+				{"type": "set_block", "object": "fuse_box", "block": "minecraft:waxed_copper_bulb[lit=true]"},
 				{"type": "message", "text": "trial.polnoch.polygon_0.msg.fuse_box", "display": "actionbar"}
 			]
 		},
