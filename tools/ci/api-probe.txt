@@ -1,6 +1,9 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 1, round 3: block collections.
-class net.minecraft.world.level.block.ColorCollection
-class net.minecraft.world.level.block.WeatheringCopperCollection
-class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
-class net.minecraft.client.gui.Gui
+# Stage 1, round 4: dimensions of the GameTest server.
+private net.minecraft.gametest.framework.GameTestServer
+class net.minecraft.world.level.levelgen.WorldDimensions
+class net.minecraft.world.level.levelgen.WorldDimensions$Complete
+class net.minecraft.server.WorldLoader
+class net.minecraft.server.WorldLoader$DataLoadContext
+class net.minecraft.server.WorldLoader$DataLoadOutput
+class net.minecraft.core.RegistryAccess
