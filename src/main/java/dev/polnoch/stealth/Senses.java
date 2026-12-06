@@ -288,10 +288,9 @@ public final class Senses {
 		player.teleport(new TeleportTransition(this.host.level(), out, Vec3.ZERO, front.toYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
 	}
 
-	/** Where a hidden player's feet are in a spot: on the floor of a locker or crate (a pixel up), under a bed on the floor. */
+	/** Where a hidden player's feet are in a spot: in the middle of it, on the floor. */
 	static Vec3 feet(HidingKind kind, BlockPos spot) {
-		double lift = kind.enclosed() ? 1.0 / 16.0 + 0.001 : 0.0;
-		return new Vec3(spot.getX() + 0.5, spot.getY() + lift, spot.getZ() + 0.5);
+		return new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
 	}
 
 	private static boolean isShut(ServerLevel level, BlockPos spot) {

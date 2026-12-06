@@ -23,15 +23,15 @@ import dev.polnoch.stealth.HidingKind;
 
 /**
  * «Ящик» — a big wooden crate with a lid, a hiding spot: a player curls up inside (lying low) and looks out between the
- * boards. Hollow like the locker: the walls and the bottom are one pixel thick, the lid shuts it. Getting in and out
+ * boards. Hollow like the locker: the walls are one pixel thick, the lid shuts it. Getting in and out
  * is a held interaction of the round; the lid is up only while someone does it.
  */
 public final class CrateBlock extends Block implements HidingBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
+	/** The four walls; the player lies on the floor under the crate (the model draws a bottom). */
 	private static final VoxelShape BOX = Shapes16.union(
-			Block.box(0, 0, 0, 16, 1, 16),
 			Block.box(0, 0, 0, 1, 15, 16),
 			Block.box(15, 0, 0, 16, 15, 16),
 			Block.box(0, 0, 0, 16, 15, 1),

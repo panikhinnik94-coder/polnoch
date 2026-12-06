@@ -500,6 +500,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch debug off");
 		context.waitFor(client -> !ClientDebugState.isEnabled(), TIMEOUT_TICKS);
 
+		// The new blocks of the map: the loud floors of the corridor, the beds and the crate.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.GLASS_X - 3, 15)), -90.0F, 35.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-floors");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.COT_X + 1, PolygonZero.COT_Z - 3)), 0.0F, 35.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-cots");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.CRATE_X - 2, PolygonZero.CRATE_Z - 1)), -45.0F, 30.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-crate");
+
 		// The dark corner of the loading bay, crouching: the eye almost shut.
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 90.0F, 10.0F);
 		context.waitTicks(10);

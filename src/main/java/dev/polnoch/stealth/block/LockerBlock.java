@@ -44,7 +44,8 @@ public final class LockerBlock extends DoorBlock implements HidingBlock {
 					Shapes16.box(facing, 0, 0, 15, 16, 16, 16),
 					Shapes16.box(facing, 0, 0, 0, 1, 16, 16),
 					Shapes16.box(facing, 15, 0, 0, 16, 16, 16));
-			LOWER.put(facing, Shapes16.union(walls, Block.box(0, 0, 0, 16, 1, 16)));
+			// No floor in the shape (the model draws one): the player stands on the floor under the locker.
+			LOWER.put(facing, walls);
 			UPPER.put(facing, Shapes16.union(walls, Block.box(0, 15, 0, 16, 16, 16)));
 			FRONT.put(facing, Shapes16.box(facing, 0, 0, 0, 16, 16, 1));
 		}
