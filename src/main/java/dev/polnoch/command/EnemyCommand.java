@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -31,12 +32,12 @@ import dev.polnoch.trial.TrialException;
  * {@code /polnoch enemy ...} — enemies of a round (stage 4, operators):
  *
  * <pre>
- * spawn [type] [route]   an enemy where you stand, facing your way (a post), or on a patrol route of the map
- * list                   the enemies of the round: state, where, whom they hunt
- * clear                  removes every enemy of the round
+ * spawn [type] [route [round]]   an enemy where you stand, facing your way (a post), or on a patrol route of the map
+ * list [round]                   the enemies of the round: state, where, whom they hunt
+ * clear [round]                  removes every enemy of the round
  * </pre>
  *
- * Works on your round, or on the only round of the server.
+ * Works on the given round, else on your round, else on the only round of the server.
  */
 public final class EnemyCommand {
 	private static final SuggestionProvider<CommandSourceStack> ENEMIES = (context, builder) ->
@@ -49,24 +50,34 @@ public final class EnemyCommand {
 		return Commands.literal("enemy")
 				.requires(TrialCommand.admin())
 				.then(Commands.literal("spawn")
-						.executes(context -> spawn(context, EnemyDefinition.ORDERLY, null))
+						.executes(context -> spawn(context, EnemyDefinition.ORDERLY, null, null))
 						.then(Commands.argument("type", IdentifierArgument.id()).suggests(ENEMIES)
-								.executes(context -> spawn(context, TrialCommand.trialId(IdentifierArgument.getId(context, "type")), null))
+								.executes(context -> spawn(context, type(context), null, null))
 								.then(Commands.argument("route", StringArgumentType.word())
-										.executes(context -> spawn(context, TrialCommand.trialId(IdentifierArgument.getId(context, "type")),
-												StringArgumentType.getString(context, "route"))))))
+										.executes(context -> spawn(context, type(context), StringArgumentType.getString(context, "route"), null))
+										.then(Commands.argument("round", IntegerArgumentType.integer(1))
+												.executes(context -> spawn(context, type(context), StringArgumentType.getString(context, "route"),
+														IntegerArgumentType.getInteger(context, "round")))))))
 				.then(Commands.literal("list")
-						.executes(EnemyCommand::list))
+						.executes(context -> list(context, null))
+						.then(Commands.argument("round", IntegerArgumentType.integer(1))
+								.executes(context -> list(context, IntegerArgumentType.getInteger(context, "round")))))
 				.then(Commands.literal("clear")
-						.executes(EnemyCommand::clear));
+						.executes(context -> clear(context, null))
+						.then(Commands.argument("round", IntegerArgumentType.integer(1))
+								.executes(context -> clear(context, IntegerArgumentType.getInteger(context, "round")))));
 	}
 
-	private static int spawn(CommandContext<CommandSourceStack> context, Identifier type, String routeName) throws CommandSyntaxException {
+	private static Identifier type(CommandContext<CommandSourceStack> context) {
+		return TrialCommand.trialId(IdentifierArgument.getId(context, "type"));
+	}
+
+	private static int spawn(CommandContext<CommandSourceStack> context, Identifier type, String routeName, Integer roundId) throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		Round round;
 
 		try {
-			round = playing(context);
+			round = playing(context, roundId);
 		} catch (TrialException e) {
 			source.sendFailure(e.component());
 			return 0;
@@ -117,12 +128,12 @@ public final class EnemyCommand {
 		return 1;
 	}
 
-	private static int list(CommandContext<CommandSourceStack> context) {
+	private static int list(CommandContext<CommandSourceStack> context, Integer roundId) {
 		CommandSourceStack source = context.getSource();
 		Round round;
 
 		try {
-			round = TrialCommand.resolve(context, null);
+			round = TrialCommand.resolve(context, roundId);
 		} catch (TrialException e) {
 			source.sendFailure(e.component());
 			return 0;
@@ -146,11 +157,11 @@ public final class EnemyCommand {
 		return brains.size();
 	}
 
-	private static int clear(CommandContext<CommandSourceStack> context) {
+	private static int clear(CommandContext<CommandSourceStack> context, Integer roundId) {
 		CommandSourceStack source = context.getSource();
 
 		try {
-			Round round = TrialCommand.resolve(context, null);
+			Round round = TrialCommand.resolve(context, roundId);
 			int count = round.enemies().brains().size();
 			round.enemies().removeAll();
 			source.sendSuccess(() -> Component.translatable("commands.polnoch.enemy.cleared", count, round.id()), true);
@@ -161,8 +172,8 @@ public final class EnemyCommand {
 		}
 	}
 
-	private static Round playing(CommandContext<CommandSourceStack> context) throws TrialException {
-		Round round = TrialCommand.resolve(context, null);
+	private static Round playing(CommandContext<CommandSourceStack> context, Integer roundId) throws TrialException {
+		Round round = TrialCommand.resolve(context, roundId);
 
 		if (round.state() != RoundState.PLAYING) {
 			throw new TrialException(Component.translatable("commands.polnoch.enemy.not_playing", round.id()));

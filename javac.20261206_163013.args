@@ -1,0 +1,8 @@
+-proc:none
+-d
+/tmp/jc
+-sourcepath
+src/main/java:src/client/java:src/gametest/java
+src/gametest/java/dev/polnoch/test/EnemyGameTests.java
+src/gametest/java/dev/polnoch/test/PolnochClientGameTest.java
+src/main/java/dev/polnoch/command/EnemyCommand.java

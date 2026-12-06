@@ -11,7 +11,8 @@
 			"dev.polnoch.test.PolnochGameTests",
 			"dev.polnoch.test.TrialGameTests",
 			"dev.polnoch.test.BodyGameTests",
-			"dev.polnoch.test.StealthGameTests"
+			"dev.polnoch.test.StealthGameTests",
+			"dev.polnoch.test.EnemyGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

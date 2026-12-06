@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -21,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,12 +40,18 @@ import dev.polnoch.body.Motion;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.enemy.EnemyActivity;
+import dev.polnoch.enemy.EnemyBrain;
+import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.enemy.EnemyEntity;
+import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.PlayerRole;
@@ -105,6 +113,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playTrial(context, world.getServer(), world.getConnection(), variant);
 			playBody(context, world.getServer(), world.getConnection(), variant);
 			playStealth(context, world.getServer(), world.getConnection(), variant);
+			playEnemies(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -556,6 +565,115 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Stage 4 on Полигон-0 with real input: the orderly (the dummy model) in the dark loading bay, looking at the player
+	 * who crouches in the dark five blocks away and is not seen; the AI debug overlay (its cone, the short arc of how far
+	 * it sees this player, its state); a chase in the lit corridor; a grab broken with real presses of the jump key (the
+	 * orderly is left stunned); an orderly that saw the player get into a locker opening it (seen through the louvres;
+	 * the search is told never to find anyone here). Screenshots of each.
+	 */
+	private static void playEnemies(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start polygon_0 @a 20261208 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		context.waitTicks(20);
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+
+		// The dummy in the dark loading bay, a dim lamp over it, looking at the player crouching in the dark 5 blocks away.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 180.0F, 0.0F);
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(10);
+		BlockPos lamp = server.computeOnServer(s -> EnemyClientChecks.cell(s, 30, 2, 21));
+		server.runCommand(String.format(Locale.ROOT, "execute in %s run setblock %d %d %d minecraft:light[level=10]", dimension, lamp.getX(), lamp.getY(),
+				lamp.getZ()));
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, 30, 21, 0.0F));
+		context.waitFor(EnemyClientChecks::orderlySeen, TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-enemy-dummy");
+		server.runCommand("polnoch debug on");
+		context.waitFor(client -> ClientDebugState.isEnabled() && ClientEnemies.debug().isPresent(), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-enemy-overlay");
+
+		if (server.computeOnServer(s -> EnemyClientChecks.awareness(s, me)) > 0.0 || server.computeOnServer(EnemyClientChecks::state) != EnemyState.PATROL) {
+			throw new AssertionError("the orderly noticed the player crouching in the dark: " + server.computeOnServer(EnemyClientChecks::state));
+		}
+
+		context.getInput().releaseKey(options -> options.keyShift);
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// A chase in the lit corridor, then the grip.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 5.0F);
+		context.waitTicks(10);
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, 14, 15, 90.0F));
+		server.waitFor(s -> EnemyClientChecks.state(s) == EnemyState.CHASE, TIMEOUT_TICKS);
+		context.waitFor(client -> ClientEnemies.debug().map(payload -> payload.enemies().stream()
+				.anyMatch(line -> line.state() == EnemyState.CHASE.ordinal())).orElse(false), TIMEOUT_TICKS);
+		context.waitTicks(3);
+		context.takeScreenshot("polnoch-" + variant + "-enemy-chase");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
+		context.waitTicks(2);
+		context.takeScreenshot("polnoch-" + variant + "-enemy-grabbed");
+		int pressed = context.computeOnClient(client -> ClientEnemies.presses());
+
+		for (int attempt = 0; attempt < 14 && server.computeOnServer(s -> EnemyClientChecks.grabbed(s, me)); attempt++) {
+			context.getInput().holdKeyFor(options -> options.keyJump, 2);
+			context.waitTicks(1);
+		}
+
+		if (server.computeOnServer(s -> EnemyClientChecks.grabbed(s, me))) {
+			throw new AssertionError("pressing jump did not break free: " + server.computeOnServer(s -> EnemyClientChecks.struggle(s, me)));
+		}
+
+		int presses = context.computeOnClient(client -> ClientEnemies.presses()) - pressed;
+
+		if (presses < 6 || !server.computeOnServer(EnemyClientChecks::stunned)) {
+			throw new AssertionError("broke free with " + presses + " presses; the orderly must be stunned");
+		}
+
+		context.waitTicks(3);
+		context.takeScreenshot("polnoch-" + variant + "-enemy-free");
+		server.runCommand("polnoch debug off");
+		context.waitFor(client -> !ClientDebugState.isEnabled(), TIMEOUT_TICKS);
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// Into a locker before the eyes of an orderly: it comes and opens it.
+		server.runOnServer(s -> EnemyClientChecks.forceRolls(s, 1.0));
+		TrialClientChecks.Spot locker = server.computeOnServer(StealthClientChecks::lockerSpot);
+		BlockPos lower = locker.feet().north();
+		teleport(server, dimension, Vec3.atBottomCenterOf(locker.feet()), 180.0F, 0.0F);
+		context.waitTicks(15);
+		context.getInput().lookAt(locker.target());
+		context.waitTicks(5);
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, PolygonZero.LOCKER_X, 9, 180.0F));
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.LOCKER, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		server.waitFor(s -> EnemyClientChecks.activity(s) == EnemyActivity.CHECK_SPOT && EnemyClientChecks.open(s, lower), TIMEOUT_TICKS);
+		context.waitTicks(4);
+		context.takeScreenshot("polnoch-" + variant + "-enemy-search");
+		server.waitFor(s -> EnemyClientChecks.checked(s, lower), TIMEOUT_TICKS);
+
+		if (server.computeOnServer(s -> StealthClientChecks.hiding(s, me)) != HidingKind.LOCKER) {
+			throw new AssertionError("with every search roll failing, the player must stay in the locker");
+		}
+
+		server.runOnServer(EnemyClientChecks::clear);
+		server.runOnServer(s -> EnemyClientChecks.forceRolls(s, null));
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.NONE, TIMEOUT_TICKS);
+		Polnoch.LOGGER.info("Enemies ({}): unseen crouching in the dark, chased, broke free with {} presses, a locker checked", variant, presses);
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+	}
+
+	/**
 	 * Blocks a tick the local player covers over {@code ticks} ticks of carrying a load. Every tick they must stay on the
 	 * ground and not sprint, whatever keys are held.
 	 */
@@ -767,6 +885,76 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
 			BodyState state = player == null ? null : player.getAttached(PolnochAttachments.BODY);
 			return state == null ? 0 : state.revive();
+		}
+	}
+
+	/** Server-side checks of the stage 4 client test (run on the server thread). */
+	static final class EnemyClientChecks {
+		private EnemyClientChecks() {
+		}
+
+		static BlockPos cell(MinecraftServer server, int x, int y, int z) {
+			return StealthClientChecks.round(server).toWorld(new BlockPos(x, y, z));
+		}
+
+		/** An orderly at a post (no route) at map column (x, z), looking along {@code yaw}. */
+		static void spawn(MinecraftServer server, int x, int z, float yaw) {
+			Round round = StealthClientChecks.round(server);
+			round.enemies().spawn(EnemyDefinition.ORDERLY, List.of(), Vec3.atBottomCenterOf(round.toWorld(new BlockPos(x, 1, z))), yaw)
+					.orElseThrow(() -> new AssertionError("the orderly did not appear"));
+		}
+
+		static Optional<EnemyBrain> brain(MinecraftServer server) {
+			return StealthClientChecks.round(server).enemies().brains().stream().findFirst();
+		}
+
+		static EnemyState state(MinecraftServer server) {
+			return brain(server).map(EnemyBrain::state).orElse(EnemyState.IDLE);
+		}
+
+		static EnemyActivity activity(MinecraftServer server) {
+			return brain(server).map(EnemyBrain::activity).orElse(EnemyActivity.NONE);
+		}
+
+		static boolean stunned(MinecraftServer server) {
+			return brain(server).map(EnemyBrain::stunned).orElse(false);
+		}
+
+		static double awareness(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player == null ? 0.0 : brain(server).map(brain -> brain.awareness(player.getUUID())).orElse(0.0);
+		}
+
+		static boolean grabbed(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player != null && StealthClientChecks.round(server).enemies().grabbed(player.getUUID());
+		}
+
+		static double struggle(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player == null ? 0.0 : StealthClientChecks.round(server).enemies().struggleProgress(player.getUUID());
+		}
+
+		static boolean open(MinecraftServer server, BlockPos lower) {
+			return StealthClientChecks.round(server).level().getBlockState(lower).getValue(DoorBlock.OPEN);
+		}
+
+		static boolean checked(MinecraftServer server, BlockPos spot) {
+			return brain(server).map(brain -> brain.checkedSpots().contains(spot)).orElse(false);
+		}
+
+		static void forceRolls(MinecraftServer server, Double value) {
+			StealthClientChecks.round(server).enemies().forceRolls(value);
+		}
+
+		static void clear(MinecraftServer server) {
+			StealthClientChecks.round(server).enemies().removeAll();
+		}
+
+		/** The client has the orderly's entity. */
+		static boolean orderlySeen(Minecraft client) {
+			return client.level != null && client.player != null
+					&& !client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(32.0)).isEmpty();
 		}
 	}
 

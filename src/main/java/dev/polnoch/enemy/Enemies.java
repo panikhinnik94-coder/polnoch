@@ -321,7 +321,7 @@ public final class Enemies {
 		while (iterator.hasNext()) {
 			EnemyBrain brain = iterator.next();
 
-			if (brain.mob().isRemoved() || brain.mob().level() != this.host.level()) {
+			if (brain.mob().isRemoved() || !brain.mob().isAlive() || brain.mob().level() != this.host.level()) {
 				iterator.remove();
 				this.grabs.values().removeIf(grab -> grab.brain == brain);
 			}
@@ -349,6 +349,11 @@ public final class Enemies {
 
 		this.pathsLeft--;
 		return true;
+	}
+
+	/** A way finder over this round's map, as an enemy sees it (for tests and the overlay). */
+	public EnemyPaths paths(boolean hunting) {
+		return new EnemyPaths(this.host.level(), rules(hunting));
 	}
 
 	EnemyPaths.Rules rules(boolean hunting) {
@@ -493,7 +498,7 @@ public final class Enemies {
 				weight -= 0.5;
 			}
 
-			weighted.add(new Weighted(spot, weight + this.random.nextDouble() * 0.05));
+			weighted.add(new Weighted(spot, weight + this.random.nextDouble() * 0.01));
 		}
 
 		weighted.sort(Comparator.comparingDouble(Weighted::weight).reversed());

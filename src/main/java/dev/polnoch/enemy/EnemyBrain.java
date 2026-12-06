@@ -518,8 +518,8 @@ public final class EnemyBrain {
 			return;
 		}
 
-		if (fromHiding && strength + 0.3 >= this.definition.suspicion().investigate() && this.definition.behavior().searchesHidingSpots()) {
-			// A gasp or a knock from inside a hiding spot: it goes to look into that one.
+		if (fromHiding && this.definition.behavior().searchesHidingSpots()) {
+			// A gasp or a knock from inside a hiding spot, however faint: it goes to look into that one.
 			startHidingSearch(noise.pos(), spotOf(concealment.get()), now);
 			return;
 		}
