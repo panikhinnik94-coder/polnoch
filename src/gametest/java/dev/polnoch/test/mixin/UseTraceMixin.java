@@ -19,13 +19,29 @@ public abstract class UseTraceMixin {
 	@Shadow
 	public ServerPlayer player;
 
+	private static String describe(ServerboundUseItemOnPacket packet) {
+		StringBuilder text = new StringBuilder(packet.toString());
+
+		for (java.lang.reflect.Method method : packet.getClass().getMethods()) {
+			if (method.getParameterCount() == 0 && BlockHitResult.class.isAssignableFrom(method.getReturnType())) {
+				try {
+					BlockHitResult hit = (BlockHitResult) method.invoke(packet);
+					text.append(" hit ").append(hit.getType()).append(" pos ").append(hit.getBlockPos().toShortString()).append(" face ")
+							.append(hit.getDirection()).append(" inside ").append(hit.isInside()).append(" at ").append(hit.getLocation());
+				} catch (ReflectiveOperationException e) {
+					text.append(" (no hit)");
+				}
+			}
+		}
+
+		return text.toString();
+	}
+
 	@Inject(method = "handleUseItemOn", at = @At("HEAD"), require = 0)
 	private void polnoch$traceUse(ServerboundUseItemOnPacket packet, CallbackInfo ci) {
 		if (!this.player.level().isClientSide() && this.player.level().getServer().isSameThread()) {
-			BlockHitResult hit = packet.getHitResult();
-			Polnoch.LOGGER.info("Use trace: {} {} pos {} face {} inside {} at {} hand {} item {} player at {}", this.player.getName().getString(),
-					hit.getType(), hit.getBlockPos().toShortString(), hit.getDirection(), hit.isInside(), hit.getLocation(), packet.getHand(),
-					this.player.getItemInHand(packet.getHand()), this.player.position());
+			Polnoch.LOGGER.info("Use trace: {} {} main hand {} player at {}", this.player.getName().getString(), describe(packet),
+					this.player.getMainHandItem(), this.player.position());
 		}
 	}
 }
