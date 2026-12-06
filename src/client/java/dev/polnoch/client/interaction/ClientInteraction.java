@@ -25,6 +25,8 @@ public final class ClientInteraction {
 	private static long ticks;
 	private static boolean useWasDown;
 	private static boolean usedThisTick;
+	private static boolean wasHolding;
+	private static boolean spent;
 
 	private ClientInteraction() {
 	}
@@ -43,6 +45,12 @@ public final class ClientInteraction {
 			}
 
 			usedThisTick = true;
+
+			if (spent) {
+				// The hold this press started is over: the game's repeats of the held button are not sent at all.
+				return InteractionResult.FAIL;
+			}
+
 			return holding() || claims(hit.getBlockPos()) ? InteractionResult.CONSUME : InteractionResult.PASS;
 		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
@@ -51,14 +59,20 @@ public final class ClientInteraction {
 			}
 
 			usedThisTick = true;
+
+			if (spent) {
+				return InteractionResult.FAIL;
+			}
+
 			return holding() || claims(entity.getId()) ? InteractionResult.CONSUME : InteractionResult.PASS;
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide()) {
-				usedThisTick = true;
+			if (!level.isClientSide()) {
+				return InteractionResult.PASS;
 			}
 
-			return InteractionResult.PASS;
+			usedThisTick = true;
+			return spent ? InteractionResult.FAIL : InteractionResult.PASS;
 		});
 	}
 
@@ -95,6 +109,20 @@ public final class ClientInteraction {
 	private static void tick(Minecraft client) {
 		ticks++;
 		boolean down = client.player != null && client.options.keyUse.isDown();
+		boolean holdingNow = hud.holding();
+
+		if (wasHolding && !holdingNow && down) {
+			// A hold ended (done or interrupted) with the button still down: the server ignores the button until it is let
+			// go, so its repeats stay here. Clicks sent from a new place right after a hold teleported the player (into a
+			// locker) used to get the game's own answer about the build height.
+			spent = true;
+		}
+
+		if (!down) {
+			spent = false;
+		}
+
+		wasHolding = holdingNow;
 
 		if ((useWasDown || usedThisTick) && !down && client.player != null && ClientPlayNetworking.canSend(UseReleasedPayload.TYPE)) {
 			ClientPlayNetworking.send(UseReleasedPayload.INSTANCE);
