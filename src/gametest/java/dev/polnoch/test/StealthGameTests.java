@@ -436,7 +436,12 @@ public class StealthGameTests {
 					Exposure exposure = concealment(round, player).exposure();
 					helper.assertTrue(exposure.light() <= round.balance().visibility().darkLightThreshold(), "the niche is dark: " + exposure.light());
 					helper.assertTrue(exposure.value() <= 0.2 + EPS, "visibility in a dark niche: " + exposure);
-XX, () -> round.playTicks() >= since.get() + 2, () -> {
+					player.setShiftKeyDown(false);
+					// A test player has no tick of its own that would stand it up: recompute the pose now.
+					BodyPoses.refresh(player);
+					since.set(round.playTicks());
+				})
+				.then("stood up in the niche", () -> round.playTicks() >= since.get() + 2, () -> {
 					helper.assertValueEqual(concealment(round, player).hiding(), HidingKind.NONE, "standing up in a niche hides nobody");
 					round.finish(RoundOutcome.ABORTED);
 				})
