@@ -1,21 +1,11 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 4, part 2: the humanoid model of the dummy, test helpers.
+# Stage 4, part 3.
 
-class net.minecraft.client.model.HumanoidModel
-class net.minecraft.client.model.EntityModel
-class net.minecraft.client.renderer.entity.AgeableMobRenderer
+class net.minecraft.tags.DamageTypeTags
+class net.minecraft.world.damagesource.DamageSource
+class net.minecraft.world.entity.monster.zombie.Zombie
+class net.minecraft.world.entity.Entity$RemovalReason
+class net.minecraft.world.entity.ai.attributes.AttributeInstance
 class net.minecraft.client.renderer.entity.state.ArmedEntityRenderState
-class net.minecraft.client.renderer.entity.state.LivingEntityRenderState
-class net.minecraft.gametest.framework.GameTestHelper
-class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
-class net.minecraft.world.entity.decoration.Mannequin
-class net.minecraft.world.entity.ai.control.JumpControl
-class net.minecraft.world.entity.monster.Enemy
-class net.minecraft.world.entity.Leashable
-class net.minecraft.world.entity.EntityDimensions
-class net.minecraft.server.level.ServerLevel
-class net.minecraft.world.level.Level
-class net.minecraft.world.phys.Vec3
-class net.minecraft.util.Mth
-class net.minecraft.util.RandomSource
-class net.minecraft.client.renderer.entity.EntityRenderDispatcher
+class net.minecraft.world.entity.player.Input
+class net.minecraft.client.player.LocalPlayer
