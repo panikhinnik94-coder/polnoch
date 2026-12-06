@@ -83,12 +83,13 @@ public final class LockerBlock extends DoorBlock implements HidingBlock {
 	}
 
 	/**
-	 * The outline is the hollow box too: from outside its walls and door cover it all round, and a player shut inside
-	 * aims at the inner side of the door (a full outline would catch their aim at its start, inside the block).
+	 * Shut, the outline is the hollow box: a player shut inside aims at the inner side of the door (a full outline would
+	 * catch their aim at its start, inside the block). Open (only while someone gets in or out), it is the whole block,
+	 * so that the aim of a player getting in stays on the locker and does not fall through the open door onto the floor.
 	 */
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return hollow(state);
+		return state.getValue(OPEN) ? Shapes.block() : hollow(state);
 	}
 
 	@Override

@@ -73,10 +73,13 @@ public final class CrateBlock extends Block implements HidingBlock {
 		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
 	}
 
-	/** The outline is the hollow box, like the collision: a player curled up inside aims at the inner side of the lid. */
+	/**
+	 * Shut, the outline is the hollow box: a player curled up inside aims at the inner side of the lid. Open (while
+	 * someone gets in or out), the whole block.
+	 */
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(OPEN) ? BOX : SHUT;
+		return state.getValue(OPEN) ? Shapes.block() : SHUT;
 	}
 
 	@Override
