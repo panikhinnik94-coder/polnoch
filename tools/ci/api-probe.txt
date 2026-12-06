@@ -1,19 +1,6 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 5, second batch: codecs, packets, projectiles.
+# Stage 5, third batch: the client gametest context and buttons.
 
-class net.minecraft.resources.Identifier
-class net.minecraft.network.codec.ByteBufCodecs
-class net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket
-class net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableProjectile
-find ThrowableProjectile
-class net.minecraft.client.gui.components.Button$OnPress
-class net.minecraft.world.item.ItemStack
-class net.minecraft.world.entity.Entity
-class net.minecraft.client.Camera
-class net.minecraft.world.level.Level
-class net.minecraft.server.level.ServerLevel
-class net.minecraft.client.multiplayer.ClientPacketListener
-class net.minecraft.client.multiplayer.MultiPlayerGameMode
-class net.minecraft.world.entity.ai.attributes.AttributeInstance
-class net.minecraft.world.level.block.state.BlockBehaviour
-class net.minecraft.util.Mth
+class net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+class net.fabricmc.fabric.api.client.gametest.v1.TestInput
+class net.minecraft.client.gui.components.AbstractButton

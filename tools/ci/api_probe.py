@@ -41,6 +41,11 @@ def find_jars() -> list[Path]:
                 name = jar.name
                 if name.startswith("minecraft-") and "sources" not in name:
                     jars.append(jar)
+    modules = Path.home() / ".gradle" / "caches" / "modules-2"
+    if modules.is_dir():
+        for jar in modules.rglob("fabric-client-gametest-api-v1*.jar"):
+            if "sources" not in jar.name:
+                jars.append(jar)
     return sorted(set(jars))
 
 
