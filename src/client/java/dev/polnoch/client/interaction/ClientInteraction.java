@@ -27,6 +27,8 @@ public final class ClientInteraction {
 	private static boolean usedThisTick;
 	private static boolean wasHolding;
 	private static boolean spent;
+	/** The last ticks of a hold, in which the client stops repeating the click. */
+	private static final int LAST_TICKS = 4;
 
 	private ClientInteraction() {
 	}
@@ -46,8 +48,8 @@ public final class ClientInteraction {
 
 			usedThisTick = true;
 
-			if (spent) {
-				// The hold this press started is over: the game's repeats of the held button are not sent at all.
+			if (quiet()) {
+				// The hold this press started is over or about to end: the game's repeats of the held button are not sent.
 				return InteractionResult.FAIL;
 			}
 
@@ -60,7 +62,7 @@ public final class ClientInteraction {
 
 			usedThisTick = true;
 
-			if (spent) {
+			if (quiet()) {
 				return InteractionResult.FAIL;
 			}
 
@@ -72,7 +74,7 @@ public final class ClientInteraction {
 			}
 
 			usedThisTick = true;
-			return spent ? InteractionResult.FAIL : InteractionResult.PASS;
+			return quiet() ? InteractionResult.FAIL : InteractionResult.PASS;
 		});
 	}
 
@@ -85,6 +87,18 @@ public final class ClientInteraction {
 	public static float elapsed(float partialTick) {
 		InteractionHudPayload shown = hud;
 		return shown.holding() ? Math.min(shown.duration(), shown.elapsed() + (ticks - receivedAt) + partialTick) : 0.0F;
+	}
+
+	/**
+	 * Whether the repeats of the held use button stay on the client: after the hold this press started ended, and in its
+	 * last {@value #LAST_TICKS} ticks. The server needs no more clicks then (it takes {@code RELEASE_TICKS} = 8 ticks
+	 * without one to think the button is up), and a click that reaches it after the end of a hold that moved the player
+	 * (into a locker) would arrive while the server waits for the client to confirm the move — the game then answers it
+	 * with a message about the height limit for building.
+	 */
+	static boolean quiet() {
+		InteractionHudPayload shown = hud;
+		return spent || shown.holding() && Minecraft.getInstance().options.keyUse.isDown() && elapsed(0.0F) >= shown.duration() - LAST_TICKS;
 	}
 
 	/** A hold is running and the button is still down. */

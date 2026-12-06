@@ -3,9 +3,7 @@
 	"package": "dev.polnoch.test.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"GameTestServerMixin",
-		"MessageTraceMixin",
-		"UseTraceMixin"
+		"GameTestServerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
