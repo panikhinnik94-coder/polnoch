@@ -40,7 +40,7 @@ public final class PolnochBlocks {
 			.strength(4.0F)
 			.sound(SoundType.IRON)
 			.noOcclusion()
-			.pushReaction(PushReaction.BLOCK));
+			.pushReaction(PushReaction.POPPED));
 
 	/** «Ящик»: a big wooden crate to curl up in. */
 	public static final Block CRATE = register("crate", CrateBlock::new, BlockBehaviour.Properties.of()

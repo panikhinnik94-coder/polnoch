@@ -10,6 +10,7 @@ import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -143,7 +144,9 @@ public final class ScriptRuntime {
 			}
 
 			if (!stack.isEmpty() && !inventory.add(stack)) {
-				target.drop(stack, false);
+				ItemEntity drop = new ItemEntity(target.level(), target.getX(), target.getY() + 0.5, target.getZ(), stack);
+				drop.setPickUpDelay(10);
+				target.level().addFreshEntity(drop);
 			}
 		}
 	}
