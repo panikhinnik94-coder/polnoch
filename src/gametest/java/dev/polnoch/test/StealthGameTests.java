@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import dev.polnoch.body.Body;
+import dev.polnoch.body.BodyPoses;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.door.DoorOpening;
@@ -264,9 +265,9 @@ public class StealthGameTests {
 					TestPlayers.acceptTeleport(other);
 					other.snapTo(at(round, 14, 6));
 					BlockPos lower = locker(round);
-					// In front of the locker, facing its door (it faces west), aiming at its upper half.
-					Vec3 front = at(round, PolygonZero.LOCKER_X - 1, PolygonZero.LOCKER_Z);
-					player.snapTo(front.x, front.y, front.z, -90.0F, 0.0F);
+					// In front of the locker, facing its door (it faces south), aiming at its upper half.
+					Vec3 front = at(round, PolygonZero.LOCKER_X, PolygonZero.LOCKER_Z + 1);
+					player.snapTo(front.x, front.y, front.z, 180.0F, 0.0F);
 					mark.set((int) round.noiseCount());
 					holding.set(new InteractionTarget.OfBlock(lower.above()));
 				})
@@ -285,7 +286,7 @@ public class StealthGameTests {
 					// The other player cannot get in too.
 					helper.assertTrue(round.senses().occupied(lower), "the locker is taken");
 					// Trying to walk out.
-					player.setPos(player.getX() - 1.0, player.getY(), player.getZ());
+					player.setPos(player.getX(), player.getY(), player.getZ() + 1.0);
 					since.set(round.playTicks());
 				})
 				.then("held in place", () -> round.playTicks() >= since.get() + 3, () -> {
@@ -303,18 +304,18 @@ public class StealthGameTests {
 					assertClose(helper, senses.findChance(player, false), 0.1, "holding the breath: 10 %");
 
 					// Seen through the louvres right in front; farther, the low visibility hides the player; never through the wall.
-					Vec3 eye = at(round, PolygonZero.LOCKER_X - 1, PolygonZero.LOCKER_Z).add(0, 1.6, 0);
+					Vec3 eye = at(round, PolygonZero.LOCKER_X, PolygonZero.LOCKER_Z + 1).add(0, 1.6, 0);
 					Senses.Sighting sighting = senses.sight(eye, player).orElseThrow();
 					helper.assertTrue(sighting.lineOfSight() && sighting.seen(), "seen through the louvres from a block away: " + sighting);
-					Vec3 far = at(round, PolygonZero.LOCKER_X - 5, PolygonZero.LOCKER_Z).add(0, 1.6, 0);
+					Vec3 far = at(round, PolygonZero.LOCKER_X, PolygonZero.LOCKER_Z + 5).add(0, 1.6, 0);
 					Senses.Sighting farther = senses.sight(far, player).orElseThrow();
 					helper.assertTrue(farther.lineOfSight() && !farther.seen() && farther.range() < farther.distance(),
 							"in line of sight from 5 blocks but too hard to see: " + farther);
-					Vec3 behind = at(round, PolygonZero.LOCKER_X + 2, PolygonZero.LOCKER_Z).add(0, 1.6, 0);
+					Vec3 behind = at(round, PolygonZero.LOCKER_X, PolygonZero.LOCKER_Z - 2).add(0, 1.6, 0);
 					helper.assertTrue(!senses.sight(behind, player).orElseThrow().lineOfSight(), "not seen through the wall behind the locker");
 
 					Zombie creature = new Zombie(round.level());
-					Vec3 near = at(round, PolygonZero.LOCKER_X - 4, PolygonZero.LOCKER_Z);
+					Vec3 near = at(round, PolygonZero.LOCKER_X, PolygonZero.LOCKER_Z + 4);
 					creature.snapTo(near.x, near.y, near.z, 0.0F, 0.0F);
 					creature.setNoAi(true);
 					helper.assertTrue(round.level().addFreshEntity(creature), "the creature is added");
@@ -341,7 +342,7 @@ public class StealthGameTests {
 				})
 				.then("burst out", () -> concealment(round, player).hiding() == HidingKind.NONE, () -> {
 					assertNoise(helper, round, mark.get(), NoiseKind.DOOR_SLAM, 16.0);
-					Vec3 out = at(round, PolygonZero.LOCKER_X - 1, PolygonZero.LOCKER_Z);
+					Vec3 out = at(round, PolygonZero.LOCKER_X, PolygonZero.LOCKER_Z + 1);
 					helper.assertTrue(player.position().distanceTo(out) < 0.1, "out in front of the locker: " + player.position());
 					helper.assertTrue(round.level().getBlockState(locker(round)).getValue(DoorBlock.OPEN), "the door stands open");
 					helper.assertTrue(!round.senses().occupied(locker(round)), "the locker is free");
@@ -435,10 +436,7 @@ public class StealthGameTests {
 					Exposure exposure = concealment(round, player).exposure();
 					helper.assertTrue(exposure.light() <= round.balance().visibility().darkLightThreshold(), "the niche is dark: " + exposure.light());
 					helper.assertTrue(exposure.value() <= 0.2 + EPS, "visibility in a dark niche: " + exposure);
-					player.setShiftKeyDown(false);
-					since.set(round.playTicks());
-				})
-				.then("stood up in the niche", () -> round.playTicks() >= since.get() + 2, () -> {
+XX, () -> round.playTicks() >= since.get() + 2, () -> {
 					helper.assertValueEqual(concealment(round, player).hiding(), HidingKind.NONE, "standing up in a niche hides nobody");
 					round.finish(RoundOutcome.ABORTED);
 				})
@@ -536,7 +534,7 @@ public class StealthGameTests {
 					walking.set(true);
 					since.set(round.playTicks());
 				})
-				.then("walking in full light", () -> round.playTicks() >= since.get() + 5, () -> {
+				.then("walking in full light", () -> round.playTicks() >= since.get() + 5 && concealment(round, player).exposure().light() == 15, () -> {
 					StealthDebugPayload.PlayerLine line = line(round, player);
 					helper.assertValueEqual(line.light(), 15, "light at the player");
 					helper.assertValueEqual(line.visibility(), 100, "overlay visibility walking in full light");

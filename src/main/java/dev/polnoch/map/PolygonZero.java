@@ -45,9 +45,9 @@ public final class PolygonZero {
 	public static final int SIZE_Z = 31;
 	/** The corridor barricade (vault) and duct (crawl) stand at this x. */
 	public static final int BARRIER_X = 24;
-	/** Two lockers stand at this x in the spawn room, at z and z + 1 (stage 3). */
-	public static final int LOCKER_X = 10;
-	public static final int LOCKER_Z = 5;
+	/** Two lockers stand against the north wall of the spawn room, at x and x + 1, doors to the south (stage 3). */
+	public static final int LOCKER_X = 6;
+	public static final int LOCKER_Z = 1;
 	/** The crate to hide in, in the storage. */
 	public static final int CRATE_X = 15;
 	public static final int CRATE_Z = 11;
@@ -165,7 +165,7 @@ public final class PolygonZero {
 	/**
 	 * Stage 3: places to hide and floors that give a player away.
 	 * <ul>
-	 *     <li>two lockers against the east wall of the spawn room (lit by its lamp), doors to the west;</li>
+	 *     <li>two lockers against the north wall of the spawn room (lit by its lamp), doors to the south;</li>
 	 *     <li>a crate to curl up in at the south wall of the storage;</li>
 	 *     <li>two beds at the south wall of the spawn room, to crawl under;</li>
 	 *     <li>a dark niche in the south-east corner of the loading bay, closed by a pillar (zone {@code niche});</li>
@@ -174,15 +174,15 @@ public final class PolygonZero {
 	 * </ul>
 	 */
 	private static void stealth(MapTemplate.Builder map) {
-		for (int z : new int[] {LOCKER_Z, LOCKER_Z + 1}) {
+		for (int x : new int[] {LOCKER_X, LOCKER_X + 1}) {
 			BlockState lower = PolnochBlocks.LOCKER.defaultBlockState()
-					.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST)
+					.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
 					.setValue(BlockStateProperties.DOOR_HINGE, DoorHingeSide.LEFT)
 					.setValue(BlockStateProperties.OPEN, false)
 					.setValue(BlockStateProperties.POWERED, false)
 					.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
-			map.set(LOCKER_X, 1, z, lower);
-			map.set(LOCKER_X, 2, z, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+			map.set(x, 1, LOCKER_Z, lower);
+			map.set(x, 2, LOCKER_Z, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
 		}
 
 		map.set(CRATE_X, 1, CRATE_Z, PolnochBlocks.CRATE.defaultBlockState()

@@ -240,7 +240,21 @@ public class TrialGameTests {
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					ServerLevel instance = round.level();
 					helper.assertTrue(a.level() == instance && b.level() == instance, "both players must be in the instance");
-					helper.assertTrue(a.getInventory().isEmpty() && b.getInventory().isEmpty(), "the trial starts with an empty inventory");
+					// The player's own things are put away; Полигон-0 gives a bottle and a brick (stage 3) and nothing else.
+					for (ServerPlayer player : List.of(a, b)) {
+						int items = 0;
+
+						for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+							ItemStack stack = player.getInventory().getItem(slot);
+
+							if (!stack.isEmpty()) {
+								helper.assertTrue(stack.is(PolnochItems.BOTTLE) || stack.is(PolnochItems.BRICK), "the trial starts with only what it gives: " + stack);
+								items += stack.getCount();
+							}
+						}
+
+						helper.assertValueEqual(items, 2, "a bottle and a brick to throw at the start");
+					}
 					helper.assertTrue(a.hasAttached(PolnochAttachments.RETURN_POINT), "the return point must be saved on the player");
 					helper.assertTrue(round.participants().stream().allMatch(p -> p.role() == PlayerRole.INTACT), "everyone starts unhurt");
 

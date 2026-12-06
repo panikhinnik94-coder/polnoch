@@ -434,14 +434,14 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		String dimension = server.computeOnServer(StealthClientChecks::dimension);
 
 		// In the lit spawn room, looking at the lockers: the eye is open.
-		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 6, 6)), -90.0F, 10.0F);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 6, 6)), 180.0F, 10.0F);
 		context.waitTicks(25);
 		context.takeScreenshot("polnoch-" + variant + "-stealth-light");
 		int lit = context.computeOnClient(client -> ClientStealth.state(client.player).visibility());
 
 		// Into a locker: aim at it and hold the use button.
 		TrialClientChecks.Spot locker = server.computeOnServer(StealthClientChecks::lockerSpot);
-		teleport(server, dimension, Vec3.atBottomCenterOf(locker.feet()), -90.0F, 0.0F);
+		teleport(server, dimension, Vec3.atBottomCenterOf(locker.feet()), 180.0F, 0.0F);
 		context.waitTicks(10);
 		context.getInput().lookAt(locker.target());
 		context.waitTicks(5);
@@ -776,7 +776,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static TrialClientChecks.Spot lockerSpot(MinecraftServer server) {
 			Round round = round(server);
 			BlockPos lower = round.toWorld(new BlockPos(PolygonZero.LOCKER_X, 1, PolygonZero.LOCKER_Z));
-			return new TrialClientChecks.Spot(dimension(server), lower.west(), lower.above());
+			return new TrialClientChecks.Spot(dimension(server), lower.south(), lower.above());
 		}
 
 		static HidingKind hiding(MinecraftServer server, String name) {
@@ -788,8 +788,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static void creatureNearLocker(MinecraftServer server) {
 			Round round = round(server);
 			Zombie zombie = new Zombie(round.level());
-			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(PolygonZero.LOCKER_X - 4, 1, PolygonZero.LOCKER_Z)));
-			zombie.snapTo(at.x, at.y, at.z, -90.0F, 0.0F);
+			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(PolygonZero.LOCKER_X, 1, PolygonZero.LOCKER_Z + 4)));
+			zombie.snapTo(at.x, at.y, at.z, 180.0F, 0.0F);
 			zombie.setNoAi(true);
 			zombie.setSilent(true);
 			round.level().addFreshEntity(zombie);
