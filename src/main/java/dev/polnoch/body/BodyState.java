@@ -5,6 +5,8 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
+import dev.polnoch.stealth.HidingKind;
+
 /**
  * What everyone may know about a player's body in a round: the health stage, the current move, the unconscious
  * timer, who is helping them up and whether they carry a load. Attachment {@code polnoch:body}, synced to every
@@ -18,10 +20,11 @@ import net.minecraft.network.codec.StreamCodec;
  * @param reviver      name of the helper ("" when nobody helps; the player's own name for «Стальной хребет»)
  * @param selfRevive   the player can get up alone (habit «Стальной хребет», once per trial)
  * @param burdened     the player carries a heavy load (a carry task): walking only — no sprinting, jumping or moves
+ * @param hiding       where the player hides (stage 3): shut in a locker or crate, under a bed, in a dark niche
  */
 public record BodyState(HealthStage stage, Motion motion, long downedUntil, int revive, String reviver, boolean selfRevive,
-		boolean burdened) {
-	public static final BodyState DEFAULT = new BodyState(HealthStage.INTACT, Motion.NONE, 0L, 0, "", false, false);
+		boolean burdened, HidingKind hiding) {
+	public static final BodyState DEFAULT = new BodyState(HealthStage.INTACT, Motion.NONE, 0L, 0, "", false, false, HidingKind.NONE);
 
 	public static final StreamCodec<ByteBuf, BodyState> STREAM_CODEC = StreamCodec.of(BodyState::write, BodyState::read);
 
@@ -33,6 +36,7 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 		ByteBufCodecs.STRING_UTF8.encode(buf, state.reviver);
 		ByteBufCodecs.BOOL.encode(buf, state.selfRevive);
 		ByteBufCodecs.BOOL.encode(buf, state.burdened);
+		ByteBufCodecs.VAR_INT.encode(buf, state.hiding.ordinal());
 	}
 
 	private static BodyState read(ByteBuf buf) {
@@ -43,18 +47,19 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 		String reviver = ByteBufCodecs.STRING_UTF8.decode(buf);
 		boolean selfRevive = ByteBufCodecs.BOOL.decode(buf);
 		boolean burdened = ByteBufCodecs.BOOL.decode(buf);
+		HidingKind hiding = HidingKind.byOrdinal(ByteBufCodecs.VAR_INT.decode(buf));
 		HealthStage[] stages = HealthStage.values();
 		return new BodyState(stages[Math.floorMod(stage, stages.length)], Motion.byOrdinal(motion), downedUntil, revive, reviver, selfRevive,
-				burdened);
+				burdened, hiding);
 	}
 
 	public boolean downed() {
 		return this.stage == HealthStage.DOWNED;
 	}
 
-	/** The player is kept low: unconscious players crawl, and every move is made lying down. */
+	/** The player is kept low: unconscious players crawl, every move is made lying down, and so is hiding in a crate or under a bed. */
 	public boolean prone() {
-		return downed() || this.motion != Motion.NONE;
+		return downed() || this.motion != Motion.NONE || this.hiding.prone();
 	}
 
 	/** Seconds until an unconscious player drops out, at game time {@code now}. */
@@ -63,26 +68,30 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 	}
 
 	public BodyState withStage(HealthStage value) {
-		return new BodyState(value, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened);
+		return new BodyState(value, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding);
 	}
 
 	public BodyState withMotion(Motion value) {
-		return new BodyState(this.stage, value, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened);
+		return new BodyState(this.stage, value, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding);
 	}
 
 	public BodyState withDownedUntil(long value) {
-		return new BodyState(this.stage, this.motion, value, this.revive, this.reviver, this.selfRevive, this.burdened);
+		return new BodyState(this.stage, this.motion, value, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding);
 	}
 
 	public BodyState withRevive(int value, String by) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, value, by, this.selfRevive, this.burdened);
+		return new BodyState(this.stage, this.motion, this.downedUntil, value, by, this.selfRevive, this.burdened, this.hiding);
 	}
 
 	public BodyState withSelfRevive(boolean value) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, value, this.burdened);
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, value, this.burdened, this.hiding);
+	}
+
+	public BodyState withHiding(HidingKind value) {
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, value);
 	}
 
 	public BodyState withBurdened(boolean value) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, value);
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, value, this.hiding);
 	}
 }

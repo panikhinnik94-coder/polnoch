@@ -5,31 +5,58 @@ import java.util.Locale;
 import dev.polnoch.data.balance.BalanceDefinition;
 
 /**
- * Kinds of noise. Each takes its radius from the balance ({@code noise_radius.*}, the Bible's «Радиус шума»).
- * Stage 2 makes the first sources (doors, landing, sliding); stage 3 adds steps, glass, thrown items and the voice,
- * and makes enemies listen.
+ * Kinds of noise. Each has a base radius from the balance ({@code noise_radius.*}, the Bible's «Радиус шума»); a noise
+ * can be made louder or quieter than its base (footsteps on metal, «Лёгкий шаг», the voice's loudness), so the radius
+ * of each {@link Noise} is its own. Stage 2 made the first sources (doors, landing, sliding); stage 3 adds footsteps,
+ * broken glass, thrown items, the voice and a gasp for air.
  */
 public enum NoiseKind {
-	/** A door opened or closed by hand. */
+	/** A door opened or closed by hand, a hiding spot entered or left quietly. */
 	DOOR,
-	/** A door slammed or pushed open, boards torn off. */
+	/** A door slammed or pushed open, boards torn off, a hiding spot burst out of. */
 	DOOR_SLAM,
 	/** A landing after a jump or a vault. */
 	LANDING,
 	/** Running steps and a slide on the floor. */
-	RUN;
+	RUN,
+	/** A step while crouching (or crawling). */
+	CROUCH_STEP,
+	/** A step while walking. */
+	WALK,
+	/** A step on broken glass. */
+	GLASS,
+	/** A thrown bottle or brick hitting something. */
+	THROWN,
+	/** The voice (Simple Voice Chat at stage 10, until then the hook and a debug command). */
+	VOICE,
+	/** A gasp for air after holding the breath too long. */
+	GASP;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
 	}
 
-	/** How far this noise carries, in blocks. */
+	public String langKey() {
+		return "hud.polnoch.noise." + id();
+	}
+
+	/** The base radius of this kind, in blocks (the voice: its quietest). */
 	public double radius(BalanceDefinition.NoiseRadius radii) {
 		return switch (this) {
 			case DOOR -> radii.door();
 			case DOOR_SLAM -> radii.doorSlam();
 			case LANDING -> radii.landing();
 			case RUN -> radii.run();
+			case CROUCH_STEP -> radii.crouchStep();
+			case WALK, GASP -> radii.walk();
+			case GLASS -> radii.glassUnderfoot();
+			case THROWN -> radii.thrownItem();
+			case VOICE -> radii.voiceMin();
 		};
+	}
+
+	public static NoiseKind byOrdinal(int ordinal) {
+		NoiseKind[] values = values();
+		return values[Math.floorMod(ordinal, values.length)];
 	}
 }

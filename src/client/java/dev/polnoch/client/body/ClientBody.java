@@ -108,7 +108,7 @@ public final class ClientBody implements BodyPoses.Client {
 		}
 
 		if (player instanceof LocalPlayer local) {
-			return state.downed() || local == this.owner && this.motion != Motion.NONE;
+			return state.downed() || state.hiding().prone() || local == this.owner && this.motion != Motion.NONE;
 		}
 
 		return state.prone();
@@ -133,6 +133,18 @@ public final class ClientBody implements BodyPoses.Client {
 		this.wasShift = keys.shift();
 		this.sinceSprint = local.isSprinting() ? 0 : Math.min(1000, this.sinceSprint + 1);
 		BodyState state = local.getAttached(PolnochAttachments.BODY);
+
+		if (state != null && state.hiding().enclosed() && !local.isSpectator()) {
+			// Shut in a locker or crate: the body does not move at all (the server holds it there too).
+			if (this.motion != Motion.NONE) {
+				reset();
+				BodyPoses.refresh(local);
+			}
+
+			local.setDeltaMovement(Vec3.ZERO);
+			local.setSprinting(false);
+			return true;
+		}
 
 		if (state == null || state.downed() || this.rules == null || local.isSpectator() || local.isPassenger() || local.getAbilities().flying) {
 			if (this.motion != Motion.NONE) {

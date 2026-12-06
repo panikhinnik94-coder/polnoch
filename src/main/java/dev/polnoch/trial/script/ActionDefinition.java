@@ -30,12 +30,14 @@ import dev.polnoch.data.PolnochCodecs;
  * {"type": "end_round", "value": true}                       ends the round: won (true) or lost
  * {"type": "damage", "amount": 35}                           hurts the player of the event (or everyone in play) by a share
  *                                                            of their health, percent
+ * {"type": "give", "item": "polnoch:bottle", "amount": 1}    gives items to the player of the event (or everyone in play),
+ *                                                            into the hotbar from its last slot
  * </pre>
  * Messages and sounds go to every player of the round.
  */
 public record ActionDefinition(Type type, Optional<String> text, Display display, Optional<String> subtitle, Optional<Identifier> sound,
 		float volume, float pitch, Optional<String> timer, Optional<String> flag, boolean value, Optional<String> task, Optional<String> scene,
-		Optional<String> object, Optional<BlockState> block, int amount) {
+		Optional<String> object, Optional<BlockState> block, int amount, Optional<Identifier> item) {
 	public static final Codec<ActionDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<ActionDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("type", Type.CODEC).forGetter(ActionDefinition::type),
 			PolnochCodecs.optional("text", Codec.STRING).forGetter(ActionDefinition::text),
@@ -51,7 +53,8 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 			PolnochCodecs.optional("scene", Codec.STRING).forGetter(ActionDefinition::scene),
 			PolnochCodecs.optional("object", Codec.STRING).forGetter(ActionDefinition::object),
 			PolnochCodecs.optional("block", PolnochCodecs.BLOCK_STATE).forGetter(ActionDefinition::block),
-			PolnochCodecs.optional("amount", Codec.INT, 0).forGetter(ActionDefinition::amount)
+			PolnochCodecs.optional("amount", Codec.INT, 0).forGetter(ActionDefinition::amount),
+			PolnochCodecs.optional("item", Identifier.CODEC).forGetter(ActionDefinition::item)
 	).apply(instance, ActionDefinition::new)));
 
 	void validate(String path, ScriptRefs refs, Checks checks) {
@@ -102,6 +105,12 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				used.add("amount");
 				checks.range(path + ".amount", this.amount, 1, 100);
 			}
+			case GIVE -> {
+				used.addAll(List.of("item", "amount"));
+				required(path, "item", this.item, checks).ifPresent(id -> checks.require(BuiltInRegistries.ITEM.containsKey(id),
+						path + ".item", "item " + id + " is not registered"));
+				checks.range(path + ".amount", this.amount, 1, 64);
+			}
 		}
 
 		unused(path, "text", this.text.isPresent(), used, checks);
@@ -118,6 +127,7 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		unused(path, "object", this.object.isPresent(), used, checks);
 		unused(path, "block", this.block.isPresent(), used, checks);
 		unused(path, "amount", this.amount != 0, used, checks);
+		unused(path, "item", this.item.isPresent(), used, checks);
 	}
 
 	private <T> Optional<T> required(String path, String field, Optional<T> value, Checks checks) {
@@ -145,7 +155,8 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		DOOR,
 		SET_BLOCK,
 		END_ROUND,
-		DAMAGE;
+		DAMAGE,
+		GIVE;
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

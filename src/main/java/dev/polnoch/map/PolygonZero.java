@@ -45,6 +45,22 @@ public final class PolygonZero {
 	public static final int SIZE_Z = 31;
 	/** The corridor barricade (vault) and duct (crawl) stand at this x. */
 	public static final int BARRIER_X = 24;
+	/** Two lockers stand at this x in the spawn room, at z and z + 1 (stage 3). */
+	public static final int LOCKER_X = 10;
+	public static final int LOCKER_Z = 5;
+	/** The crate to hide in, in the storage. */
+	public static final int CRATE_X = 15;
+	public static final int CRATE_Z = 11;
+	/** Two beds at x and x + 1 in the spawn room. */
+	public static final int COT_X = 3;
+	public static final int COT_Z = 11;
+	/** The dark niche in the loading bay. */
+	public static final int NICHE_X = 32;
+	public static final int NICHE_Z = 29;
+	/** Loud floors in the corridor: broken glass, a puddle, a grate (two blocks wide). */
+	public static final int GLASS_X = 30;
+	public static final int PUDDLE_X = 32;
+	public static final int GRATE_X = 34;
 
 	private static final BlockState FLOOR = Blocks.POLISHED_ANDESITE.defaultBlockState();
 	private static final BlockState CORRIDOR_FLOOR = Blocks.CONCRETE.gray().defaultBlockState();
@@ -100,6 +116,7 @@ public final class PolygonZero {
 		exitHall(map);
 		doors(map);
 		barrier(map);
+		stealth(map);
 		return map.build();
 	}
 
@@ -143,6 +160,48 @@ public final class PolygonZero {
 		map.fill(BARRIER_X, 2, 14, BARRIER_X, 2, 15, slab);
 		map.fill(BARRIER_X, 2, 16, BARRIER_X, 4, 16, Blocks.CONCRETE.gray().defaultBlockState());
 		map.zone("barrier", BARRIER_X - 1, 1, 14, BARRIER_X + 1, 4, 16);
+	}
+
+	/**
+	 * Stage 3: places to hide and floors that give a player away.
+	 * <ul>
+	 *     <li>two lockers against the east wall of the spawn room (lit by its lamp), doors to the west;</li>
+	 *     <li>a crate to curl up in at the south wall of the storage;</li>
+	 *     <li>two beds at the south wall of the spawn room, to crawl under;</li>
+	 *     <li>a dark niche in the south-east corner of the loading bay, closed by a pillar (zone {@code niche});</li>
+	 *     <li>in the east of the corridor, on the way to the exit: broken glass (x 30), a puddle (x 32) and a steel
+	 *     floor grate (x 34–35); a carpet runner in the spawn room.</li>
+	 * </ul>
+	 */
+	private static void stealth(MapTemplate.Builder map) {
+		for (int z : new int[] {LOCKER_Z, LOCKER_Z + 1}) {
+			BlockState lower = PolnochBlocks.LOCKER.defaultBlockState()
+					.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST)
+					.setValue(BlockStateProperties.DOOR_HINGE, DoorHingeSide.LEFT)
+					.setValue(BlockStateProperties.OPEN, false)
+					.setValue(BlockStateProperties.POWERED, false)
+					.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+			map.set(LOCKER_X, 1, z, lower);
+			map.set(LOCKER_X, 2, z, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		}
+
+		map.set(CRATE_X, 1, CRATE_Z, PolnochBlocks.CRATE.defaultBlockState()
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
+				.setValue(BlockStateProperties.OPEN, false));
+
+		for (int x : new int[] {COT_X, COT_X + 1}) {
+			map.set(x, 1, COT_Z, PolnochBlocks.COT.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+		}
+
+		// The niche: the corner of the bay behind a pillar, far from any lamp.
+		map.fill(NICHE_X - 1, 1, NICHE_Z, NICHE_X - 1, 3, NICHE_Z, WALL_LOW);
+		map.zone("niche", NICHE_X, 1, NICHE_Z, NICHE_X, 2, NICHE_Z);
+
+		// Loud floors on the way to the exit.
+		map.fill(GLASS_X, 1, 14, GLASS_X, 1, 16, PolnochBlocks.BROKEN_GLASS.defaultBlockState());
+		map.fill(PUDDLE_X, 1, 14, PUDDLE_X, 1, 16, PolnochBlocks.PUDDLE.defaultBlockState());
+		map.fill(GRATE_X, 0, 14, GRATE_X + 1, 0, 16, PolnochBlocks.FLOOR_GRATE.defaultBlockState());
+		map.fill(4, 1, 7, 7, 1, 7, Blocks.CARPET.red().defaultBlockState());
 	}
 
 	/** A wall from (x1, z1) to (x2, z2): painted lower half, white upper half. */

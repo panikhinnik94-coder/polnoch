@@ -2,11 +2,13 @@ package dev.polnoch.command;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -35,6 +37,7 @@ import dev.polnoch.objective.StageRuntime;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.Habit;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.stealth.Noise;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundOptions;
@@ -56,6 +59,7 @@ import dev.polnoch.trial.TrialManager;
  * complete &lt;task&gt; | next_stage | finish [round]   complete objectives (operators, debug)
  * role &lt;player&gt; &lt;role&gt;             set a player's role (operators, debug); health roles set the health
  * habit &lt;player&gt; &lt;habit&gt; [on|off]   give or take a habit (operators, debug until stage 5)
+ * voice &lt;player&gt; &lt;loudness&gt;          the player's voice as a noise, loudness 0–1 (operators, until stage 10)
  * </pre>
  */
 public final class TrialCommand {
@@ -121,7 +125,33 @@ public final class TrialCommand {
 								.then(Commands.argument("habit", StringArgumentType.word()).suggests(HABITS)
 										.executes(context -> habit(context, true))
 										.then(Commands.literal("on").executes(context -> habit(context, true)))
-										.then(Commands.literal("off").executes(context -> habit(context, false))))));
+										.then(Commands.literal("off").executes(context -> habit(context, false))))))
+				.then(Commands.literal("voice")
+						.requires(admin())
+						.then(Commands.argument("player", EntityArgument.player())
+								.then(Commands.argument("loudness", DoubleArgumentType.doubleArg(0.0, 1.0))
+										.executes(TrialCommand::voice))));
+	}
+
+	/**
+	 * {@code voice <player> <loudness>}: the player's voice as a noise of the round, as Simple Voice Chat will make it at
+	 * stage 10 (loudness 0–1 → {@code noise_radius.voice_min}–{@code voice_max}).
+	 */
+	private static int voice(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		ServerPlayer player = EntityArgument.getPlayer(context, "player");
+		double loudness = DoubleArgumentType.getDouble(context, "loudness");
+		Optional<Round> round = manager(context).flatMap(m -> m.roundOf(player.getUUID()));
+
+		if (round.isEmpty() || round.get().participant(player.getUUID()).map(p -> !p.inside() || !p.role().inPlay()).orElse(true)) {
+			context.getSource().sendFailure(Component.translatable("commands.polnoch.trial.not_inside", player.getName()));
+			return 0;
+		}
+
+		Noise noise = round.get().senses().voice(player, loudness);
+		round.get().flush();
+		context.getSource().sendSuccess(() -> Component.translatable("commands.polnoch.trial.voice", player.getName(),
+				String.format(Locale.ROOT, "%.1f", noise.radius())), true);
+		return 1;
 	}
 
 	private static Predicate<CommandSourceStack> admin() {

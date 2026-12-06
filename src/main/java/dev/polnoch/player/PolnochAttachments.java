@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.BodyState;
 import dev.polnoch.body.StaminaState;
+import dev.polnoch.stealth.StealthState;
 
 /** Data the mod attaches to players and levels (Fabric Data Attachment API). */
 public final class PolnochAttachments {
@@ -39,12 +40,19 @@ public final class PolnochAttachments {
 	public static final AttachmentType<StaminaState> STAMINA = AttachmentRegistry.create(Polnoch.id("stamina"),
 			builder -> builder.syncWith(StaminaState.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
 
+	/**
+	 * On a player in a round: their stealth as their own client shows it — visibility, light, breath, a near enemy, the
+	 * last noise ({@link StealthState}); synced only to its owner, not saved.
+	 */
+	public static final AttachmentType<StealthState> STEALTH = AttachmentRegistry.create(Polnoch.id("stealth"),
+			builder -> builder.syncWith(StealthState.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
 	private PolnochAttachments() {
 	}
 
 	/** Loads the class, which registers the attachment types. */
 	public static void init() {
-		Polnoch.LOGGER.debug("Registered attachments {}, {}, {} and {}", RETURN_POINT.identifier(), INSTANCE_AREA.identifier(),
-				BODY.identifier(), STAMINA.identifier());
+		Polnoch.LOGGER.debug("Registered attachments {}, {}, {}, {} and {}", RETURN_POINT.identifier(), INSTANCE_AREA.identifier(),
+				BODY.identifier(), STAMINA.identifier(), STEALTH.identifier());
 	}
 }

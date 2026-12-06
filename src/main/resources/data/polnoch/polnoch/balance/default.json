@@ -86,5 +86,21 @@
 	"pings": {
 		"lifetime_seconds": 8,
 		"range": 64
+	},
+	"stealth": {
+		"still_multiplier": 0.8,
+		"sprint_multiplier": 1.25,
+		"step_blocks": 1.6,
+		"carpet_multiplier": 0.5,
+		"metal_multiplier": 1.5,
+		"glass_multiplier": 1.3,
+		"water_multiplier": 1.5,
+		"wall_cost": 8,
+		"door_cost": 4,
+		"hide_seconds": 1,
+		"hold_breath_seconds": 8,
+		"breath_recovery_seconds": 6,
+		"heartbeat_range": 12,
+		"throw_speed": 1.2
 	}
 }

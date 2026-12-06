@@ -19,8 +19,9 @@ import dev.polnoch.player.PlayerRole;
 
 /**
  * What a player can do in a playing round: use its objects (a click or a hold, as the task says), help an unconscious
- * teammate up (hold on them), or, unconscious, get up alone with «Стальной хребет». An unconscious player can do
- * nothing else: every click of theirs ends here.
+ * teammate up (hold on them), get into a hiding spot and out of it (stage 3), or, unconscious, get up alone with
+ * «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get out: every
+ * click of theirs ends here.
  */
 final class RoundInteractions implements InteractionProvider {
 	@Override
@@ -43,8 +44,14 @@ final class RoundInteractions implements InteractionProvider {
 			return unconscious(round, player, participant.get().body());
 		}
 
+		if (participant.get().concealment().hiding().enclosed()) {
+			// Shut in a locker or crate: the only thing to do is to get out.
+			return Optional.of(round.senses().leave(player));
+		}
+
 		return switch (target) {
-			case InteractionTarget.OfBlock block -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object));
+			case InteractionTarget.OfBlock block -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object))
+					.or(() -> round.senses().enter(player, block.pos()));
 			case InteractionTarget.OfEntity entity -> entity.entity(player.level()).flatMap(other -> revive(round, player, other));
 			case InteractionTarget.Nothing nothing -> Optional.empty();
 		};

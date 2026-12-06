@@ -30,7 +30,8 @@ public record BalanceDefinition(
 		Health health,
 		Moves moves,
 		Doors doors,
-		Pings pings
+		Pings pings,
+		Stealth stealth
 ) {
 	/** The balance used by trials unless a trial names another one. */
 	public static final Identifier DEFAULT_ID = Polnoch.id("default");
@@ -49,7 +50,8 @@ public record BalanceDefinition(
 			PolnochCodecs.field("health", Health.CODEC).forGetter(BalanceDefinition::health),
 			PolnochCodecs.field("moves", Moves.CODEC).forGetter(BalanceDefinition::moves),
 			PolnochCodecs.field("doors", Doors.CODEC).forGetter(BalanceDefinition::doors),
-			PolnochCodecs.field("pings", Pings.CODEC).forGetter(BalanceDefinition::pings)
+			PolnochCodecs.field("pings", Pings.CODEC).forGetter(BalanceDefinition::pings),
+			PolnochCodecs.field("stealth", Stealth.CODEC).forGetter(BalanceDefinition::stealth)
 	).apply(instance, BalanceDefinition::new)));
 
 	/** Enemies at the start of a trial for the given number of players. */
@@ -137,6 +139,22 @@ public record BalanceDefinition(
 
 		checks.range("pings.lifetime_seconds", this.pings.lifetimeSeconds(), 1, 120)
 				.range("pings.range", this.pings.range(), 8, 256);
+
+		Stealth stealth = this.stealth;
+		checks.range("stealth.still_multiplier", stealth.stillMultiplier(), 0, 1)
+				.range("stealth.sprint_multiplier", stealth.sprintMultiplier(), 1, 4)
+				.range("stealth.step_blocks", stealth.stepBlocks(), 0.5, 8)
+				.range("stealth.carpet_multiplier", stealth.carpetMultiplier(), 0, 4)
+				.range("stealth.metal_multiplier", stealth.metalMultiplier(), 0, 4)
+				.range("stealth.glass_multiplier", stealth.glassMultiplier(), 0, 4)
+				.range("stealth.water_multiplier", stealth.waterMultiplier(), 0, 4)
+				.range("stealth.wall_cost", stealth.wallCost(), 0, 64)
+				.range("stealth.door_cost", stealth.doorCost(), 0, 64)
+				.range("stealth.hide_seconds", stealth.hideSeconds(), 0.1, 10)
+				.range("stealth.hold_breath_seconds", stealth.holdBreathSeconds(), 1, 60)
+				.range("stealth.breath_recovery_seconds", stealth.breathRecoverySeconds(), 1, 60)
+				.range("stealth.heartbeat_range", stealth.heartbeatRange(), 1, 64)
+				.range("stealth.throw_speed", stealth.throwSpeed(), 0.2, 4);
 
 		checks.range("hiding_search.base_find_chance", this.hidingSearch.baseFindChance(), 0, 1)
 				.range("hiding_search.seen_entering_bonus", this.hidingSearch.seenEnteringBonus(), 0, 1)
@@ -299,6 +317,36 @@ public record BalanceDefinition(
 				PolnochCodecs.field("lifetime_seconds", Codec.DOUBLE).forGetter(Pings::lifetimeSeconds),
 				PolnochCodecs.field("range", Codec.DOUBLE).forGetter(Pings::range)
 		).apply(instance, Pings::new)));
+	}
+
+	/**
+	 * Stealth (stage 3; decisions of the stage, not numbers of the Bible's starting table). Visibility: standing still
+	 * multiplies it by still_multiplier, sprinting by sprint_multiplier. Footsteps: one step noise every step_blocks
+	 * blocks on the ground, its radius (noise_radius.crouch_step, walk, run) multiplied by the surface underfoot.
+	 * Noise through walls: a sound's way through a solid block costs wall_cost blocks of its radius, through a closed
+	 * door door_cost. Hiding spots take hide_seconds of holding to get in and out; breath can be held for
+	 * hold_breath_seconds and comes back in breath_recovery_seconds; the heart beats when an enemy is within
+	 * heartbeat_range of a hidden player. Thrown items fly at throw_speed blocks per tick.
+	 */
+	public record Stealth(double stillMultiplier, double sprintMultiplier, double stepBlocks, double carpetMultiplier, double metalMultiplier,
+			double glassMultiplier, double waterMultiplier, double wallCost, double doorCost, double hideSeconds, double holdBreathSeconds,
+			double breathRecoverySeconds, double heartbeatRange, double throwSpeed) {
+		public static final Codec<Stealth> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Stealth>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("still_multiplier", Codec.DOUBLE).forGetter(Stealth::stillMultiplier),
+				PolnochCodecs.field("sprint_multiplier", Codec.DOUBLE).forGetter(Stealth::sprintMultiplier),
+				PolnochCodecs.field("step_blocks", Codec.DOUBLE).forGetter(Stealth::stepBlocks),
+				PolnochCodecs.field("carpet_multiplier", Codec.DOUBLE).forGetter(Stealth::carpetMultiplier),
+				PolnochCodecs.field("metal_multiplier", Codec.DOUBLE).forGetter(Stealth::metalMultiplier),
+				PolnochCodecs.field("glass_multiplier", Codec.DOUBLE).forGetter(Stealth::glassMultiplier),
+				PolnochCodecs.field("water_multiplier", Codec.DOUBLE).forGetter(Stealth::waterMultiplier),
+				PolnochCodecs.field("wall_cost", Codec.DOUBLE).forGetter(Stealth::wallCost),
+				PolnochCodecs.field("door_cost", Codec.DOUBLE).forGetter(Stealth::doorCost),
+				PolnochCodecs.field("hide_seconds", Codec.DOUBLE).forGetter(Stealth::hideSeconds),
+				PolnochCodecs.field("hold_breath_seconds", Codec.DOUBLE).forGetter(Stealth::holdBreathSeconds),
+				PolnochCodecs.field("breath_recovery_seconds", Codec.DOUBLE).forGetter(Stealth::breathRecoverySeconds),
+				PolnochCodecs.field("heartbeat_range", Codec.DOUBLE).forGetter(Stealth::heartbeatRange),
+				PolnochCodecs.field("throw_speed", Codec.DOUBLE).forGetter(Stealth::throwSpeed)
+		).apply(instance, Stealth::new)));
 	}
 
 	/** Requirements for the S broadcast rating. */

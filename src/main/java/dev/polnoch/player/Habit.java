@@ -7,14 +7,14 @@ import java.util.Optional;
 
 /**
  * Привычки — passive cards from the Bible. The habit system with slots and number modifiers comes at stage 5 and its
- * unlocking at stage 14; stage 2 only needs the hooks of the habits that touch the body. Until then a debug command
+ * unlocking at stage 14; stages 2 and 3 only need the hooks of the habits that touch the body and stealth. Until then a debug command
  * gives them ({@code /polnoch trial habit}). The numbers of the hooked habits live here until stage 5 moves them to
  * JSON (docs/BIBLE.md, «Где это в коде»).
  */
 public enum Habit {
-	/** «Лёгкий шаг»: −30 % walking noise (stage 3). */
+	/** «Лёгкий шаг»: −30 % walking noise. */
 	LIGHT_STEP,
-	/** «Крепкие нервы»: holds the breath longer (stage 3). */
+	/** «Крепкие нервы»: holds the breath longer. */
 	STEADY_NERVES,
 	/** «Санитарная подготовка»: helps others up 40 % faster. */
 	MEDIC_TRAINING,
@@ -24,7 +24,7 @@ public enum Habit {
 	THRIFTY,
 	/** «Ловкач»: the lock pick works faster (stage 5). */
 	NIMBLE_FINGERS,
-	/** «Тёмная лошадка»: harder to see in the dark (stage 3). */
+	/** «Тёмная лошадка»: harder to see in the dark. */
 	DARK_HORSE,
 	/** «Второе дыхание»: +25 % stamina. */
 	SECOND_WIND,
@@ -43,6 +43,12 @@ public enum Habit {
 	public static final double SECOND_WIND_STAMINA = 1.25;
 	/** «Мастер побега»: a vault takes this share of the usual time. */
 	public static final double ESCAPE_ARTIST_VAULT_TIME = 0.75;
+	/** «Лёгкий шаг»: crouching and walking steps are this loud (−30 %). */
+	public static final double LIGHT_STEP_NOISE = 0.7;
+	/** «Крепкие нервы»: the breath can be held this much longer. */
+	public static final double STEADY_NERVES_BREATH = 1.5;
+	/** «Тёмная лошадка»: in the dark the light factor of visibility is multiplied by this. */
+	public static final double DARK_HORSE_DARK = 0.7;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

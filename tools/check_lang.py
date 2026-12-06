@@ -8,7 +8,8 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 
 - keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
   our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
-- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, Habit, PingKind), listed in
+- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, Habit, PingKind, NoiseKind,
+  HidingKind, Exposure.Motion), listed in
   DYNAMIC below;
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
@@ -43,11 +44,21 @@ DYNAMIC = [
     ("src/main/java/dev/polnoch/body/HealthStage.java", "HealthStage", ["message.polnoch.trial.hurt.{id}"], {"intact", "downed"}),
     ("src/main/java/dev/polnoch/player/Habit.java", "Habit", ["trial.polnoch.habit.{id}"], set()),
     ("src/main/java/dev/polnoch/ping/PingKind.java", "PingKind", ["hud.polnoch.ping.{id}"], set()),
+    # Stage 3: the debug overlay names noises, hiding spots and how a player moves; the HUD names the hiding spot.
+    ("src/main/java/dev/polnoch/stealth/NoiseKind.java", "NoiseKind", ["hud.polnoch.noise.{id}"], set()),
+    ("src/main/java/dev/polnoch/stealth/HidingKind.java", "HidingKind", ["hud.polnoch.hiding.{id}"], set()),
+    ("src/main/java/dev/polnoch/stealth/Exposure.java", "Motion", ["hud.polnoch.stealth.motion.{id}"], set()),
 ]
+
 # Keys the game builds from our ids (key mapping categories).
 FIXED = {
     "key.category.polnoch.polnoch": "src/client/java/dev/polnoch/client/ping/ClientPings.java (KeyMapping.Category)",
 }
+# Getting into a hiding spot a block offers (Senses.enter builds "hud.polnoch.hint.hide.<kind>" and
+# "hud.polnoch.action.hide.<kind>" for the kinds of the hiding blocks).
+for _kind in ("locker", "crate", "under_bed"):
+    for _key in (f"hud.polnoch.hint.hide.{_kind}", f"hud.polnoch.action.hide.{_kind}"):
+        FIXED[_key] = "src/main/java/dev/polnoch/stealth/Senses.java (HidingBlock kinds)"
 
 
 def load(language: str) -> dict[str, str]:

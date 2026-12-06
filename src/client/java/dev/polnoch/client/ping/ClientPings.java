@@ -42,6 +42,7 @@ public final class ClientPings {
 
 	private static final Map<Integer, Mark> MARKS = new LinkedHashMap<>();
 	private static KeyMapping key;
+	private static KeyMapping.Category category;
 	private static long ticks;
 
 	private ClientPings() {
@@ -72,7 +73,7 @@ public final class ClientPings {
 	}
 
 	public static void init() {
-		KeyMapping.Category category = KeyMapping.Category.register(Polnoch.id("polnoch"));
+		category = KeyMapping.Category.register(Polnoch.id("polnoch"));
 		key = KeyMappingHelper.registerKeyMapping(new KeyMapping(KEY_NAME, InputConstants.Type.KEYBOARD, InputConstants.KEY_Z, category));
 		ClientPlayNetworking.registerGlobalReceiver(PingPayload.TYPE, (payload, context) -> receive(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> MARKS.clear());
@@ -86,6 +87,11 @@ public final class ClientPings {
 
 	public static KeyMapping key() {
 		return key;
+	}
+
+	/** The mod's category in the controls screen («Протокол «Полночь»»), for the mod's other keys. */
+	public static KeyMapping.Category category() {
+		return category;
 	}
 
 	private static void receive(PingPayload payload) {

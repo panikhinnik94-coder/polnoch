@@ -103,6 +103,23 @@ public class PolnochGameTests {
 		helper.assertValueEqual(balance.doors().ajarPercent(), 35, "doors.ajar_percent");
 		helper.assertValueEqual(balance.doors().unlockSeconds(), 1.0, "doors.unlock_seconds");
 		helper.assertValueEqual(balance.doors().unboardSeconds(), 4.0, "doors.unboard_seconds");
+
+		// Stage 3: «Числа скрытности» in docs/BIBLE.md.
+		BalanceDefinition.Stealth stealth = balance.stealth();
+		helper.assertValueEqual(stealth.stillMultiplier(), 0.8, "stealth.still_multiplier");
+		helper.assertValueEqual(stealth.sprintMultiplier(), 1.25, "stealth.sprint_multiplier");
+		helper.assertValueEqual(stealth.stepBlocks(), 1.6, "stealth.step_blocks");
+		helper.assertValueEqual(stealth.carpetMultiplier(), 0.5, "stealth.carpet_multiplier");
+		helper.assertValueEqual(stealth.metalMultiplier(), 1.5, "stealth.metal_multiplier");
+		helper.assertValueEqual(stealth.glassMultiplier(), 1.3, "stealth.glass_multiplier");
+		helper.assertValueEqual(stealth.waterMultiplier(), 1.5, "stealth.water_multiplier");
+		helper.assertValueEqual(stealth.wallCost(), 8.0, "stealth.wall_cost");
+		helper.assertValueEqual(stealth.doorCost(), 4.0, "stealth.door_cost");
+		helper.assertValueEqual(stealth.hideSeconds(), 1.0, "stealth.hide_seconds");
+		helper.assertValueEqual(stealth.holdBreathSeconds(), 8.0, "stealth.hold_breath_seconds");
+		helper.assertValueEqual(stealth.breathRecoverySeconds(), 6.0, "stealth.breath_recovery_seconds");
+		helper.assertValueEqual(stealth.heartbeatRange(), 12.0, "stealth.heartbeat_range");
+		helper.assertValueEqual(stealth.throwSpeed(), 1.2, "stealth.throw_speed");
 		helper.assertValueEqual(balance.pings().lifetimeSeconds(), 8.0, "pings.lifetime_seconds");
 		helper.assertValueEqual(balance.pings().range(), 64.0, "pings.range");
 		helper.succeed();

@@ -17,6 +17,10 @@ import net.minecraft.world.level.material.PushReaction;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.stealth.block.CotBlock;
+import dev.polnoch.stealth.block.CrateBlock;
+import dev.polnoch.stealth.block.LayerBlock;
+import dev.polnoch.stealth.block.LockerBlock;
 
 /** Blocks of the mod. Models and block states are written by tools/gen_models.py, textures by tools/gen_textures.py. */
 public final class PolnochBlocks {
@@ -29,6 +33,52 @@ public final class PolnochBlocks {
 			.sound(SoundType.WOOD)
 			.noOcclusion()
 			.pushReaction(PushReaction.POPPED));
+
+	/** «Шкафчик»: a steel locker two blocks high to hide in, looking out through its louvres (stage 3). */
+	public static final Block LOCKER = register("locker", LockerBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(4.0F)
+			.sound(SoundType.IRON)
+			.noOcclusion()
+			.pushReaction(PushReaction.BLOCK));
+
+	/** «Ящик»: a big wooden crate to curl up in. */
+	public static final Block CRATE = register("crate", CrateBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD)
+			.strength(2.5F)
+			.sound(SoundType.WOOD)
+			.noOcclusion());
+
+	/** «Койка»: an iron bed on legs; a player crawls under it to hide. */
+	public static final Block COT = register("cot", CotBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.strength(2.0F)
+			.sound(SoundType.IRON)
+			.noOcclusion());
+
+	/** «Битое стекло»: a layer of shards that crunches loudly under the feet; a thrown bottle leaves it. */
+	public static final Block BROKEN_GLASS = register("broken_glass", LayerBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.NONE)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.GLASS)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Лужа»: a shallow puddle that splashes under the feet. */
+	public static final Block PUDDLE = register("puddle", LayerBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WATER)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.MUD)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Решётка»: a steel floor grate that rings under the feet. */
+	public static final Block FLOOR_GRATE = register("floor_grate", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(5.0F)
+			.sound(SoundType.METAL));
 
 	private PolnochBlocks() {
 	}

@@ -10,7 +10,8 @@
 		"fabric-gametest": [
 			"dev.polnoch.test.PolnochGameTests",
 			"dev.polnoch.test.TrialGameTests",
-			"dev.polnoch.test.BodyGameTests"
+			"dev.polnoch.test.BodyGameTests",
+			"dev.polnoch.test.StealthGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

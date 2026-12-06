@@ -46,6 +46,7 @@ import dev.polnoch.body.Body;
 import dev.polnoch.body.HealthStage;
 import dev.polnoch.body.Motion;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.debug.DebugMode;
 import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
@@ -54,6 +55,7 @@ import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.net.MoveRejectedPayload;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundContext;
@@ -67,8 +69,10 @@ import dev.polnoch.ping.Pings;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PlayerSnapshot;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.Senses;
 import dev.polnoch.trial.instance.BlockPlacer;
 import dev.polnoch.trial.instance.TrialInstance;
 import dev.polnoch.trial.script.Director;
@@ -82,13 +86,13 @@ import dev.polnoch.trial.script.ZoneTracker;
  * One round of a trial: the state machine ({@link RoundState}), its players and their bodies, its instance and its
  * objectives. Everything runs on the server thread, driven by {@link TrialManager}.
  */
-public final class Round implements RoundContext, Body.Host {
+public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host {
 	/** Time per tick a round may spend placing its map. */
 	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
 	/** When nobody in play is on their feet and nobody can get up alone, the unconscious drop out after this. */
 	static final int ALL_DOWN_TICKS = 60;
-	/** Noises kept for tests and debugging (stage 3 gives them to enemies). */
-	static final int NOISE_LOG = 64;
+	/** Noises kept for enemies (they ask about the last seconds), tests and the debug overlay. */
+	static final int NOISE_LOG = 256;
 
 	private final int id;
 	private final Identifier trialId;
@@ -110,6 +114,8 @@ public final class Round implements RoundContext, Body.Host {
 	private final ZoneTracker zones;
 	private final Pings pings;
 	private final List<Noise> noises = new ArrayList<>();
+	private final Senses senses;
+	private long noiseCount;
 	private final List<RoundState> history = new ArrayList<>();
 	private RoundState state = RoundState.WAITING;
 	private int ticks;
@@ -140,6 +146,7 @@ public final class Round implements RoundContext, Body.Host {
 		this.director = new Director(this, definition.scenes());
 		this.zones = new ZoneTracker(this);
 		this.pings = new Pings(this);
+		this.senses = new Senses(this);
 		this.history.add(RoundState.WAITING);
 
 		for (TaskDefinition task : definition.allTasks()) {
@@ -226,9 +233,25 @@ public final class Round implements RoundContext, Body.Host {
 		return this.pings;
 	}
 
-	/** The latest noises, oldest first. */
+	/** The latest noises (up to {@value #NOISE_LOG}), oldest first. */
+	@Override
 	public List<Noise> noises() {
 		return List.copyOf(this.noises);
+	}
+
+	/** How many noises the round has made so far (the serial the next one gets). */
+	public long noiseCount() {
+		return this.noiseCount;
+	}
+
+	/** The noises made since the round had made {@code count} of them, oldest first. */
+	public List<Noise> noisesSince(long count) {
+		return this.noises.stream().filter(noise -> noise.serial() >= count).toList();
+	}
+
+	/** Stealth of the round: hiding spots, how noises spread, what enemies see and hear. */
+	public Senses senses() {
+		return this.senses;
 	}
 
 	@Override
@@ -263,7 +286,7 @@ public final class Round implements RoundContext, Body.Host {
 			return false;
 		}
 
-		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role, new Body(this));
+		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role, new Body(this), new Concealment(this));
 		this.participants.put(player.getUUID(), participant);
 
 		if (this.state.playersInside()) {
@@ -446,6 +469,15 @@ public final class Round implements RoundContext, Body.Host {
 		this.script.tick();
 		this.director.tick();
 		this.pings.tick();
+		this.senses.tick();
+
+		if (DebugMode.isEnabled() && this.senses.debugDue()) {
+			StealthDebugPayload overlay = this.senses.debugPayload();
+
+			for (ServerPlayer player : connectedPlayers()) {
+				PolnochNetwork.send(player, overlay);
+			}
+		}
 
 		if (this.ticks % 10 == 0) {
 			keepInBounds();
@@ -469,6 +501,10 @@ public final class Round implements RoundContext, Body.Host {
 			if (player.isPresent() && player.get().level() == this.instance.level() && participant.body().attached()) {
 				participant.body().setBurdened(player.get(), this.objectives.carrying(participant.id()));
 				participant.body().tick(player.get());
+
+				if (participant.role().inPlay() && participant.body().attached()) {
+					participant.concealment().tick(player.get(), participant.body());
+				}
 			} else if (player.isEmpty() && participant.role() == PlayerRole.DOWNED && gameTime() >= participant.body().state().downedUntil()) {
 				// Unconscious and away: the timer runs out all the same.
 				participant.setRole(PlayerRole.OUT);
@@ -731,6 +767,7 @@ public final class Round implements RoundContext, Body.Host {
 
 		if (participant.role().inPlay()) {
 			participant.body().attach(player);
+			participant.concealment().attach(player);
 		}
 
 		this.pings.sendAll(player);
@@ -744,6 +781,8 @@ public final class Round implements RoundContext, Body.Host {
 	}
 
 	private void sendHome(ServerPlayer player, Participant participant) {
+		participant.concealment().detach(player, participant.body());
+		this.senses.forget(participant.id());
 		participant.body().detach(player);
 		player.setCamera(player);
 		this.pings.clearFor(player);
@@ -843,6 +882,7 @@ public final class Round implements RoundContext, Body.Host {
 
 		if (participant.role().inPlay()) {
 			participant.body().attach(player);
+			participant.concealment().attach(player);
 		}
 
 		this.pings.sendAll(player);
@@ -1212,14 +1252,55 @@ public final class Round implements RoundContext, Body.Host {
 
 	@Override
 	public void noise(Vec3 pos, NoiseKind kind, Optional<UUID> source) {
-		Noise noise = new Noise(pos, kind, kind.radius(this.balance.noiseRadius()), source, this.playTicks);
+		noise(pos, kind, kind.radius(this.balance.noiseRadius()), source);
+	}
+
+	/**
+	 * A noise of a given radius (footsteps on a loud floor, the voice): logged for enemies and posted as a
+	 * {@code noise} event (its id is the kind).
+	 */
+	public Noise noise(Vec3 pos, NoiseKind kind, double radius, Optional<UUID> source) {
+		Noise noise = new Noise(this.noiseCount++, pos, kind, radius, source, this.playTicks);
 		this.noises.add(noise);
 
 		while (this.noises.size() > NOISE_LOG) {
 			this.noises.removeFirst();
 		}
 
+		source.map(this.participants::get).ifPresent(participant -> participant.concealment().noted(radius));
 		post(source.map(player -> TrialEvent.of(EventKind.NOISE, kind.id(), player)).orElseGet(() -> TrialEvent.of(EventKind.NOISE, kind.id())));
+		return noise;
+	}
+
+	// --- Concealment.Host, Senses.Host ---------------------------------------------------------------------
+
+	@Override
+	public void noise(ServerPlayer player, NoiseKind kind, double radius, Vec3 pos) {
+		noise(pos, kind, radius, Optional.of(player.getUUID()));
+	}
+
+	@Override
+	public Optional<Concealment> concealment(UUID player) {
+		return participant(player).map(Participant::concealment);
+	}
+
+	@Override
+	public Optional<Body> body(UUID player) {
+		return participant(player).map(Participant::body);
+	}
+
+	@Override
+	public boolean able(UUID player) {
+		return this.state == RoundState.PLAYING && participant(player).map(p -> p.inside() && !p.left() && p.role().able()).orElse(false);
+	}
+
+	/** The «hold breath» key of a player went down or up. */
+	void onHoldBreath(ServerPlayer player, boolean holding) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant != null && this.state == RoundState.PLAYING && participant.concealment().attached()) {
+			participant.concealment().setHoldingBreath(player, holding);
+		}
 	}
 
 	@Override
@@ -1261,6 +1342,8 @@ public final class Round implements RoundContext, Body.Host {
 
 			this.objectives.playerGone(player.getUUID());
 			this.zones.forget(player.getUUID());
+			participant.concealment().detach(player, participant.body());
+			this.senses.forget(participant.id());
 			participant.body().detach(player);
 			player.setHealth(player.getMaxHealth());
 			participant.setFreeCamera(false);
@@ -1271,6 +1354,7 @@ public final class Round implements RoundContext, Body.Host {
 		} else if (!previous.inPlay() && role.inPlay() && participant.inside()) {
 			player.setCamera(player);
 			participant.body().attach(player);
+			participant.concealment().attach(player);
 		}
 
 		if (previous.inPlay() != role.inPlay() || role == PlayerRole.DOWNED) {
@@ -1293,6 +1377,11 @@ public final class Round implements RoundContext, Body.Host {
 
 		if (participant == null || !participant.role().inPlay()) {
 			return;
+		}
+
+		if (to == HealthStage.DOWNED) {
+			// Nobody lies unconscious in a locker: they fall out of it.
+			this.senses.pullOut(player);
 		}
 
 		setRole(player, to.role());

@@ -439,6 +439,269 @@ def draw_icon() -> np.ndarray:
     return image
 
 
+# --- Stage 3: hiding spots, loud floors, things to throw (16x16) ---------------------------------
+
+LOCKER_PAINT = "#6d7a73"
+LOCKER_LIGHT = "#86948c"
+LOCKER_DARK = "#525d57"
+LOCKER_EDGE = "#3c4440"
+
+
+def noise_at(x: int, y: int, seed: int) -> int:
+    """A small deterministic hash 0..15 for paint wear (integer math only)."""
+    value = (x * 73856093) ^ (y * 19349663) ^ (seed * 83492791)
+    return (value >> 4) & 15
+
+
+def locker_base() -> np.ndarray:
+    image = canvas(16, 16, hex_color(LOCKER_PAINT))
+    for y in range(16):
+        for x in range(16):
+            wear = noise_at(x, y, 3)
+            if wear == 0:
+                put(image, x, y, hex_color(LOCKER_LIGHT))
+            elif wear == 1:
+                put(image, x, y, hex_color(LOCKER_DARK))
+    return image
+
+
+def draw_locker_side() -> np.ndarray:
+    """Painted steel sheet: a folded edge on each side and a row of rivets."""
+    image = locker_base()
+    for y in range(16):
+        put(image, 0, y, hex_color(LOCKER_EDGE))
+        put(image, 15, y, hex_color(LOCKER_EDGE))
+        put(image, 1, y, hex_color(LOCKER_LIGHT))
+    for y in (2, 13):
+        put(image, 4, y, hex_color("#3b423e"))
+        put(image, 11, y, hex_color("#3b423e"))
+        put(image, 4, y - 1, hex_color("#9aa79f"))
+        put(image, 11, y - 1, hex_color("#9aa79f"))
+    return image
+
+
+def draw_locker_inside() -> np.ndarray:
+    """Inside a locker: dark bare steel."""
+    image = canvas(16, 16, hex_color("#1d2120"))
+    for y in range(16):
+        for x in range(16):
+            if noise_at(x, y, 7) < 2:
+                put(image, x, y, hex_color("#262b29"))
+    return image
+
+
+def locker_louvres(image: np.ndarray, rows: list[int]) -> None:
+    """Louvres: a dark slit with a light lip under it, between x 3 and 12."""
+    for y in rows:
+        for x in range(3, 13):
+            put(image, x, y, hex_color("#101312"))
+            put(image, x, y + 1, hex_color(LOCKER_LIGHT))
+
+
+def draw_locker_door_top() -> np.ndarray:
+    image = locker_base()
+    for y in range(16):
+        put(image, 0, y, hex_color(LOCKER_EDGE))
+        put(image, 15, y, hex_color(LOCKER_EDGE))
+    for x in range(16):
+        put(image, x, 0, hex_color(LOCKER_EDGE))
+    locker_louvres(image, [3, 6, 9, 12])
+    return image
+
+
+def draw_locker_door_bottom() -> np.ndarray:
+    image = locker_base()
+    for y in range(16):
+        put(image, 0, y, hex_color(LOCKER_EDGE))
+        put(image, 15, y, hex_color(LOCKER_EDGE))
+    for x in range(16):
+        put(image, x, 15, hex_color(LOCKER_EDGE))
+    # A lever handle with a padlock eye at the top of the lower half, on the right.
+    for y in range(1, 6):
+        put(image, 12, y, hex_color("#2b2f2d"))
+    put(image, 13, 2, hex_color("#2b2f2d"))
+    put(image, 11, 4, hex_color("#b7a165"))
+    put(image, 11, 5, hex_color("#8f7c45"))
+    locker_louvres(image, [9, 12])
+    # A paper label with a number.
+    for y in range(2, 5):
+        for x in range(4, 9):
+            put(image, x, y, hex_color("#d9d3c1" if y < 4 else "#bdb6a2"))
+    put(image, 5, 3, hex_color("#2b2b2b"))
+    put(image, 7, 3, hex_color("#2b2b2b"))
+    return image
+
+
+def draw_locker_item() -> np.ndarray:
+    image = canvas(16, 16)
+    outline = hex_color("#262c29")
+    for y in range(0, 16):
+        for x in range(4, 12):
+            edge = x in (4, 11) or y in (0, 15)
+            put(image, x, y, outline if edge else hex_color(LOCKER_PAINT))
+    for y in (3, 5, 7, 10, 12):
+        for x in range(6, 10):
+            put(image, x, y, hex_color("#101312"))
+    put(image, 10, 8, hex_color("#2b2f2d"))
+    put(image, 10, 9, hex_color("#2b2f2d"))
+    return image
+
+
+def boards(image: np.ndarray, horizontal: bool) -> None:
+    """Planks of a crate: three boards with dark gaps and nails."""
+    for y in range(16):
+        for x in range(16):
+            u, v = (x, y) if horizontal else (y, x)
+            board = v // 5
+            shade = ("#9c7a4c", "#8e6e43", "#a6845a")[board % 3]
+            grain = noise_at(u // 3, v, 11 + board)
+            color = shade if grain > 2 else "#7d5f38"
+            if v % 5 == 4:
+                color = "#2a1d10"
+            put(image, x, y, hex_color(color))
+    for u, v in ((1, 1), (14, 1), (1, 6), (14, 6), (1, 11), (14, 11)):
+        x, y = (u, v) if horizontal else (v, u)
+        put(image, x, y, hex_color("#4a4a4a"))
+
+
+def draw_crate_side() -> np.ndarray:
+    image = canvas(16, 16)
+    boards(image, horizontal=True)
+    # Corner posts.
+    for y in range(16):
+        for x in (0, 15):
+            put(image, x, y, hex_color("#5f4526"))
+    return image
+
+
+def draw_crate_top() -> np.ndarray:
+    image = canvas(16, 16)
+    boards(image, horizontal=False)
+    for x in range(16):
+        put(image, x, 0, hex_color("#5f4526"))
+        put(image, x, 15, hex_color("#5f4526"))
+    return image
+
+
+def draw_cot_frame() -> np.ndarray:
+    image = canvas(16, 16, hex_color("#5c6266"))
+    for y in range(16):
+        for x in range(16):
+            if (x + y) % 7 == 0:
+                put(image, x, y, hex_color("#6d7479"))
+            if noise_at(x, y, 5) == 0:
+                put(image, x, y, hex_color("#7a5a3a"))  # a spot of rust
+    for x in range(16):
+        put(image, x, 0, hex_color("#80878c"))
+    return image
+
+
+def draw_cot_mattress() -> np.ndarray:
+    """Striped ticking of a hospital mattress under a grey blanket."""
+    image = canvas(16, 16, hex_color("#8c949b"))
+    for y in range(16):
+        for x in range(16):
+            if x % 4 == 1:
+                put(image, x, y, hex_color("#6f7880"))
+            if noise_at(x, y, 9) == 0:
+                put(image, x, y, hex_color("#a2a9af"))
+    for x in range(16):
+        put(image, x, 0, hex_color("#5d656c"))
+        put(image, x, 15, hex_color("#5d656c"))
+    return image
+
+
+def draw_broken_glass() -> np.ndarray:
+    """Shards on the floor: pale glass splinters, the rest transparent."""
+    image = canvas(16, 16)
+    shards = [
+        ((2, 3), (4, 2), (5, 4)), ((9, 1), (11, 2), (10, 4)), ((13, 6), (14, 9), (12, 8)),
+        ((6, 7), (8, 6), (8, 9)), ((2, 11), (4, 10), (3, 13)), ((10, 12), (13, 13), (11, 14)),
+        ((6, 13), (7, 12), (7, 15)),
+    ]
+    for points in shards:
+        for i, (x, y) in enumerate(points):
+            put(image, x, y, hex_color("#e8f6f8" if i == 0 else "#a9d2d8", 230 if i == 0 else 200))
+        (x0, y0), (x1, y1) = points[0], points[1]
+        put(image, (x0 + x1) // 2, (y0 + y1) // 2, hex_color("#cfeef2", 210))
+    for x, y in ((0, 7), (5, 0), (15, 3), (14, 15), (8, 3), (12, 10), (1, 15), (4, 6)):
+        put(image, x, y, hex_color("#c4e4e9", 170))
+    return image
+
+
+def draw_puddle() -> np.ndarray:
+    """A puddle: dark water in an uneven shape, clear at the edges, with a pale glint."""
+    image = canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x * 2 - 15, y * 2 - 15
+            wobble = noise_at(x // 2, y // 2, 13)
+            if dx * dx * 4 + dy * dy * 5 <= 900 + wobble * 40:
+                put(image, x, y, hex_color("#2c4a5e", 170))
+    for x, y in ((5, 5), (6, 5), (7, 6), (10, 9), (11, 9)):
+        put(image, x, y, hex_color("#9cc4dc", 200))
+    return image
+
+
+def draw_floor_grate() -> np.ndarray:
+    """A steel floor grate: bars in a grid over a dark pit."""
+    image = canvas(16, 16, hex_color("#0c0d0e"))
+    for y in range(16):
+        for x in range(16):
+            bar = x % 4 in (0, 1) or y % 4 in (0, 1)
+            if bar:
+                light = x % 4 == 0 or y % 4 == 0
+                color = "#7c8388" if light else "#5a6064"
+                if noise_at(x, y, 17) == 0:
+                    color = "#6b4f36"
+                put(image, x, y, hex_color(color))
+    return image
+
+
+def draw_bottle() -> np.ndarray:
+    """An empty green glass bottle."""
+    image = canvas(16, 16)
+    outline = hex_color("#14301d")
+    glass = hex_color("#3f8a52", 230)
+    light = hex_color("#8fd3a0", 240)
+    for y in range(1, 5):
+        for x in (7, 8):
+            put(image, x, y, glass)
+        put(image, 6, y, outline)
+        put(image, 9, y, outline)
+    for x in range(6, 10):
+        put(image, x, 0, hex_color("#6b4f36"))
+    for y in range(5, 15):
+        inset = 1 if y == 5 else 0
+        for x in range(4 + inset, 12 - inset):
+            edge = x in (4 + inset, 11 - inset) or y == 14
+            put(image, x, y, outline if edge else glass)
+    for y in range(7, 13):
+        put(image, 6, y, light)
+    for x in range(6, 10):
+        put(image, x, 10, hex_color("#d9cfae", 240))
+    return image
+
+
+def draw_brick() -> np.ndarray:
+    """A red clay brick, seen at an angle."""
+    image = canvas(16, 16)
+    outline = hex_color("#3b1a12")
+    for y in range(5, 12):
+        for x in range(1, 15):
+            edge = x in (1, 14) or y in (5, 11)
+            top = y < 7
+            color = outline if edge else hex_color("#b4553d" if top else "#93412e")
+            if not edge and noise_at(x, y, 19) == 0:
+                color = hex_color("#7d3526")
+            put(image, x, y, color)
+    for x in range(2, 14):
+        put(image, x, 6, hex_color("#c8694f"))
+    for x, y in ((4, 8), (9, 9), (12, 8)):
+        put(image, x, y, hex_color("#6a2c20"))
+    return image
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -448,6 +711,20 @@ TEXTURES = [
     Texture("textures/block/door_top.png", draw_door_top, preview_scale=8),
     Texture("textures/block/card_reader.png", draw_card_reader, preview_scale=8),
     Texture("textures/block/door_seal.png", draw_door_seal, preview_scale=8),
+    Texture("textures/block/locker_side.png", draw_locker_side, preview_scale=8),
+    Texture("textures/block/locker_inside.png", draw_locker_inside, preview_scale=8),
+    Texture("textures/block/locker_door_top.png", draw_locker_door_top, preview_scale=8),
+    Texture("textures/block/locker_door_bottom.png", draw_locker_door_bottom, preview_scale=8),
+    Texture("textures/block/crate_side.png", draw_crate_side, preview_scale=8),
+    Texture("textures/block/crate_top.png", draw_crate_top, preview_scale=8),
+    Texture("textures/block/cot_frame.png", draw_cot_frame, preview_scale=8),
+    Texture("textures/block/cot_mattress.png", draw_cot_mattress, preview_scale=8),
+    Texture("textures/block/broken_glass.png", draw_broken_glass, preview_scale=8),
+    Texture("textures/block/puddle.png", draw_puddle, preview_scale=8),
+    Texture("textures/block/floor_grate.png", draw_floor_grate, preview_scale=8),
+    Texture("textures/item/locker.png", draw_locker_item, preview_scale=8),
+    Texture("textures/item/bottle.png", draw_bottle, preview_scale=8),
+    Texture("textures/item/brick.png", draw_brick, preview_scale=8),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 
@@ -505,19 +782,21 @@ def write_preview(path: Path) -> None:
                 small = image.resize((size, size), Image.Resampling.LANCZOS)
                 tiles.append((f"icon.png at {size}px", small))
 
-    padding, label_height = 16, 18
+    padding, label_height, per_row = 16, 18, 6
     measure = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    columns = [max(tile.width, int(measure.textlength(label, font=font)) + 4) for label, tile in tiles]
-    width = sum(columns) + padding * (len(tiles) + 1)
-    height = max(tile.height for _, tile in tiles) + label_height + padding * 2
+    column = max(max(tile.width, int(measure.textlength(label, font=font)) + 4) for label, tile in tiles)
+    row_height = max(tile.height for _, tile in tiles) + label_height + padding
+    rows = (len(tiles) + per_row - 1) // per_row
+    width = min(len(tiles), per_row) * (column + padding) + padding
+    height = rows * row_height + padding
     sheet = Image.new("RGBA", (width, height), (32, 32, 36, 255))
     draw = ImageDraw.Draw(sheet)
-    x = padding
-    for (label, tile), column in zip(tiles, columns):
-        sheet.paste(checkerboard(tile.width, tile.height), (x, padding + label_height))
-        sheet.alpha_composite(tile, (x, padding + label_height))
-        draw.text((x, padding), label, fill=(220, 220, 220, 255), font=font)
-        x += column + padding
+    for index, (label, tile) in enumerate(tiles):
+        x = padding + (index % per_row) * (column + padding)
+        y = padding + (index // per_row) * row_height
+        sheet.paste(checkerboard(tile.width, tile.height), (x, y + label_height))
+        sheet.alpha_composite(tile, (x, y + label_height))
+        draw.text((x, y), label, fill=(220, 220, 220, 255), font=font)
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(path, format="PNG")
     print(f"wrote preview {path.relative_to(ROOT)}")

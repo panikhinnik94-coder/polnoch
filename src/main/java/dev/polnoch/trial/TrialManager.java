@@ -29,6 +29,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.net.HoldBreathPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.PingRequestPayload;
 import dev.polnoch.net.PolnochNetwork;
@@ -104,7 +105,10 @@ public final class TrialManager {
 							round.pings().request(context.player(), payload.pos(), payload.entity());
 							round.flush();
 						}));
-		// Objects of a round, unconscious teammates, getting up alone; doors come after (their own provider).
+		ServerPlayNetworking.registerGlobalReceiver(HoldBreathPayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> round.onHoldBreath(context.player(), payload.holding())));
+		// Objects of a round, unconscious teammates, getting up alone, hiding spots; doors come after (their own provider).
 		InteractionManager.register(new RoundInteractions());
 	}
 

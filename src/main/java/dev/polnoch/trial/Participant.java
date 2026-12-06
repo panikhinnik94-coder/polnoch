@@ -5,11 +5,13 @@ import java.util.UUID;
 import dev.polnoch.body.Body;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.stealth.Concealment;
 
 /** A player of a round: role, connection, body and what they did. */
 public final class Participant {
 	private final UUID id;
 	private final Body body;
+	private final Concealment concealment;
 	private String name;
 	private PlayerRole role;
 	private boolean connected = true;
@@ -21,11 +23,17 @@ public final class Participant {
 	private UUID watching;
 	private TrialHudPayload lastHud;
 
-	Participant(UUID id, String name, PlayerRole role, Body body) {
+	Participant(UUID id, String name, PlayerRole role, Body body, Concealment concealment) {
 		this.id = id;
 		this.name = name;
 		this.role = role;
 		this.body = body;
+		this.concealment = concealment;
+	}
+
+	/** The player's stealth in this round: visibility, footsteps, hiding, breath. */
+	public Concealment concealment() {
+		return this.concealment;
 	}
 
 	/** The player's body in this round: health stage, stamina, moves. */

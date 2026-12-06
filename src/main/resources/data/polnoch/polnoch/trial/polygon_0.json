@@ -4,7 +4,8 @@
 	"briefing": [
 		"trial.polnoch.polygon_0.briefing.1",
 		"trial.polnoch.polygon_0.briefing.2",
-		"trial.polnoch.polygon_0.briefing.3"
+		"trial.polnoch.polygon_0.briefing.3",
+		"trial.polnoch.polygon_0.briefing.4"
 	],
 	"timings": {
 		"waiting_seconds": 10,
@@ -99,7 +100,11 @@
 		{
 			"event": "state_changed",
 			"id": "playing",
-			"actions": [{"type": "play_scene", "scene": "intro"}]
+			"actions": [
+				{"type": "play_scene", "scene": "intro"},
+				{"type": "give", "item": "polnoch:bottle", "amount": 1},
+				{"type": "give", "item": "polnoch:brick", "amount": 1}
+			]
 		},
 		{
 			"event": "zone_entered",

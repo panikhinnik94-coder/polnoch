@@ -15,11 +15,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -37,6 +39,7 @@ import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
@@ -45,7 +48,11 @@ import dev.polnoch.map.PolygonZero;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.stealth.HidingKind;
+import dev.polnoch.stealth.Noise;
+import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundState;
 import dev.polnoch.trial.TrialManager;
@@ -97,6 +104,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 			playTrial(context, world.getServer(), world.getConnection(), variant);
 			playBody(context, world.getServer(), world.getConnection(), variant);
+			playStealth(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -405,6 +413,138 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Stage 3 on Полигон-0 with real input: the eye of visibility in the light and in the dark, getting into a locker
+	 * by holding the use button (the view through its louvres), holding the breath with the B key while a creature is
+	 * near (the heart beats), bursting out with a click, the stealth debug overlay with the teammate in view, and a
+	 * bottle thrown with a right click that shatters into broken glass. Screenshots of each.
+	 */
+	private static void playStealth(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runOnServer(s -> {
+			TestPlayers.join(s, TEAMMATE);
+		});
+		server.runCommand("polnoch trial start polygon_0 @a 20261207");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		context.waitTicks(20);
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+
+		// In the lit spawn room, looking at the lockers: the eye is open.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 6, 6)), -90.0F, 10.0F);
+		context.waitTicks(25);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-light");
+		int lit = context.computeOnClient(client -> ClientStealth.state(client.player).visibility());
+
+		// Into a locker: aim at it and hold the use button.
+		TrialClientChecks.Spot locker = server.computeOnServer(StealthClientChecks::lockerSpot);
+		teleport(server, dimension, Vec3.atBottomCenterOf(locker.feet()), -90.0F, 0.0F);
+		context.waitTicks(10);
+		context.getInput().lookAt(locker.target());
+		context.waitTicks(5);
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.LOCKER, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitFor(client -> ClientStealth.hiding(client.player) == HidingKind.LOCKER, TIMEOUT_TICKS);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-locker");
+		int hidden = context.computeOnClient(client -> ClientStealth.state(client.player).visibility());
+
+		if (hidden > 20 || hidden >= lit) {
+			throw new AssertionError("visibility in the locker must be at most 20 %: " + hidden + " % (in the room " + lit + " %)");
+		}
+
+		// Keys do not move a player shut in.
+		Vec3 inside = context.computeOnClient(client -> client.player.position());
+		context.getInput().holdKeyFor(options -> options.keyLeft, 10);
+		context.waitTicks(5);
+
+		if (context.computeOnClient(client -> client.player.position()).distanceTo(inside) > 0.05) {
+			throw new AssertionError("a player shut in a locker walked: from " + inside);
+		}
+
+		// A creature near the locker: hold the breath, the heart beats.
+		server.runOnServer(StealthClientChecks::creatureNearLocker);
+		int beats = context.computeOnClient(client -> ClientStealth.beats());
+		context.getInput().holdKey(ClientStealth.breathKey());
+		context.waitFor(client -> ClientStealth.state(client.player).holding() && ClientStealth.beats() > beats + 1, TIMEOUT_TICKS);
+		context.waitTicks(2);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-heartbeat");
+		context.getInput().releaseKey(ClientStealth.breathKey());
+		server.runOnServer(StealthClientChecks::removeCreatures);
+
+		// A click bursts out with a bang.
+		long before = server.computeOnServer(StealthClientChecks::noiseCount);
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.NONE, TIMEOUT_TICKS);
+
+		if (!server.computeOnServer(s -> StealthClientChecks.made(s, before, NoiseKind.DOOR_SLAM))) {
+			throw new AssertionError("bursting out of the locker made no slam");
+		}
+
+		context.waitFor(client -> ClientStealth.hiding(client.player) == HidingKind.NONE, TIMEOUT_TICKS);
+		context.waitTicks(10);
+
+		// The debug overlay: the teammate in the corridor ahead, our own steps marked.
+		server.runOnServer(StealthClientChecks::teammateInCorridor);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 13, 15)), -90.0F, 5.0F);
+		server.runCommand("polnoch debug on");
+		context.waitFor(client -> ClientDebugState.isEnabled(), TIMEOUT_TICKS);
+		context.getInput().holdKeyFor(options -> options.keyUp, 12);
+		context.waitFor(client -> ClientStealth.debugPlayers().size() == 2, TIMEOUT_TICKS);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-debug");
+		server.runCommand("polnoch debug off");
+		context.waitFor(client -> !ClientDebugState.isEnabled(), TIMEOUT_TICKS);
+
+		// The dark corner of the loading bay, crouching: the eye almost shut.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 90.0F, 10.0F);
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-dark");
+		int dark = context.computeOnClient(client -> ClientStealth.state(client.player).visibility());
+		context.getInput().releaseKey(options -> options.keyShift);
+
+		if (dark > 20) {
+			throw new AssertionError("crouching in the dark must keep visibility low: " + dark + " %");
+		}
+
+		// The bottle from the last hotbar slot, thrown along the corridor at its end wall.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 10, 15)), 90.0F, 0.0F);
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyHotbarSlots[8]);
+		context.waitFor(client -> client.player.getMainHandItem().is(PolnochItems.BOTTLE), TIMEOUT_TICKS);
+		long thrown = server.computeOnServer(StealthClientChecks::noiseCount);
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.made(s, thrown, NoiseKind.THROWN), TIMEOUT_TICKS);
+		BlockPos glass = server.computeOnServer(s -> StealthClientChecks.brokenGlass(s, thrown));
+		context.waitFor(client -> client.level.getBlockState(glass).is(PolnochBlocks.BROKEN_GLASS), TIMEOUT_TICKS);
+		teleport(server, dimension, Vec3.atBottomCenterOf(glass).add(2.5, 0.0, 0.0), 90.0F, 0.0F);
+		context.waitTicks(10);
+		lookAt(context, Vec3.atBottomCenterOf(glass));
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-thrown");
+		Polnoch.LOGGER.info("Stealth ({}): visibility {} % in the light, {} % in a locker, {} % crouching in the dark; bottle glass at {}", variant, lit,
+				hidden, dark, glass);
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+	}
+
+	/**
 	 * Blocks a tick the local player covers over {@code ticks} ticks of carrying a load. Every tick they must stay on the
 	 * ground and not sprint, whatever keys are held.
 	 */
@@ -616,6 +756,84 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
 			BodyState state = player == null ? null : player.getAttached(PolnochAttachments.BODY);
 			return state == null ? 0 : state.revive();
+		}
+	}
+
+	/** Server-side checks of the stage 3 client test (run on the server thread). */
+	static final class StealthClientChecks {
+		private StealthClientChecks() {
+		}
+
+		static Round round(MinecraftServer server) {
+			return TrialClientChecks.round(server).orElseThrow(() -> new AssertionError("no round is running"));
+		}
+
+		static String dimension(MinecraftServer server) {
+			return round(server).level().dimension().identifier().toString();
+		}
+
+		/** Where to stand in front of the first locker of the spawn room, and its upper half to aim at. */
+		static TrialClientChecks.Spot lockerSpot(MinecraftServer server) {
+			Round round = round(server);
+			BlockPos lower = round.toWorld(new BlockPos(PolygonZero.LOCKER_X, 1, PolygonZero.LOCKER_Z));
+			return new TrialClientChecks.Spot(dimension(server), lower.west(), lower.above());
+		}
+
+		static HidingKind hiding(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player == null ? HidingKind.NONE : round(server).participant(player.getUUID()).map(p -> p.concealment().hiding()).orElse(HidingKind.NONE);
+		}
+
+		/** A creature that does not move, four blocks in front of the locker. */
+		static void creatureNearLocker(MinecraftServer server) {
+			Round round = round(server);
+			Zombie zombie = new Zombie(round.level());
+			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(PolygonZero.LOCKER_X - 4, 1, PolygonZero.LOCKER_Z)));
+			zombie.snapTo(at.x, at.y, at.z, -90.0F, 0.0F);
+			zombie.setNoAi(true);
+			zombie.setSilent(true);
+			round.level().addFreshEntity(zombie);
+		}
+
+		static void removeCreatures(MinecraftServer server) {
+			Round round = round(server);
+			round.level().getEntitiesOfClass(Zombie.class, new AABB(round.toWorld(BlockPos.ZERO)).inflate(64)).forEach(Zombie::discard);
+		}
+
+		/** The teammate stands in the corridor, in view of a player looking east along it. */
+		static void teammateInCorridor(MinecraftServer server) {
+			Round round = round(server);
+			ServerPlayer teammate = server.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (teammate == null) {
+				throw new AssertionError("the test teammate is not on the server");
+			}
+
+			TestPlayers.teleport(teammate, round.level(), Vec3.atBottomCenterOf(round.toWorld(new BlockPos(19, 1, 15))));
+		}
+
+		static long noiseCount(MinecraftServer server) {
+			return round(server).noiseCount();
+		}
+
+		static boolean made(MinecraftServer server, long since, NoiseKind kind) {
+			return round(server).noisesSince(since).stream().anyMatch(noise -> noise.kind() == kind);
+		}
+
+		/** The broken glass a thrown bottle left: at the noise of its hit or a few blocks below. */
+		static BlockPos brokenGlass(MinecraftServer server, long since) {
+			Round round = round(server);
+			Noise hit = round.noisesSince(since).stream().filter(noise -> noise.kind() == NoiseKind.THROWN).findFirst()
+					.orElseThrow(() -> new AssertionError("no thrown noise"));
+			BlockPos pos = BlockPos.containing(hit.pos());
+
+			for (int dy = 0; dy <= 4; dy++) {
+				if (round.level().getBlockState(pos.below(dy)).is(PolnochBlocks.BROKEN_GLASS)) {
+					return pos.below(dy);
+				}
+			}
+
+			throw new AssertionError("no broken glass under the bottle's hit at " + hit.pos());
 		}
 	}
 

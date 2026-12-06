@@ -1,8 +1,11 @@
 package dev.polnoch.client;
 
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.body.ClientBody;
@@ -10,11 +13,15 @@ import dev.polnoch.client.hud.BodyHud;
 import dev.polnoch.client.hud.DebugHud;
 import dev.polnoch.client.hud.InteractionHud;
 import dev.polnoch.client.hud.PingHud;
+import dev.polnoch.client.hud.StealthDebugHud;
+import dev.polnoch.client.hud.StealthHud;
 import dev.polnoch.client.hud.TrialHud;
 import dev.polnoch.client.interaction.ClientInteraction;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.net.DebugStatePayload;
 import dev.polnoch.net.TrialHudPayload;
+import dev.polnoch.registry.PolnochEntities;
 
 /** Client entry point: receivers for server payloads, the body's moves, keys and client-only rendering. */
 public final class PolnochClient implements ClientModInitializer {
@@ -30,12 +37,16 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientBody.init();
 		ClientInteraction.init();
 		ClientPings.init();
+		ClientStealth.init();
+		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
 
 		DebugHud.register();
 		TrialHud.register();
 		PingHud.register();
 		BodyHud.register();
+		StealthHud.register();
 		InteractionHud.register();
+		StealthDebugHud.register();
 
 		Polnoch.LOGGER.info("Polnoch client initialized");
 	}

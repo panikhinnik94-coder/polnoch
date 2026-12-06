@@ -17,6 +17,15 @@ block (x 0..3), turned into place by the block state, as vanilla does it:
 * ajar: the closed panel turned 45 degrees about its hinge towards the open side (the hinge of a left door is at
   z=0, of a right door at z=16), with the closed turn of the block state;
 * locks draw over a closed door: boards nailed across, a card reader at the handle height, a steel seal.
+
+Stage 3 adds the hiding spots and loud floors. Their models are drawn with the front facing north and turned by the
+block state (north y0, east y90, south y180, west y270):
+
+* locker (polnoch:locker, two halves): a hollow steel box, walls one pixel thick, dark inside; the closed door is the
+  front wall, the open door stands out to the front from the west edge;
+* crate (polnoch:crate): a wooden crate; open, its lid leans up against the back;
+* cot (polnoch:cot): a mattress on an iron frame 10 pixels up, four legs;
+* broken glass and puddle: a layer one pixel thick; floor grate: a full block.
 """
 
 from __future__ import annotations
@@ -181,6 +190,153 @@ def blockstate() -> Json:
     return {"multipart": parts}
 
 
+# --- Stage 3: hiding spots and loud floors -------------------------------------------------------------
+
+FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
+
+
+def faces(spec: dict[str, tuple[str, list[float]]]) -> Json:
+    return {side: {"uv": uv, "texture": texture} for side, (texture, uv) in spec.items()}
+
+
+FULL = [0, 0, 16, 16]
+
+
+def locker(half: str, open_: bool) -> Json:
+    """One half of the locker; the front faces north."""
+    side, inside = "#side", "#inside"
+    door = "#door"
+    elements: list[Json] = [
+        {"from": [0, 0, 15], "to": [16, 16, 16], "faces": faces({
+            "south": (side, FULL), "north": (inside, FULL), "east": (side, [0, 0, 1, 16]), "west": (side, [15, 0, 16, 16]),
+            "up": (side, [0, 15, 16, 16]), "down": (side, [0, 15, 16, 16])})},
+        {"from": [0, 0, 0], "to": [1, 16, 15], "faces": faces({
+            "west": (side, [1, 0, 16, 16]), "east": (inside, [0, 0, 15, 16]), "north": (side, [0, 0, 1, 16]),
+            "up": (side, [0, 0, 1, 15]), "down": (side, [0, 0, 1, 15])})},
+        {"from": [15, 0, 0], "to": [16, 16, 15], "faces": faces({
+            "east": (side, [0, 0, 15, 16]), "west": (inside, [1, 0, 16, 16]), "north": (side, [15, 0, 16, 16]),
+            "up": (side, [15, 0, 16, 15]), "down": (side, [15, 0, 16, 15])})},
+    ]
+    if half == "bottom":
+        elements.append({"from": [1, 0, 0], "to": [15, 1, 15], "faces": faces({
+            "up": (inside, [1, 0, 15, 15]), "down": (side, [1, 0, 15, 15]), "north": (side, [1, 15, 15, 16])})})
+    else:
+        elements.append({"from": [1, 15, 0], "to": [15, 16, 15], "faces": faces({
+            "down": (inside, [1, 0, 15, 15]), "up": (side, [1, 0, 15, 15]), "north": (side, [1, 0, 15, 1])})})
+    if open_:
+        elements.append({"from": [0, 0, -15], "to": [1, 16, 0], "faces": faces({
+            "west": (door, FULL), "east": (inside, FULL), "north": (side, [0, 0, 1, 16]),
+            "up": (side, [0, 0, 1, 15]), "down": (side, [0, 0, 1, 15])})})
+    else:
+        elements.append({"from": [1, 0, 0], "to": [15, 16, 1], "faces": faces({
+            "north": (door, [1, 0, 15, 16]), "south": (inside, [1, 0, 15, 16])})})
+    texture_half = "bottom" if half == "bottom" else "top"
+    return {
+        "ambientocclusion": False,
+        "textures": {
+            "particle": "polnoch:block/locker_side",
+            "side": "polnoch:block/locker_side",
+            "inside": "polnoch:block/locker_inside",
+            "door": f"polnoch:block/locker_door_{texture_half}",
+        },
+        "elements": elements,
+    }
+
+
+def locker_blockstate() -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for half, name in HALVES.items():
+            for open_ in ("false", "true"):
+                model = f"polnoch:block/locker_{name}" + ("_open" if open_ == "true" else "")
+                entry: Json = {"model": model}
+                if y:
+                    entry["y"] = y
+                variants[f"facing={facing},half={half},open={open_}"] = entry
+    return {"variants": variants}
+
+
+def crate(open_: bool) -> Json:
+    side, top, inside = "#side", "#top", "#inside"
+    if not open_:
+        return {
+            "textures": {"particle": "polnoch:block/crate_side", "side": "polnoch:block/crate_side", "top": "polnoch:block/crate_top"},
+            "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {
+                **{f: {"uv": FULL, "texture": side, "cullface": f} for f in ("north", "south", "east", "west")},
+                "up": {"uv": FULL, "texture": top, "cullface": "up"},
+                "down": {"uv": FULL, "texture": top, "cullface": "down"}}}],
+        }
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/crate_side", "side": "polnoch:block/crate_side", "top": "polnoch:block/crate_top",
+                     "inside": "polnoch:block/locker_inside"},
+        "elements": [
+            {"from": [0, 0, 0], "to": [16, 15, 16], "faces": {
+                **{f: {"uv": [0, 1, 16, 16], "texture": side, "cullface": f} for f in ("north", "south", "east", "west")},
+                "up": {"uv": FULL, "texture": inside},
+                "down": {"uv": FULL, "texture": top, "cullface": "down"}}},
+            {"from": [0, 15, 15], "to": [16, 31, 16], "faces": faces({
+                "north": (top, FULL), "south": (top, FULL), "east": (side, [0, 0, 1, 16]), "west": (side, [15, 0, 16, 16]),
+                "up": (side, [0, 0, 16, 1])})},
+        ],
+    }
+
+
+def cot() -> Json:
+    legs = []
+    for x, z in ((1, 1), (13, 1), (1, 13), (13, 13)):
+        legs.append({"from": [x, 0, z], "to": [x + 2, 10, z + 2], "faces": faces({
+            "north": ("#frame", [0, 6, 2, 16]), "south": ("#frame", [0, 6, 2, 16]),
+            "east": ("#frame", [0, 6, 2, 16]), "west": ("#frame", [0, 6, 2, 16]), "down": ("#frame", [0, 0, 2, 2])})})
+    return {
+        "textures": {"particle": "polnoch:block/cot_mattress", "frame": "polnoch:block/cot_frame", "mattress": "polnoch:block/cot_mattress"},
+        "elements": [
+            *legs,
+            {"from": [0, 10, 0], "to": [16, 12, 16], "faces": faces({
+                "north": ("#frame", [0, 0, 16, 2]), "south": ("#frame", [0, 0, 16, 2]), "east": ("#frame", [0, 0, 16, 2]),
+                "west": ("#frame", [0, 0, 16, 2]), "down": ("#frame", FULL)})},
+            {"from": [1, 12, 1], "to": [15, 14, 15], "faces": faces({
+                "up": ("#mattress", [1, 1, 15, 15]), "north": ("#mattress", [1, 14, 15, 16]), "south": ("#mattress", [1, 14, 15, 16]),
+                "east": ("#mattress", [1, 14, 15, 16]), "west": ("#mattress", [1, 14, 15, 16])})},
+        ],
+    }
+
+
+def facing_blockstate(model: str) -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        entry: Json = {"model": model}
+        if y:
+            entry["y"] = y
+        variants[f"facing={facing}"] = entry
+    return {"variants": variants}
+
+
+def crate_blockstate() -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for open_ in ("false", "true"):
+            entry: Json = {"model": "polnoch:block/crate" + ("_open" if open_ == "true" else "")}
+            if y:
+                entry["y"] = y
+            variants[f"facing={facing},open={open_}"] = entry
+    return {"variants": variants}
+
+
+def layer(texture: str) -> Json:
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": texture, "layer": texture},
+        "elements": [{"from": [0, 0, 0], "to": [16, 1, 16], "faces": {
+            "up": {"uv": FULL, "texture": "#layer"},
+            "down": {"uv": FULL, "texture": "#layer", "cullface": "down"}}}],
+    }
+
+
+def single(model: str) -> Json:
+    return {"variants": {"": {"model": model}}}
+
+
 # --- Items ------------------------------------------------------------------------------------------
 
 def item_definition(model: str) -> Json:
@@ -209,6 +365,29 @@ def files() -> dict[str, Json]:
     result["models/item/door.json"] = generated_item("polnoch:item/door")
     result["items/keycard.json"] = item_definition("polnoch:item/keycard")
     result["models/item/keycard.json"] = generated_item("polnoch:item/keycard")
+
+    # Stage 3.
+    result["blockstates/locker.json"] = locker_blockstate()
+    for half in ("bottom", "top"):
+        result[f"models/block/locker_{half}.json"] = locker(half, open_=False)
+        result[f"models/block/locker_{half}_open.json"] = locker(half, open_=True)
+    result["blockstates/crate.json"] = crate_blockstate()
+    result["models/block/crate.json"] = crate(open_=False)
+    result["models/block/crate_open.json"] = crate(open_=True)
+    result["blockstates/cot.json"] = facing_blockstate("polnoch:block/cot")
+    result["models/block/cot.json"] = cot()
+    for name in ("broken_glass", "puddle"):
+        result[f"blockstates/{name}.json"] = single(f"polnoch:block/{name}")
+        result[f"models/block/{name}.json"] = layer(f"polnoch:block/{name}")
+        result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
+        result[f"models/item/{name}.json"] = generated_item(f"polnoch:block/{name}")
+    result["blockstates/floor_grate.json"] = single("polnoch:block/floor_grate")
+    result["models/block/floor_grate.json"] = {"parent": "minecraft:block/cube_all", "textures": {"all": "polnoch:block/floor_grate"}}
+    for name in ("crate", "cot", "floor_grate"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
+    for name in ("locker", "bottle", "brick"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
+        result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
     return result
 
 

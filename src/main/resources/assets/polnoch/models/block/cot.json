@@ -1,0 +1,363 @@
+{
+	"textures": {
+		"particle": "polnoch:block/cot_mattress",
+		"frame": "polnoch:block/cot_frame",
+		"mattress": "polnoch:block/cot_mattress"
+	},
+	"elements": [
+		{
+			"from": [
+				1,
+				0,
+				1
+			],
+			"to": [
+				3,
+				10,
+				3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"south": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"east": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"west": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					],
+					"texture": "#frame"
+				}
+			}
+		},
+		{
+			"from": [
+				13,
+				0,
+				1
+			],
+			"to": [
+				15,
+				10,
+				3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"south": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"east": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"west": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					],
+					"texture": "#frame"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				0,
+				13
+			],
+			"to": [
+				3,
+				10,
+				15
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"south": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"east": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"west": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					],
+					"texture": "#frame"
+				}
+			}
+		},
+		{
+			"from": [
+				13,
+				0,
+				13
+			],
+			"to": [
+				15,
+				10,
+				15
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"south": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"east": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"west": {
+					"uv": [
+						0,
+						6,
+						2,
+						16
+					],
+					"texture": "#frame"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					],
+					"texture": "#frame"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				10,
+				0
+			],
+			"to": [
+				16,
+				12,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"texture": "#frame"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"texture": "#frame"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"texture": "#frame"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"texture": "#frame"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#frame"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				12,
+				1
+			],
+			"to": [
+				15,
+				14,
+				15
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						1,
+						1,
+						15,
+						15
+					],
+					"texture": "#mattress"
+				},
+				"north": {
+					"uv": [
+						1,
+						14,
+						15,
+						16
+					],
+					"texture": "#mattress"
+				},
+				"south": {
+					"uv": [
+						1,
+						14,
+						15,
+						16
+					],
+					"texture": "#mattress"
+				},
+				"east": {
+					"uv": [
+						1,
+						14,
+						15,
+						16
+					],
+					"texture": "#mattress"
+				},
+				"west": {
+					"uv": [
+						1,
+						14,
+						15,
+						16
+					],
+					"texture": "#mattress"
+				}
+			}
+		}
+	]
+}

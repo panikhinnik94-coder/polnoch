@@ -10,6 +10,9 @@ import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.trial.Round;
@@ -108,6 +111,40 @@ public final class ScriptRuntime {
 			case SET_BLOCK -> action.object().ifPresent(object -> action.block().ifPresent(state -> this.round.setObjectBlock(object, state)));
 			case END_ROUND -> this.round.finish(action.value() ? RoundOutcome.SUCCESS : RoundOutcome.FAILED);
 			case DAMAGE -> damage(action.amount(), player);
+			case GIVE -> action.item().flatMap(BuiltInRegistries.ITEM::getOptional).ifPresent(item -> give(item, action.amount(), player));
+		}
+	}
+
+	/**
+	 * Gives items to the event's player (or every player in play): into the hotbar from its last slot, so the hand the
+	 * player holds stays as it was; whatever does not fit falls at their feet.
+	 */
+	private void give(Item item, int count, Optional<UUID> player) {
+		List<ServerPlayer> targets = player.flatMap(this.round::player)
+				.filter(target -> this.round.role(target.getUUID()).map(role -> role.inPlay()).orElse(false))
+				.map(List::of)
+				.orElseGet(this.round::playersInPlay);
+
+		for (ServerPlayer target : targets) {
+			ItemStack stack = new ItemStack(item, count);
+			Inventory inventory = target.getInventory();
+
+			for (int slot = Inventory.getSelectionSize() - 1; slot >= 0 && !stack.isEmpty(); slot--) {
+				ItemStack there = inventory.getItem(slot);
+
+				if (there.isEmpty() && slot != inventory.getSelectedSlot()) {
+					inventory.setItem(slot, stack.copy());
+					stack.setCount(0);
+				} else if (ItemStack.isSameItemSameComponents(there, stack) && there.getCount() < there.getMaxStackSize()) {
+					int moved = Math.min(stack.getCount(), there.getMaxStackSize() - there.getCount());
+					there.grow(moved);
+					stack.shrink(moved);
+				}
+			}
+
+			if (!stack.isEmpty() && !inventory.add(stack)) {
+				target.drop(stack, false);
+			}
 		}
 	}
 

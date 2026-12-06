@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/cot"
+		},
+		"facing=east": {
+			"model": "polnoch:block/cot",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/cot",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/cot",
+			"y": 270
+		}
+	}
+}

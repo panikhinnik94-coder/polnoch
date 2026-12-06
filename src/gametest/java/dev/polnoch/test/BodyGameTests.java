@@ -394,17 +394,17 @@ public class BodyGameTests {
 					helper.assertValueEqual(key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.door.closed",
 							"hint at a closed door (aimed at its upper half)");
 
-					noises.set(round.noises().size());
+					noises.set((int) round.noiseCount());
 					tap(interactions, player, target);
 					helper.assertValueEqual(Doors.opening(round.level(), lower).orElseThrow(), DoorOpening.OPEN, "a click pushes the door open");
 					assertNoise(helper, round, noises.get(), NoiseKind.DOOR_SLAM, 16.0);
 
-					noises.set(round.noises().size());
+					noises.set((int) round.noiseCount());
 					tap(interactions, player, target);
 					helper.assertValueEqual(Doors.opening(round.level(), lower).orElseThrow(), DoorOpening.CLOSED, "a click on an open door slams it");
 					assertNoise(helper, round, noises.get(), NoiseKind.DOOR_SLAM, 16.0);
 
-					noises.set(round.noises().size());
+					noises.set((int) round.noiseCount());
 					helper.assertValueEqual(interactions.use(player, target), UseResult.CONSUME, "holding starts");
 					holding.set(target);
 				})
@@ -416,7 +416,7 @@ public class BodyGameTests {
 				.then("opened quietly", () -> Doors.opening(round.level(), door.get()).orElseThrow() == DoorOpening.OPEN, () -> {
 					holding.set(null);
 					interactions.release(player);
-					helper.assertTrue(round.noises().subList(noises.get(), round.noises().size()).stream().noneMatch(noise -> noise.kind() == NoiseKind.DOOR_SLAM),
+					helper.assertTrue(round.noisesSince(noises.get()).stream().noneMatch(noise -> noise.kind() == NoiseKind.DOOR_SLAM),
 							"opening by holding makes no bang");
 
 					// The boarded door of the radio room: a click only rattles it, holding tears the boards off.
@@ -507,7 +507,7 @@ public class BodyGameTests {
 					helper.assertTrue(path.isPresent(), "the barricade can be vaulted from " + before);
 					helper.assertTrue(Math.abs(path.get().height() - 1.5) < 0.01, "the barricade is 1.5 blocks high: " + path.get().height());
 
-					noises.set(round.noises().size());
+					noises.set((int) round.noiseCount());
 					helper.assertTrue(body.startMove(player, Motion.VAULT, player.position(), east), "the vault is allowed");
 					helper.assertValueEqual(state(helper, player).motion(), Motion.VAULT, "the body vaults");
 					helper.assertValueEqual(player.getPose(), Pose.SWIMMING, "over the obstacle lying low");
@@ -582,7 +582,7 @@ public class BodyGameTests {
 					sprintFrom.set(-1);
 					player.setSprinting(false);
 					float east = -90.0F;
-					noises.set(round.noises().size());
+					noises.set((int) round.noiseCount());
 					from.set(player.position());
 					helper.assertTrue(body(round, player).startMove(player, Motion.SLIDE, player.position(), east), "a slide right after running");
 					helper.assertValueEqual(state(helper, player).motion(), Motion.SLIDE, "the body slides");
@@ -873,7 +873,7 @@ public class BodyGameTests {
 	}
 
 	private static void assertNoise(GameTestHelper helper, Round round, int from, NoiseKind kind, double radius) {
-		List<Noise> made = round.noises().subList(Math.min(from, round.noises().size()), round.noises().size());
+		List<Noise> made = round.noisesSince(from);
 		helper.assertTrue(made.stream().anyMatch(noise -> noise.kind() == kind && Math.abs(noise.radius() - radius) < 1e-6),
 				"expected a " + kind + " noise of radius " + radius + ", got " + made);
 	}

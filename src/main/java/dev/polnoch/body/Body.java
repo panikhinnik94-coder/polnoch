@@ -21,6 +21,7 @@ import dev.polnoch.net.BodyRulesPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.player.Habit;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.NoiseKind;
 
 /**
@@ -154,6 +155,24 @@ public final class Body {
 		publish(player);
 	}
 
+	/** Where the player hides (stage 3): the round's concealment of the player says so; poses follow it. */
+	public void setHiding(ServerPlayer player, HidingKind hiding) {
+		if (this.state.hiding() == hiding) {
+			return;
+		}
+
+		this.state = this.state.withHiding(hiding);
+
+		if (hiding.hidden()) {
+			player.setSprinting(false);
+		}
+
+		if (this.attached) {
+			publish(player);
+			BodyPoses.refresh(player);
+		}
+	}
+
 	public Set<Habit> habits() {
 		return this.habits;
 	}
@@ -226,7 +245,7 @@ public final class Body {
 	/** The player leaves the round's play (home, out, escaped): the body lets go of them. */
 	public void detach(ServerPlayer player) {
 		this.attached = false;
-		this.state = this.state.withBurdened(false);
+		this.state = this.state.withBurdened(false).withHiding(HidingKind.NONE);
 		removeModifiers(player);
 		player.removeAttached(PolnochAttachments.BODY);
 		player.removeAttached(PolnochAttachments.STAMINA);
@@ -471,8 +490,8 @@ public final class Body {
 			return motion == Motion.NONE;
 		}
 
-		if (this.state.burdened() && motion != Motion.NONE) {
-			// With a load on their hands nobody vaults, slides or crawls.
+		if ((this.state.burdened() || this.state.hiding().enclosed()) && motion != Motion.NONE) {
+			// With a load on their hands nobody vaults, slides or crawls; nor does anyone shut in a locker.
 			return false;
 		}
 
