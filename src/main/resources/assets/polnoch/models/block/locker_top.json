@@ -254,15 +254,6 @@
 						16
 					],
 					"texture": "#door"
-				},
-				"south": {
-					"uv": [
-						1,
-						0,
-						15,
-						16
-					],
-					"texture": "#inside"
 				}
 			}
 		}

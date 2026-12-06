@@ -28,7 +28,7 @@ import dev.polnoch.stealth.HidingKind;
  * «Шкафчик» — a steel locker two blocks high, a hiding spot. It is a hollow box with walls one pixel thick: a player
  * stands inside, and the door at the front ({@code facing}) shuts them in. A click never opens it: getting in and out
  * is a held interaction of the round (see {@code dev.polnoch.stealth.Senses}), and the door only opens while someone gets
- * in or out. The outline is the whole block, so it is easy to aim at; the collision is only the walls.
+ * in or out.
  *
  * <p>Built on the vanilla door for its two halves (placing, breaking, {@code half}); {@code facing} is the side the
  * door faces, {@code open} whether it stands open. The hinge and redstone mean nothing here.
@@ -81,13 +81,21 @@ public final class LockerBlock extends DoorBlock implements HidingBlock {
 		return state == null ? null : state.setValue(FACING, context.getHorizontalDirection().getOpposite());
 	}
 
+	/**
+	 * The outline is the hollow box too: from outside its walls and door cover it all round, and a player shut inside
+	 * aims at the inner side of the door (a full outline would catch their aim at its start, inside the block).
+	 */
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return Shapes.block();
+		return hollow(state);
 	}
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return hollow(state);
+	}
+
+	private static VoxelShape hollow(BlockState state) {
 		Direction facing = state.getValue(FACING);
 		VoxelShape walls = state.getValue(HALF) == DoubleBlockHalf.LOWER ? LOWER.get(facing) : UPPER.get(facing);
 		return state.getValue(OPEN) ? walls : Shapes.or(walls, FRONT.get(facing));

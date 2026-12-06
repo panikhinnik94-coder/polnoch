@@ -1,6 +1,10 @@
 package dev.polnoch.client.hud;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+
+import org.joml.Matrix3x2fStack;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -35,7 +39,10 @@ public final class StealthDebugHud {
 	private static final int TITLE = 0xFF8FD0FF;
 	private static final int TEXT = 0xFFD8D8D8;
 	private static final int NOISE = 0xFFFFB347;
+	private static final int MUTED = 0xFFA8B4BC;
 	private static final int MARGIN = 12;
+	/** The panel is drawn in small print. */
+	private static final float SCALE = 0.75F;
 
 	private StealthDebugHud() {
 	}
@@ -59,14 +66,21 @@ public final class StealthDebugHud {
 		});
 	}
 
-	/** One player's numbers: «42 % · 10.1 bl · light 7 · low · walk · locker · noise 6.0 · breath 80 %». */
-	static Component line(StealthDebugPayload.PlayerLine line) {
-		String range = String.format(Locale.ROOT, "%.1f", line.range() / 10.0);
-		String noise = String.format(Locale.ROOT, "%.1f", line.lastNoise() / 10.0);
+	/** The first line of a player: «Name · 42 % · seen from 10.1 bl». */
+	static Component head(StealthDebugPayload.PlayerLine line) {
+		return Component.translatable("hud.polnoch.debug.stealth.player", line.name(), line.visibility(), tenths(line.range()));
+	}
+
+	/** The second line: «light 7 · low, walking · locker · noise 6.0 · breath 80 %». */
+	static Component detail(StealthDebugPayload.PlayerLine line) {
 		Component motion = Component.translatable("hud.polnoch.stealth.motion." + motionId(line.motion()));
+		Component how = line.low() ? Component.translatable("hud.polnoch.debug.stealth.low", motion) : motion;
 		Component hiding = Component.translatable(HidingKind.byOrdinal(line.hiding()).langKey());
-		return Component.translatable(line.low() ? "hud.polnoch.debug.stealth.line_low" : "hud.polnoch.debug.stealth.line", line.visibility(), range,
-				line.light(), motion, hiding, noise, line.breath());
+		return Component.translatable("hud.polnoch.debug.stealth.detail", line.light(), how, hiding, tenths(line.lastNoise()), line.breath());
+	}
+
+	private static String tenths(int value) {
+		return String.format(Locale.ROOT, "%.1f", value / 10.0);
 	}
 
 	private static String motionId(int ordinal) {
@@ -77,28 +91,37 @@ public final class StealthDebugHud {
 		};
 	}
 
+	/** The panel at the top right, in small print: two lines for every player in play. */
 	private static void panel(GuiGraphicsExtractor graphics, Font font, StealthDebugPayload payload) {
-		Component title = Component.translatable("hud.polnoch.debug.stealth.title");
-		int width = font.width(title);
-		Component[] lines = new Component[payload.players().size()];
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("hud.polnoch.debug.stealth.title"));
 
-		for (int i = 0; i < lines.length; i++) {
-			StealthDebugPayload.PlayerLine player = payload.players().get(i);
-			lines[i] = Component.translatable("hud.polnoch.debug.stealth.player", player.name(), line(player));
-			width = Math.max(width, font.width(lines[i]));
+		for (StealthDebugPayload.PlayerLine player : payload.players()) {
+			lines.add(head(player));
+			lines.add(detail(player));
 		}
 
-		width += 12;
-		int height = font.lineHeight * (lines.length + 1) + 8 + lines.length;
-		int x = graphics.guiWidth() - width - 4;
-		int y = 4;
-		graphics.fill(x, y, x + width, y + height, BACKGROUND);
-		graphics.fill(x + width - 2, y, x + width, y + height, ACCENT);
-		graphics.text(font, title, x + 5, y + 4, TITLE, true);
+		int width = 0;
 
-		for (int i = 0; i < lines.length; i++) {
-			graphics.text(font, lines[i], x + 5, y + 5 + (font.lineHeight + 1) * (i + 1), TEXT, true);
+		for (Component line : lines) {
+			width = Math.max(width, font.width(line));
 		}
+
+		width += 10;
+		int height = (font.lineHeight + 1) * lines.size() + 6;
+		Matrix3x2fStack pose = graphics.pose();
+		pose.pushMatrix();
+		pose.translate(graphics.guiWidth() - 4 - width * SCALE, 4);
+		pose.scale(SCALE, SCALE);
+		graphics.fill(0, 0, width, height, BACKGROUND);
+		graphics.fill(width - 2, 0, width, height, ACCENT);
+
+		for (int i = 0; i < lines.size(); i++) {
+			int color = i == 0 ? TITLE : (i % 2 == 1 ? TEXT : MUTED);
+			graphics.text(font, lines.get(i), 4, 4 + (font.lineHeight + 1) * i, color, true);
+		}
+
+		pose.popMatrix();
 	}
 
 	/** Over every other player: their visibility and range. */
@@ -113,7 +136,8 @@ public final class StealthDebugHud {
 			int[] spot = onScreen(minecraft, graphics, entity.getPosition(partialTick).add(0, entity.getBbHeight() + 0.9, 0));
 
 			if (spot != null) {
-				graphics.centeredText(minecraft.font, line(line), spot[0], spot[1], TITLE);
+				graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.debug.stealth.label", line.visibility(), tenths(line.range())),
+						spot[0], spot[1], TITLE);
 			}
 		}
 	}

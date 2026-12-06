@@ -228,8 +228,10 @@ def locker(half: str, open_: bool) -> Json:
             "west": (door, FULL), "east": (inside, FULL), "north": (side, [0, 0, 1, 16]),
             "up": (side, [0, 0, 1, 15]), "down": (side, [0, 0, 1, 15])})})
     else:
+        # Only the outer side: from inside, a player looks out through the door (the view through its louvres is drawn
+        # over the screen, see StealthHud).
         elements.append({"from": [1, 0, 0], "to": [15, 16, 1], "faces": faces({
-            "north": (door, [1, 0, 15, 16]), "south": (inside, [1, 0, 15, 16])})})
+            "north": (door, [1, 0, 15, 16])})})
     texture_half = "bottom" if half == "bottom" else "top"
     return {
         "ambientocclusion": False,
