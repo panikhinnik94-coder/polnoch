@@ -37,6 +37,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -50,9 +51,11 @@ import dev.polnoch.debug.DebugMode;
 import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
+import dev.polnoch.enemy.Enemies;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
+import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.net.MoveRejectedPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.net.StealthDebugPayload;
@@ -86,7 +89,7 @@ import dev.polnoch.trial.script.ZoneTracker;
  * One round of a trial: the state machine ({@link RoundState}), its players and their bodies, its instance and its
  * objectives. Everything runs on the server thread, driven by {@link TrialManager}.
  */
-public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host {
+public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host, Enemies.Host {
 	/** Time per tick a round may spend placing its map. */
 	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
 	/** When nobody in play is on their feet and nobody can get up alone, the unconscious drop out after this. */
@@ -115,6 +118,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Pings pings;
 	private final List<Noise> noises = new ArrayList<>();
 	private final Senses senses;
+	private final Enemies enemies;
+	private final boolean enemiesOn;
 	private long noiseCount;
 	private final List<RoundState> history = new ArrayList<>();
 	private RoundState state = RoundState.WAITING;
@@ -147,6 +152,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.zones = new ZoneTracker(this);
 		this.pings = new Pings(this);
 		this.senses = new Senses(this);
+		this.enemies = new Enemies(this);
+		this.enemiesOn = options.enemies();
 		this.history.add(RoundState.WAITING);
 
 		for (TaskDefinition task : definition.allTasks()) {
@@ -252,6 +259,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** Stealth of the round: hiding spots, how noises spread, what enemies see and hear. */
 	public Senses senses() {
 		return this.senses;
+	}
+
+	/** Enemies of the round (stage 4): their brains, grabs, hiding spots, detections. */
+	public Enemies enemies() {
+		return this.enemies;
 	}
 
 	@Override
@@ -458,6 +470,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		setState(RoundState.PLAYING);
 		this.objectives.start();
 		this.script.start();
+		this.enemies.setUp();
+
+		if (this.enemiesOn) {
+			this.enemies.spawnTrialEnemies(this.definition.enemies(), playersCount());
+		}
+
 		broadcast(Component.translatable("message.polnoch.trial.started", trialName(), timeLimitTicks() / 1200).withStyle(ChatFormatting.GOLD));
 	}
 
@@ -470,12 +488,15 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.director.tick();
 		this.pings.tick();
 		this.senses.tick();
+		this.enemies.tick();
 
 		if (DebugMode.isEnabled() && this.senses.debugDue()) {
 			StealthDebugPayload overlay = this.senses.debugPayload();
+			EnemyDebugPayload ai = this.enemies.debugPayload();
 
 			for (ServerPlayer player : connectedPlayers()) {
 				PolnochNetwork.send(player, overlay);
+				PolnochNetwork.send(player, ai);
 			}
 		}
 
@@ -643,6 +664,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		this.director.stopAll();
+		this.enemies.removeAll();
 		setState(RoundState.FINALE);
 		showTitle(Component.translatable("trial.polnoch.finale." + result.id() + ".title"),
 				Component.translatable("trial.polnoch.finale." + result.id() + ".subtitle"));
@@ -678,6 +700,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	/** Frees the instance and forgets the round. */
 	private void close() {
+		this.enemies.removeAll();
+
 		if (this.instance != null) {
 			this.manager.instances().release(this.instance);
 		}
@@ -703,6 +727,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		if (this.outcome == RoundOutcome.NONE) {
 			this.outcome = RoundOutcome.ABORTED;
 		}
+
+		this.enemies.removeAll();
 
 		for (Participant participant : this.participants.values()) {
 			if (participant.inside() && !participant.left()) {
@@ -1027,7 +1053,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		Participant participant = this.participants.get(player.getUUID());
 
-		if (this.state != RoundState.PLAYING || participant == null || !participant.activeAndConnected() || !participant.role().able()) {
+		if (this.state != RoundState.PLAYING || participant == null || !participant.activeAndConnected() || !participant.role().able()
+				|| this.enemies.grabbed(player.getUUID())) {
 			return UseResult.CONSUME;
 		}
 
@@ -1072,10 +1099,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		int stagesTotal = this.definition.stages().size();
 		int stagesDone = this.objectives.stagesDone();
-		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, 0, stagesDone, stagesTotal, this.balance);
+		int detections = this.enemies.detections();
+		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, detections, stagesDone, stagesTotal, this.balance);
 		int revives = this.participants.values().stream().mapToInt(Participant::revives).sum();
 		return new TrialResults(this.trialId, this.seed, this.outcome, this.playTicks, stagesDone, stagesTotal, this.objectives.tasksDone(),
-				this.objectives.tasks().size(), 0, revives, this.objectives.cooperativeDone(), rating, List.copyOf(players));
+				this.objectives.tasks().size(), detections, revives, this.objectives.cooperativeDone(), rating, List.copyOf(players));
 	}
 
 	private void announceResults() {
@@ -1289,9 +1317,34 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return participant(player).map(Participant::body);
 	}
 
+	/** On their feet and free (a player an enemy holds cannot get into a hiding spot). */
 	@Override
 	public boolean able(UUID player) {
+		return onFeet(player) && !this.enemies.grabbed(player);
+	}
+
+	@Override
+	public boolean onFeet(UUID player) {
 		return this.state == RoundState.PLAYING && participant(player).map(p -> p.inside() && !p.left() && p.role().able()).orElse(false);
+	}
+
+	@Override
+	public BoundingBox mapBounds() {
+		return this.instance.mapBounds();
+	}
+
+	/** An enemy hurt the player by a share of their full health (the body follows through the damage event). */
+	@Override
+	public void hurt(ServerPlayer player, double percent) {
+		player.hurtServer(player.level(), player.damageSources().generic(), player.getMaxHealth() * (float) percent / 100.0F);
+		flush();
+	}
+
+	/** A grabbed player pressed the jump key to break free. */
+	void onStruggle(ServerPlayer player) {
+		if (this.state == RoundState.PLAYING) {
+			this.enemies.struggle(player);
+		}
 	}
 
 	/** The «hold breath» key of a player went down or up. */

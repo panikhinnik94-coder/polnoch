@@ -126,7 +126,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 					server.runCommand("give @a minecraft:emerald 3");
 					context.waitFor(client -> count(client, Items.EMERALD) == 3, TIMEOUT_TICKS);
-					server.runCommand("polnoch trial start " + TRIAL + " @a 7");
+					server.runCommand("polnoch trial start " + TRIAL + " @a 7 no_enemies");
 					context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 					enterInstance(context, server);
 					waitForWorld(context, connection, variant);
@@ -161,7 +161,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> count(client, Items.DIAMOND) == 5, TIMEOUT_TICKS);
 
 		// The command from the roadmap: the short id means polnoch:polygon_0.
-		server.runCommand("polnoch trial start polygon_0 @a 20261205");
+		server.runCommand("polnoch trial start polygon_0 @a 20261205 no_enemies");
 		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);
@@ -208,7 +208,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			TestPlayers.join(s, TEAMMATE);
 		});
-		server.runCommand("polnoch trial start polygon_0 @a 20261206");
+		server.runCommand("polnoch trial start polygon_0 @a 20261206 no_enemies");
 		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);
@@ -423,7 +423,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			TestPlayers.join(s, TEAMMATE);
 		});
-		server.runCommand("polnoch trial start polygon_0 @a 20261207");
+		server.runCommand("polnoch trial start polygon_0 @a 20261207 no_enemies");
 		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);

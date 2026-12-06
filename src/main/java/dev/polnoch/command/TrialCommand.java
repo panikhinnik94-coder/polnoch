@@ -50,7 +50,8 @@ import dev.polnoch.trial.TrialManager;
  * {@code /polnoch trial ...} — rounds of trials.
  *
  * <pre>
- * start &lt;trial&gt; [players] [seed]   start a round (operators); players default to yourself
+ * start &lt;trial&gt; [players] [seed] [no_enemies]   start a round (operators); players default to yourself;
+ *                                   no_enemies: without the trial's enemies (debugging other systems)
  * join [round]                      join a gathering round
  * spectate &lt;round&gt;                 watch a round
  * leave                             leave your round and go home with your things
@@ -86,12 +87,15 @@ public final class TrialCommand {
 				.then(Commands.literal("start")
 						.requires(admin())
 						.then(Commands.argument("trial", IdentifierArgument.id()).suggests(TRIALS)
-								.executes(context -> start(context, null, OptionalLong.empty()))
+								.executes(context -> start(context, null, OptionalLong.empty(), true))
 								.then(Commands.argument("players", EntityArgument.players())
-										.executes(context -> start(context, EntityArgument.getPlayers(context, "players"), OptionalLong.empty()))
+										.executes(context -> start(context, EntityArgument.getPlayers(context, "players"), OptionalLong.empty(), true))
 										.then(Commands.argument("seed", LongArgumentType.longArg())
 												.executes(context -> start(context, EntityArgument.getPlayers(context, "players"),
-														OptionalLong.of(LongArgumentType.getLong(context, "seed"))))))))
+														OptionalLong.of(LongArgumentType.getLong(context, "seed")), true))
+												.then(Commands.literal("no_enemies")
+														.executes(context -> start(context, EntityArgument.getPlayers(context, "players"),
+																OptionalLong.of(LongArgumentType.getLong(context, "seed")), false)))))))
 				.then(Commands.literal("join")
 						.executes(context -> join(context, null))
 						.then(Commands.argument("round", IntegerArgumentType.integer(1)).suggests(ROUNDS)
@@ -154,7 +158,7 @@ public final class TrialCommand {
 		return 1;
 	}
 
-	private static Predicate<CommandSourceStack> admin() {
+	static Predicate<CommandSourceStack> admin() {
 		return PermissionPredicates.require(PolnochCommand.ADMIN_PERMISSION, PermissionLevel.GAMEMASTERS);
 	}
 
@@ -195,7 +199,7 @@ public final class TrialCommand {
 	}
 
 	/** The round a command is about: by number, else the player's own, else the only one. */
-	private static Round resolve(CommandContext<CommandSourceStack> context, Integer roundId) throws TrialException {
+	static Round resolve(CommandContext<CommandSourceStack> context, Integer roundId) throws TrialException {
 		TrialManager manager = requireManager(context);
 
 		if (roundId != null) {
@@ -222,13 +226,14 @@ public final class TrialCommand {
 		throw new TrialException(Component.translatable(rounds.isEmpty() ? "commands.polnoch.trial.none_running" : "commands.polnoch.trial.which_round"));
 	}
 
-	private static int start(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, OptionalLong seed) throws CommandSyntaxException {
+	private static int start(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, OptionalLong seed, boolean enemies)
+			throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		Collection<ServerPlayer> group = players != null ? players : List.of(source.getPlayerOrException());
 		Identifier trial = trialId(IdentifierArgument.getId(context, "trial"));
 
 		try {
-			Round round = requireManager(context).start(trial, group, new RoundOptions(seed, false));
+			Round round = requireManager(context).start(trial, group, new RoundOptions(seed, false, enemies));
 			source.sendSuccess(() -> Component.translatable("commands.polnoch.trial.started", round.trialName(), round.id(), group.size(),
 					Long.toString(round.seed())), true);
 			return round.id();

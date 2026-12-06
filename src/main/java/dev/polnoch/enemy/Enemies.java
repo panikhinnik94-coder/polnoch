@@ -1,0 +1,699 @@
+package dev.polnoch.enemy;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.body.Body;
+import dev.polnoch.data.ContentManager;
+import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.map.MapTemplate;
+import dev.polnoch.map.MapZone;
+import dev.polnoch.net.EnemyDebugPayload;
+import dev.polnoch.registry.PolnochEntities;
+import dev.polnoch.stealth.Concealment;
+import dev.polnoch.stealth.HidingKind;
+import dev.polnoch.stealth.Noise;
+import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.Senses;
+import dev.polnoch.stealth.block.HidingBlock;
+import dev.polnoch.trial.TrialDefinition;
+
+/**
+ * The enemies of one round: spawns them on their patrol routes, ticks their brains, and does what they do together or
+ * to players.
+ *
+ * <ul>
+ *     <li><b>Coordination.</b> An enemy that spots someone shouts ({@link NoiseKind#SHOUT}); every enemy that hears the
+ *     shout learns where the target is and comes. Enemies searching the same area take different search points and
+ *     different hiding spots (claims), and a spot checked a moment ago is worth less.</li>
+ *     <li><b>Hiding spots.</b> Every locker, crate and bed of the map and every dark niche (zones {@code niche*}), with
+ *     the place an enemy stands to check it.</li>
+ *     <li><b>Grabs.</b> A grabbed player is held in front of the enemy; each press of the jump key frees a share
+ *     ({@code attacks.struggle_per_press}). Free, they leave the enemy stunned; not free in {@code attacks.grab_seconds},
+ *     they are thrown and hurt.</li>
+ *     <li><b>Budget.</b> At most {@value #PATHS_PER_TICK} paths a tick for the whole round.</li>
+ * </ul>
+ *
+ * Detections (an enemy spotting a player it was not already hunting) are counted for the «рейтинг эфира». Every random
+ * choice comes from the round's seed.
+ */
+public final class Enemies {
+	/** Paths the whole round may look for in one tick. */
+	static final int PATHS_PER_TICK = 4;
+	/** A claimed search point or hiding spot is kept for its enemy this long. */
+	static final int CLAIM_TICKS = 600;
+	/** A hiding spot checked this recently is worth less to the next searcher. */
+	static final int CHECKED_TICKS = 400;
+	/** An alarm is remembered this long (its shout reaches the others meanwhile). */
+	static final int ALARM_TICKS = 100;
+	/** A grabbed player is held this far in front of the enemy. */
+	static final double HOLD_DISTANCE = 0.8;
+	/** The struggle of a grabbed player fades this much per tick. */
+	static final double STRUGGLE_FADE = 0.004;
+	/** Points of the path the debug overlay shows. */
+	static final int DEBUG_PATH_POINTS = 24;
+
+	private final Host host;
+	private final List<EnemyBrain> brains = new ArrayList<>();
+	private final Map<UUID, Grab> grabs = new LinkedHashMap<>();
+	private final List<HidingSpot> spots = new ArrayList<>();
+	private final List<BlockPos> searchPoints = new ArrayList<>();
+	private final List<AABB> forbidden = new ArrayList<>();
+	private final Map<BlockPos, Claim> claims = new HashMap<>();
+	private final Map<BlockPos, Integer> checked = new HashMap<>();
+	private final Map<Long, Alarm> alarms = new HashMap<>();
+	private RandomSource random = RandomSource.create(0L);
+	private Double forcedRoll;
+	private BoundingBox bounds;
+	private int detections;
+	private int pathsLeft = PATHS_PER_TICK;
+
+	public Enemies(Host host) {
+		this.host = host;
+	}
+
+	/** What the enemies need from their round. */
+	public interface Host {
+		ServerLevel level();
+
+		BalanceDefinition balance();
+
+		int playTicks();
+
+		long seed();
+
+		Senses senses();
+
+		MapTemplate map();
+
+		BlockPos toWorld(BlockPos relative);
+
+		/** World box of the map. */
+		BoundingBox mapBounds();
+
+		/** Players in play in the round's level. */
+		List<ServerPlayer> playersInPlay();
+
+		Optional<ServerPlayer> player(UUID player);
+
+		Optional<Concealment> concealment(UUID player);
+
+		Optional<Body> body(UUID player);
+
+		/** In play and on their feet (enemies ignore the unconscious). */
+		boolean onFeet(UUID player);
+
+		long noiseCount();
+
+		Noise noise(Vec3 pos, NoiseKind kind, double radius, Optional<UUID> source);
+
+		/** Hurts a player by a share of their full health. */
+		void hurt(ServerPlayer player, double percent);
+	}
+
+	/**
+	 * An enemy shouted the alarm.
+	 *
+	 * @param brain    who shouted
+	 * @param target   whom it spotted
+	 * @param position where the target was
+	 * @param tick     when
+	 */
+	public record Alarm(EnemyBrain brain, UUID target, Vec3 position, int tick) {
+	}
+
+	private record Claim(EnemyBrain brain, int until) {
+	}
+
+	/** A player held by an enemy. */
+	private static final class Grab {
+		final EnemyBrain brain;
+		final UUID player;
+		int ticks;
+		double progress;
+		int lastPress = Integer.MIN_VALUE;
+
+		Grab(EnemyBrain brain, UUID player) {
+			this.brain = brain;
+			this.player = player;
+		}
+	}
+
+	// --- Setting up and spawning --------------------------------------------------------------------------
+
+	/** Reads the map once it stands: hiding spots, search points, forbidden zones. */
+	public void setUp() {
+		this.random = RandomSource.create(this.host.seed() ^ 0x5EEDE4E3L);
+		this.bounds = this.host.mapBounds();
+		this.spots.clear();
+		this.searchPoints.clear();
+		this.forbidden.clear();
+		MapTemplate map = this.host.map();
+		BlockPos origin = this.host.toWorld(BlockPos.ZERO);
+		Set<BlockPos> seen = new HashSet<>();
+
+		for (int y = 0; y < map.sizeY(); y++) {
+			for (int z = 0; z < map.sizeZ(); z++) {
+				for (int x = 0; x < map.sizeX(); x++) {
+					BlockState state = map.getState(x, y, z);
+
+					if (state.getBlock() instanceof HidingBlock block) {
+						BlockPos spot = block.spot(state, this.host.toWorld(new BlockPos(x, y, z)));
+
+						if (seen.add(spot)) {
+							Direction front = block.front(state);
+							this.spots.add(new HidingSpot(block.kind(), spot, spot.relative(front), front));
+						}
+					}
+				}
+			}
+		}
+
+		for (MapZone zone : map.zones().values()) {
+			if (zone.id().startsWith("niche")) {
+				BlockPos spot = this.host.toWorld(zone.min());
+				niche(spot).ifPresent(this.spots::add);
+			}
+		}
+
+		for (BlockPos point : map.searchPoints()) {
+			this.searchPoints.add(this.host.toWorld(point));
+		}
+
+		for (MapZone zone : map.forbidden().values()) {
+			this.forbidden.add(zone.boxAt(origin));
+		}
+	}
+
+	/** A dark niche: an enemy looks into it from its open side. */
+	private Optional<HidingSpot> niche(BlockPos spot) {
+		EnemyPaths paths = new EnemyPaths(this.host.level(), rules(false));
+
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos stand = spot.relative(side);
+
+			if (!Double.isNaN(paths.height(stand))) {
+				return Optional.of(new HidingSpot(HidingKind.NICHE, spot, stand, side));
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/**
+	 * The trial's enemies: the first {@code enemies.base + enemies.per_player × players} of its list, each at the first
+	 * point of its route.
+	 */
+	public void spawnTrialEnemies(List<TrialDefinition.EnemySpawn> list, int players) {
+		int count = Math.min(list.size(), this.host.balance().enemiesFor(players));
+
+		for (int i = 0; i < count; i++) {
+			TrialDefinition.EnemySpawn entry = list.get(i);
+			Optional<List<BlockPos>> route = this.host.map().route(entry.route());
+
+			if (route.isEmpty()) {
+				Polnoch.LOGGER.warn("Enemy {} of the trial has no route {} on map {}", entry.type(), entry.route(), this.host.map().id());
+				continue;
+			}
+
+			List<BlockPos> points = route.get().stream().map(this.host::toWorld).toList();
+			Vec3 at = Vec3.atBottomCenterOf(points.getFirst());
+			Vec3 towards = points.size() > 1 ? Vec3.atBottomCenterOf(points.get(1)) : at.add(0, 0, 1);
+			spawn(entry.type(), points, at, EnemyBrain.yawTo(at, towards));
+		}
+	}
+
+	/** Puts an enemy of kind {@code type} at {@code at}, looking along {@code yaw}, with a patrol route (may be empty). */
+	public Optional<EnemyBrain> spawn(Identifier type, List<BlockPos> route, Vec3 at, float yaw) {
+		Optional<EnemyDefinition> definition = ContentManager.ENEMY.get(type);
+
+		if (definition.isEmpty()) {
+			Polnoch.LOGGER.warn("No enemy {} (enemies: {}); not spawned", type, ContentManager.ENEMY.entries().keySet());
+			return Optional.empty();
+		}
+
+		ServerLevel level = this.host.level();
+		EnemyEntity mob = new EnemyEntity(PolnochEntities.ORDERLY, level);
+		mob.setKind(type);
+		mob.snapTo(at.x, at.y, at.z, yaw, 0.0F);
+		mob.face(yaw);
+
+		if (!level.addFreshEntity(mob)) {
+			Polnoch.LOGGER.warn("Enemy {} could not be added at {}", type, at);
+			return Optional.empty();
+		}
+
+		EnemyBrain brain = new EnemyBrain(this, mob, type, definition.get(), route);
+		this.brains.add(brain);
+		Polnoch.LOGGER.info("Enemy {} appeared at {} {} {} (route of {} points)", type, Math.round(at.x), Math.round(at.y), Math.round(at.z), route.size());
+		return Optional.of(brain);
+	}
+
+	/** Removes every enemy (the round ends). */
+	public void removeAll() {
+		for (Grab grab : List.copyOf(this.grabs.values())) {
+			release(grab);
+		}
+
+		for (EnemyBrain brain : this.brains) {
+			brain.mob().discard();
+		}
+
+		this.brains.clear();
+		this.claims.clear();
+		this.alarms.clear();
+	}
+
+	public List<EnemyBrain> brains() {
+		return List.copyOf(this.brains);
+	}
+
+	/** The brain of an enemy entity of this round. */
+	public Optional<EnemyBrain> brain(EnemyEntity mob) {
+		return this.brains.stream().filter(brain -> brain.mob() == mob).findFirst();
+	}
+
+	public List<HidingSpot> hidingSpots() {
+		return List.copyOf(this.spots);
+	}
+
+	public List<BlockPos> searchPoints() {
+		return List.copyOf(this.searchPoints);
+	}
+
+	/** Players spotted by an enemy that was not already hunting them. */
+	public int detections() {
+		return this.detections;
+	}
+
+	// --- Ticking ------------------------------------------------------------------------------------------
+
+	public void tick() {
+		this.pathsLeft = PATHS_PER_TICK;
+		Iterator<EnemyBrain> iterator = this.brains.iterator();
+
+		while (iterator.hasNext()) {
+			EnemyBrain brain = iterator.next();
+
+			if (brain.mob().isRemoved() || brain.mob().level() != this.host.level()) {
+				iterator.remove();
+				this.grabs.values().removeIf(grab -> grab.brain == brain);
+			}
+		}
+
+		for (EnemyBrain brain : List.copyOf(this.brains)) {
+			brain.tick();
+		}
+
+		tickGrabs();
+		int now = now();
+		this.claims.values().removeIf(claim -> claim.until() < now || !this.brains.contains(claim.brain()));
+		this.alarms.values().removeIf(alarm -> now - alarm.tick() > ALARM_TICKS);
+	}
+
+	int now() {
+		return this.host.playTicks();
+	}
+
+	/** One more path this tick? */
+	boolean allowPath() {
+		if (this.pathsLeft <= 0) {
+			return false;
+		}
+
+		this.pathsLeft--;
+		return true;
+	}
+
+	EnemyPaths.Rules rules(boolean hunting) {
+		return new EnemyPaths.Rules() {
+			@Override
+			public boolean opensDoors() {
+				return true;
+			}
+
+			@Override
+			public boolean breaksBoards() {
+				return hunting;
+			}
+
+			@Override
+			public boolean forbidden(BlockPos pos) {
+				return Enemies.this.forbidden(pos);
+			}
+
+			@Override
+			public boolean inside(BlockPos pos) {
+				return Enemies.this.inside(pos);
+			}
+		};
+	}
+
+	boolean forbidden(BlockPos pos) {
+		Vec3 centre = Vec3.atCenterOf(pos);
+
+		for (AABB box : this.forbidden) {
+			if (box.contains(centre)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	boolean inside(BlockPos pos) {
+		BoundingBox box = this.bounds != null ? this.bounds : this.host.mapBounds();
+		return pos.getX() >= box.minX() && pos.getX() <= box.maxX() && pos.getY() >= box.minY() && pos.getY() <= box.maxY()
+				&& pos.getZ() >= box.minZ() && pos.getZ() <= box.maxZ();
+	}
+
+	Host host() {
+		return this.host;
+	}
+
+	// --- What brains ask ----------------------------------------------------------------------------------
+
+	/** A number in [0, 1) from the round's seed, or the number a test forced. */
+	double roll() {
+		return this.forcedRoll != null ? this.forcedRoll : this.random.nextDouble();
+	}
+
+	RandomSource random() {
+		return this.random;
+	}
+
+	/**
+	 * For tests: every roll of a hiding spot search gives {@code value} (0 always finds, 1 never); {@code null} goes back to
+	 * the round's seed.
+	 */
+	public void forceRolls(Double value) {
+		this.forcedRoll = value;
+	}
+
+	/** The player hidden in a spot, if any. */
+	Optional<ServerPlayer> occupant(HidingSpot spot) {
+		for (ServerPlayer player : this.host.playersInPlay()) {
+			Optional<Concealment> concealment = this.host.concealment(player.getUUID());
+
+			if (concealment.isPresent() && concealment.get().hiding().hidden() && spot.spot().equals(concealment.get().spot())) {
+				return Optional.of(player);
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/** The known hiding spot at {@code spot} (the block a hidden player's feet are in). */
+	Optional<HidingSpot> spotAt(BlockPos spot) {
+		return this.spots.stream().filter(candidate -> candidate.spot().equals(spot)).findFirst();
+	}
+
+	/**
+	 * The search point near {@code center} (within {@code radius}) this enemy should look at next: not visited yet, not
+	 * taken by another enemy, close to the center and to the enemy. It is claimed for the enemy.
+	 */
+	Optional<BlockPos> claimPoint(EnemyBrain brain, Vec3 center, double radius, Set<BlockPos> visited) {
+		Vec3 from = brain.mob().position();
+		BlockPos best = null;
+		double bestScore = Double.POSITIVE_INFINITY;
+
+		for (BlockPos point : this.searchPoints) {
+			Vec3 at = Vec3.atBottomCenterOf(point);
+			double fromCenter = EnemyNavigator.horizontal(at, center);
+
+			if (fromCenter > radius || visited.contains(point) || takenByAnother(point, brain)) {
+				continue;
+			}
+
+			double score = fromCenter + 0.5 * EnemyNavigator.horizontal(at, from) + this.random.nextDouble();
+
+			if (score < bestScore) {
+				best = point;
+				bestScore = score;
+			}
+		}
+
+		if (best != null) {
+			this.claims.put(best, new Claim(brain, now() + CLAIM_TICKS));
+		}
+
+		return Optional.ofNullable(best);
+	}
+
+	/**
+	 * The hiding spots this enemy checks around {@code center}: the {@code count} best by weight — nearer is likelier, a
+	 * spot checked a moment ago less so — leaving out those another enemy is checking. A spot the enemy saw someone get
+	 * into ({@code certain}) comes first. All of them are claimed for the enemy.
+	 */
+	List<HidingSpot> plan(EnemyBrain brain, Vec3 center, double radius, HidingSpot certain, int count) {
+		int now = now();
+		List<Weighted> weighted = new ArrayList<>();
+
+		for (HidingSpot spot : this.spots) {
+			if (certain != null && spot.spot().equals(certain.spot())) {
+				continue;
+			}
+
+			double distance = Vec3.atBottomCenterOf(spot.spot()).distanceTo(center);
+
+			if (distance > radius || takenByAnother(spot.spot(), brain)) {
+				continue;
+			}
+
+			double weight = 1.0 / (1.0 + distance / 4.0);
+			Integer at = this.checked.get(spot.spot());
+
+			if (at != null && now - at < CHECKED_TICKS) {
+				weight -= 0.5;
+			}
+
+			weighted.add(new Weighted(spot, weight + this.random.nextDouble() * 0.05));
+		}
+
+		weighted.sort(Comparator.comparingDouble(Weighted::weight).reversed());
+		List<HidingSpot> plan = new ArrayList<>();
+
+		if (certain != null) {
+			plan.add(certain);
+		}
+
+		for (Weighted candidate : weighted) {
+			if (plan.size() >= count + (certain != null ? 1 : 0)) {
+				break;
+			}
+
+			plan.add(candidate.spot());
+		}
+
+		for (HidingSpot spot : plan) {
+			this.claims.put(spot.spot(), new Claim(brain, now + CLAIM_TICKS));
+		}
+
+		return plan;
+	}
+
+	private record Weighted(HidingSpot spot, double weight) {
+	}
+
+	private boolean takenByAnother(BlockPos pos, EnemyBrain brain) {
+		Claim claim = this.claims.get(pos);
+		return claim != null && claim.brain() != brain && claim.until() >= now();
+	}
+
+	void releaseClaims(EnemyBrain brain) {
+		this.claims.values().removeIf(claim -> claim.brain() == brain);
+	}
+
+	void markChecked(HidingSpot spot) {
+		this.checked.put(spot.spot(), now());
+	}
+
+	/** Who claimed a search point or hiding spot (for tests: different enemies take different places). */
+	public Optional<EnemyBrain> claimedBy(BlockPos pos) {
+		Claim claim = this.claims.get(pos);
+		return claim == null || claim.until() < now() ? Optional.empty() : Optional.of(claim.brain());
+	}
+
+	// --- Detections and alarms ---------------------------------------------------------------------------
+
+	void detected(EnemyBrain brain, ServerPlayer player) {
+		this.detections++;
+		Polnoch.LOGGER.info("Enemy {} spotted {} ({} detections in the round)", brain.kind(), player.getName().getString(), this.detections);
+	}
+
+	/** {@code brain} spotted {@code target}: a shout every enemy within its radius hears. */
+	void alarm(EnemyBrain brain, ServerPlayer target) {
+		EnemyEntity mob = brain.mob();
+		Noise noise = this.host.noise(mob.getEyePosition(), NoiseKind.SHOUT, brain.definition().shoutRadius(), Optional.empty());
+		this.alarms.put(noise.serial(), new Alarm(brain, target.getUUID(), target.position(), now()));
+		this.host.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.9F, 1.6F);
+	}
+
+	/** The alarm behind a shout noise. */
+	Optional<Alarm> alarm(long serial) {
+		return Optional.ofNullable(this.alarms.get(serial));
+	}
+
+	// --- Grabs ---------------------------------------------------------------------------------------------
+
+	/** Whether an enemy holds the player. */
+	public boolean grabbed(UUID player) {
+		return this.grabs.containsKey(player);
+	}
+
+	/** Whether this enemy holds someone. */
+	boolean holding(EnemyBrain brain) {
+		return this.grabs.values().stream().anyMatch(grab -> grab.brain == brain);
+	}
+
+	/** The player this enemy holds. */
+	Optional<UUID> heldBy(EnemyBrain brain) {
+		return this.grabs.values().stream().filter(grab -> grab.brain == brain).map(grab -> grab.player).findFirst();
+	}
+
+	/** {@code brain} grabs {@code player}: held in front of it until they break free or are thrown. */
+	boolean grab(EnemyBrain brain, ServerPlayer player) {
+		if (this.grabs.containsKey(player.getUUID()) || holding(brain)) {
+			return false;
+		}
+
+		Grab grab = new Grab(brain, player.getUUID());
+		this.grabs.put(player.getUUID(), grab);
+		player.setSprinting(false);
+		this.host.body(player.getUUID()).ifPresent(body -> body.setGrabbed(player, brain.mob().getId(), 0.0));
+		InteractionManager.get(player).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.grabbed"));
+		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ZOMBIE_INFECT, SoundSource.HOSTILE, 1.0F, 0.7F);
+		hold(grab, player);
+		return true;
+	}
+
+	/** A press of the jump key by a grabbed player. */
+	public void struggle(ServerPlayer player) {
+		Grab grab = this.grabs.get(player.getUUID());
+
+		if (grab == null || grab.lastPress == now()) {
+			return;
+		}
+
+		grab.lastPress = now();
+		grab.progress = Math.min(1.0, grab.progress + grab.brain.definition().attacks().strugglePerPress());
+	}
+
+	/** How far a grabbed player got breaking free, 0–1 (0 when not grabbed). */
+	public double struggleProgress(UUID player) {
+		Grab grab = this.grabs.get(player);
+		return grab == null ? 0.0 : grab.progress;
+	}
+
+	private void tickGrabs() {
+		for (Grab grab : List.copyOf(this.grabs.values())) {
+			Optional<ServerPlayer> player = this.host.player(grab.player).filter(online -> online.level() == this.host.level());
+
+			if (player.isEmpty() || !this.host.onFeet(grab.player) || !this.brains.contains(grab.brain) || grab.brain.stunned()) {
+				release(grab);
+				continue;
+			}
+
+			EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
+			grab.ticks++;
+			grab.progress = Math.max(0.0, grab.progress - STRUGGLE_FADE);
+
+			if (grab.progress >= 1.0) {
+				breakFree(grab, player.get());
+			} else if (grab.ticks >= Math.round(attacks.grabSeconds() * 20)) {
+				throwAway(grab, player.get());
+			} else {
+				hold(grab, player.get());
+				this.host.body(grab.player).ifPresent(body -> body.setGrabbed(player.get(), grab.brain.mob().getId(), grab.progress));
+			}
+		}
+	}
+
+	/** Keeps the player in front of the enemy. */
+	private void hold(Grab grab, ServerPlayer player) {
+		EnemyEntity mob = grab.brain.mob();
+		Vec3 front = mob.position().add(mob.lookDirection().scale(HOLD_DISTANCE));
+
+		if (!this.host.level().noCollision(player, player.getBoundingBox().move(front.subtract(player.position())))) {
+			front = mob.position().add(mob.lookDirection().scale(0.45));
+		}
+
+		if (player.position().distanceTo(front) > 0.25) {
+			player.teleport(new TeleportTransition(this.host.level(), front, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+		}
+
+		player.setDeltaMovement(Vec3.ZERO);
+	}
+
+	/** The player broke free: the enemy is stunned, the player stumbles away from it. */
+	private void breakFree(Grab grab, ServerPlayer player) {
+		release(grab);
+		EnemyEntity mob = grab.brain.mob();
+		grab.brain.stun();
+		Vec3 away = player.position().subtract(mob.position()).multiply(1, 0, 1);
+		away = away.lengthSqr() < 1e-4 ? mob.lookDirection() : away.normalize();
+		push(player, away.scale(0.6).add(0, 0.25, 0));
+		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0F, 1.2F);
+		Polnoch.LOGGER.info("{} broke free from enemy {}", player.getName().getString(), grab.brain.kind());
+	}
+
+	/** Not free in time: thrown away and hurt. */
+	private void throwAway(Grab grab, ServerPlayer player) {
+		release(grab);
+		EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
+		push(player, grab.brain.mob().lookDirection().scale(attacks.throwSpeed()).add(0, 0.35, 0));
+		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.0F, 0.6F);
+		grab.brain.thrown();
+		this.host.hurt(player, attacks.throwDamagePercent());
+		Polnoch.LOGGER.info("Enemy {} threw {}", grab.brain.kind(), player.getName().getString());
+	}
+
+	private static void push(ServerPlayer player, Vec3 velocity) {
+		player.setDeltaMovement(velocity);
+		player.connection.send(new ClientboundSetEntityMotionPacket(player));
+	}
+
+	private void release(Grab grab) {
+		this.grabs.remove(grab.player);
+		this.host.player(grab.player).ifPresent(player -> this.host.body(grab.player).ifPresent(body -> body.setGrabbed(player, -1, 0.0)));
+	}
+
+	// --- Debug overlay -------------------------------------------------------------------------------------
+
+	/** What the AI debug overlay shows: every enemy with its state, cone, path and what it knows. */
+	public EnemyDebugPayload debugPayload() {
+		List<EnemyDebugPayload.EnemyLine> lines = new ArrayList<>();
+
+		for (EnemyBrain brain : this.brains) {
+			lines.add(brain.debugLine(DEBUG_PATH_POINTS));
+		}
+
+		return new EnemyDebugPayload(lines);
+	}
+}

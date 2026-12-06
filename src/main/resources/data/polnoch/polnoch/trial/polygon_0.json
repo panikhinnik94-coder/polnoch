@@ -5,7 +5,8 @@
 		"trial.polnoch.polygon_0.briefing.1",
 		"trial.polnoch.polygon_0.briefing.2",
 		"trial.polnoch.polygon_0.briefing.3",
-		"trial.polnoch.polygon_0.briefing.4"
+		"trial.polnoch.polygon_0.briefing.4",
+		"trial.polnoch.polygon_0.briefing.5"
 	],
 	"timings": {
 		"waiting_seconds": 10,
@@ -188,5 +189,9 @@
 				}
 			]
 		}
-	}
+	},
+	"enemies": [
+		{"type": "polnoch:orderly", "route": "west"},
+		{"type": "polnoch:orderly", "route": "east"}
+	]
 }

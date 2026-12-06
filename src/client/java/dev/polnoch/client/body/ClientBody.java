@@ -16,6 +16,7 @@ import dev.polnoch.body.BodyState;
 import dev.polnoch.body.Motion;
 import dev.polnoch.body.MotionPlanner;
 import dev.polnoch.body.StaminaState;
+import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.net.BodyRulesPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.MoveRejectedPayload;
@@ -134,8 +135,13 @@ public final class ClientBody implements BodyPoses.Client {
 		this.sinceSprint = local.isSprinting() ? 0 : Math.min(1000, this.sinceSprint + 1);
 		BodyState state = local.getAttached(PolnochAttachments.BODY);
 
-		if (state != null && state.hiding().enclosed() && !local.isSpectator()) {
-			// Shut in a locker or crate: the body does not move at all (the server holds it there too).
+		if (state != null && (state.hiding().enclosed() || state.grabbed()) && !local.isSpectator()) {
+			// Shut in a locker or crate, or held by an enemy: the body does not move at all (the server holds it there too).
+			// A grabbed player struggles with the jump key.
+			if (state.grabbed() && jumpPressed) {
+				ClientEnemies.struggle();
+			}
+
 			if (this.motion != Motion.NONE) {
 				reset();
 				BodyPoses.refresh(local);

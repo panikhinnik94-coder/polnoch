@@ -21,10 +21,12 @@ import dev.polnoch.stealth.HidingKind;
  * @param selfRevive   the player can get up alone (habit «Стальной хребет», once per trial)
  * @param burdened     the player carries a heavy load (a carry task): walking only — no sprinting, jumping or moves
  * @param hiding       where the player hides (stage 3): shut in a locker or crate, under a bed, in a dark niche
+ * @param grabbedBy    entity id of the enemy holding the player (stage 4), −1 when nobody holds them
+ * @param struggle     how far the grabbed player got breaking free, percent
  */
 public record BodyState(HealthStage stage, Motion motion, long downedUntil, int revive, String reviver, boolean selfRevive,
-		boolean burdened, HidingKind hiding) {
-	public static final BodyState DEFAULT = new BodyState(HealthStage.INTACT, Motion.NONE, 0L, 0, "", false, false, HidingKind.NONE);
+		boolean burdened, HidingKind hiding, int grabbedBy, int struggle) {
+	public static final BodyState DEFAULT = new BodyState(HealthStage.INTACT, Motion.NONE, 0L, 0, "", false, false, HidingKind.NONE, -1, 0);
 
 	public static final StreamCodec<ByteBuf, BodyState> STREAM_CODEC = StreamCodec.of(BodyState::write, BodyState::read);
 
@@ -37,6 +39,8 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 		ByteBufCodecs.BOOL.encode(buf, state.selfRevive);
 		ByteBufCodecs.BOOL.encode(buf, state.burdened);
 		ByteBufCodecs.VAR_INT.encode(buf, state.hiding.ordinal());
+		ByteBufCodecs.VAR_INT.encode(buf, state.grabbedBy + 1);
+		ByteBufCodecs.VAR_INT.encode(buf, state.struggle);
 	}
 
 	private static BodyState read(ByteBuf buf) {
@@ -48,9 +52,16 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 		boolean selfRevive = ByteBufCodecs.BOOL.decode(buf);
 		boolean burdened = ByteBufCodecs.BOOL.decode(buf);
 		HidingKind hiding = HidingKind.byOrdinal(ByteBufCodecs.VAR_INT.decode(buf));
+		int grabbedBy = ByteBufCodecs.VAR_INT.decode(buf) - 1;
+		int struggle = ByteBufCodecs.VAR_INT.decode(buf);
 		HealthStage[] stages = HealthStage.values();
 		return new BodyState(stages[Math.floorMod(stage, stages.length)], Motion.byOrdinal(motion), downedUntil, revive, reviver, selfRevive,
-				burdened, hiding);
+				burdened, hiding, grabbedBy, struggle);
+	}
+
+	/** An enemy holds the player (stage 4): they cannot move, only struggle. */
+	public boolean grabbed() {
+		return this.grabbedBy >= 0;
 	}
 
 	public boolean downed() {
@@ -68,30 +79,35 @@ public record BodyState(HealthStage stage, Motion motion, long downedUntil, int 
 	}
 
 	public BodyState withStage(HealthStage value) {
-		return new BodyState(value, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding);
+		return new BodyState(value, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding, this.grabbedBy, this.struggle);
 	}
 
 	public BodyState withMotion(Motion value) {
-		return new BodyState(this.stage, value, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding);
+		return new BodyState(this.stage, value, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding, this.grabbedBy, this.struggle);
 	}
 
 	public BodyState withDownedUntil(long value) {
-		return new BodyState(this.stage, this.motion, value, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding);
+		return new BodyState(this.stage, this.motion, value, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding, this.grabbedBy, this.struggle);
 	}
 
 	public BodyState withRevive(int value, String by) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, value, by, this.selfRevive, this.burdened, this.hiding);
+		return new BodyState(this.stage, this.motion, this.downedUntil, value, by, this.selfRevive, this.burdened, this.hiding, this.grabbedBy, this.struggle);
 	}
 
 	public BodyState withSelfRevive(boolean value) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, value, this.burdened, this.hiding);
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, value, this.burdened, this.hiding, this.grabbedBy, this.struggle);
 	}
 
 	public BodyState withHiding(HidingKind value) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, value);
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, value, this.grabbedBy, this.struggle);
 	}
 
 	public BodyState withBurdened(boolean value) {
-		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, value, this.hiding);
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, value, this.hiding, this.grabbedBy, this.struggle);
+	}
+
+	public BodyState withGrab(int enemy, int struggle) {
+		return new BodyState(this.stage, this.motion, this.downedUntil, this.revive, this.reviver, this.selfRevive, this.burdened, this.hiding, enemy,
+				struggle);
 	}
 }

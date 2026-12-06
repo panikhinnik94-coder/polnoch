@@ -35,7 +35,8 @@ import dev.polnoch.registry.PolnochBlocks;
  * </pre>
  *
  * Fuse slots: 8 positions on shelves and tables plus one on top of the crates (group "fuse"); key card slots: 3
- * (group "keycard"). A round picks some of them by its seed.
+ * (group "keycard"). A round picks some of them by its seed. Since stage 4 the map has patrol routes, search points
+ * and a forbidden duct for enemies ({@link #enemyHints}).
  */
 public final class PolygonZero {
 	public static final Identifier ID = Polnoch.id("polygon_0");
@@ -117,6 +118,7 @@ public final class PolygonZero {
 		doors(map);
 		barrier(map);
 		stealth(map);
+		enemyHints(map);
 		return map.build();
 	}
 
@@ -202,6 +204,37 @@ public final class PolygonZero {
 		map.fill(PUDDLE_X, 1, 14, PUDDLE_X, 1, 16, PolnochBlocks.PUDDLE.defaultBlockState());
 		map.fill(GRATE_X, 0, 14, GRATE_X + 1, 0, 16, PolnochBlocks.FLOOR_GRATE.defaultBlockState());
 		map.fill(4, 1, 7, 7, 1, 7, Blocks.CARPET.red().defaultBlockState());
+	}
+
+	/**
+	 * Stage 4: hints for enemies. For an enemy the corridor is cut in two at the barricade (too high to step over, the
+	 * duct too low to walk through), so the halves are joined only through the loading bay: the open way at x 16–17 and
+	 * the bay door at x 27. Two patrol routes:
+	 * <ul>
+	 *     <li>{@code west}: the corridor by the barricade, the storage, the corridor by the spawn room, the west of the
+	 *     bay;</li>
+	 *     <li>{@code east}: the east of the corridor, the switchboard, the corridor by the broken glass, the bay by its
+	 *     door.</li>
+	 * </ul>
+	 * Search points are in every room and along the corridor; the duct is forbidden.
+	 */
+	private static void enemyHints(MapTemplate.Builder map) {
+		map.route("west", new int[] {20, 1, 15}, new int[] {16, 1, 6}, new int[] {8, 1, 15}, new int[] {16, 1, 22});
+		map.route("east", new int[] {40, 1, 15}, new int[] {28, 1, 7}, new int[] {30, 1, 15}, new int[] {27, 1, 23});
+
+		int[][] points = {
+				// Spawn room, storage, switchboard, radio room.
+				{5, 1, 5}, {9, 1, 10}, {2, 1, 11}, {14, 1, 5}, {19, 1, 6}, {17, 1, 11}, {25, 1, 6}, {30, 1, 10}, {39, 1, 6},
+				// Corridor.
+				{3, 1, 15}, {12, 1, 15}, {21, 1, 15}, {27, 1, 15}, {36, 1, 15}, {42, 1, 15},
+				// Control room, loading bay, exit hall.
+				{5, 1, 24}, {14, 1, 20}, {21, 1, 27}, {28, 1, 22}, {31, 1, 27}, {26, 1, 28}, {38, 1, 23}};
+
+		for (int[] point : points) {
+			map.searchPoint(point[0], point[1], point[2]);
+		}
+
+		map.forbid("duct", BARRIER_X, 1, 16, BARRIER_X, 1, 16);
 	}
 
 	/** A wall from (x1, z1) to (x2, z2): painted lower half, white upper half. */

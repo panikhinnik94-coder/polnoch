@@ -70,7 +70,7 @@ jobs:
           python tools/check_logs.py build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=1 \(0 errors\)"
+          --require "Content loaded: balance=1, trial=1, enemy=1 \(0 errors\)"
       - name: Show the GameTest report
         if: ${{ !cancelled() }}
         run: cat build/run/gameTest/TEST-polnoch-gametest.xml || true
@@ -212,8 +212,8 @@ jobs:
           python tools/check_logs.py build/smoke-server/*/logs/latest.log
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=1 \(0 errors\)"
-          --require "network protocol 5"
+          --require "Content loaded: balance=1, trial=1, enemy=1 \(0 errors\)"
+          --require "network protocol 6"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

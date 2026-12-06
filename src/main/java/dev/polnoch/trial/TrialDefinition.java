@@ -39,6 +39,8 @@ import dev.polnoch.trial.script.TriggerDefinition;
  * @param timers   named timers for triggers
  * @param triggers reactions to round events
  * @param scenes   staged scenes for the director, by id
+ * @param enemies  who hunts the players (stage 4): kinds of enemy and the map's patrol route of each; a round takes the
+ *                 first {@code enemies.base + enemies.per_player × players} of them (the balance)
  */
 public record TrialDefinition(
 		Identifier map,
@@ -49,7 +51,8 @@ public record TrialDefinition(
 		List<StageDefinition> stages,
 		List<TimerDefinition> timers,
 		List<TriggerDefinition> triggers,
-		Map<String, SceneDefinition> scenes
+		Map<String, SceneDefinition> scenes,
+		List<EnemySpawn> enemies
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -60,7 +63,8 @@ public record TrialDefinition(
 			PolnochCodecs.field("stages", StageDefinition.CODEC.listOf()).forGetter(TrialDefinition::stages),
 			PolnochCodecs.optional("timers", TimerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::timers),
 			PolnochCodecs.optional("triggers", TriggerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::triggers),
-			PolnochCodecs.optional("scenes", Codec.unboundedMap(Codec.STRING, SceneDefinition.CODEC), Map.of()).forGetter(TrialDefinition::scenes)
+			PolnochCodecs.optional("scenes", Codec.unboundedMap(Codec.STRING, SceneDefinition.CODEC), Map.of()).forGetter(TrialDefinition::scenes),
+			PolnochCodecs.optional("enemies", EnemySpawn.CODEC.listOf(), List.of()).forGetter(TrialDefinition::enemies)
 	).apply(instance, TrialDefinition::new)));
 
 	/** Every task of every stage, in order. */
@@ -138,7 +142,27 @@ public record TrialDefinition(
 		}
 
 		this.scenes.forEach((id, scene) -> scene.validate("scenes." + id, refs, checks));
+
+		for (int i = 0; i < this.enemies.size(); i++) {
+			String route = this.enemies.get(i).route();
+			checks.require(mapTemplate.route(route).isPresent(), "enemies[" + i + "].route",
+					"route '" + route + "' is not on map " + this.map + " (routes: " + String.join(", ", mapTemplate.routes().keySet()) + ")");
+		}
+
 		return checks.problems();
+	}
+
+	/**
+	 * An enemy of the trial (stage 4).
+	 *
+	 * @param type  the enemy (content type {@code enemy}, e.g. {@code polnoch:orderly})
+	 * @param route the map's patrol route; the enemy appears at its first point
+	 */
+	public record EnemySpawn(Identifier type, String route) {
+		public static final Codec<EnemySpawn> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<EnemySpawn>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("type", Identifier.CODEC).forGetter(EnemySpawn::type),
+				PolnochCodecs.field("route", Codec.STRING).forGetter(EnemySpawn::route)
+		).apply(instance, EnemySpawn::new)));
 	}
 
 	/**

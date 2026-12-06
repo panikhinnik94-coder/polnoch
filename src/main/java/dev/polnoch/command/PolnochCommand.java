@@ -28,6 +28,7 @@ import dev.polnoch.net.PolnochNetwork;
  * /polnoch reload         re-reads config/polnoch.json and all content (operators)
  * /polnoch debug [on|off] shows or switches debug mode for the whole server (operators)
  * /polnoch trial ...      rounds of trials, see {@link TrialCommand}
+ * /polnoch enemy ...      enemies of a round (stage 4), see {@link EnemyCommand}
  * </pre>
  *
  * <p>Later stages add spawning and item giving here.
@@ -58,7 +59,8 @@ public final class PolnochCommand {
 								.executes(context -> setDebug(context, true)))
 						.then(Commands.literal("off")
 								.executes(context -> setDebug(context, false))))
-				.then(TrialCommand.build()));
+				.then(TrialCommand.build())
+				.then(EnemyCommand.build()));
 	}
 
 	private static int version(CommandContext<CommandSourceStack> context) {

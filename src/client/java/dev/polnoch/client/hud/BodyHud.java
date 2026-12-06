@@ -74,9 +74,31 @@ public final class BodyHud {
 			edges(graphics, 0x46, player.tickCount + partialTick);
 		}
 
+		if (state.isPresent() && state.get().grabbed()) {
+			grabbed(graphics, minecraft, state.get(), partialTick);
+		}
+
 		if (player.isSpectator() && ClientTrialState.inRound()) {
 			watching(graphics, minecraft);
 		}
+	}
+
+	/** Held by an enemy (stage 4): red edges, «grabbed», which key to press to break free and how far the player got. */
+	private static void grabbed(GuiGraphicsExtractor graphics, Minecraft minecraft, BodyState state, float partialTick) {
+		Font font = minecraft.font;
+		int cx = graphics.guiWidth() / 2;
+		int y = graphics.guiHeight() / 2 + 26;
+		float time = minecraft.player.tickCount + partialTick;
+		edges(graphics, 0xB0, time * 2.0F);
+		graphics.centeredText(font, Component.translatable("hud.polnoch.body.grabbed"), cx, y, DOWNED_TITLE);
+		graphics.centeredText(font, Component.translatable("hud.polnoch.body.grabbed.hint", minecraft.options.keyJump.getTranslatedKeyMessage()), cx,
+				y + font.lineHeight + 4, TEXT);
+		int barWidth = 120;
+		int left = cx - barWidth / 2;
+		int top = y + (font.lineHeight + 4) * 2 + 2;
+		graphics.fill(left - 1, top - 1, left + barWidth + 1, top + 6, BAR_BORDER);
+		graphics.fill(left, top, left + barWidth, top + 5, BAR_BACK);
+		graphics.fill(left, top, left + Math.round(barWidth * Math.clamp(state.struggle(), 0, 100) / 100.0F), top + 5, REVIVE);
 	}
 
 	/** The stamina bar where the food bar was: amber, orange when low, red and blinking while exhausted. */

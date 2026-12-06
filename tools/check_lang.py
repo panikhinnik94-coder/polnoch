@@ -9,9 +9,10 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 - keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
   our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
 - keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, Habit, PingKind, NoiseKind,
-  HidingKind, Exposure.Motion), listed in
+  HidingKind, Exposure.Motion, EnemyState, EnemyActivity), listed in
   DYNAMIC below;
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
+- keys in enemy JSON (data/*/polnoch/enemy/*.json): "name";
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
 """
 
@@ -48,6 +49,9 @@ DYNAMIC = [
     ("src/main/java/dev/polnoch/stealth/NoiseKind.java", "NoiseKind", ["hud.polnoch.noise.{id}"], set()),
     ("src/main/java/dev/polnoch/stealth/HidingKind.java", "HidingKind", ["hud.polnoch.hiding.{id}"], set()),
     ("src/main/java/dev/polnoch/stealth/Exposure.java", "Motion", ["hud.polnoch.stealth.motion.{id}"], set()),
+    # Stage 4: the AI debug overlay and /polnoch enemy list name the state and the activity of an enemy.
+    ("src/main/java/dev/polnoch/enemy/EnemyState.java", "EnemyState", ["hud.polnoch.enemy.state.{id}"], set()),
+    ("src/main/java/dev/polnoch/enemy/EnemyActivity.java", "EnemyActivity", ["hud.polnoch.enemy.activity.{id}"], set()),
 ]
 
 # Keys the game builds from our ids (key mapping categories).
@@ -123,6 +127,10 @@ def keys_in_trials() -> dict[str, str]:
     for trial in sorted((RESOURCES / "data").glob("*/polnoch/trial/**/*.json")):
         source = str(trial.relative_to(ROOT))
         walk(json.loads(trial.read_text(encoding="utf-8")), source)
+    for enemy in sorted((RESOURCES / "data").glob("*/polnoch/enemy/**/*.json")):
+        name = json.loads(enemy.read_text(encoding="utf-8")).get("name")
+        if isinstance(name, str):
+            used.setdefault(name, str(enemy.relative_to(ROOT)))
     return used
 
 

@@ -702,6 +702,84 @@ def draw_brick() -> np.ndarray:
     return image
 
 
+# --- Stage 4: the dummy of «Санитар» (64x64 humanoid skin, zombie layout) -------------------------
+
+ORDERLY_SKIN = "#b6b1a6"
+ORDERLY_SKIN_DARK = "#9d988e"
+ORDERLY_COAT = "#d9d9cf"
+ORDERLY_COAT_DARK = "#bdbdb2"
+ORDERLY_COAT_EDGE = "#a3a398"
+ORDERLY_TROUSERS = "#46515b"
+ORDERLY_TROUSERS_DARK = "#384149"
+ORDERLY_SHOES = "#262626"
+ORDERLY_EYES = "#140c0c"
+
+
+def rect(image: np.ndarray, x0: int, y0: int, x1: int, y1: int, color: str) -> None:
+    """Fills the pixels x0 <= x < x1, y0 <= y < y1."""
+    image[y0:y1, x0:x1] = hex_color(color)
+
+
+def worn(image: np.ndarray, x0: int, y0: int, x1: int, y1: int, light: str, dark: str, seed: int) -> None:
+    """Uneven cloth or skin: a few pixels lighter or darker, from a fixed hash."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            wear = noise_at(x, y, seed)
+            if wear == 0:
+                put(image, x, y, hex_color(light))
+            elif wear in (1, 2):
+                put(image, x, y, hex_color(dark))
+
+
+def draw_orderly() -> np.ndarray:
+    """«Санитар» as a dummy: a faceless mannequin head with two dark eye slits and a white cap, a white coat buttoned up
+    with a pocket and a rust-brown stain, white sleeves over grey hands, dark trousers and shoes. UV layout of the
+    game's 64x64 humanoid (the left arm and leg mirror the right ones)."""
+    image = canvas(64, 64)
+
+    # Head (8x8x8 at 0,0): pale even "skin" all round, the face has only the eye slits and a seam for a mouth.
+    rect(image, 0, 0, 32, 16, ORDERLY_SKIN)
+    worn(image, 0, 0, 32, 16, ORDERLY_SKIN, ORDERLY_SKIN_DARK, 41)
+    rect(image, 8, 0, 16, 8, ORDERLY_SKIN_DARK)  # crown, in the shade of the cap
+    rect(image, 9, 11, 11, 12, ORDERLY_EYES)
+    rect(image, 13, 11, 15, 12, ORDERLY_EYES)
+    rect(image, 10, 14, 14, 15, ORDERLY_SKIN_DARK)
+    # Hat layer (32,0): a white orderly's cap — the top and a band round the head, the face left open.
+    rect(image, 40, 0, 48, 8, ORDERLY_COAT)
+    for x0 in (32, 40, 48, 56):
+        rect(image, x0, 8, x0 + 8, 10, ORDERLY_COAT)
+        rect(image, x0, 10, x0 + 8, 11, ORDERLY_COAT_EDGE)
+    rect(image, 40, 8, 48, 11, ORDERLY_COAT)  # the front of the band (above the eyes)
+
+    # Body (8x12x4 at 16,16): the coat, buttoned down the middle, a breast pocket, a stain.
+    rect(image, 16, 16, 40, 32, ORDERLY_COAT)
+    worn(image, 16, 16, 40, 32, ORDERLY_COAT, ORDERLY_COAT_DARK, 42)
+    rect(image, 23, 20, 25, 32, ORDERLY_COAT_EDGE)  # the button strip
+    for y in (22, 25, 28, 31):
+        put(image, 24, y, hex_color("#8c8c82"))
+    rect(image, 25, 22, 28, 25, ORDERLY_COAT_DARK)  # pocket
+    rect(image, 25, 22, 28, 23, ORDERLY_COAT_EDGE)
+    for x, y in ((21, 27), (22, 27), (21, 28), (22, 29), (20, 28)):
+        put(image, x, y, hex_color("#7f4b3b"))
+    rect(image, 20, 16, 28, 17, ORDERLY_COAT_EDGE)  # collar seen from above
+
+    # Right arm (4x12x4 at 40,16): a white sleeve, the grey hand below it.
+    rect(image, 40, 16, 56, 32, ORDERLY_COAT)
+    worn(image, 40, 16, 56, 32, ORDERLY_COAT, ORDERLY_COAT_DARK, 43)
+    rect(image, 40, 28, 56, 29, ORDERLY_COAT_EDGE)  # the cuff
+    rect(image, 40, 29, 56, 32, ORDERLY_SKIN)
+    rect(image, 48, 16, 52, 20, ORDERLY_SKIN)  # the palm, seen from below
+
+    # Right leg (4x12x4 at 0,16): the hem of the coat, trousers, shoes.
+    rect(image, 0, 16, 16, 32, ORDERLY_TROUSERS)
+    worn(image, 0, 16, 16, 32, ORDERLY_TROUSERS, ORDERLY_TROUSERS_DARK, 44)
+    rect(image, 0, 20, 16, 23, ORDERLY_COAT)
+    rect(image, 0, 23, 16, 24, ORDERLY_COAT_EDGE)
+    rect(image, 0, 29, 16, 32, ORDERLY_SHOES)
+    rect(image, 8, 16, 12, 20, ORDERLY_SHOES)  # the sole
+    return image
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -725,6 +803,7 @@ TEXTURES = [
     Texture("textures/item/locker.png", draw_locker_item, preview_scale=8),
     Texture("textures/item/bottle.png", draw_bottle, preview_scale=8),
     Texture("textures/item/brick.png", draw_brick, preview_scale=8),
+    Texture("textures/entity/orderly.png", draw_orderly, preview_scale=4),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

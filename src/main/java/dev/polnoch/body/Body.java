@@ -155,6 +155,42 @@ public final class Body {
 		publish(player);
 	}
 
+	/** An enemy holds the player (stage 4). */
+	public boolean grabbed() {
+		return this.state.grabbed();
+	}
+
+	/**
+	 * An enemy holds the player ({@code enemy} is its entity id, −1 when let go) and how far the player got breaking free
+	 * (0–1). A grabbed player cannot sprint, jump or start a move; their client shows the struggle.
+	 */
+	public void setGrabbed(ServerPlayer player, int enemy, double struggle) {
+		int percent = enemy < 0 ? 0 : (int) Math.round(Math.clamp(struggle, 0.0, 1.0) * 100);
+		boolean was = this.state.grabbed();
+
+		if (this.state.grabbedBy() == enemy && this.state.struggle() == percent) {
+			return;
+		}
+
+		this.state = this.state.withGrab(enemy, percent);
+
+		if (!was && enemy >= 0) {
+			player.setSprinting(false);
+			this.moveTicks = 0;
+			this.vault = null;
+			this.state = this.state.withMotion(Motion.NONE);
+		}
+
+		if (this.attached) {
+			if (was != this.state.grabbed()) {
+				applyModifiers(player);
+				BodyPoses.refresh(player);
+			}
+
+			publish(player);
+		}
+	}
+
 	/** Where the player hides (stage 3): the round's concealment of the player says so; poses follow it. */
 	public void setHiding(ServerPlayer player, HidingKind hiding) {
 		if (this.state.hiding() == hiding) {
@@ -245,7 +281,7 @@ public final class Body {
 	/** The player leaves the round's play (home, out, escaped): the body lets go of them. */
 	public void detach(ServerPlayer player) {
 		this.attached = false;
-		this.state = this.state.withBurdened(false).withHiding(HidingKind.NONE);
+		this.state = this.state.withBurdened(false).withHiding(HidingKind.NONE).withGrab(-1, 0);
 		removeModifiers(player);
 		player.removeAttached(PolnochAttachments.BODY);
 		player.removeAttached(PolnochAttachments.STAMINA);
@@ -397,7 +433,7 @@ public final class Body {
 		this.moveTicks = 0;
 		this.vault = null;
 		this.state = this.state.withMotion(Motion.NONE).withDownedUntil(until).withRevive(0, "")
-				.withSelfRevive(has(Habit.STEEL_SPINE) && !this.selfReviveUsed);
+				.withSelfRevive(has(Habit.STEEL_SPINE) && !this.selfReviveUsed).withGrab(-1, 0);
 		setStage(player, HealthStage.DOWNED);
 		publish(player);
 		BodyPoses.refresh(player);
@@ -490,8 +526,8 @@ public final class Body {
 			return motion == Motion.NONE;
 		}
 
-		if ((this.state.burdened() || this.state.hiding().enclosed()) && motion != Motion.NONE) {
-			// With a load on their hands nobody vaults, slides or crawls; nor does anyone shut in a locker.
+		if ((this.state.burdened() || this.state.hiding().enclosed() || this.state.grabbed()) && motion != Motion.NONE) {
+			// With a load on their hands nobody vaults, slides or crawls; nor does anyone shut in a locker or held by an enemy.
 			return false;
 		}
 
@@ -630,7 +666,7 @@ public final class Body {
 		if (jump != null) {
 			jump.removeModifier(NO_JUMP);
 
-			if (this.state.downed() || this.state.burdened()) {
+			if (this.state.downed() || this.state.burdened() || this.state.grabbed()) {
 				jump.addOrUpdateTransientModifier(new AttributeModifier(NO_JUMP, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 			}
 		}

@@ -8,7 +8,8 @@ import dev.polnoch.data.balance.BalanceDefinition;
  * Kinds of noise. Each has a base radius from the balance ({@code noise_radius.*}, the Bible's «Радиус шума»); a noise
  * can be made louder or quieter than its base (footsteps on metal, «Лёгкий шаг», the voice's loudness), so the radius
  * of each {@link Noise} is its own. Stage 2 made the first sources (doors, landing, sliding); stage 3 adds footsteps,
- * broken glass, thrown items, the voice and a gasp for air.
+ * broken glass, thrown items, the voice and a gasp for air; stage 4 the alarm shout of an enemy (its radius is the
+ * enemy's own, the base is the loudest voice).
  */
 public enum NoiseKind {
 	/** A door opened or closed by hand, a hiding spot entered or left quietly. */
@@ -30,7 +31,9 @@ public enum NoiseKind {
 	/** The voice (Simple Voice Chat at stage 10, until then the hook and a debug command). */
 	VOICE,
 	/** A gasp for air after holding the breath too long. */
-	GASP;
+	GASP,
+	/** An enemy raising the alarm when it spots someone (stage 4): other enemies hear it and come. */
+	SHOUT;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -52,6 +55,7 @@ public enum NoiseKind {
 			case GLASS -> radii.glassUnderfoot();
 			case THROWN -> radii.thrownItem();
 			case VOICE -> radii.voiceMin();
+			case SHOUT -> radii.voiceMax();
 		};
 	}
 

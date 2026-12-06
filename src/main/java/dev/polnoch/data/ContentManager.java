@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.trial.TrialDefinition;
 
 /**
@@ -43,6 +44,9 @@ public final class ContentManager {
 
 	/** Trials: maps, stages and tasks, scripts (stage 1). */
 	public static final ContentType<TrialDefinition> TRIAL = register(new ContentType<>("trial", TrialDefinition.CODEC, TrialDefinition::validate));
+
+	/** Enemies: senses, speeds, suspicion, memory, doors, attacks (stage 4). */
+	public static final ContentType<EnemyDefinition> ENEMY = register(new ContentType<>("enemy", EnemyDefinition.CODEC, EnemyDefinition::validate));
 
 	private static volatile ContentReport lastReport = ContentReport.EMPTY;
 

@@ -33,6 +33,7 @@ import dev.polnoch.net.HoldBreathPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.PingRequestPayload;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.net.StrugglePayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PlayerSnapshot;
@@ -108,6 +109,9 @@ public final class TrialManager {
 		ServerPlayNetworking.registerGlobalReceiver(HoldBreathPayload.TYPE, (payload, context) ->
 				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
 						.ifPresent(round -> round.onHoldBreath(context.player(), payload.holding())));
+		ServerPlayNetworking.registerGlobalReceiver(StrugglePayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> round.onStruggle(context.player())));
 		// Objects of a round, unconscious teammates, getting up alone, hiding spots; doors come after (their own provider).
 		InteractionManager.register(new RoundInteractions());
 	}

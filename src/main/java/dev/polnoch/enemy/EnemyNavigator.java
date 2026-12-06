@@ -1,0 +1,332 @@
+package dev.polnoch.enemy;
+
+import java.util.List;
+import java.util.Optional;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.Vec3;
+
+import dev.polnoch.door.DoorLock;
+import dev.polnoch.door.DoorOpening;
+import dev.polnoch.door.Doors;
+import dev.polnoch.stealth.NoiseKind;
+
+/**
+ * Walks an enemy along a path of {@link EnemyPaths}: asks for a path when the goal changes, steers to the next point at
+ * the speed it is given, notices when it is stuck and asks again, and deals with doors on the way.
+ *
+ * <p>A closed door in front of it is opened by hand ({@code doors.open_seconds}, a quiet creak) or, when hunting, burst
+ * open at once with a bang; a boarded door is broken down ({@code doors.break_seconds}) only when hunting. A door a player
+ * shut in front of it after the path was found is handled the same way: the next points are checked every tick.
+ */
+final class EnemyNavigator {
+	/** Close enough to a point of the path, blocks. */
+	static final double ARRIVE = 0.35;
+	/** A goal that moved farther than this needs a new path. */
+	static final double REPATH_DISTANCE = 1.0;
+	/** The enemy deals with a closed door when it is this close to the door's block (horizontally). */
+	static final double DOOR_REACH = 1.6;
+	/** Every this many ticks it checks that it got somewhere. */
+	static final int STUCK_EVERY = 20;
+	/** Less than this in {@link #STUCK_EVERY} ticks counts as stuck. */
+	static final double STUCK_MOVE = 0.25;
+	/** Stuck this many times in a row: the goal cannot be reached. */
+	static final int MAX_STUCK = 3;
+	/** Boards are knocked at this often while breaking a door. */
+	static final int KNOCK_EVERY = 10;
+
+	/** How the walk goes. */
+	enum Status {
+		IDLE,
+		MOVING,
+		DOOR,
+		ARRIVED,
+		FAILED
+	}
+
+	private final EnemyBrain brain;
+	private Vec3 goal;
+	private double tolerance;
+	private double speed;
+	private boolean hunting;
+	private boolean partial;
+	private boolean settled;
+	private List<EnemyPaths.Waypoint> path = List.of();
+	private int index;
+	private boolean needPath;
+	private Status status = Status.IDLE;
+	private Vec3 checkPos;
+	private int checkTicks;
+	private int stuck;
+	private BlockPos door;
+	private int doorTicks;
+	private boolean breaking;
+	private Vec3 velocity = Vec3.ZERO;
+
+	EnemyNavigator(EnemyBrain brain) {
+		this.brain = brain;
+	}
+
+	Status status() {
+		return this.status;
+	}
+
+	/** Blocks per tick to move this tick. */
+	Vec3 velocity() {
+		return this.velocity;
+	}
+
+	/** The door being opened or broken, or null. */
+	BlockPos door() {
+		return this.door;
+	}
+
+	boolean breakingDoor() {
+		return this.door != null && this.breaking;
+	}
+
+	Vec3 goal() {
+		return this.goal;
+	}
+
+	/** The points still ahead. */
+	List<EnemyPaths.Waypoint> remaining() {
+		return this.index >= this.path.size() ? List.of() : this.path.subList(this.index, this.path.size());
+	}
+
+	/**
+	 * Go to {@code target} at {@code speed} blocks per second; within {@code tolerance} blocks counts as there. When
+	 * {@code hunting}, doors are burst open and boards broken. With {@code partial}, an unreachable goal is approached as
+	 * close as possible (a target behind a locked door).
+	 */
+	void moveTo(Vec3 target, double speed, double tolerance, boolean hunting, boolean partial) {
+		this.speed = speed;
+		this.tolerance = tolerance;
+		this.partial = partial;
+
+		if (hunting != this.hunting) {
+			this.hunting = hunting;
+			// What it may do with doors changed: the old path may go another way.
+			this.needPath = true;
+		}
+
+		if (this.goal == null || this.goal.distanceTo(target) > REPATH_DISTANCE) {
+			boolean fresh = this.goal == null || this.status == Status.ARRIVED || this.status == Status.FAILED || this.status == Status.IDLE;
+			this.goal = target;
+			this.needPath = true;
+			this.settled = false;
+
+			if (fresh) {
+				this.status = Status.MOVING;
+				this.stuck = 0;
+				this.checkPos = null;
+			}
+		}
+	}
+
+	void stop() {
+		this.goal = null;
+		this.settled = false;
+		this.path = List.of();
+		this.index = 0;
+		this.needPath = false;
+		this.status = Status.IDLE;
+		this.door = null;
+		this.velocity = Vec3.ZERO;
+	}
+
+	/** One tick of walking: works out {@link #velocity()}. */
+	Status tick() {
+		this.velocity = Vec3.ZERO;
+
+		if (this.goal == null) {
+			this.status = Status.IDLE;
+			return this.status;
+		}
+
+		if (this.door != null) {
+			return doorTick();
+		}
+
+		EnemyEntity mob = this.brain.mob();
+		Vec3 pos = mob.position();
+
+		if (horizontal(pos, this.goal) <= Math.max(this.tolerance, ARRIVE) && Math.abs(pos.y - this.goal.y) < 1.5) {
+			this.status = Status.ARRIVED;
+			this.path = List.of();
+			this.needPath = false;
+			return this.status;
+		}
+
+		if (this.status == Status.FAILED) {
+			return this.status;
+		}
+
+		if (this.status == Status.ARRIVED) {
+			if (this.settled) {
+				// As close as it gets to a goal it cannot reach; a new goal starts a new walk.
+				return this.status;
+			}
+
+			// Pushed away from where it arrived, or the goal moved a little: walk there again.
+			this.status = Status.MOVING;
+			this.needPath = true;
+		}
+
+		if (this.needPath && this.brain.enemies().allowPath()) {
+			this.needPath = false;
+			Optional<List<EnemyPaths.Waypoint>> found = this.brain.paths(this.hunting)
+					.find(mob.blockPosition(), BlockPos.containing(this.goal), this.tolerance, this.partial);
+
+			if (found.isEmpty()) {
+				this.path = List.of();
+				this.status = Status.FAILED;
+				return this.status;
+			}
+
+			this.path = found.get();
+			this.index = 0;
+			this.status = Status.MOVING;
+		}
+
+		if (this.path.isEmpty()) {
+			return this.status;
+		}
+
+		while (this.index < this.path.size() && horizontal(pos, this.path.get(this.index).pos()) <= (this.index == this.path.size() - 1 ? ARRIVE : 0.6)) {
+			this.index++;
+		}
+
+		if (this.index >= this.path.size()) {
+			// The end of the path: as close as it gets (a partial path, a goal inside a wall). A goal that moves on
+			// starts a new walk (moveTo).
+			this.status = Status.ARRIVED;
+			this.settled = true;
+			return this.status;
+		}
+
+		if (checkDoors(pos)) {
+			return doorTick();
+		}
+
+		Vec3 next = this.path.get(this.index).pos();
+		double dx = next.x - pos.x;
+		double dz = next.z - pos.z;
+		double distance = Math.hypot(dx, dz);
+		double step = Math.min(this.speed / 20.0, distance);
+		this.velocity = distance < 1e-6 ? Vec3.ZERO : new Vec3(dx / distance * step, 0.0, dz / distance * step);
+		this.status = Status.MOVING;
+		checkStuck(pos);
+		return this.status;
+	}
+
+	/** Starts dealing with a closed door on the next points of the path, if it is close. */
+	private boolean checkDoors(Vec3 pos) {
+		ServerLevel level = this.brain.level();
+
+		for (int i = this.index; i < Math.min(this.path.size(), this.index + 2); i++) {
+			EnemyPaths.Waypoint point = this.path.get(i);
+			BlockPos cell = point.cell();
+			Optional<BlockPos> lower = Doors.lowerHalf(level, cell).or(() -> Doors.lowerHalf(level, cell.above()));
+
+			if (lower.isEmpty() || Doors.opening(level, lower.get()).orElse(DoorOpening.OPEN) == DoorOpening.OPEN) {
+				continue;
+			}
+
+			if (horizontal(pos, Vec3.atBottomCenterOf(lower.get())) > DOOR_REACH) {
+				return false;
+			}
+
+			DoorLock lock = Doors.lock(level, lower.get()).orElse(DoorLock.NONE);
+			EnemyDefinition.Behavior behavior = this.brain.definition().behavior();
+
+			if (lock == DoorLock.BOARDED && this.hunting && behavior.breaksBoards()) {
+				this.breaking = true;
+				this.doorTicks = Math.max(1, (int) Math.round(this.brain.definition().doors().breakSeconds() * 20));
+			} else if (lock == DoorLock.NONE && behavior.opensDoors()) {
+				this.breaking = false;
+				this.doorTicks = this.hunting ? 2 : Math.max(1, (int) Math.round(this.brain.definition().doors().openSeconds() * 20));
+			} else {
+				// Locked since the path was made (or it may not open it): find another way.
+				this.needPath = true;
+				this.path = List.of();
+				return false;
+			}
+
+			this.door = lower.get();
+			return true;
+		}
+
+		return false;
+	}
+
+	private Status doorTick() {
+		ServerLevel level = this.brain.level();
+		this.status = Status.DOOR;
+
+		if (Doors.opening(level, this.door).orElse(DoorOpening.OPEN) == DoorOpening.OPEN) {
+			// Someone opened it meanwhile.
+			this.door = null;
+			return this.status;
+		}
+
+		this.doorTicks--;
+
+		if (this.breaking && this.doorTicks % KNOCK_EVERY == 0 && this.doorTicks > 0) {
+			Doors.sound(level, this.door, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.0F, 0.8F + level.getRandom().nextFloat() * 0.2F, NoiseKind.DOOR_SLAM, null);
+		}
+
+		if (this.doorTicks > 0) {
+			return this.status;
+		}
+
+		if (this.breaking) {
+			Doors.setLock(level, this.door, DoorLock.NONE);
+			Doors.set(level, this.door, DoorOpening.OPEN);
+			Doors.sound(level, this.door, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.0F, 0.9F, NoiseKind.DOOR_SLAM, null);
+		} else if (this.hunting) {
+			Doors.set(level, this.door, DoorOpening.OPEN);
+			Doors.sound(level, this.door, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8F, 1.2F, NoiseKind.DOOR_SLAM, null);
+		} else {
+			Doors.set(level, this.door, DoorOpening.OPEN);
+			Doors.sound(level, this.door, SoundEvents.WOODEN_DOOR_OPEN, 0.6F, 0.65F, NoiseKind.DOOR, null);
+		}
+
+		this.door = null;
+		this.breaking = false;
+		this.checkPos = null;
+		return this.status;
+	}
+
+	private void checkStuck(Vec3 pos) {
+		if (this.checkPos == null) {
+			this.checkPos = pos;
+			this.checkTicks = 0;
+			return;
+		}
+
+		if (++this.checkTicks < STUCK_EVERY) {
+			return;
+		}
+
+		if (horizontal(pos, this.checkPos) < STUCK_MOVE) {
+			if (++this.stuck >= MAX_STUCK) {
+				this.status = Status.FAILED;
+				this.path = List.of();
+			} else {
+				this.needPath = true;
+			}
+		} else {
+			this.stuck = 0;
+		}
+
+		this.checkPos = pos;
+		this.checkTicks = 0;
+	}
+
+	static double horizontal(Vec3 a, Vec3 b) {
+		return Math.hypot(a.x - b.x, a.z - b.z);
+	}
+}

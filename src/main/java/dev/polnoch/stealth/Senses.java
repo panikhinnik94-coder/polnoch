@@ -267,8 +267,8 @@ public final class Senses {
 	}
 
 	/**
-	 * Takes a player out of their locker or crate without a sound, wherever there is room (they fell unconscious in
-	 * it, or the round ends). Stage 4 enemies pull players out this way.
+	 * Takes a player out of their locker or crate without a sound, to the front of it (they fell unconscious in it, or an
+	 * enemy found them there: stage 4).
 	 */
 	public void pullOut(ServerPlayer player) {
 		Optional<Concealment> concealment = this.host.concealment(player.getUUID());
@@ -283,9 +283,45 @@ public final class Senses {
 		this.occupied.remove(spot);
 		concealment.get().clearHiding(player, body.get());
 		setShut(this.host.level(), spot, false);
+		this.closing.removeIf(close -> close.spot().equals(spot));
 		this.closing.add(new PendingClose(spot.immutable(), this.host.playTicks() + CLOSE_AFTER_TICKS));
 		Vec3 out = Vec3.atBottomCenterOf(spot.relative(front));
 		player.teleport(new TeleportTransition(this.host.level(), out, Vec3.ZERO, front.toYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+	}
+
+	/**
+	 * An enemy opens a locker or crate to look inside (stage 4): the door or lid opens with its sound. A player inside
+	 * stays inside unless the enemy finds them ({@link #pullOut}).
+	 */
+	public void openFor(BlockPos spot) {
+		ServerLevel level = this.host.level();
+		BlockState state = level.getBlockState(spot);
+
+		if (!(state.getBlock() instanceof HidingBlock block) || !block.kind().enclosed()) {
+			return;
+		}
+
+		this.closing.removeIf(close -> close.spot().equals(spot));
+		setShut(level, spot, false);
+		level.playSound(null, spot, block.kind() == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.8F, 0.9F);
+	}
+
+	/** The enemy that looked into a locker or crate shuts it again (whoever it did not find stays inside). */
+	public void shutAfter(BlockPos spot) {
+		ServerLevel level = this.host.level();
+		BlockState state = level.getBlockState(spot);
+
+		if (!(state.getBlock() instanceof HidingBlock block) || !block.kind().enclosed()) {
+			return;
+		}
+
+		setShut(level, spot, true);
+		level.playSound(null, spot, block.kind() == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.8F, 0.9F);
+	}
+
+	/** Who is shut in the locker or crate at {@code spot}. */
+	public Optional<UUID> occupant(BlockPos spot) {
+		return Optional.ofNullable(this.occupied.get(spot));
 	}
 
 	/** Where a hidden player's feet are in a spot: in the middle of it, on the floor. */
