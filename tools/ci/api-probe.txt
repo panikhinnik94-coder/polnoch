@@ -1,20 +1,4 @@
-# Stage 3, second request.
-class net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
-class net.minecraft.world.entity.projectile.ThrowableProjectile
-class net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball
-class net.minecraft.world.item.SnowballItem
-class net.minecraft.client.renderer.entity.ThrownItemRenderer
-class net.minecraft.core.particles.ItemParticleOption
-class net.minecraft.client.resources.sounds.SimpleSoundInstance
-class net.minecraft.world.entity.projectile.Projectile$ProjectileFactory
-class net.minecraft.world.item.context.BlockPlaceContext
-class net.minecraft.server.network.ServerGamePacketListenerImpl
-class net.minecraft.world.level.block.ColorCollection
-class net.minecraft.world.item.ItemCooldowns
-class net.minecraft.world.entity.Entity
-class net.minecraft.client.KeyMapping
-class net.minecraft.world.phys.shapes.CollisionContext
-class net.minecraft.world.level.block.CarpetBlock
-class net.minecraft.world.item.ItemStack
-class net.minecraft.client.renderer.GameRenderer
-class net.minecraft.client.Camera
+# Stage 3, third request: where the build limit message comes from.
+private net.minecraft.server.level.ServerPlayer
+private net.minecraft.server.network.ServerGamePacketListenerImpl
+class net.minecraft.world.phys.BlockHitResult
