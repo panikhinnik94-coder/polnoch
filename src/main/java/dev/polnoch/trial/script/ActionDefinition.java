@@ -31,7 +31,9 @@ import dev.polnoch.data.PolnochCodecs;
  * {"type": "damage", "amount": 35}                           hurts the player of the event (or everyone in play) by a share
  *                                                            of their health, percent
  * {"type": "give", "item": "polnoch:bottle", "amount": 1}    gives items to the player of the event (or everyone in play),
- *                                                            into the hotbar from its last slot
+ *                                                            the round inventory's way (consumables into their slots)
+ * {"type": "cloud", "amount": 12}                            clouds the player of the event (or everyone in play) for
+ *                                                            that many seconds («помутнение», stage 5)
  * </pre>
  * Messages and sounds go to every player of the round.
  */
@@ -111,6 +113,10 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 						path + ".item", "item " + id + " is not registered"));
 				checks.range(path + ".amount", this.amount, 1, 64);
 			}
+			case CLOUD -> {
+				used.add("amount");
+				checks.range(path + ".amount", this.amount, 1, 120);
+			}
 		}
 
 		unused(path, "text", this.text.isPresent(), used, checks);
@@ -156,7 +162,8 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		SET_BLOCK,
 		END_ROUND,
 		DAMAGE,
-		GIVE;
+		GIVE,
+		CLOUD;
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

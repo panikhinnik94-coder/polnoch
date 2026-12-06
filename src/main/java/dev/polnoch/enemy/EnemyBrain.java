@@ -123,6 +123,9 @@ public final class EnemyBrain {
 	private int windup;
 	private boolean windupGrab;
 	private int stunTicks;
+	private int heldTicks;
+	private int slowTicks;
+	private double slowFactor = 1.0;
 	private int hits;
 	private int grabsMade;
 
@@ -291,6 +294,58 @@ public final class EnemyBrain {
 		return this.stunTicks > 0;
 	}
 
+	/** Held by a snare (stage 5): it sees, thinks and swings, but does not move. */
+	public boolean immobilized() {
+		return this.heldTicks > 0;
+	}
+
+	/** Slowed (stage 5, the smoke of «Туман»). */
+	public boolean slowed() {
+		return this.slowTicks > 0;
+	}
+
+	/**
+	 * Stuns it for {@code ticks} (stage 5: «Искра», a shocker): it stands with its head down, does nothing and lets go of
+	 * whoever it holds. A longer stun already running is kept.
+	 */
+	public void stun(int ticks) {
+		this.stunTicks = Math.max(this.stunTicks, ticks);
+		this.windup = 0;
+		this.nav.stop();
+	}
+
+	/** A snare holds it for {@code ticks} (stage 5, «Капкан»). */
+	public void immobilize(int ticks) {
+		this.heldTicks = Math.max(this.heldTicks, ticks);
+		this.nav.stop();
+	}
+
+	/** Moves at {@code factor} of its speed for {@code ticks} (stage 5, the smoke of «Туман»). */
+	public void slow(double factor, int ticks) {
+		this.slowFactor = Math.clamp(factor, 0.0, 1.0);
+		this.slowTicks = Math.max(this.slowTicks, ticks);
+	}
+
+	/**
+	 * Loses everyone (stage 5, the smoke of «Туман»): every player fades from its eyes, the target is gone, and a hunting
+	 * or wary enemy searches around where it stands.
+	 */
+	public void blind() {
+		int now = this.enemies.now();
+
+		for (Awareness a : this.awareness.values()) {
+			a.level = 0.0;
+			a.seenNow = false;
+		}
+
+		this.target = null;
+		this.interest = null;
+
+		if (this.state != EnemyState.PATROL && this.state != EnemyState.IDLE && this.state != EnemyState.SEARCH) {
+			startSearch(this.mob.position(), (int) Math.round(this.definition.memory().searchSeconds() * 10), now);
+		}
+	}
+
 	EnemyNavigator navigator() {
 		return this.nav;
 	}
@@ -305,7 +360,7 @@ public final class EnemyBrain {
 
 	EnemyPaths paths(boolean hunting) {
 		EnemyDefinition.Behavior behavior = this.definition.behavior();
-		EnemyPaths.Rules base = this.enemies.rules(hunting && behavior.breaksBoards());
+		EnemyPaths.Rules base = this.enemies.rules(hunting && behavior.breaksBoards(), hunting);
 		return new EnemyPaths(level(), new EnemyPaths.Rules() {
 			@Override
 			public boolean opensDoors() {
@@ -344,6 +399,14 @@ public final class EnemyBrain {
 			this.grabCooldown--;
 		}
 
+		if (this.heldTicks > 0) {
+			this.heldTicks--;
+		}
+
+		if (this.slowTicks > 0 && --this.slowTicks == 0) {
+			this.slowFactor = 1.0;
+		}
+
 		perceive(now);
 
 		if (this.stunTicks > 0) {
@@ -368,11 +431,9 @@ public final class EnemyBrain {
 		move(now);
 	}
 
-	/** A grabbed player broke free. */
+	/** A grabbed player broke free: stunned for {@code attacks.stun_seconds}. */
 	void stun() {
-		this.stunTicks = Math.max(1, (int) Math.round(this.definition.attacks().stunSeconds() * 20));
-		this.windup = 0;
-		this.nav.stop();
+		stun(Math.max(1, (int) Math.round(this.definition.attacks().stunSeconds() * 20)));
 	}
 
 	/** It threw the player it held: a pause before it hits again. */
@@ -1227,6 +1288,13 @@ public final class EnemyBrain {
 				this.activity = this.nav.breakingDoor() ? EnemyActivity.BREAK_DOOR : EnemyActivity.OPEN_DOOR;
 				this.lookAt = Vec3.atCenterOf(this.nav.door().above());
 			}
+		}
+
+		if (this.heldTicks > 0) {
+			velocity = Vec3.ZERO;
+			this.activity = EnemyActivity.TRAPPED;
+		} else if (this.slowTicks > 0) {
+			velocity = velocity.scale(this.slowFactor);
 		}
 
 		steer(velocity, now);

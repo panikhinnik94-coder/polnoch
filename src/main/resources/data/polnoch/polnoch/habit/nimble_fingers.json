@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.nimble_fingers",
+	"description": "trial.polnoch.habit.nimble_fingers.description",
+	"modifiers": [
+		{
+			"stat": "lockpick_zone",
+			"multiply": 1.5
+		}
+	]
+}

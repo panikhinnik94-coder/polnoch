@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRe
 import dev.polnoch.Polnoch;
 import dev.polnoch.enemy.EnemyEntity;
 import dev.polnoch.entity.ThrownDistraction;
+import dev.polnoch.entity.ThrownGadget;
 
 /** Entity types of the mod. */
 public final class PolnochEntities {
@@ -35,6 +36,18 @@ public final class PolnochEntities {
 					.noSave()
 					.noLootTable());
 
+	/**
+	 * A thrown gadget of a module (stage 5): the smoke canister of «Туман», the decoy of «Сверчок»; drawn as its item.
+	 * Never saved — the round removes it.
+	 */
+	public static final EntityType<ThrownGadget> GADGET = register("gadget",
+			EntityType.Builder.<ThrownGadget>of(ThrownGadget::new, MobCategory.MISC)
+					.sized(0.3F, 0.3F)
+					.clientTrackingRange(6)
+					.updateInterval(5)
+					.noSave()
+					.noLootTable());
+
 	private PolnochEntities() {
 	}
 
@@ -46,6 +59,6 @@ public final class PolnochEntities {
 	/** Loads the class (which registers the entity types), gives the enemy its attributes, returns how many types there are. */
 	static int init() {
 		FabricDefaultAttributeRegistry.register(ORDERLY, EnemyEntity.createAttributes());
-		return 2;
+		return 3;
 	}
 }

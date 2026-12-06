@@ -1,0 +1,38 @@
+{
+	"name": "module.polnoch.snare",
+	"description": "module.polnoch.snare.description",
+	"effect": "snare",
+	"levels": [
+		{
+			"cooldown_seconds": 50,
+			"range": 3,
+			"seconds": 6,
+			"noise": 3
+		},
+		{
+			"cooldown_seconds": 50,
+			"range": 3,
+			"seconds": 8,
+			"noise": 3
+		},
+		{
+			"cooldown_seconds": 50,
+			"range": 3,
+			"seconds": 8,
+			"noise": 3,
+			"perks": [
+				"hidden"
+			]
+		},
+		{
+			"cooldown_seconds": 50,
+			"range": 3,
+			"seconds": 8,
+			"noise": 3,
+			"charges": 2,
+			"perks": [
+				"hidden"
+			]
+		}
+	]
+}

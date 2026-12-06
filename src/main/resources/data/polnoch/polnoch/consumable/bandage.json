@@ -1,0 +1,7 @@
+{
+	"effect": "heal",
+	"use_seconds": 3,
+	"stack": 1,
+	"noise": 2,
+	"heal_stages": 1
+}

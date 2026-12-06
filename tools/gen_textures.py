@@ -780,6 +780,298 @@ def draw_orderly() -> np.ndarray:
     return image
 
 
+# --- Stage 5: gear -------------------------------------------------------------------------------
+
+def outline_shape(image: np.ndarray, color: str) -> None:
+    """A one-pixel outline around every opaque pixel (on transparent neighbours)."""
+    alpha = image[:, :, 3] > 0
+    height, width = alpha.shape
+    edge = hex_color(color)
+    for y in range(height):
+        for x in range(width):
+            if alpha[y, x]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < width and 0 <= ny < height and alpha[ny, nx]:
+                    put(image, x, y, edge)
+                    break
+
+
+def draw_bandage() -> np.ndarray:
+    """A roll of white gauze with a loose end."""
+    image = canvas(16, 16)
+    rect(image, 4, 4, 12, 12, "#e6e2d6")
+    for y in range(4, 12):
+        put(image, 4, y, hex_color("#cfcabc"))
+        put(image, 11, y, hex_color("#bdb8aa"))
+    for x in range(4, 12):
+        if x % 2 == 0:
+            put(image, x, 7, hex_color("#d3cec0"))
+    rect(image, 6, 6, 10, 10, "#f4f1e8")
+    rect(image, 7, 7, 9, 9, "#a9a497")  # the hole of the roll
+    for x in range(11, 15):
+        put(image, x, 11 + (x - 11) // 2, hex_color("#e6e2d6"))
+        put(image, x, 12 + (x - 11) // 2, hex_color("#cfcabc"))
+    outline_shape(image, "#5c574c")
+    return image
+
+
+def draw_syringe() -> np.ndarray:
+    """A glass syringe with a yellow stimulant, needle up and to the right."""
+    image = canvas(16, 16)
+    for i in range(9):
+        x, y = 3 + i, 12 - i
+        put(image, x, y, hex_color("#cfe7ef"))
+        put(image, x + 1, y, hex_color("#e4f3f7"))
+        put(image, x, y - 1, hex_color("#e4f3f7"))
+        if 2 <= i <= 6:
+            put(image, x, y, hex_color("#e3c23c"))
+            put(image, x + 1, y, hex_color("#f0d75a"))
+    for i in range(3):
+        put(image, 12 + i, 3 - i, hex_color("#9aa4a8"))  # the needle
+    for x, y in ((1, 13), (2, 14), (2, 12), (3, 13)):
+        put(image, x, y, hex_color("#5a6266"))  # plunger
+    outline_shape(image, "#2e3a3e")
+    return image
+
+
+def draw_antidote() -> np.ndarray:
+    """A small brown vial with a red cross on the label."""
+    image = canvas(16, 16)
+    rect(image, 6, 2, 10, 4, "#c9c3b4")  # cap
+    rect(image, 7, 4, 9, 5, "#5c3a1e")
+    rect(image, 5, 5, 11, 15, "#6e4220")
+    for y in range(5, 15):
+        put(image, 6, y, hex_color("#8f5a2e"))
+    rect(image, 5, 8, 11, 13, "#e8e2d2")  # label
+    rect(image, 7, 9, 9, 12, "#c0392b")
+    rect(image, 6, 10, 10, 11, "#c0392b")
+    outline_shape(image, "#2b1a0c")
+    return image
+
+
+def draw_battery() -> np.ndarray:
+    """A round battery: a grey body with a green band and a brass tip."""
+    image = canvas(16, 16)
+    rect(image, 5, 4, 11, 15, "#3d4245")
+    rect(image, 5, 6, 11, 11, "#3f8f4e")
+    for y in range(4, 15):
+        put(image, 6, y, hex_color("#5a6064"))
+    put(image, 6, 7, hex_color("#62b672"))
+    put(image, 6, 8, hex_color("#62b672"))
+    rect(image, 7, 2, 9, 4, "#c8a85a")
+    rect(image, 7, 8, 9, 9, "#e6e6e6")  # a plus sign
+    put(image, 7, 7, hex_color("#e6e6e6"))
+    put(image, 7, 9, hex_color("#e6e6e6"))
+    outline_shape(image, "#191b1c")
+    return image
+
+
+def draw_lockpick() -> np.ndarray:
+    """Two thin steel picks crossed, with wrapped handles."""
+    image = canvas(16, 16)
+    for i in range(11):
+        put(image, 3 + i, 13 - i, hex_color("#b9c0c4"))
+        put(image, 4 + i, 13 - i, hex_color("#8a9398"))
+    put(image, 14, 2, hex_color("#b9c0c4"))
+    put(image, 14, 1, hex_color("#b9c0c4"))
+    put(image, 13, 1, hex_color("#b9c0c4"))  # the hook
+    for i in range(9):
+        put(image, 4 + i, 4 + i, hex_color("#a5adb1"))
+    put(image, 12, 13, hex_color("#a5adb1"))
+    put(image, 13, 13, hex_color("#a5adb1"))  # the wave of the second pick
+    rect(image, 2, 12, 5, 15, "#7a2f25")
+    rect(image, 3, 2, 6, 5, "#7a2f25")
+    outline_shape(image, "#22272a")
+    return image
+
+
+def draw_shocker() -> np.ndarray:
+    """Black brass knuckles with two prongs and a blue spark."""
+    image = canvas(16, 16)
+    rect(image, 2, 5, 14, 9, "#2a2c2e")
+    for x in (3, 6, 9, 12):
+        rect(image, x, 6, x + 2, 8, "#121314")  # finger holes
+    rect(image, 3, 9, 13, 12, "#3a3d40")
+    rect(image, 4, 12, 12, 13, "#4a4d50")
+    rect(image, 5, 3, 6, 5, "#b0b5b8")  # prongs
+    rect(image, 10, 3, 11, 5, "#b0b5b8")
+    for x, y in ((7, 2), (8, 3), (9, 2), (8, 1)):
+        put(image, x, y, hex_color("#7fd3ff"))
+    put(image, 8, 2, hex_color("#e8f8ff"))
+    outline_shape(image, "#0b0c0d")
+    return image
+
+
+def draw_smoke_canister() -> np.ndarray:
+    """A grey smoke canister with a ring pull."""
+    image = canvas(16, 16)
+    rect(image, 5, 4, 11, 15, "#6d7378")
+    for y in range(4, 15):
+        put(image, 6, y, hex_color("#868d92"))
+    rect(image, 5, 8, 11, 10, "#c8c8c8")
+    rect(image, 6, 2, 10, 4, "#4a4f53")
+    put(image, 10, 1, hex_color("#b0b0b0"))
+    put(image, 11, 2, hex_color("#b0b0b0"))
+    outline_shape(image, "#24272a")
+    return image
+
+
+def draw_cricket() -> np.ndarray:
+    """A small clockwork decoy: a brass box with a speaker grille and a winding key."""
+    image = canvas(16, 16)
+    rect(image, 3, 6, 13, 13, "#a8884a")
+    rect(image, 3, 6, 13, 7, "#c8a85a")
+    for y in (8, 10):
+        for x in range(5, 11):
+            if x % 2 == 1:
+                put(image, x, y, hex_color("#4a3a1a"))
+    rect(image, 7, 3, 9, 6, "#6f7478")  # the key
+    rect(image, 6, 2, 10, 3, "#6f7478")
+    outline_shape(image, "#2e2410")
+    return image
+
+
+def wood(image: np.ndarray, x0: int, y0: int, x1: int, y1: int, seed: int) -> None:
+    """Painted plywood of hospital furniture: pale grey-green with a faint grain."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            color = "#a8b0a2" if noise_at(x // 2, y, seed) > 2 else "#98a092"
+            put(image, x, y, hex_color(color))
+
+
+def draw_supply_box_side() -> np.ndarray:
+    """A small box of planks with stencilled marks."""
+    image = canvas(16, 16)
+    boards(image, horizontal=True)
+    for y in range(16):
+        put(image, 0, y, hex_color("#5f4526"))
+        put(image, 15, y, hex_color("#5f4526"))
+    for x in range(5, 11):
+        put(image, x, 7, hex_color("#2c2c2c"))  # a stencilled bar
+    return image
+
+
+def draw_supply_box_top() -> np.ndarray:
+    image = canvas(16, 16)
+    boards(image, horizontal=False)
+    for x in range(16):
+        put(image, x, 0, hex_color("#5f4526"))
+        put(image, x, 15, hex_color("#5f4526"))
+    rect(image, 6, 6, 10, 10, "#7a1f1a")  # a red stencil square
+    rect(image, 7, 7, 9, 9, "#a8884a")
+    return image
+
+
+def draw_box_inside() -> np.ndarray:
+    """The inside of a box or a cabinet: dark, a little straw."""
+    image = canvas(16, 16, hex_color("#2a2116"))
+    for y in range(16):
+        for x in range(16):
+            if noise_at(x, y, 23) == 0:
+                put(image, x, y, hex_color("#6a5a30"))
+    return image
+
+
+def draw_nightstand_side() -> np.ndarray:
+    image = canvas(16, 16)
+    wood(image, 0, 0, 16, 16, 31)
+    for y in range(16):
+        put(image, 0, y, hex_color("#7c8476"))
+        put(image, 15, y, hex_color("#7c8476"))
+    return image
+
+
+def draw_nightstand_front() -> np.ndarray:
+    """The front: a drawer with a handle over a little door."""
+    image = canvas(16, 16)
+    wood(image, 0, 0, 16, 16, 32)
+    bevel(image, 1, 2, 14, 5, "#a8b0a2", "#b8c0b2", "#7c8476")  # the drawer
+    rect(image, 6, 3, 10, 4, "#4a4a4a")
+    bevel(image, 1, 7, 14, 14, "#a8b0a2", "#b8c0b2", "#7c8476")  # the door
+    put(image, 12, 10, hex_color("#4a4a4a"))
+    put(image, 12, 11, hex_color("#4a4a4a"))
+    return image
+
+
+def draw_nightstand_top() -> np.ndarray:
+    image = canvas(16, 16)
+    wood(image, 0, 0, 16, 16, 33)
+    for x in range(16):
+        put(image, x, 0, hex_color("#7c8476"))
+        put(image, x, 15, hex_color("#7c8476"))
+    put(image, 4, 5, hex_color("#c9c0a8"))  # a ring left by a glass
+    put(image, 5, 4, hex_color("#c9c0a8"))
+    put(image, 6, 5, hex_color("#c9c0a8"))
+    put(image, 5, 6, hex_color("#c9c0a8"))
+    return image
+
+
+def draw_medicine_cabinet() -> np.ndarray:
+    """A white steel cabinet with a red cross on its door."""
+    image = canvas(16, 16, hex_color("#e3e4df"))
+    for y in range(16):
+        for x in range(16):
+            if noise_at(x, y, 35) == 0:
+                put(image, x, y, hex_color("#cfd1cb"))
+    for i in range(16):
+        put(image, 0, i, hex_color("#a9aba5"))
+        put(image, 15, i, hex_color("#a9aba5"))
+        put(image, i, 0, hex_color("#a9aba5"))
+        put(image, i, 15, hex_color("#a9aba5"))
+    rect(image, 6, 3, 10, 13, "#c0392b")
+    rect(image, 3, 6, 13, 10, "#c0392b")
+    put(image, 13, 12, hex_color("#5a5a5a"))  # the lock
+    return image
+
+
+def draw_medicine_cabinet_inside() -> np.ndarray:
+    """Inside the cabinet: shelves with vials."""
+    image = canvas(16, 16, hex_color("#c9cbc5"))
+    for x in range(16):
+        put(image, x, 7, hex_color("#8d8f8a"))
+        put(image, x, 14, hex_color("#8d8f8a"))
+    for x, color in ((2, "#6e4220"), (5, "#3f6f8f"), (9, "#e6e2d6"), (12, "#6e4220")):
+        rect(image, x, 3, x + 2, 7, color)
+    for x, color in ((3, "#e6e2d6"), (7, "#c0392b"), (11, "#3f8f4e")):
+        rect(image, x, 10, x + 2, 14, color)
+    return image
+
+
+def draw_snare() -> np.ndarray:
+    """Steel jaws of a snare, open, with teeth, seen from above."""
+    image = canvas(16, 16)
+    for x in range(2, 14):
+        put(image, x, 3, hex_color("#5a6064"))
+        put(image, x, 12, hex_color("#5a6064"))
+        if x % 2 == 0:
+            put(image, x, 4, hex_color("#9aa1a5"))
+            put(image, x, 11, hex_color("#9aa1a5"))
+    for y in range(3, 13):
+        put(image, 2, y, hex_color("#4a4f52"))
+        put(image, 13, y, hex_color("#4a4f52"))
+    rect(image, 6, 6, 10, 10, "#3a3d3f")  # the plate
+    rect(image, 7, 7, 9, 9, "#7a5a3a")  # rust
+    for x in range(10, 15):
+        put(image, x, 8, hex_color("#6a6f72"))  # the chain
+    return image
+
+
+def draw_door_lock() -> np.ndarray:
+    """A hasp with a brass padlock."""
+    image = canvas(16, 16, hex_color("#5a5e60"))
+    for y in range(16):
+        put(image, 0, y, hex_color("#3d4042"))
+        put(image, 15, y, hex_color("#3d4042"))
+    rect(image, 4, 2, 12, 5, "#6f7478")  # the shackle
+    rect(image, 6, 3, 10, 5, "#5a5e60")
+    rect(image, 3, 5, 13, 14, "#c8a85a")  # the body
+    rect(image, 3, 5, 13, 6, "#e0c57a")
+    rect(image, 7, 8, 9, 11, "#3a2e14")  # the keyhole
+    return image
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -804,6 +1096,24 @@ TEXTURES = [
     Texture("textures/item/bottle.png", draw_bottle, preview_scale=8),
     Texture("textures/item/brick.png", draw_brick, preview_scale=8),
     Texture("textures/entity/orderly.png", draw_orderly, preview_scale=4),
+    Texture("textures/item/bandage.png", draw_bandage, preview_scale=8),
+    Texture("textures/item/syringe.png", draw_syringe, preview_scale=8),
+    Texture("textures/item/antidote.png", draw_antidote, preview_scale=8),
+    Texture("textures/item/battery.png", draw_battery, preview_scale=8),
+    Texture("textures/item/lockpick.png", draw_lockpick, preview_scale=8),
+    Texture("textures/item/shocker.png", draw_shocker, preview_scale=8),
+    Texture("textures/item/smoke_canister.png", draw_smoke_canister, preview_scale=8),
+    Texture("textures/item/cricket.png", draw_cricket, preview_scale=8),
+    Texture("textures/block/supply_box_side.png", draw_supply_box_side, preview_scale=8),
+    Texture("textures/block/supply_box_top.png", draw_supply_box_top, preview_scale=8),
+    Texture("textures/block/box_inside.png", draw_box_inside, preview_scale=8),
+    Texture("textures/block/nightstand_side.png", draw_nightstand_side, preview_scale=8),
+    Texture("textures/block/nightstand_front.png", draw_nightstand_front, preview_scale=8),
+    Texture("textures/block/nightstand_top.png", draw_nightstand_top, preview_scale=8),
+    Texture("textures/block/medicine_cabinet.png", draw_medicine_cabinet, preview_scale=8),
+    Texture("textures/block/medicine_cabinet_inside.png", draw_medicine_cabinet_inside, preview_scale=8),
+    Texture("textures/block/snare.png", draw_snare, preview_scale=8),
+    Texture("textures/block/door_lock.png", draw_door_lock, preview_scale=8),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

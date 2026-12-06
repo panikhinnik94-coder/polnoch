@@ -13,7 +13,9 @@ public enum DoorLock implements StringRepresentable {
 	/** Boarded up: tear the boards off (long and loud). */
 	BOARDED,
 	/** Sealed: only the trial's script opens it (the exit). */
-	SEALED;
+	SEALED,
+	/** A mechanical lock (stage 5): opened with a lock pick and its little game. */
+	LOCKED;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

@@ -17,6 +17,9 @@ import net.minecraft.world.level.material.PushReaction;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.gear.ContainerKind;
+import dev.polnoch.gear.LootContainerBlock;
+import dev.polnoch.gear.SnareBlock;
 import dev.polnoch.stealth.block.CotBlock;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.LayerBlock;
@@ -79,6 +82,39 @@ public final class PolnochBlocks {
 			.mapColor(MapColor.METAL)
 			.strength(5.0F)
 			.sound(SoundType.METAL));
+
+	/** «Ящик с припасами»: a small wooden box to search for loot (stage 5). */
+	public static final Block SUPPLY_BOX = register("supply_box", properties -> new LootContainerBlock(properties, ContainerKind.SUPPLY_BOX),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.strength(2.0F)
+					.sound(SoundType.WOOD)
+					.noOcclusion());
+
+	/** «Тумбочка»: a bedside cabinet with a drawer, searched for loot. */
+	public static final Block NIGHTSTAND = register("nightstand", properties -> new LootContainerBlock(properties, ContainerKind.NIGHTSTAND),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.strength(2.0F)
+					.sound(SoundType.WOOD)
+					.noOcclusion());
+
+	/** «Аптечка»: a white medicine cabinet on the wall, searched for loot. */
+	public static final Block MEDICINE_CABINET = register("medicine_cabinet", properties -> new LootContainerBlock(properties, ContainerKind.MEDICINE_CABINET),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.SNOW)
+					.strength(2.0F)
+					.sound(SoundType.METAL)
+					.noOcclusion());
+
+	/** A snare of the module «Капкан» on the floor: steel jaws that hold an enemy (stage 5). */
+	public static final Block SNARE = register("snare", SnareBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CHAIN)
+			.pushReaction(PushReaction.POPPED));
 
 	private PolnochBlocks() {
 	}

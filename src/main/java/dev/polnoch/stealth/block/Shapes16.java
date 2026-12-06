@@ -6,7 +6,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Boxes in pixels for blocks drawn facing north, turned to another horizontal facing. */
-final class Shapes16 {
+public final class Shapes16 {
 	private Shapes16() {
 	}
 
@@ -14,7 +14,7 @@ final class Shapes16 {
 	 * A box {x1, y1, z1, x2, y2, z2} (pixels) of a block whose front faces north, turned so that the front faces
 	 * {@code facing}.
 	 */
-	static VoxelShape box(Direction facing, double x1, double y1, double z1, double x2, double y2, double z2) {
+	public static VoxelShape box(Direction facing, double x1, double y1, double z1, double x2, double y2, double z2) {
 		int turns = switch (facing) {
 			case EAST -> 1;
 			case SOUTH -> 2;
@@ -37,7 +37,7 @@ final class Shapes16 {
 		return Block.box(x1, y1, z1, x2, y2, z2);
 	}
 
-	static VoxelShape union(VoxelShape... shapes) {
+	public static VoxelShape union(VoxelShape... shapes) {
 		VoxelShape result = Shapes.empty();
 
 		for (VoxelShape shape : shapes) {

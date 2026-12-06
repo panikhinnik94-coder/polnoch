@@ -1,0 +1,36 @@
+{
+	"name": "module.polnoch.spark",
+	"description": "module.polnoch.spark.description",
+	"effect": "spark",
+	"levels": [
+		{
+			"cooldown_seconds": 45,
+			"range": 5,
+			"angle": 70,
+			"seconds": 4,
+			"noise": 10
+		},
+		{
+			"cooldown_seconds": 45,
+			"range": 7,
+			"angle": 70,
+			"seconds": 4,
+			"noise": 10
+		},
+		{
+			"cooldown_seconds": 45,
+			"range": 7,
+			"angle": 70,
+			"seconds": 6,
+			"noise": 10
+		},
+		{
+			"cooldown_seconds": 45,
+			"range": 7,
+			"angle": 70,
+			"seconds": 6,
+			"noise": 10,
+			"charges": 2
+		}
+	]
+}

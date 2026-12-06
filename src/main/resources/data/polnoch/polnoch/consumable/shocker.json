@@ -1,0 +1,7 @@
+{
+	"effect": "stun",
+	"stack": 1,
+	"noise": 10,
+	"stun_seconds": 5,
+	"reach": 2.5
+}

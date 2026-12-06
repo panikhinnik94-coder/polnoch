@@ -102,5 +102,17 @@
 		"breath_recovery_seconds": 6,
 		"heartbeat_range": 12,
 		"throw_speed": 1.2
+	},
+	"gear": {
+		"consumable_slots": 3,
+		"pickup_range": 1.0,
+		"lockpick": {
+			"pins": 3,
+			"zone": 0.2,
+			"sweep_seconds": 1.2,
+			"mistakes": 3,
+			"noise": 4,
+			"range": 3
+		}
 	}
 }

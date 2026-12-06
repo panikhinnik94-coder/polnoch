@@ -1,0 +1,40 @@
+{
+	"name": "module.polnoch.fog",
+	"description": "module.polnoch.fog.description",
+	"effect": "fog",
+	"levels": [
+		{
+			"cooldown_seconds": 50,
+			"radius": 5,
+			"seconds": 12,
+			"throw_speed": 1.0,
+			"noise": 10
+		},
+		{
+			"cooldown_seconds": 50,
+			"radius": 7,
+			"seconds": 12,
+			"throw_speed": 1.0,
+			"noise": 10
+		},
+		{
+			"cooldown_seconds": 50,
+			"radius": 7,
+			"seconds": 12,
+			"throw_speed": 1.0,
+			"noise": 10,
+			"slow_percent": 50
+		},
+		{
+			"cooldown_seconds": 50,
+			"radius": 7,
+			"seconds": 12,
+			"throw_speed": 1.0,
+			"noise": 10,
+			"slow_percent": 50,
+			"perks": [
+				"silent"
+			]
+		}
+	]
+}

@@ -10,8 +10,6 @@ import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -113,42 +111,37 @@ public final class ScriptRuntime {
 			case END_ROUND -> this.round.finish(action.value() ? RoundOutcome.SUCCESS : RoundOutcome.FAILED);
 			case DAMAGE -> damage(action.amount(), player);
 			case GIVE -> action.item().flatMap(BuiltInRegistries.ITEM::getOptional).ifPresent(item -> give(item, action.amount(), player));
+			case CLOUD -> cloud(action.amount(), player);
 		}
 	}
 
 	/**
-	 * Gives items to the event's player (or every player in play): into the hotbar from its last slot, so the hand the
-	 * player holds stays as it was; whatever does not fit falls at their feet.
+	 * Gives items to the event's player (or every player in play) the round inventory's way: consumables into their
+	 * slots, key items into theirs (stage 5); whatever does not fit falls at their feet.
 	 */
 	private void give(Item item, int count, Optional<UUID> player) {
-		List<ServerPlayer> targets = player.flatMap(this.round::player)
-				.filter(target -> this.round.role(target.getUUID()).map(role -> role.inPlay()).orElse(false))
-				.map(List::of)
-				.orElseGet(this.round::playersInPlay);
+		for (ServerPlayer target : targets(player, this.round.playersInPlay())) {
+			ItemStack left = this.round.gear().give(target, new ItemStack(item, count));
 
-		for (ServerPlayer target : targets) {
-			ItemStack stack = new ItemStack(item, count);
-			Inventory inventory = target.getInventory();
-
-			for (int slot = Inventory.getSelectionSize() - 1; slot >= 0 && !stack.isEmpty(); slot--) {
-				ItemStack there = inventory.getItem(slot);
-
-				if (there.isEmpty() && slot != inventory.getSelectedSlot()) {
-					inventory.setItem(slot, stack.copy());
-					stack.setCount(0);
-				} else if (ItemStack.isSameItemSameComponents(there, stack) && there.getCount() < there.getMaxStackSize()) {
-					int moved = Math.min(stack.getCount(), there.getMaxStackSize() - there.getCount());
-					there.grow(moved);
-					stack.shrink(moved);
-				}
-			}
-
-			if (!stack.isEmpty() && !inventory.add(stack)) {
-				ItemEntity drop = new ItemEntity(target.level(), target.getX(), target.getY() + 0.5, target.getZ(), stack);
-				drop.setPickUpDelay(10);
-				target.level().addFreshEntity(drop);
+			if (!left.isEmpty()) {
+				this.round.gear().drop(target, left);
 			}
 		}
+	}
+
+	/** Clouds the event's player (or every player in play) for {@code seconds} (stage 5, the gas). */
+	private void cloud(int seconds, Optional<UUID> player) {
+		for (ServerPlayer target : targets(player, this.round.playersAble())) {
+			this.round.gear().cloud(target, seconds);
+		}
+	}
+
+	/** The event's player if they are in play, otherwise {@code everyone}. */
+	private List<ServerPlayer> targets(Optional<UUID> player, List<ServerPlayer> everyone) {
+		return player.flatMap(this.round::player)
+				.filter(target -> this.round.role(target.getUUID()).map(role -> role.inPlay()).orElse(false))
+				.map(List::of)
+				.orElse(everyone);
 	}
 
 	/** Hurts the event's player (or every player in play on their feet) by {@code percent} of their max health. */

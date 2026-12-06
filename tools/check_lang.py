@@ -8,11 +8,12 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 
 - keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
   our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
-- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, Habit, PingKind, NoiseKind,
-  HidingKind, Exposure.Motion, EnemyState, EnemyActivity), listed in
+- keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, PingKind, NoiseKind,
+  HidingKind, Exposure.Motion, EnemyState, EnemyActivity, ConsumableDefinition.Effect), listed in
   DYNAMIC below;
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
 - keys in enemy JSON (data/*/polnoch/enemy/*.json): "name";
+- keys in habit and module JSON (data/*/polnoch/habit|module/*.json): "name", "description";
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
 """
 
@@ -43,7 +44,6 @@ DYNAMIC = [
      ["trial.polnoch.finale.{id}.title", "trial.polnoch.finale.{id}.subtitle"], {"none"}),
     # Round.stageChanged: the action bar when a hit makes the stage worse (unconscious has its own chat message).
     ("src/main/java/dev/polnoch/body/HealthStage.java", "HealthStage", ["message.polnoch.trial.hurt.{id}"], {"intact", "downed"}),
-    ("src/main/java/dev/polnoch/player/Habit.java", "Habit", ["trial.polnoch.habit.{id}"], set()),
     ("src/main/java/dev/polnoch/ping/PingKind.java", "PingKind", ["hud.polnoch.ping.{id}"], set()),
     # Stage 3: the debug overlay names noises, hiding spots and how a player moves; the HUD names the hiding spot.
     ("src/main/java/dev/polnoch/stealth/NoiseKind.java", "NoiseKind", ["hud.polnoch.noise.{id}"], set()),
@@ -52,12 +52,18 @@ DYNAMIC = [
     # Stage 4: the AI debug overlay and /polnoch enemy list name the state and the activity of an enemy.
     ("src/main/java/dev/polnoch/enemy/EnemyState.java", "EnemyState", ["hud.polnoch.enemy.state.{id}"], set()),
     ("src/main/java/dev/polnoch/enemy/EnemyActivity.java", "EnemyActivity", ["hud.polnoch.enemy.activity.{id}"], set()),
+    # Stage 5: what applying a consumable shows (the ring's label, the action bar when it is done).
+    ("src/main/java/dev/polnoch/gear/ConsumableDefinition.java", "Effect",
+     ["hud.polnoch.applying.{id}", "message.polnoch.gear.applied.{id}"], {"throw", "stun", "lockpick"}),
 ]
 
 # Keys the game builds from our ids (key mapping categories).
 FIXED = {
     "key.category.polnoch.polnoch": "src/client/java/dev/polnoch/client/ping/ClientPings.java (KeyMapping.Category)",
 }
+# The level buttons of the loadout screen (LoadoutScreen builds "screen.polnoch.loadout.level.<n>" for n 0..3).
+for _level in range(4):
+    FIXED[f"screen.polnoch.loadout.level.{_level}"] = "src/client/java/dev/polnoch/client/gear/LoadoutScreen.java (levels 0-3)"
 # Getting into a hiding spot a block offers (Senses.enter builds "hud.polnoch.hint.hide.<kind>" and
 # "hud.polnoch.action.hide.<kind>" for the kinds of the hiding blocks).
 for _kind in ("locker", "crate", "under_bed"):
@@ -131,6 +137,12 @@ def keys_in_trials() -> dict[str, str]:
         name = json.loads(enemy.read_text(encoding="utf-8")).get("name")
         if isinstance(name, str):
             used.setdefault(name, str(enemy.relative_to(ROOT)))
+    for kind in ("habit", "module"):
+        for content in sorted((RESOURCES / "data").glob(f"*/polnoch/{kind}/**/*.json")):
+            data = json.loads(content.read_text(encoding="utf-8"))
+            for field in ("name", "description"):
+                if isinstance(data.get(field), str):
+                    used.setdefault(data[field], str(content.relative_to(ROOT)))
     return used
 
 

@@ -1,0 +1,123 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/snare",
+		"snare": "polnoch:block/snare"
+	},
+	"elements": [
+		{
+			"from": [
+				2,
+				0,
+				2
+			],
+			"to": [
+				14,
+				0.5,
+				14
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						2,
+						2,
+						14,
+						14
+					],
+					"texture": "#snare"
+				},
+				"down": {
+					"uv": [
+						2,
+						2,
+						14,
+						14
+					],
+					"texture": "#snare"
+				}
+			}
+		},
+		{
+			"from": [
+				2,
+				0,
+				3
+			],
+			"to": [
+				14,
+				2,
+				4
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						2,
+						3,
+						14,
+						4
+					],
+					"texture": "#snare"
+				},
+				"south": {
+					"uv": [
+						2,
+						3,
+						14,
+						4
+					],
+					"texture": "#snare"
+				},
+				"up": {
+					"uv": [
+						2,
+						3,
+						14,
+						4
+					],
+					"texture": "#snare"
+				}
+			}
+		},
+		{
+			"from": [
+				2,
+				0,
+				12
+			],
+			"to": [
+				14,
+				2,
+				13
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						2,
+						12,
+						14,
+						13
+					],
+					"texture": "#snare"
+				},
+				"south": {
+					"uv": [
+						2,
+						12,
+						14,
+						13
+					],
+					"texture": "#snare"
+				},
+				"up": {
+					"uv": [
+						2,
+						12,
+						14,
+						13
+					],
+					"texture": "#snare"
+				}
+			}
+		}
+	]
+}

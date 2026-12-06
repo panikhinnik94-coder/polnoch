@@ -1,7 +1,6 @@
 package dev.polnoch.stealth;
 
 import dev.polnoch.data.balance.BalanceDefinition;
-import dev.polnoch.player.Habit;
 
 /**
  * How visible a player is («заметность»), from 0 to 1: the share of {@code visibility.range_full_light} at which an
@@ -33,10 +32,19 @@ public record Exposure(double value, int light, double lightShare, boolean low, 
 		RUN;
 	}
 
+	/** «Тёмная лошадка» in the dark: the light factor is multiplied by this (its file says ×0.7). */
+	public static final double DARK_HORSE_DARK = 0.7;
+
+	/** With or without «Тёмная лошадка» (tests and the overlay use the habit's Bible number). */
 	public static Exposure of(int light, boolean low, Motion motion, HidingKind hiding, boolean darkHorse, BalanceDefinition balance) {
+		return of(light, low, motion, hiding, darkHorse ? DARK_HORSE_DARK : 1.0, balance);
+	}
+
+	/** {@code darkFactor}: the player's {@code dark_visibility} stat (habits), 1 without one. */
+	public static Exposure of(int light, boolean low, Motion motion, HidingKind hiding, double darkFactor, BalanceDefinition balance) {
 		BalanceDefinition.Visibility rules = balance.visibility();
 		BalanceDefinition.Stealth stealth = balance.stealth();
-		double lightShare = lightShare(light, rules, darkHorse);
+		double lightShare = lightShare(light, rules, darkFactor);
 		Motion counted = hiding.hidden() ? Motion.STILL : motion;
 		double value = lightShare;
 		value *= low ? rules.crouchMultiplier() : 1.0;
@@ -51,8 +59,12 @@ public record Exposure(double value, int light, double lightShare, boolean low, 
 
 	/** The light factor: dark_multiplier in the dark, 1 in full light, a straight line between. */
 	public static double lightShare(int light, BalanceDefinition.Visibility rules, boolean darkHorse) {
+		return lightShare(light, rules, darkHorse ? DARK_HORSE_DARK : 1.0);
+	}
+
+	public static double lightShare(int light, BalanceDefinition.Visibility rules, double darkFactor) {
 		if (light <= rules.darkLightThreshold()) {
-			return rules.darkMultiplier() * (darkHorse ? Habit.DARK_HORSE_DARK : 1.0);
+			return rules.darkMultiplier() * darkFactor;
 		}
 
 		if (light >= rules.fullLightLevel()) {

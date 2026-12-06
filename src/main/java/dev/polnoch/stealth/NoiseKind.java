@@ -9,7 +9,8 @@ import dev.polnoch.data.balance.BalanceDefinition;
  * can be made louder or quieter than its base (footsteps on metal, «Лёгкий шаг», the voice's loudness), so the radius
  * of each {@link Noise} is its own. Stage 2 made the first sources (doors, landing, sliding); stage 3 adds footsteps,
  * broken glass, thrown items, the voice and a gasp for air; stage 4 the alarm shout of an enemy (its radius is the
- * enemy's own, the base is the loudest voice).
+ * enemy's own, the base is the loudest voice); stage 5 the gear, searching containers and the decoy (each with the
+ * radius of its own data; the base is a walking step).
  */
 public enum NoiseKind {
 	/** A door opened or closed by hand, a hiding spot entered or left quietly. */
@@ -33,7 +34,13 @@ public enum NoiseKind {
 	/** A gasp for air after holding the breath too long. */
 	GASP,
 	/** An enemy raising the alarm when it spots someone (stage 4): other enemies hear it and come. */
-	SHOUT;
+	SHOUT,
+	/** Gear in use (stage 5): a bandage, a battery, a lock pick slipping, the crack of a shocker or of «Искра». */
+	GEAR,
+	/** Rummaging through a container for loot (stage 5). */
+	SEARCH,
+	/** The chirps of the decoy of «Сверчок» (stage 5). */
+	DECOY;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -51,7 +58,7 @@ public enum NoiseKind {
 			case LANDING -> radii.landing();
 			case RUN -> radii.run();
 			case CROUCH_STEP -> radii.crouchStep();
-			case WALK, GASP -> radii.walk();
+			case WALK, GASP, GEAR, SEARCH, DECOY -> radii.walk();
 			case GLASS -> radii.glassUnderfoot();
 			case THROWN -> radii.thrownItem();
 			case VOICE -> radii.voiceMin();

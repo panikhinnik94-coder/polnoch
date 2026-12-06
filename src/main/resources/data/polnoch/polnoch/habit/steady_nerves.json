@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.steady_nerves",
+	"description": "trial.polnoch.habit.steady_nerves.description",
+	"modifiers": [
+		{
+			"stat": "breath_time",
+			"multiply": 1.5
+		}
+	]
+}

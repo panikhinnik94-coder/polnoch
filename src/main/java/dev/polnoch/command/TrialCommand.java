@@ -33,9 +33,10 @@ import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
+import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.objective.StageRuntime;
 import dev.polnoch.objective.TaskRuntime;
-import dev.polnoch.player.Habit;
+import dev.polnoch.player.HabitDefinition;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.trial.Participant;
@@ -77,7 +78,7 @@ public final class TrialCommand {
 	private static final SuggestionProvider<CommandSourceStack> ROLES = (context, builder) ->
 			SharedSuggestionProvider.suggest(PlayerRole.ids(), builder);
 	private static final SuggestionProvider<CommandSourceStack> HABITS = (context, builder) ->
-			SharedSuggestionProvider.suggest(Habit.ids(), builder);
+			SharedSuggestionProvider.suggest(habitIds(), builder);
 
 	private TrialCommand() {
 	}
@@ -105,6 +106,8 @@ public final class TrialCommand {
 								.executes(context -> spectate(context, IntegerArgumentType.getInteger(context, "round")))))
 				.then(Commands.literal("leave")
 						.executes(TrialCommand::leave))
+				.then(Commands.literal("loadout")
+						.executes(TrialCommand::loadout))
 				.then(Commands.literal("list")
 						.executes(TrialCommand::list))
 				.then(roundCommand("status", false, TrialCommand::status))
@@ -401,10 +404,11 @@ public final class TrialCommand {
 	private static int habit(CommandContext<CommandSourceStack> context, boolean on) throws CommandSyntaxException {
 		ServerPlayer player = EntityArgument.getPlayer(context, "player");
 		String habitId = StringArgumentType.getString(context, "habit");
-		Optional<Habit> habit = Habit.byId(habitId);
+		Identifier id = habitId.contains(":") ? Identifier.tryParse(habitId) : Polnoch.id(habitId);
+		Optional<HabitDefinition> habit = id == null ? Optional.empty() : ContentManager.HABIT.get(id);
 
 		if (habit.isEmpty()) {
-			context.getSource().sendFailure(Component.translatable("commands.polnoch.trial.unknown_habit", habitId, String.join(", ", Habit.ids())));
+			context.getSource().sendFailure(Component.translatable("commands.polnoch.trial.unknown_habit", habitId, String.join(", ", habitIds())));
 			return 0;
 		}
 
@@ -415,10 +419,37 @@ public final class TrialCommand {
 			return 0;
 		}
 
-		participant.get().body().setHabit(player, habit.get(), on);
+		participant.get().body().setHabit(player, id, on);
 		context.getSource().sendSuccess(() -> Component.translatable(on ? "commands.polnoch.trial.habit_on" : "commands.polnoch.trial.habit_off",
-				player.getName(), Component.translatable(habit.get().langKey())), true);
+				player.getName(), Component.translatable(habit.get().name())), true);
 		return 1;
+	}
+
+	/** Opens the loadout screen of the player's round (stage 5): before the round starts playing. */
+	private static int loadout(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		ServerPlayer player = context.getSource().getPlayerOrException();
+		Optional<Round> round = manager(context).flatMap(m -> m.roundOf(player.getUUID()));
+		Optional<Participant> participant = round.flatMap(r -> r.participant(player.getUUID()));
+
+		if (round.isEmpty() || participant.isEmpty()) {
+			context.getSource().sendFailure(Component.translatable("commands.polnoch.trial.not_in_round"));
+			return 0;
+		}
+
+		if (round.get().state().ordinal() >= RoundState.PLAYING.ordinal()) {
+			context.getSource().sendFailure(Component.translatable("message.polnoch.loadout.too_late"));
+			return 0;
+		}
+
+		PolnochNetwork.send(player, round.get().gear().loadoutScreen(participant.get()));
+		return 1;
+	}
+
+	/** Habits by the path of their id (the mod's own) or the whole id (a data pack's). */
+	private static List<String> habitIds() {
+		return ContentManager.HABIT.entries().keySet().stream()
+				.map(id -> id.getNamespace().equals(Polnoch.MOD_ID) ? id.getPath() : id.toString())
+				.toList();
 	}
 
 	private static int role(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

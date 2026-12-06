@@ -16,6 +16,8 @@ import net.minecraft.resources.Identifier;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.gear.ContainerKind;
+import dev.polnoch.gear.LootTable;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.TrialMaps;
 import dev.polnoch.objective.Graphs;
@@ -41,6 +43,7 @@ import dev.polnoch.trial.script.TriggerDefinition;
  * @param scenes   staged scenes for the director, by id
  * @param enemies  who hunts the players (stage 4): kinds of enemy and the map's patrol route of each; a round takes the
  *                 first {@code enemies.base + enemies.per_player × players} of them (the balance)
+ * @param loot     what the containers of the map hold (stage 5): the difficulty and the loot table of each kind of container
  */
 public record TrialDefinition(
 		Identifier map,
@@ -52,7 +55,8 @@ public record TrialDefinition(
 		List<TimerDefinition> timers,
 		List<TriggerDefinition> triggers,
 		Map<String, SceneDefinition> scenes,
-		List<EnemySpawn> enemies
+		List<EnemySpawn> enemies,
+		Loot loot
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -64,7 +68,8 @@ public record TrialDefinition(
 			PolnochCodecs.optional("timers", TimerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::timers),
 			PolnochCodecs.optional("triggers", TriggerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::triggers),
 			PolnochCodecs.optional("scenes", Codec.unboundedMap(Codec.STRING, SceneDefinition.CODEC), Map.of()).forGetter(TrialDefinition::scenes),
-			PolnochCodecs.optional("enemies", EnemySpawn.CODEC.listOf(), List.of()).forGetter(TrialDefinition::enemies)
+			PolnochCodecs.optional("enemies", EnemySpawn.CODEC.listOf(), List.of()).forGetter(TrialDefinition::enemies),
+			PolnochCodecs.optional("loot", Loot.CODEC, Loot.NONE).forGetter(TrialDefinition::loot)
 	).apply(instance, TrialDefinition::new)));
 
 	/** Every task of every stage, in order. */
@@ -199,5 +204,18 @@ public record TrialDefinition(
 			this.timeLimitMinutes.ifPresent(minutes -> checks.range("time_limit_minutes", minutes, 0.1, 600));
 			return checks.problems();
 		}
+	}
+
+	/**
+	 * Loot of a trial (stage 5): the difficulty whose pools the tables roll, and the table of each kind of container on
+	 * the map ({@code polnoch:polygon/supply_box}). A container without a table is empty.
+	 */
+	public record Loot(LootTable.Difficulty difficulty, Map<ContainerKind, Identifier> tables) {
+		public static final Loot NONE = new Loot(LootTable.Difficulty.NORMAL, Map.of());
+
+		public static final Codec<Loot> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Loot>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("difficulty", LootTable.Difficulty.CODEC, LootTable.Difficulty.NORMAL).forGetter(Loot::difficulty),
+				PolnochCodecs.optional("tables", Codec.unboundedMap(ContainerKind.CODEC, Identifier.CODEC), Map.of()).forGetter(Loot::tables)
+		).apply(instance, Loot::new)));
 	}
 }

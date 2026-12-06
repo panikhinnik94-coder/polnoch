@@ -13,6 +13,7 @@ import dev.polnoch.config.ConfigManager;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.debug.DebugMode;
 import dev.polnoch.door.DoorInteractions;
+import dev.polnoch.gear.GearInteractions;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.player.PolnochAttachments;
@@ -24,7 +25,7 @@ import dev.polnoch.trial.TrialManager;
  *
  * <p>Initialization order matters: config first (other systems read it), then registries and
  * attachments, content loading, networking, server state, interactions, trials (whose interactions come
- * first), doors and commands.
+ * first), gear (loot, lock picks, the shocker), doors and commands.
  */
 public final class Polnoch implements ModInitializer {
 	public static final String MOD_ID = "polnoch";
@@ -42,6 +43,7 @@ public final class Polnoch implements ModInitializer {
 		DebugMode.init();
 		InteractionManager.init();
 		TrialManager.init();
+		InteractionManager.register(new GearInteractions());
 		InteractionManager.register(new DoorInteractions());
 		PolnochCommand.init();
 

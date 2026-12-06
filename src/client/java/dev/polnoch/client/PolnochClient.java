@@ -11,9 +11,11 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.enemy.OrderlyRenderer;
+import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.hud.BodyHud;
 import dev.polnoch.client.hud.DebugHud;
 import dev.polnoch.client.hud.EnemyDebugHud;
+import dev.polnoch.client.hud.GearHud;
 import dev.polnoch.client.hud.InteractionHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.StealthDebugHud;
@@ -42,7 +44,9 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientPings.init();
 		ClientStealth.init();
 		ClientEnemies.init();
+		ClientGear.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
+		EntityRendererRegistry.register(PolnochEntities.GADGET, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.ORDERLY, OrderlyRenderer::new);
 
 		DebugHud.register();
@@ -50,6 +54,7 @@ public final class PolnochClient implements ClientModInitializer {
 		PingHud.register();
 		BodyHud.register();
 		StealthHud.register();
+		GearHud.register();
 		InteractionHud.register();
 		StealthDebugHud.register();
 		EnemyDebugHud.register();

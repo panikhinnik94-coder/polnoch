@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import dev.polnoch.Polnoch;
 import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.registry.PolnochBlocks;
 
 /**
@@ -62,6 +63,8 @@ public final class PolygonZero {
 	public static final int GLASS_X = 30;
 	public static final int PUDDLE_X = 32;
 	public static final int GRATE_X = 34;
+	/** The locked side door from the loading bay into the control room (stage 5): in the wall at x 11, at this z. */
+	public static final int SIDE_DOOR_Z = 22;
 
 	private static final BlockState FLOOR = Blocks.POLISHED_ANDESITE.defaultBlockState();
 	private static final BlockState CORRIDOR_FLOOR = Blocks.CONCRETE.gray().defaultBlockState();
@@ -118,6 +121,7 @@ public final class PolygonZero {
 		doors(map);
 		barrier(map);
 		stealth(map);
+		gear(map);
 		enemyHints(map);
 		return map.build();
 	}
@@ -235,6 +239,44 @@ public final class PolygonZero {
 		}
 
 		map.forbid("duct", BARRIER_X, 1, 16, BARRIER_X, 1, 16);
+	}
+
+	/**
+	 * Stage 5: containers to search for loot and a lock to pick.
+	 * <ul>
+	 *     <li>supply boxes: two in the storage, one by the north wall of the loading bay;</li>
+	 *     <li>a nightstand by the beds of the spawn room, another in the control room;</li>
+	 *     <li>a medicine cabinet on the north wall of the spawn room;</li>
+	 *     <li>a locked side door from the loading bay into the control room (object {@code door_side}): with a lock pick
+	 *     the control room opens without the key card.</li>
+	 * </ul>
+	 * The radio room fills with gas from a broken pipe (the trial's script clouds whoever enters it).
+	 */
+	private static void gear(MapTemplate.Builder map) {
+		container(map, PolnochBlocks.SUPPLY_BOX.defaultBlockState(), 13, 1, 6, Direction.EAST);
+		container(map, PolnochBlocks.SUPPLY_BOX.defaultBlockState(), 20, 1, 5, Direction.WEST);
+		container(map, PolnochBlocks.SUPPLY_BOX.defaultBlockState(), 25, 1, 18, Direction.SOUTH);
+		container(map, PolnochBlocks.NIGHTSTAND.defaultBlockState(), 5, 1, COT_Z, Direction.NORTH);
+		container(map, PolnochBlocks.NIGHTSTAND.defaultBlockState(), 10, 1, 19, Direction.WEST);
+		container(map, PolnochBlocks.MEDICINE_CABINET.defaultBlockState(), 3, 2, 1, Direction.SOUTH);
+
+		BlockState lower = PolnochBlocks.DOOR.defaultBlockState()
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+				.setValue(BlockStateProperties.DOOR_HINGE, DoorHingeSide.LEFT)
+				.setValue(BlockStateProperties.OPEN, false)
+				.setValue(BlockStateProperties.POWERED, false)
+				.setValue(InstituteDoorBlock.AJAR, false)
+				.setValue(InstituteDoorBlock.LOCK, DoorLock.LOCKED)
+				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+		map.object("door_side", 11, 1, SIDE_DOOR_Z, lower);
+		map.set(11, 2, SIDE_DOOR_Z, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+
+		// A broken pipe on the radio room's ceiling: the gas comes from here.
+		map.set(40, 4, 6, Blocks.IRON_BARS.defaultBlockState());
+	}
+
+	private static void container(MapTemplate.Builder map, BlockState state, int x, int y, int z, Direction facing) {
+		map.set(x, y, z, state.setValue(LootContainerBlock.FACING, facing).setValue(LootContainerBlock.OPEN, false));
 	}
 
 	/** A wall from (x1, z1) to (x2, z2): painted lower half, white upper half. */

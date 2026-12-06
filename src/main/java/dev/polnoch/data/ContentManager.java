@@ -25,6 +25,10 @@ import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.gear.ConsumableDefinition;
+import dev.polnoch.gear.LootTable;
+import dev.polnoch.gear.ModuleDefinition;
+import dev.polnoch.player.HabitDefinition;
 import dev.polnoch.trial.TrialDefinition;
 
 /**
@@ -47,6 +51,19 @@ public final class ContentManager {
 
 	/** Enemies: senses, speeds, suspicion, memory, doors, attacks (stage 4). */
 	public static final ContentType<EnemyDefinition> ENEMY = register(new ContentType<>("enemy", EnemyDefinition.CODEC, EnemyDefinition::validate));
+
+	/** Habits: modifiers of a player's numbers (stage 5). */
+	public static final ContentType<HabitDefinition> HABIT = register(new ContentType<>("habit", HabitDefinition.CODEC, HabitDefinition::validate));
+
+	/** Consumables: what each one does and its numbers; the id is the item's (stage 5). */
+	public static final ContentType<ConsumableDefinition> CONSUMABLE = register(new ContentType<>("consumable", ConsumableDefinition.CODEC,
+			ConsumableDefinition::validate));
+
+	/** Modules: the active abilities with their levels (stage 5). */
+	public static final ContentType<ModuleDefinition> MODULE = register(new ContentType<>("module", ModuleDefinition.CODEC, ModuleDefinition::validate));
+
+	/** Loot tables by zone and kind of container, with a pool for each difficulty (stage 5). */
+	public static final ContentType<LootTable> LOOT = register(new ContentType<>("loot", LootTable.CODEC, LootTable::validate));
 
 	private static volatile ContentReport lastReport = ContentReport.EMPTY;
 

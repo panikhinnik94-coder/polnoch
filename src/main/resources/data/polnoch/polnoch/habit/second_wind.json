@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.second_wind",
+	"description": "trial.polnoch.habit.second_wind.description",
+	"modifiers": [
+		{
+			"stat": "sprint_time",
+			"multiply": 1.25
+		}
+	]
+}

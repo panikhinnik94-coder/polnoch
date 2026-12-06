@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.hoarder",
+	"description": "trial.polnoch.habit.hoarder.description",
+	"modifiers": [
+		{
+			"stat": "consumable_slots",
+			"add": 1
+		}
+	]
+}

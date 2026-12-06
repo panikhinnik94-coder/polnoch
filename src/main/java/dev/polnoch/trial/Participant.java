@@ -3,15 +3,19 @@ package dev.polnoch.trial;
 import java.util.UUID;
 
 import dev.polnoch.body.Body;
+import dev.polnoch.gear.Gear;
+import dev.polnoch.gear.Loadout;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.stealth.Concealment;
 
-/** A player of a round: role, connection, body and what they did. */
+/** A player of a round: role, connection, body, stealth, gear and what they did. */
 public final class Participant {
 	private final UUID id;
 	private final Body body;
 	private final Concealment concealment;
+	private final Gear gear;
+	private Loadout loadout = Loadout.DEFAULT;
 	private String name;
 	private PlayerRole role;
 	private boolean connected = true;
@@ -23,12 +27,27 @@ public final class Participant {
 	private UUID watching;
 	private TrialHudPayload lastHud;
 
-	Participant(UUID id, String name, PlayerRole role, Body body, Concealment concealment) {
+	Participant(UUID id, String name, PlayerRole role, Body body, Concealment concealment, Gear gear) {
 		this.id = id;
 		this.name = name;
 		this.role = role;
 		this.body = body;
 		this.concealment = concealment;
+		this.gear = gear;
+	}
+
+	/** The player's gear in this round: night vision, module, clouding, the lock pick's game (stage 5). */
+	public Gear gear() {
+		return this.gear;
+	}
+
+	/** What the player takes into the round (chosen on the loadout screen; the default otherwise). */
+	public Loadout loadout() {
+		return this.loadout;
+	}
+
+	void setLoadout(Loadout loadout) {
+		this.loadout = loadout;
 	}
 
 	/** The player's stealth in this round: visibility, footsteps, hiding, breath. */

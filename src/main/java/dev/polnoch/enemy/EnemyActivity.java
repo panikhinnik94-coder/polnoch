@@ -16,10 +16,12 @@ public enum EnemyActivity {
 	WINDUP,
 	/** Holding a grabbed player. */
 	GRAB,
-	/** Stunned: a grabbed player broke free. */
+	/** Stunned: a grabbed player broke free, «Искра», a shocker (stage 5). */
 	STUNNED,
 	/** Looking into a hiding spot. */
-	CHECK_SPOT;
+	CHECK_SPOT,
+	/** Held by a snare of «Капкан» (stage 5). */
+	TRAPPED;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

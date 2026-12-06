@@ -23,7 +23,7 @@ import dev.polnoch.body.Body;
 import dev.polnoch.body.BodyState;
 import dev.polnoch.body.Motion;
 import dev.polnoch.data.balance.BalanceDefinition;
-import dev.polnoch.player.Habit;
+import dev.polnoch.player.Stat;
 import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.stealth.block.CotBlock;
 
@@ -195,7 +195,7 @@ public final class Concealment {
 		}
 
 		int light = light(player);
-		this.exposure = Exposure.of(light, low || this.hiding.prone(), motion, this.hiding, body.has(Habit.DARK_HORSE), balance);
+		this.exposure = Exposure.of(light, low || this.hiding.prone(), motion, this.hiding, body.stat(Stat.DARK_VISIBILITY), balance);
 
 		if (moving && player.onGround() && !this.hiding.enclosed() && (state.motion() == Motion.NONE || state.motion() == Motion.PRONE)) {
 			this.walked += moved;
@@ -206,7 +206,7 @@ public final class Concealment {
 			}
 		}
 
-		this.breathScale = body.has(Habit.STEADY_NERVES) ? Habit.STEADY_NERVES_BREATH : 1.0;
+		this.breathScale = body.stat(Stat.BREATH_TIME);
 		tickBreath(player, balance);
 
 		if (this.ticks % THREAT_EVERY == 0) {
@@ -237,8 +237,8 @@ public final class Concealment {
 			kind = low ? NoiseKind.CROUCH_STEP : motion == Exposure.Motion.RUN ? NoiseKind.RUN : NoiseKind.WALK;
 			radius = kind.radius(balance.noiseRadius()) * surface.multiplier(balance.stealth());
 
-			if (kind != NoiseKind.RUN && body.has(Habit.LIGHT_STEP)) {
-				radius *= Habit.LIGHT_STEP_NOISE;
+			if (kind != NoiseKind.RUN) {
+				radius *= body.stat(Stat.STEP_NOISE);
 			}
 		}
 

@@ -6,7 +6,8 @@
 		"trial.polnoch.polygon_0.briefing.2",
 		"trial.polnoch.polygon_0.briefing.3",
 		"trial.polnoch.polygon_0.briefing.4",
-		"trial.polnoch.polygon_0.briefing.5"
+		"trial.polnoch.polygon_0.briefing.5",
+		"trial.polnoch.polygon_0.briefing.6"
 	],
 	"timings": {
 		"waiting_seconds": 10,
@@ -102,9 +103,7 @@
 			"event": "state_changed",
 			"id": "playing",
 			"actions": [
-				{"type": "play_scene", "scene": "intro"},
-				{"type": "give", "item": "polnoch:bottle", "amount": 1},
-				{"type": "give", "item": "polnoch:brick", "amount": 1}
+				{"type": "play_scene", "scene": "intro"}
 			]
 		},
 		{
@@ -167,6 +166,15 @@
 				{"type": "door", "object": "exit_door_right"},
 				{"type": "message", "text": "trial.polnoch.polygon_0.msg.exit_open", "display": "title", "subtitle": "trial.polnoch.polygon_0.msg.exit_open.subtitle"}
 			]
+		},
+		{
+			"event": "zone_entered",
+			"id": "radio",
+			"once": false,
+			"actions": [
+				{"type": "message", "text": "trial.polnoch.polygon_0.msg.gas", "display": "actionbar"},
+				{"type": "cloud", "amount": 12}
+			]
 		}
 	],
 	"scenes": {
@@ -193,5 +201,13 @@
 	"enemies": [
 		{"type": "polnoch:orderly", "route": "west"},
 		{"type": "polnoch:orderly", "route": "east"}
-	]
+	],
+	"loot": {
+		"difficulty": "normal",
+		"tables": {
+			"supply_box": "polnoch:polygon/supply_box",
+			"nightstand": "polnoch:polygon/nightstand",
+			"medicine_cabinet": "polnoch:polygon/medicine_cabinet"
+		}
+	}
 }

@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.medic_training",
+	"description": "trial.polnoch.habit.medic_training.description",
+	"modifiers": [
+		{
+			"stat": "revive_time",
+			"multiply": 0.7142857142857143
+		}
+	]
+}

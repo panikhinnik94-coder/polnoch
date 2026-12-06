@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.light_step",
+	"description": "trial.polnoch.habit.light_step.description",
+	"modifiers": [
+		{
+			"stat": "step_noise",
+			"multiply": 0.7
+		}
+	]
+}

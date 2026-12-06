@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.steel_spine",
+	"description": "trial.polnoch.habit.steel_spine.description",
+	"modifiers": [
+		{
+			"stat": "self_revives",
+			"add": 1
+		}
+	]
+}

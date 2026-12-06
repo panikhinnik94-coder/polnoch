@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.dark_horse",
+	"description": "trial.polnoch.habit.dark_horse.description",
+	"modifiers": [
+		{
+			"stat": "dark_visibility",
+			"multiply": 0.7
+		}
+	]
+}

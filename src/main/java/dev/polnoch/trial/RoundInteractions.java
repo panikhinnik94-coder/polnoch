@@ -14,8 +14,8 @@ import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundObject;
 import dev.polnoch.objective.UseResult;
-import dev.polnoch.player.Habit;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.player.Stat;
 
 /**
  * What a player can do in a playing round: use its objects (a click or a hold, as the task says), help an unconscious
@@ -97,7 +97,7 @@ final class RoundInteractions implements InteractionProvider {
 
 		Body helperBody = round.participant(helper.getUUID()).orElseThrow().body();
 		Body targetBody = round.participant(target.getUUID()).orElseThrow().body();
-		double seconds = round.balance().downed().reviveDurationSeconds() * (helperBody.has(Habit.MEDIC_TRAINING) ? Habit.MEDIC_TRAINING_TIME : 1.0);
+		double seconds = round.balance().downed().reviveDurationSeconds() * helperBody.stat(Stat.REVIVE_TIME);
 		double range = round.balance().downed().reviveRange();
 		String name = helper.getName().getString();
 

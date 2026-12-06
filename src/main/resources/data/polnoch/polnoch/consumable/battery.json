@@ -1,0 +1,6 @@
+{
+	"effect": "battery",
+	"use_seconds": 1,
+	"stack": 2,
+	"noise": 2
+}

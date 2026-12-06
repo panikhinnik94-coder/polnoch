@@ -52,6 +52,9 @@ import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.enemy.Enemies;
+import dev.polnoch.gear.Gear;
+import dev.polnoch.gear.Loadout;
+import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
@@ -89,7 +92,7 @@ import dev.polnoch.trial.script.ZoneTracker;
  * One round of a trial: the state machine ({@link RoundState}), its players and their bodies, its instance and its
  * objectives. Everything runs on the server thread, driven by {@link TrialManager}.
  */
-public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host, Enemies.Host {
+public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host, Enemies.Host, Gear.Host {
 	/** Time per tick a round may spend placing its map. */
 	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
 	/** When nobody in play is on their feet and nobody can get up alone, the unconscious drop out after this. */
@@ -119,6 +122,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final List<Noise> noises = new ArrayList<>();
 	private final Senses senses;
 	private final Enemies enemies;
+	private final RoundGear gear;
 	private final boolean enemiesOn;
 	private long noiseCount;
 	private final List<RoundState> history = new ArrayList<>();
@@ -153,6 +157,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.pings = new Pings(this);
 		this.senses = new Senses(this);
 		this.enemies = new Enemies(this);
+		this.gear = new RoundGear(this);
 		this.enemiesOn = options.enemies();
 		this.history.add(RoundState.WAITING);
 
@@ -266,6 +271,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.enemies;
 	}
 
+	/** Gear of the round (stage 5): loadouts, the round inventory, consumables, the lock pick, modules, loot. */
+	public RoundGear gear() {
+		return this.gear;
+	}
+
 	@Override
 	public BalanceDefinition balance() {
 		return this.balance;
@@ -298,14 +308,25 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			return false;
 		}
 
-		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role, new Body(this), new Concealment(this));
+		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role, new Body(this), new Concealment(this), new Gear(this));
 		this.participants.put(player.getUUID(), participant);
 
 		if (this.state.playersInside()) {
 			moveIn(player, participant, this.participants.size() - 1);
+		} else if (role.inPlay()) {
+			player.sendSystemMessage(loadoutInvite());
 		}
 
 		return true;
+	}
+
+	/** "[Снаряжение]": opens the loadout screen before the round starts (stage 5). */
+	private static Component loadoutInvite() {
+		MutableComponent button = Component.translatable("message.polnoch.loadout.button")
+				.withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+						.withClickEvent(new ClickEvent.RunCommand("/polnoch trial loadout"))
+						.withHoverEvent(new HoverEvent.ShowText(Component.translatable("message.polnoch.loadout.hover"))));
+		return Component.translatable("message.polnoch.loadout.invite", button);
 	}
 
 	public int playersCount() {
@@ -453,6 +474,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		this.zones.setUp();
+		this.gear.setUp();
 		int spawn = 0;
 
 		for (Participant participant : List.copyOf(this.participants.values())) {
@@ -489,6 +511,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.pings.tick();
 		this.senses.tick();
 		this.enemies.tick();
+		this.gear.tick();
 
 		if (DebugMode.isEnabled() && this.senses.debugDue()) {
 			StealthDebugPayload overlay = this.senses.debugPayload();
@@ -665,6 +688,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.director.stopAll();
 		this.enemies.removeAll();
+		this.gear.clear();
 		setState(RoundState.FINALE);
 		showTitle(Component.translatable("trial.polnoch.finale." + result.id() + ".title"),
 				Component.translatable("trial.polnoch.finale." + result.id() + ".subtitle"));
@@ -701,6 +725,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** Frees the instance and forgets the round. */
 	private void close() {
 		this.enemies.removeAll();
+		this.gear.clear();
 
 		if (this.instance != null) {
 			this.manager.instances().release(this.instance);
@@ -729,6 +754,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		this.enemies.removeAll();
+		this.gear.clear();
 
 		for (Participant participant : this.participants.values()) {
 			if (participant.inside() && !participant.left()) {
@@ -794,6 +820,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		if (participant.role().inPlay()) {
 			participant.body().attach(player);
 			participant.concealment().attach(player);
+			this.gear.enter(player, participant, true);
 		}
 
 		this.pings.sendAll(player);
@@ -807,6 +834,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	}
 
 	private void sendHome(ServerPlayer player, Participant participant) {
+		this.gear.leave(player, participant);
 		participant.concealment().detach(player, participant.body());
 		this.senses.forget(participant.id());
 		participant.body().detach(player);
@@ -909,6 +937,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		if (participant.role().inPlay()) {
 			participant.body().attach(player);
 			participant.concealment().attach(player);
+			this.gear.enter(player, participant, false);
 		}
 
 		this.pings.sendAll(player);
@@ -996,6 +1025,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			broadcast(Component.translatable("message.polnoch.trial.out", player.getName()).withStyle(ChatFormatting.RED));
 		} else if (participant.role().inPlay() && participant.body().attached()) {
 			participant.body().hurt(player);
+			this.gear.hurt(player, participant);
 		}
 
 		flush();
@@ -1356,6 +1386,35 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 	}
 
+	/** A gear key of a player: the night vision device or the module (stage 5). */
+	void onGearKey(ServerPlayer player, GearKeyPayload.Key key) {
+		this.gear.key(player, key);
+	}
+
+	/** A press in the lock pick's game, or giving up (stage 5). */
+	void onLockpickInput(ServerPlayer player, float position, boolean cancel) {
+		if (this.state == RoundState.PLAYING) {
+			this.gear.lockpickInput(player, position, cancel);
+		}
+	}
+
+	/** The player chose a loadout on the loadout screen (stage 5). */
+	void onLoadout(ServerPlayer player, Loadout loadout) {
+		this.gear.chooseLoadout(player, loadout);
+	}
+
+	/** Smoke of «Туман» between two points: nothing is seen through it (stage 5). */
+	@Override
+	public boolean blocksSight(Vec3 from, Vec3 to) {
+		return this.gear.modules().blocksSight(from, to);
+	}
+
+	/** A snare of «Капкан» a calm enemy steps around (stage 5). */
+	@Override
+	public boolean avoided(BlockPos pos) {
+		return this.gear.modules().avoided(pos);
+	}
+
 	@Override
 	public List<ServerPlayer> playersInPlayIn(String zone) {
 		AABB box = zoneBox(zone);
@@ -1395,6 +1454,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 			this.objectives.playerGone(player.getUUID());
 			this.zones.forget(player.getUUID());
+			this.gear.leave(player, participant);
 			participant.concealment().detach(player, participant.body());
 			this.senses.forget(participant.id());
 			participant.body().detach(player);
@@ -1408,6 +1468,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			player.setCamera(player);
 			participant.body().attach(player);
 			participant.concealment().attach(player);
+			this.gear.enter(player, participant, false);
 		}
 
 		if (previous.inPlay() != role.inPlay() || role == PlayerRole.DOWNED) {

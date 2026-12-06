@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.no_panic",
+	"description": "trial.polnoch.habit.no_panic.description",
+	"modifiers": [
+		{
+			"stat": "clouding_time",
+			"multiply": 0.5
+		}
+	]
+}

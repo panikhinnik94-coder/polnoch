@@ -135,6 +135,12 @@ public final class Enemies {
 
 		/** Hurts a player by a share of their full health. */
 		void hurt(ServerPlayer player, double percent);
+
+		/**
+		 * A place an enemy that is not hunting steps around (stage 5: a snare of «Капкан» it can see). A hunting enemy runs
+		 * straight on.
+		 */
+		boolean avoided(BlockPos pos);
 	}
 
 	/**
@@ -357,6 +363,11 @@ public final class Enemies {
 	}
 
 	EnemyPaths.Rules rules(boolean hunting) {
+		return rules(hunting, hunting);
+	}
+
+	/** {@code breaksBoards}: it may tear boards off; {@code hunting}: it runs straight over snares it sees. */
+	EnemyPaths.Rules rules(boolean breaksBoards, boolean hunting) {
 		return new EnemyPaths.Rules() {
 			@Override
 			public boolean opensDoors() {
@@ -365,12 +376,12 @@ public final class Enemies {
 
 			@Override
 			public boolean breaksBoards() {
-				return hunting;
+				return breaksBoards;
 			}
 
 			@Override
 			public boolean forbidden(BlockPos pos) {
-				return Enemies.this.forbidden(pos);
+				return Enemies.this.forbidden(pos) || !hunting && Enemies.this.host.avoided(pos);
 			}
 
 			@Override
@@ -576,6 +587,12 @@ public final class Enemies {
 	/** Whether an enemy holds the player. */
 	public boolean grabbed(UUID player) {
 		return this.grabs.containsKey(player);
+	}
+
+	/** The enemy that holds the player, if any (stage 5: a shocker or «Искра» stuns it). */
+	public Optional<EnemyBrain> holder(UUID player) {
+		Grab grab = this.grabs.get(player);
+		return grab == null ? Optional.empty() : Optional.of(grab.brain);
 	}
 
 	/** Whether this enemy holds someone. */

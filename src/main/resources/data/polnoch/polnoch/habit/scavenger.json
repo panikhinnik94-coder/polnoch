@@ -1,0 +1,14 @@
+{
+	"name": "trial.polnoch.habit.scavenger",
+	"description": "trial.polnoch.habit.scavenger.description",
+	"modifiers": [
+		{
+			"stat": "search_time",
+			"multiply": 0.6
+		},
+		{
+			"stat": "search_noise",
+			"multiply": 0.5
+		}
+	]
+}

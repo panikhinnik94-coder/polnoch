@@ -31,7 +31,8 @@ public record BalanceDefinition(
 		Moves moves,
 		Doors doors,
 		Pings pings,
-		Stealth stealth
+		Stealth stealth,
+		Gear gear
 ) {
 	/** The balance used by trials unless a trial names another one. */
 	public static final Identifier DEFAULT_ID = Polnoch.id("default");
@@ -51,7 +52,8 @@ public record BalanceDefinition(
 			PolnochCodecs.field("moves", Moves.CODEC).forGetter(BalanceDefinition::moves),
 			PolnochCodecs.field("doors", Doors.CODEC).forGetter(BalanceDefinition::doors),
 			PolnochCodecs.field("pings", Pings.CODEC).forGetter(BalanceDefinition::pings),
-			PolnochCodecs.field("stealth", Stealth.CODEC).forGetter(BalanceDefinition::stealth)
+			PolnochCodecs.field("stealth", Stealth.CODEC).forGetter(BalanceDefinition::stealth),
+			PolnochCodecs.field("gear", Gear.CODEC).forGetter(BalanceDefinition::gear)
 	).apply(instance, BalanceDefinition::new)));
 
 	/** Enemies at the start of a trial for the given number of players. */
@@ -155,6 +157,16 @@ public record BalanceDefinition(
 				.range("stealth.breath_recovery_seconds", stealth.breathRecoverySeconds(), 1, 60)
 				.range("stealth.heartbeat_range", stealth.heartbeatRange(), 1, 64)
 				.range("stealth.throw_speed", stealth.throwSpeed(), 0.2, 4);
+
+		Gear gear = this.gear;
+		checks.range("gear.consumable_slots", gear.consumableSlots(), 1, 4)
+				.range("gear.lockpick.pins", gear.lockpick().pins(), 1, 8)
+				.range("gear.lockpick.zone", gear.lockpick().zone(), 0.02, 0.9)
+				.range("gear.lockpick.sweep_seconds", gear.lockpick().sweepSeconds(), 0.2, 10)
+				.range("gear.lockpick.mistakes", gear.lockpick().mistakes(), 1, 10)
+				.range("gear.lockpick.noise", gear.lockpick().noise(), 0, 64)
+				.range("gear.lockpick.range", gear.lockpick().range(), 1, 6)
+				.range("gear.pickup_range", gear.pickupRange(), 0.5, 4);
 
 		checks.range("hiding_search.base_find_chance", this.hidingSearch.baseFindChance(), 0, 1)
 				.range("hiding_search.seen_entering_bonus", this.hidingSearch.seenEnteringBonus(), 0, 1)
@@ -347,6 +359,35 @@ public record BalanceDefinition(
 				PolnochCodecs.field("heartbeat_range", Codec.DOUBLE).forGetter(Stealth::heartbeatRange),
 				PolnochCodecs.field("throw_speed", Codec.DOUBLE).forGetter(Stealth::throwSpeed)
 		).apply(instance, Stealth::new)));
+	}
+
+	/**
+	 * Gear (stage 5; decisions of the stage, docs/BIBLE.md «Числа снаряжения»): consumable slots of the round inventory
+	 * (habits may add more), how far a player picks up a consumable lying on the floor, and the lock pick's game.
+	 */
+	public record Gear(int consumableSlots, double pickupRange, Lockpick lockpick) {
+		public static final Codec<Gear> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Gear>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("consumable_slots", Codec.INT).forGetter(Gear::consumableSlots),
+				PolnochCodecs.field("pickup_range", Codec.DOUBLE).forGetter(Gear::pickupRange),
+				PolnochCodecs.field("lockpick", Lockpick.CODEC).forGetter(Gear::lockpick)
+		).apply(instance, Gear::new)));
+	}
+
+	/**
+	 * The lock pick's game: {@code pins} pins to lift one after another; a marker runs across the lock in
+	 * {@code sweep_seconds} and back, and a press lifts the pin when the marker is in its zone, {@code zone} of the width
+	 * of the lock wide. A miss clicks ({@code noise} blocks); after {@code mistakes} misses the pick breaks. The player
+	 * must stay within {@code range} blocks of the lock.
+	 */
+	public record Lockpick(int pins, double zone, double sweepSeconds, int mistakes, double noise, double range) {
+		public static final Codec<Lockpick> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Lockpick>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("pins", Codec.INT).forGetter(Lockpick::pins),
+				PolnochCodecs.field("zone", Codec.DOUBLE).forGetter(Lockpick::zone),
+				PolnochCodecs.field("sweep_seconds", Codec.DOUBLE).forGetter(Lockpick::sweepSeconds),
+				PolnochCodecs.field("mistakes", Codec.INT).forGetter(Lockpick::mistakes),
+				PolnochCodecs.field("noise", Codec.DOUBLE).forGetter(Lockpick::noise),
+				PolnochCodecs.field("range", Codec.DOUBLE).forGetter(Lockpick::range)
+		).apply(instance, Lockpick::new)));
 	}
 
 	/** Requirements for the S broadcast rating. */

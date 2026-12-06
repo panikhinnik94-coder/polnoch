@@ -108,7 +108,14 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 
 		ItemEntity brick = new ItemEntity(level, at.x, at.y + 0.1, at.z, getItem().copyWithCount(1));
 		brick.setDeltaMovement(Vec3.ZERO);
-		brick.setPickUpDelay(10);
+
+		if (TrialManager.get(level.getServer()).flatMap(manager -> manager.roundIn(level)).isPresent()) {
+			// In a round only the round picks consumables up, when the player has a free slot (stage 5).
+			brick.setNeverPickUp();
+		} else {
+			brick.setPickUpDelay(10);
+		}
+
 		level.addFreshEntity(brick);
 		discard();
 	}

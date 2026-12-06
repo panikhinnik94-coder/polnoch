@@ -658,6 +658,18 @@
 		},
 		{
 			"when": {
+				"facing": "east",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "locked"
+			},
+			"apply": {
+				"model": "polnoch:block/door_padlock"
+			}
+		},
+		{
+			"when": {
 				"facing": "south",
 				"half": "lower",
 				"open": "false",
@@ -723,6 +735,19 @@
 		},
 		{
 			"when": {
+				"facing": "south",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "locked"
+			},
+			"apply": {
+				"model": "polnoch:block/door_padlock",
+				"y": 90
+			}
+		},
+		{
+			"when": {
 				"facing": "west",
 				"half": "lower",
 				"open": "false",
@@ -788,6 +813,19 @@
 		},
 		{
 			"when": {
+				"facing": "west",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "locked"
+			},
+			"apply": {
+				"model": "polnoch:block/door_padlock",
+				"y": 180
+			}
+		},
+		{
+			"when": {
 				"facing": "north",
 				"half": "lower",
 				"open": "false",
@@ -848,6 +886,19 @@
 			},
 			"apply": {
 				"model": "polnoch:block/door_card_reader",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "lower",
+				"open": "false",
+				"ajar": "false",
+				"lock": "locked"
+			},
+			"apply": {
+				"model": "polnoch:block/door_padlock",
 				"y": 270
 			}
 		}

@@ -1,0 +1,42 @@
+{
+	"name": "module.polnoch.vigor",
+	"description": "module.polnoch.vigor.description",
+	"effect": "vigor",
+	"levels": [
+		{
+			"cooldown_seconds": 60,
+			"radius": 6,
+			"heal_stages": 1,
+			"speed_percent": 30,
+			"seconds": 6
+		},
+		{
+			"cooldown_seconds": 60,
+			"radius": 8,
+			"heal_stages": 1,
+			"speed_percent": 30,
+			"seconds": 6
+		},
+		{
+			"cooldown_seconds": 60,
+			"radius": 8,
+			"heal_stages": 1,
+			"speed_percent": 30,
+			"seconds": 6,
+			"perks": [
+				"revive"
+			]
+		},
+		{
+			"cooldown_seconds": 60,
+			"radius": 8,
+			"heal_stages": 1,
+			"speed_percent": 30,
+			"seconds": 6,
+			"perks": [
+				"revive",
+				"cure_clouding"
+			]
+		}
+	]
+}

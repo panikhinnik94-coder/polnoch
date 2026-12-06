@@ -26,6 +26,15 @@ block state (north y0, east y90, south y180, west y270):
 * crate (polnoch:crate): a wooden crate; open, its lid leans up against the back;
 * cot (polnoch:cot): a mattress on an iron frame 10 pixels up, four legs;
 * broken glass and puddle: a layer one pixel thick; floor grate: a full block.
+
+Stage 5 adds the gear: the items, the containers to search for loot and the snare of «Капкан», and a padlock over a
+closed door (lock=locked). The containers are drawn facing north like the hiding spots and have a searched (open) look:
+
+* supply box (polnoch:supply_box): a small box of planks; open, its lid stands up at the back;
+* nightstand (polnoch:nightstand): a cabinet with a drawer; open, the drawer is pulled out;
+* medicine cabinet (polnoch:medicine_cabinet): hangs on the wall behind it; open, the door stands to the side and the
+  shelves show;
+* snare (polnoch:snare): open steel jaws on the floor.
 """
 
 from __future__ import annotations
@@ -149,6 +158,19 @@ def card_reader() -> Json:
     }
 
 
+def padlock() -> Json:
+    """Stage 5: a hasp with a padlock on both sides of a locked door (lock=locked)."""
+    texture = "polnoch:block/door_lock"
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": texture, "lock": texture},
+        "elements": [
+            plate("#lock", -1, 0, 6, 11, 6, 10, "west"),
+            plate("#lock", 3, 4, 6, 11, 6, 10, "east"),
+        ],
+    }
+
+
 def seal() -> Json:
     texture = "polnoch:block/door_seal"
     return {
@@ -187,6 +209,8 @@ def blockstate() -> Json:
             parts.append(part({**closed, "lock": "sealed"}, "polnoch:block/door_seal", CLOSED_Y[facing]))
         parts.append(part({"facing": facing, "half": "lower", "open": "false", "ajar": "false", "lock": "keycard"},
                           "polnoch:block/door_card_reader", CLOSED_Y[facing]))
+        parts.append(part({"facing": facing, "half": "lower", "open": "false", "ajar": "false", "lock": "locked"},
+                          "polnoch:block/door_padlock", CLOSED_Y[facing]))
     return {"multipart": parts}
 
 
@@ -339,6 +363,83 @@ def single(model: str) -> Json:
     return {"variants": {"": {"model": model}}}
 
 
+# --- Stage 5: containers and the snare ------------------------------------------------------------------
+
+def box(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, spec: dict[str, tuple[str, list[float]]]) -> Json:
+    return {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": faces(spec)}
+
+
+def supply_box(open_: bool) -> Json:
+    side, top, inside = "#side", "#top", "#inside"
+    textures = {"particle": "polnoch:block/supply_box_side", "side": "polnoch:block/supply_box_side", "top": "polnoch:block/supply_box_top",
+                "inside": "polnoch:block/box_inside"}
+    height = 8 if open_ else 9
+    body = box(2, 0, 3, 14, height, 13, {
+        "north": (side, [2, 16 - height, 14, 16]), "south": (side, [2, 16 - height, 14, 16]),
+        "east": (side, [3, 16 - height, 13, 16]), "west": (side, [3, 16 - height, 13, 16]),
+        "up": (inside if open_ else top, [2, 3, 14, 13]), "down": (top, [2, 3, 14, 13])})
+    elements = [body]
+    if open_:
+        # The lid stands up against the back.
+        elements.append(box(2, 8, 13, 14, 18, 14, {
+            "north": (top, [2, 3, 14, 13]), "south": (top, [2, 3, 14, 13]), "east": (side, [0, 0, 1, 10]), "west": (side, [0, 0, 1, 10]),
+            "up": (side, [2, 0, 14, 1])}))
+    return {"ambientocclusion": False, "textures": textures, "elements": elements}
+
+
+def nightstand(open_: bool) -> Json:
+    side, front, top, inside = "#side", "#front", "#top", "#inside"
+    textures = {"particle": "polnoch:block/nightstand_side", "side": "polnoch:block/nightstand_side", "front": "polnoch:block/nightstand_front",
+                "top": "polnoch:block/nightstand_top", "inside": "polnoch:block/box_inside"}
+    elements = [box(1, 0, 2, 15, 14, 15, {
+        "north": (front, [1, 2, 15, 16]), "south": (side, [1, 2, 15, 16]), "east": (side, [2, 2, 15, 16]), "west": (side, [1, 2, 14, 16]),
+        "up": (top, [1, 2, 15, 15]), "down": (side, [1, 2, 15, 15])})]
+    if open_:
+        # The drawer pulled out to the front.
+        elements.append(box(2, 9, -4, 14, 13, 2, {
+            "north": (front, [2, 3, 14, 7]), "east": (side, [0, 3, 6, 7]), "west": (side, [0, 3, 6, 7]),
+            "up": (inside, [2, 0, 14, 6]), "down": (side, [2, 0, 14, 6])}))
+    return {"ambientocclusion": False, "textures": textures, "elements": elements}
+
+
+def medicine_cabinet(open_: bool) -> Json:
+    door, inside = "#door", "#inside"
+    textures = {"particle": "polnoch:block/medicine_cabinet", "door": "polnoch:block/medicine_cabinet",
+                "inside": "polnoch:block/medicine_cabinet_inside"}
+    elements = [box(2, 3, 11, 14, 15, 16, {
+        "north": (inside if open_ else door, [2, 2, 14, 14]), "south": (door, [0, 0, 1, 16]), "east": (door, [0, 0, 5, 1]),
+        "west": (door, [0, 0, 5, 1]), "up": (door, [0, 0, 12, 1]), "down": (door, [0, 0, 12, 1])})]
+    if open_:
+        # The door swung open on its west hinge.
+        elements.append(box(1, 3, -1, 2, 15, 11, {
+            "west": (door, [2, 2, 14, 14]), "east": (door, [2, 2, 14, 14]), "north": (door, [0, 0, 1, 12]), "up": (door, [0, 0, 1, 12])}))
+    return {"ambientocclusion": False, "textures": textures, "elements": elements}
+
+
+def snare() -> Json:
+    texture = "#snare"
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/snare", "snare": "polnoch:block/snare"},
+        "elements": [
+            box(2, 0, 2, 14, 0.5, 14, {"up": (texture, [2, 2, 14, 14]), "down": (texture, [2, 2, 14, 14])}),
+            box(2, 0, 3, 14, 2, 4, {"north": (texture, [2, 3, 14, 4]), "south": (texture, [2, 3, 14, 4]), "up": (texture, [2, 3, 14, 4])}),
+            box(2, 0, 12, 14, 2, 13, {"north": (texture, [2, 12, 14, 13]), "south": (texture, [2, 12, 14, 13]), "up": (texture, [2, 12, 14, 13])}),
+        ],
+    }
+
+
+def open_blockstate(model: str) -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for open_ in ("false", "true"):
+            entry: Json = {"model": model + ("_open" if open_ == "true" else "")}
+            if y:
+                entry["y"] = y
+            variants[f"facing={facing},open={open_}"] = entry
+    return {"variants": variants}
+
+
 # --- Items ------------------------------------------------------------------------------------------
 
 def item_definition(model: str) -> Json:
@@ -390,6 +491,21 @@ def files() -> dict[str, Json]:
     for name in ("locker", "bottle", "brick"):
         result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
         result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
+
+    # Stage 5.
+    result["models/block/door_padlock.json"] = padlock()
+    for name in ("bandage", "syringe", "antidote", "battery", "lockpick", "shocker", "smoke_canister", "cricket"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
+        result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
+    for name, model in (("supply_box", supply_box), ("nightstand", nightstand), ("medicine_cabinet", medicine_cabinet)):
+        result[f"blockstates/{name}.json"] = open_blockstate(f"polnoch:block/{name}")
+        result[f"models/block/{name}.json"] = model(False)
+        result[f"models/block/{name}_open.json"] = model(True)
+        result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
+    result["blockstates/snare.json"] = single("polnoch:block/snare")
+    result["models/block/snare.json"] = snare()
+    result["items/snare.json"] = item_definition("polnoch:item/snare")
+    result["models/item/snare.json"] = generated_item("polnoch:block/snare")
     return result
 
 

@@ -1,0 +1,337 @@
+package dev.polnoch.client.hud;
+
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.client.gear.ClientGear;
+import dev.polnoch.gear.GearState;
+import dev.polnoch.gear.Kit;
+import dev.polnoch.gear.Lockpicking;
+import dev.polnoch.item.ConsumableItem;
+import dev.polnoch.net.EchoPayload;
+import dev.polnoch.net.LockpickPayload;
+
+/**
+ * Gear on the screen (stage 5):
+ *
+ * <ul>
+ *     <li><b>night vision</b>: over the world, a green filter with scan lines and dark edges while the device is on; on a
+ *     low battery it flickers and drops out (the full shader comes at stage 9);</li>
+ *     <li><b>the gear panel</b>, bottom left: the device and its battery, the module with its charges and cooldown,
+ *     the clouding;</li>
+ *     <li><b>the round inventory</b>: a colour mark over each hotbar slot — the hand, the consumable slots, the key
+ *     items;</li>
+ *     <li><b>applying a consumable</b>: a ring around the crosshair fills as the hands work;</li>
+ *     <li><b>the lock pick's game</b>: the lock with the pin's zone and the running marker, the pins and the misses;</li>
+ *     <li><b>«Эхо»</b>: frames around enemies and marks on things and traps, seen through walls.</li>
+ * </ul>
+ */
+public final class GearHud {
+	public static final Identifier ID = Polnoch.id("gear_hud");
+	public static final Identifier NIGHT_VISION_ID = Polnoch.id("night_vision");
+
+	private static final int BACK = 0xC0101010;
+	private static final int BORDER = 0xFF3A3A3A;
+	private static final int TEXT = 0xFFE6E6E6;
+	private static final int MUTED = 0xFFA0A0A0;
+	private static final int GOOD = 0xFF7FD67F;
+	private static final int WARN = 0xFFE8C547;
+	private static final int BAD = 0xFFE0533D;
+	private static final int HAND = 0xFF8A8F94;
+	private static final int CONSUMABLE = 0xFFE8A13D;
+	private static final int CLOSED = 0xFF303030;
+	private static final int KEY = 0xFF5E9BE8;
+	private static final int ECHO_ENEMY = 0xFFFF4A3D;
+	private static final int ECHO_THING = 0xFF5ED1E8;
+	private static final int ECHO_TRAP = 0xFFF2C94C;
+
+	private GearHud() {
+	}
+
+	public static void register() {
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, NIGHT_VISION_ID, GearHud::nightVision);
+		HudElementRegistry.addLast(ID, GearHud::extract);
+	}
+
+	// --- Night vision ------------------------------------------------------------------------------------
+
+	private static void nightVision(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+
+		if (!ClientGear.inPlay(player)) {
+			return;
+		}
+
+		GearState state = ClientGear.state(player);
+
+		if (!state.nightVision()) {
+			return;
+		}
+
+		int width = graphics.guiWidth();
+		int height = graphics.guiHeight();
+		long tick = player.level().getGameTime();
+
+		if (state.flicker() && dropout(tick)) {
+			// The image drops out for a moment: the battery is nearly flat.
+			graphics.fill(0, 0, width, height, 0xD0020802);
+			return;
+		}
+
+		int tint = state.flicker() && (tick / 3) % 2 == 0 ? 0x4418C838 : 0x5A20E040;
+		graphics.fill(0, 0, width, height, tint);
+
+		for (int y = (int) (tick % 3); y < height; y += 3) {
+			graphics.fill(0, y, width, y + 1, 0x1A001000);
+		}
+
+		// Dark edges, like an eyepiece.
+		int band = Math.max(8, height / 5);
+		graphics.fillGradient(0, 0, width, band, 0xB0000000, 0x00000000);
+		graphics.fillGradient(0, height - band, width, height, 0x00000000, 0xB0000000);
+
+		for (int i = 0; i < 8; i++) {
+			int alpha = 0xB0 * (8 - i) / 8;
+			int strip = band / 8 + 1;
+			int color = alpha << 24;
+			graphics.fill(i * strip, 0, (i + 1) * strip, height, color);
+			graphics.fill(width - (i + 1) * strip, 0, width - i * strip, height, color);
+		}
+
+		if (state.flicker() && (tick / 10) % 2 == 0) {
+			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, band / 2, BAD);
+		}
+	}
+
+	/** A few ticks in a dozen the image is gone (a fixed hash of the tick, the same on every machine). */
+	static boolean dropout(long tick) {
+		long hash = tick * 0x9E3779B97F4A7C15L;
+		return ((hash >>> 59) & 7) == 0 || (tick % 23) == 0;
+	}
+
+	// --- The rest ------------------------------------------------------------------------------------------
+
+	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+
+		if (!ClientGear.inPlay(player) || player.isSpectator()) {
+			return;
+		}
+
+		float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+		GearState state = ClientGear.state(player);
+		echo(graphics, minecraft, partialTick);
+		slots(graphics, state);
+		panel(graphics, minecraft, state);
+		using(graphics, minecraft, player);
+		lockpick(graphics, minecraft, partialTick);
+	}
+
+	/** Colour marks over the hotbar slots: the hand, the consumable slots (open and closed), the key items. */
+	private static void slots(GuiGraphicsExtractor graphics, GearState state) {
+		int left = graphics.guiWidth() / 2 - 91;
+		int top = graphics.guiHeight() - 24;
+		int last = Kit.lastConsumable(state.slots());
+
+		for (int slot = 0; slot < 9; slot++) {
+			int color = slot == Kit.HAND ? HAND : slot <= Kit.LAST_CONSUMABLE ? slot <= last ? CONSUMABLE : CLOSED : KEY;
+			int x = left + 2 + slot * 20;
+			graphics.fill(x, top, x + 18, top + 2, color);
+		}
+	}
+
+	/** Bottom left: the device and its battery, the module and its charges, the clouding. */
+	private static void panel(GuiGraphicsExtractor graphics, Minecraft minecraft, GearState state) {
+		Font font = minecraft.font;
+		int x = 6;
+		int lines = state.clouded() > 0 ? 3 : 2;
+		int y = graphics.guiHeight() - 8 - lines * 12;
+		graphics.fill(x - 3, y - 3, x + 128, y + lines * 12, BACK);
+		graphics.outline(x - 3, y - 3, 131, lines * 12 + 3, BORDER);
+
+		// The night vision device: [N] ПНВ, the battery bar and percent.
+		int battery = Math.clamp(state.battery(), 0, 100);
+		int color = battery > 30 ? GOOD : battery > 10 ? WARN : BAD;
+		Component key = ClientGear.nightVisionKey().getTranslatedKeyMessage();
+		graphics.text(font, Component.translatable(state.nightVision() ? "hud.polnoch.night_vision.on" : "hud.polnoch.night_vision.off", key), x, y,
+				state.nightVision() ? GOOD : MUTED, true);
+		int barX = x + 62;
+		graphics.fill(barX - 1, y + 1, barX + 41, y + 7, BORDER);
+		graphics.fill(barX, y + 2, barX + 40, y + 6, 0xFF101010);
+		graphics.fill(barX, y + 2, barX + Math.round(40 * battery / 100.0F), y + 6, color);
+		graphics.text(font, Component.literal(battery + "%"), barX + 44, y, color, true);
+
+		// The module: its name and key, a box per charge, the cooldown of the next one.
+		int my = y + 12;
+
+		if (state.hasModule()) {
+			Identifier id = Identifier.tryParse(state.module());
+			Component name = id == null ? Component.literal(state.module()) : Component.translatable("module." + id.getNamespace() + "." + id.getPath());
+			graphics.text(font, Component.translatable("hud.polnoch.module", name, ClientGear.moduleKey().getTranslatedKeyMessage()), x, my,
+					state.charges() > 0 ? TEXT : MUTED, true);
+
+			for (int i = 0; i < state.maxCharges(); i++) {
+				int cx = x + 118 - i * 7;
+				graphics.fill(cx, my + 1, cx + 5, my + 6, i < state.charges() ? GOOD : CLOSED);
+			}
+
+			if (state.cooldown() > 0 && state.cooldownTotal() > 0) {
+				float done = 1.0F - state.cooldown() / (float) state.cooldownTotal();
+				graphics.fill(x, my + 9, x + 124, my + 10, CLOSED);
+				graphics.fill(x, my + 9, x + Math.round(124 * Math.clamp(done, 0.0F, 1.0F)), my + 10, WARN);
+			}
+		} else {
+			graphics.text(font, Component.translatable("hud.polnoch.module.none"), x, my, MUTED, true);
+		}
+
+		if (state.clouded() > 0) {
+			graphics.text(font, Component.translatable("hud.polnoch.clouded", (state.clouded() + 19) / 20), x, my + 12, 0xFFC08AE8, true);
+		}
+	}
+
+	/** A consumable being applied: the ring fills as the hands work. */
+	private static void using(GuiGraphicsExtractor graphics, Minecraft minecraft, LocalPlayer player) {
+		ItemStack stack = player.getUseItem();
+
+		if (!player.isUsingItem() || !(stack.getItem() instanceof ConsumableItem item)) {
+			return;
+		}
+
+		int duration = stack.getUseDuration(player);
+
+		if (duration <= 0) {
+			return;
+		}
+
+		float fraction = Math.clamp(player.getTicksUsingItem() / (float) duration, 0.0F, 1.0F);
+		int cx = graphics.guiWidth() / 2;
+		int cy = graphics.guiHeight() / 2;
+		InteractionHud.ring(graphics, cx, cy, fraction);
+		graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.applying." + item.effect().id(), stack.getHoverName()), cx, cy + 16,
+				WARN);
+	}
+
+	/** The lock pick's game: the lock, the zone of the pin, the marker, the pins and the misses. */
+	private static void lockpick(GuiGraphicsExtractor graphics, Minecraft minecraft, float partialTick) {
+		LockpickPayload game = ClientGear.lockpick();
+		float since = ClientGear.sinceResult(partialTick);
+		boolean ended = !game.active() && since < 30 && game.result() != Lockpicking.Result.NONE.ordinal();
+
+		if (!game.active() && !ended) {
+			return;
+		}
+
+		Font font = minecraft.font;
+		int cx = graphics.guiWidth() / 2;
+		int top = graphics.guiHeight() / 2 + 26;
+		int width = 140;
+		int left = cx - width / 2;
+		int flash = since < 8 ? game.result() == Lockpicking.Result.PIN.ordinal() || game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD
+				: game.result() == Lockpicking.Result.MISS.ordinal() || game.result() == Lockpicking.Result.BROKEN.ordinal() ? BAD : BORDER : BORDER;
+		graphics.fill(left - 8, top - 16, left + width + 8, top + 34, BACK);
+		graphics.outline(left - 8, top - 16, width + 16, 50, flash);
+
+		if (ended) {
+			String key = game.result() == Lockpicking.Result.OPEN.ordinal() ? "hud.polnoch.lockpick.open" : "hud.polnoch.lockpick.broken";
+			graphics.centeredText(font, Component.translatable(key), cx, top + 6, game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD : BAD);
+			return;
+		}
+
+		graphics.centeredText(font, Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), cx, top - 12, TEXT);
+		// The lock, the zone of the current pin, the marker.
+		graphics.fill(left - 1, top - 1, left + width + 1, top + 11, BORDER);
+		graphics.fill(left, top, left + width, top + 10, 0xFF181818);
+		int zoneLeft = left + Math.round((game.center() - game.width() / 2) * width);
+		int zoneRight = left + Math.round((game.center() + game.width() / 2) * width);
+		graphics.fill(zoneLeft, top, zoneRight, top + 10, 0xFF2F7A3A);
+		int marker = left + Math.round(ClientGear.marker(partialTick) * width);
+		graphics.fill(marker - 1, top - 3, marker + 1, top + 13, 0xFFFFFFFF);
+
+		// Pins: lifted, current, left; misses.
+		for (int i = 0; i < game.pins(); i++) {
+			int px = cx - game.pins() * 6 + i * 12 + 3;
+			graphics.fill(px, top + 15, px + 6, top + 21, i < game.pin() ? GOOD : i == game.pin() ? WARN : CLOSED);
+		}
+
+		graphics.text(font, Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes()), left, top + 14,
+				game.mistakes() > 0 ? BAD : MUTED, true);
+		graphics.centeredText(font, Component.translatable("hud.polnoch.lockpick.hint"), cx, top + 24, MUTED);
+	}
+
+	/** «Эхо»: a frame around each enemy, a mark on each thing and trap — through the walls. */
+	private static void echo(GuiGraphicsExtractor graphics, Minecraft minecraft, float partialTick) {
+		for (ClientGear.Echo echo : ClientGear.echoes()) {
+			AABB box = echo.box(minecraft, partialTick);
+			int color = switch (echo.kind()) {
+				case EchoPayload.ENEMY -> ECHO_ENEMY;
+				case EchoPayload.TRAP -> ECHO_TRAP;
+				default -> ECHO_THING;
+			};
+			int[] rect = project(minecraft, graphics, echo.kind() == EchoPayload.ENEMY ? box : box.deflate(0.25));
+
+			if (rect == null) {
+				continue;
+			}
+
+			if (echo.kind() == EchoPayload.ENEMY) {
+				graphics.outline(rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1], color);
+				graphics.outline(rect[0] + 1, rect[1] + 1, rect[2] - rect[0] - 2, rect[3] - rect[1] - 2, color);
+				graphics.centeredText(minecraft.font, Component.literal("!"), (rect[0] + rect[2]) / 2, rect[1] - 10, color);
+			} else {
+				int x = (rect[0] + rect[2]) / 2;
+				int y = (rect[1] + rect[3]) / 2;
+				graphics.fill(x - 3, y - 3, x + 3, y + 3, 0xC0101010);
+				graphics.fill(x - 2, y - 2, x + 2, y + 2, color);
+			}
+		}
+	}
+
+	/** The screen rectangle {x1, y1, x2, y2} a box covers, or null when any corner is behind the camera. */
+	private static int[] project(Minecraft minecraft, GuiGraphicsExtractor graphics, AABB box) {
+		double minX = Double.MAX_VALUE;
+		double minY = Double.MAX_VALUE;
+		double maxX = -Double.MAX_VALUE;
+		double maxY = -Double.MAX_VALUE;
+
+		for (int corner = 0; corner < 8; corner++) {
+			Vec3 point = new Vec3((corner & 1) == 0 ? box.minX : box.maxX, (corner & 2) == 0 ? box.minY : box.maxY, (corner & 4) == 0 ? box.minZ : box.maxZ);
+			Vec3 ndc = minecraft.gameRenderer.projectPointToScreen(point);
+
+			if (ndc.z > 1.0) {
+				return null;
+			}
+
+			minX = Math.min(minX, ndc.x);
+			maxX = Math.max(maxX, ndc.x);
+			minY = Math.min(minY, ndc.y);
+			maxY = Math.max(maxY, ndc.y);
+		}
+
+		int width = graphics.guiWidth();
+		int height = graphics.guiHeight();
+		int x1 = (int) Math.round((minX + 1.0) / 2.0 * width);
+		int x2 = (int) Math.round((maxX + 1.0) / 2.0 * width);
+		int y1 = (int) Math.round((1.0 - maxY) / 2.0 * height);
+		int y2 = (int) Math.round((1.0 - minY) / 2.0 * height);
+
+		if (x2 < 0 || x1 > width || y2 < 0 || y1 > height) {
+			return null;
+		}
+
+		return new int[] {x1, y1, Math.max(x2, x1 + 4), Math.max(y2, y1 + 4)};
+	}
+}

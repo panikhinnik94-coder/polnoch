@@ -1,68 +1,51 @@
 package dev.polnoch.player;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
+
+import net.minecraft.resources.Identifier;
+
+import dev.polnoch.Polnoch;
 
 /**
- * Привычки — passive cards from the Bible. The habit system with slots and number modifiers comes at stage 5 and its
- * unlocking at stage 14; stages 2 and 3 only need the hooks of the habits that touch the body and stealth. Until then a debug command
- * gives them ({@code /polnoch trial habit}). The numbers of the hooked habits live here until stage 5 moves them to
- * JSON (docs/BIBLE.md, «Где это в коде»).
+ * Привычки — passive cards from the Bible. Since stage 5 a habit is content (type {@code habit},
+ * {@link HabitDefinition}): what it changes is a list of modifiers of the player's {@link Stat}s in its JSON file, and
+ * the code only asks {@link Stats}. These are the ids of the twelve habits of the Bible; a data pack may add more. A
+ * player chooses up to {@link #SLOTS} in the loadout before a round (slots open with rank at stage 14; until then all
+ * are open); the debug command {@code /polnoch trial habit} gives one directly.
  */
-public enum Habit {
+public final class Habit {
+	/** Habit slots a player has (stage 14 opens 1 to 3 with rank; until then all three). */
+	public static final int SLOTS = 3;
+
 	/** «Лёгкий шаг»: −30 % walking noise. */
-	LIGHT_STEP,
+	public static final Identifier LIGHT_STEP = Polnoch.id("light_step");
 	/** «Крепкие нервы»: holds the breath longer. */
-	STEADY_NERVES,
+	public static final Identifier STEADY_NERVES = Polnoch.id("steady_nerves");
 	/** «Санитарная подготовка»: helps others up 40 % faster. */
-	MEDIC_TRAINING,
-	/** «Запасливый»: +1 consumable slot (stage 5). */
-	HOARDER,
-	/** «Экономный»: the night vision device uses 25 % less (stage 5). */
-	THRIFTY,
-	/** «Ловкач»: the lock pick works faster (stage 5). */
-	NIMBLE_FINGERS,
+	public static final Identifier MEDIC_TRAINING = Polnoch.id("medic_training");
+	/** «Запасливый»: +1 consumable slot. */
+	public static final Identifier HOARDER = Polnoch.id("hoarder");
+	/** «Экономный»: the night vision device uses 25 % less. */
+	public static final Identifier THRIFTY = Polnoch.id("thrifty");
+	/** «Ловкач»: the lock pick works faster. */
+	public static final Identifier NIMBLE_FINGERS = Polnoch.id("nimble_fingers");
 	/** «Тёмная лошадка»: harder to see in the dark. */
-	DARK_HORSE,
+	public static final Identifier DARK_HORSE = Polnoch.id("dark_horse");
 	/** «Второе дыхание»: +25 % stamina. */
-	SECOND_WIND,
-	/** «Без паники»: shorter clouding (stage 9). */
-	NO_PANIC,
+	public static final Identifier SECOND_WIND = Polnoch.id("second_wind");
+	/** «Без паники»: shorter clouding. */
+	public static final Identifier NO_PANIC = Polnoch.id("no_panic");
 	/** «Мастер побега»: vaults over obstacles faster. */
-	ESCAPE_ARTIST,
-	/** «Собиратель»: searches containers faster and quieter (stage 5). */
-	SCAVENGER,
+	public static final Identifier ESCAPE_ARTIST = Polnoch.id("escape_artist");
+	/** «Собиратель»: searches containers faster and quieter. */
+	public static final Identifier SCAVENGER = Polnoch.id("scavenger");
 	/** «Стальной хребет»: once per trial gets up alone. */
-	STEEL_SPINE;
+	public static final Identifier STEEL_SPINE = Polnoch.id("steel_spine");
 
-	/** «Санитарная подготовка»: helping up takes this share of the usual time (40 % faster). */
-	public static final double MEDIC_TRAINING_TIME = 1 / 1.4;
-	/** «Второе дыхание»: the stamina bar lasts this much longer. */
-	public static final double SECOND_WIND_STAMINA = 1.25;
-	/** «Мастер побега»: a vault takes this share of the usual time. */
-	public static final double ESCAPE_ARTIST_VAULT_TIME = 0.75;
-	/** «Лёгкий шаг»: crouching and walking steps are this loud (−30 %). */
-	public static final double LIGHT_STEP_NOISE = 0.7;
-	/** «Крепкие нервы»: the breath can be held this much longer. */
-	public static final double STEADY_NERVES_BREATH = 1.5;
-	/** «Тёмная лошадка»: in the dark the light factor of visibility is multiplied by this. */
-	public static final double DARK_HORSE_DARK = 0.7;
+	/** The habits of the Bible, in its order. */
+	public static final List<Identifier> BIBLE = List.of(LIGHT_STEP, STEADY_NERVES, MEDIC_TRAINING, HOARDER, THRIFTY, NIMBLE_FINGERS, DARK_HORSE,
+			SECOND_WIND, NO_PANIC, ESCAPE_ARTIST, SCAVENGER, STEEL_SPINE);
 
-	public String id() {
-		return this.name().toLowerCase(Locale.ROOT);
-	}
-
-	public String langKey() {
-		return "trial.polnoch.habit." + id();
-	}
-
-	public static Optional<Habit> byId(String id) {
-		return Arrays.stream(values()).filter(habit -> habit.id().equals(id)).findFirst();
-	}
-
-	public static List<String> ids() {
-		return Arrays.stream(values()).map(Habit::id).toList();
+	private Habit() {
 	}
 }

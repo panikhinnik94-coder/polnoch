@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.escape_artist",
+	"description": "trial.polnoch.habit.escape_artist.description",
+	"modifiers": [
+		{
+			"stat": "vault_time",
+			"multiply": 0.75
+		}
+	]
+}

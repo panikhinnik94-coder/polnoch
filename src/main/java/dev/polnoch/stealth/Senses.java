@@ -91,6 +91,11 @@ public final class Senses {
 		List<Noise> noises();
 
 		void noise(ServerPlayer player, NoiseKind kind, double radius, Vec3 pos);
+
+		/** Whether something no eye sees through stands between two points (stage 5: the smoke of «Туман»). */
+		default boolean blocksSight(Vec3 from, Vec3 to) {
+			return false;
+		}
 	}
 
 	/** A player an eye sees, or could see. */
@@ -381,6 +386,10 @@ public final class Senses {
 	 * its front (its louvres and gaps): the ray goes to the middle of the spot's front side.
 	 */
 	public boolean lineOfSight(Vec3 eye, ServerPlayer player, Concealment concealment) {
+		if (this.host.blocksSight(eye, player.getEyePosition())) {
+			return false;
+		}
+
 		List<Vec3> targets = new ArrayList<>();
 
 		if (concealment.hiding().enclosed() && concealment.spot() != null && concealment.front() != null) {

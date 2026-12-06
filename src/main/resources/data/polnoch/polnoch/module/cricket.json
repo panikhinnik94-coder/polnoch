@@ -1,0 +1,40 @@
+{
+	"name": "module.polnoch.cricket",
+	"description": "module.polnoch.cricket.description",
+	"effect": "cricket",
+	"levels": [
+		{
+			"cooldown_seconds": 35,
+			"seconds": 10,
+			"interval_seconds": 1.5,
+			"throw_speed": 1.0,
+			"noise": 14
+		},
+		{
+			"cooldown_seconds": 35,
+			"seconds": 10,
+			"interval_seconds": 1.5,
+			"throw_speed": 1.5,
+			"noise": 14
+		},
+		{
+			"cooldown_seconds": 35,
+			"seconds": 10,
+			"interval_seconds": 1.5,
+			"throw_speed": 1.5,
+			"noise": 14,
+			"charges": 2
+		},
+		{
+			"cooldown_seconds": 35,
+			"seconds": 10,
+			"interval_seconds": 1.5,
+			"throw_speed": 1.5,
+			"noise": 14,
+			"charges": 2,
+			"perks": [
+				"voice"
+			]
+		}
+	]
+}

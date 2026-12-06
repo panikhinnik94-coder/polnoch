@@ -29,7 +29,10 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.HoldBreathPayload;
+import dev.polnoch.net.LoadoutPayload;
+import dev.polnoch.net.LockpickInputPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.PingRequestPayload;
 import dev.polnoch.net.PolnochNetwork;
@@ -112,6 +115,15 @@ public final class TrialManager {
 		ServerPlayNetworking.registerGlobalReceiver(StrugglePayload.TYPE, (payload, context) ->
 				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
 						.ifPresent(round -> round.onStruggle(context.player())));
+		ServerPlayNetworking.registerGlobalReceiver(GearKeyPayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> round.onGearKey(context.player(), payload.key())));
+		ServerPlayNetworking.registerGlobalReceiver(LockpickInputPayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> round.onLockpickInput(context.player(), payload.position(), payload.cancel())));
+		ServerPlayNetworking.registerGlobalReceiver(LoadoutPayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> round.onLoadout(context.player(), payload.loadout())));
 		// Objects of a round, unconscious teammates, getting up alone, hiding spots; doors come after (their own provider).
 		InteractionManager.register(new RoundInteractions());
 	}

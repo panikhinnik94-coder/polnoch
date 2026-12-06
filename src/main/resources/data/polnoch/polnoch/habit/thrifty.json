@@ -1,0 +1,10 @@
+{
+	"name": "trial.polnoch.habit.thrifty",
+	"description": "trial.polnoch.habit.thrifty.description",
+	"modifiers": [
+		{
+			"stat": "night_vision_drain",
+			"multiply": 0.75
+		}
+	]
+}

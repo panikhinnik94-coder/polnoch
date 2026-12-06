@@ -1,8 +1,10 @@
 package dev.polnoch.body;
 
 import java.util.ArrayDeque;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
-import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,8 +21,9 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.net.BodyRulesPayload;
 import dev.polnoch.net.PolnochNetwork;
-import dev.polnoch.player.Habit;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.player.Stat;
+import dev.polnoch.player.Stats;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.NoiseKind;
 
@@ -60,7 +63,8 @@ public final class Body {
 	private static final DustParticleOptions BLOOD = new DustParticleOptions(0x7A1010, 1.1F);
 
 	private final Host host;
-	private final Set<Habit> habits = EnumSet.noneOf(Habit.class);
+	private final Set<Identifier> habits = new LinkedHashSet<>();
+	private Stats stats = Stats.NONE;
 	private final Deque<Vec3> trail = new ArrayDeque<>();
 	private BodyState state = BodyState.DEFAULT;
 	private float health = -1;
@@ -74,7 +78,7 @@ public final class Body {
 	private int moveTick;
 	private MotionPlanner.VaultPath vault;
 	private float slideYaw;
-	private boolean selfReviveUsed;
+	private int selfRevivesUsed;
 	private boolean attached;
 	private long downedAt = Long.MIN_VALUE;
 
@@ -209,33 +213,58 @@ public final class Body {
 		}
 	}
 
-	public Set<Habit> habits() {
-		return this.habits;
+	/** The player's habits (ids of {@code habit} content). */
+	public Set<Identifier> habits() {
+		return Collections.unmodifiableSet(this.habits);
 	}
 
-	public boolean has(Habit habit) {
+	public boolean has(Identifier habit) {
 		return this.habits.contains(habit);
 	}
 
-	/**
-	 * Gives or takes a habit (stage 5 brings the real habit system; until then a debug command and tests do it). The
-	 * client gets the new numbers for its moves.
-	 */
-	public void setHabit(ServerPlayer player, Habit habit, boolean on) {
+	/** The player's numbers as their habits change them (stage 5). */
+	public Stats stats() {
+		return this.stats;
+	}
+
+	public double stat(Stat stat) {
+		return this.stats.get(stat);
+	}
+
+	/** Gives or takes a habit (the loadout gives them; the debug command and tests too). The client gets the new numbers. */
+	public void setHabit(ServerPlayer player, Identifier habit, boolean on) {
 		if (on) {
 			this.habits.add(habit);
 		} else {
 			this.habits.remove(habit);
 		}
 
-		if (habit == Habit.STEEL_SPINE && this.state.downed()) {
-			this.state = this.state.withSelfRevive(on && !this.selfReviveUsed);
+		habitsChanged(player);
+	}
+
+	/** Replaces every habit (the loadout at the start of a round). */
+	public void setHabits(ServerPlayer player, Collection<Identifier> habits) {
+		this.habits.clear();
+		this.habits.addAll(habits);
+		habitsChanged(player);
+	}
+
+	private void habitsChanged(ServerPlayer player) {
+		this.stats = Stats.of(this.habits);
+
+		if (this.state.downed()) {
+			this.state = this.state.withSelfRevive(selfRevivesLeft() > 0);
 		}
 
 		if (this.attached) {
 			publish(player);
 			sendRules(player);
 		}
+	}
+
+	/** Times the player may still get up alone in this trial («Стальной хребет»). */
+	private int selfRevivesLeft() {
+		return this.stats.count(Stat.SELF_REVIVES) - this.selfRevivesUsed;
 	}
 
 	/**
@@ -352,7 +381,7 @@ public final class Body {
 		this.sinceSprint = sprinting ? 0 : Math.min(1000, this.sinceSprint + 1);
 
 		if (sprinting) {
-			double seconds = rules.sprintSeconds() * (has(Habit.SECOND_WIND) ? Habit.SECOND_WIND_STAMINA : 1.0);
+			double seconds = rules.sprintSeconds() * stat(Stat.SPRINT_TIME);
 			this.stamina = Math.max(0.0, this.stamina - 1.0 / (seconds * 20));
 			this.restTicks = 0;
 
@@ -433,7 +462,7 @@ public final class Body {
 		this.moveTicks = 0;
 		this.vault = null;
 		this.state = this.state.withMotion(Motion.NONE).withDownedUntil(until).withRevive(0, "")
-				.withSelfRevive(has(Habit.STEEL_SPINE) && !this.selfReviveUsed).withGrab(-1, 0);
+				.withSelfRevive(selfRevivesLeft() > 0).withGrab(-1, 0);
 		setStage(player, HealthStage.DOWNED);
 		publish(player);
 		BodyPoses.refresh(player);
@@ -449,7 +478,7 @@ public final class Body {
 		}
 
 		if (by == player) {
-			this.selfReviveUsed = true;
+			this.selfRevivesUsed++;
 		}
 
 		float health = player.getMaxHealth() * this.host.balance().downed().healthAfterRevivePercent() / 100.0F;
@@ -495,6 +524,25 @@ public final class Body {
 		setStage(player, stage);
 		publish(player);
 		BodyPoses.refresh(player);
+	}
+
+	/**
+	 * Heals {@code stages} stages of wounds (stage 5: a bandage one, a stimulant all of them, «Бодрость» its number): the
+	 * player stands at the middle of the better stage, or with full health when «цел». The unconscious are not healed
+	 * (they need a hand to get up).
+	 *
+	 * @return whether anything was healed
+	 */
+	public boolean heal(ServerPlayer player, int stages) {
+		HealthStage stage = this.state.stage();
+
+		if (stage == HealthStage.DOWNED || stage == HealthStage.INTACT || stages <= 0) {
+			return false;
+		}
+
+		HealthStage better = HealthStage.values()[Math.max(HealthStage.INTACT.ordinal(), stage.ordinal() - stages)];
+		setStageDirectly(player, better);
+		return true;
 	}
 
 	private void setStage(ServerPlayer player, HealthStage stage) {
@@ -630,7 +678,7 @@ public final class Body {
 
 	/** Ticks a vault takes for this player («Мастер побега» is faster). */
 	public int vaultTicks() {
-		double ticks = this.host.balance().moves().vaultSeconds() * 20 * (has(Habit.ESCAPE_ARTIST) ? Habit.ESCAPE_ARTIST_VAULT_TIME : 1.0);
+		double ticks = this.host.balance().moves().vaultSeconds() * 20 * stat(Stat.VAULT_TIME);
 		return Math.max(4, (int) Math.round(ticks));
 	}
 
