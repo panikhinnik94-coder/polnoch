@@ -1,39 +1,19 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 5: gear — usable items, effects, glowing, item pickup, screens, particles, sounds.
+# Stage 5, second batch: codecs, packets, projectiles.
 
-class net.minecraft.world.item.Item
-class net.minecraft.world.item.ItemUseAnimation
-class net.minecraft.world.entity.LivingEntity
-private net.minecraft.world.effect.MobEffects
-class net.minecraft.world.effect.MobEffectInstance
-class net.minecraft.client.Minecraft
-private net.minecraft.world.entity.item.ItemEntity
-class net.minecraft.client.gui.screens.Screen
-class net.minecraft.client.gui.components.Button
-class net.minecraft.client.gui.components.Button$Builder
-class net.minecraft.client.gui.components.AbstractWidget
-class net.minecraft.client.gui.components.AbstractButton
-class net.minecraft.client.gui.GuiGraphicsExtractor
-private net.minecraft.core.particles.ParticleTypes
-private net.minecraft.sounds.SoundEvents
-class net.minecraft.client.renderer.GameRenderer
-class net.minecraft.world.entity.player.Inventory
-class net.minecraft.client.Options
-class net.minecraft.client.KeyMapping
-class net.minecraft.world.entity.player.Player
-class net.minecraft.world.entity.player.ItemCooldowns
-class net.minecraft.world.level.block.HorizontalDirectionalBlock
-class net.minecraft.client.renderer.ItemInHandRenderer
-class net.minecraft.client.player.LocalPlayer
-class net.minecraft.world.entity.Mob
-class net.minecraft.client.gui.Gui
-class net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
-class net.minecraft.world.entity.projectile.Projectile
-class net.minecraft.client.gui.components.Tooltip
-class net.minecraft.client.input.MouseButtonEvent
-class net.minecraft.client.input.KeyEvent
-find ^net\.minecraft\.client\.input\.
-class net.minecraft.client.gui.components.events.GuiEventListener
-class net.minecraft.world.entity.Entity$RemovalReason
-class net.minecraft.world.level.block.state.BlockBehaviour$Properties
-class net.minecraft.world.level.block.SoundType
+class net.minecraft.resources.Identifier
+class net.minecraft.network.codec.ByteBufCodecs
+class net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket
+class net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableProjectile
+find ThrowableProjectile
+class net.minecraft.client.gui.components.Button$OnPress
+class net.minecraft.world.item.ItemStack
+class net.minecraft.world.entity.Entity
+class net.minecraft.client.Camera
+class net.minecraft.world.level.Level
+class net.minecraft.server.level.ServerLevel
+class net.minecraft.client.multiplayer.ClientPacketListener
+class net.minecraft.client.multiplayer.MultiPlayerGameMode
+class net.minecraft.world.entity.ai.attributes.AttributeInstance
+class net.minecraft.world.level.block.state.BlockBehaviour
+class net.minecraft.util.Mth
