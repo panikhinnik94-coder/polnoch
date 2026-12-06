@@ -71,6 +71,8 @@ public final class Modules {
 	private final List<Decoy> decoys = new ArrayList<>();
 	private final Map<BlockPos, Snare> snares = new LinkedHashMap<>();
 	private int uses;
+	private EchoPayload lastEcho = new EchoPayload(0, List.of());
+	private int lastEchoShown;
 
 	public Modules(Round round) {
 		this.round = round;
@@ -153,6 +155,16 @@ public final class Modules {
 	/** Modules used in this round. */
 	public int uses() {
 		return this.uses;
+	}
+
+	/** The marks of the last «Эхо» (tests). */
+	public EchoPayload lastEcho() {
+		return this.lastEcho;
+	}
+
+	/** How many players the last «Эхо» was shown to (tests). */
+	public int lastEchoShown() {
+		return this.lastEchoShown;
 	}
 
 	/** Whether smoke stands between two points (the line passes through a cloud): nothing is seen through it. */
@@ -344,6 +356,9 @@ public final class Modules {
 		for (ServerPlayer target : shown) {
 			PolnochNetwork.send(target, payload);
 		}
+
+		this.lastEcho = payload;
+		this.lastEchoShown = shown.size();
 
 		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.6F);
 		player.sendOverlayMessage(Component.translatable("message.polnoch.module.echo", marks.size()));

@@ -93,7 +93,7 @@ public class TrialGameTests {
 
 		for (String object : List.of("fuse_box", "switch", "crate", "button_red", "button_green", "button_blue", "button_yellow", "note",
 				"exit_door_left", "exit_door_right", "door_spawn", "door_storage", "door_switchboard", "door_radio", "door_control", "door_bay",
-				"shock_panel")) {
+				"shock_panel", "door_side")) {
 			helper.assertTrue(map.object(object).isPresent(), "object " + object + " is missing on Полигон-0");
 		}
 
@@ -240,7 +240,8 @@ public class TrialGameTests {
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					ServerLevel instance = round.level();
 					helper.assertTrue(a.level() == instance && b.level() == instance, "both players must be in the instance");
-					// The player's own things are put away; Полигон-0 gives a bottle and a brick (stage 3) and nothing else.
+					// The player's own things are put away; the default loadout (stage 5) gives a bottle, a brick and a
+					// bandage and nothing else.
 					for (ServerPlayer player : List.of(a, b)) {
 						int items = 0;
 
@@ -248,12 +249,13 @@ public class TrialGameTests {
 							ItemStack stack = player.getInventory().getItem(slot);
 
 							if (!stack.isEmpty()) {
-								helper.assertTrue(stack.is(PolnochItems.BOTTLE) || stack.is(PolnochItems.BRICK), "the trial starts with only what it gives: " + stack);
+								helper.assertTrue(stack.is(PolnochItems.BOTTLE) || stack.is(PolnochItems.BRICK) || stack.is(PolnochItems.BANDAGE),
+										"the trial starts with only what the loadout gives: " + stack);
 								items += stack.getCount();
 							}
 						}
 
-						helper.assertValueEqual(items, 2, "a bottle and a brick to throw at the start");
+						helper.assertValueEqual(items, 3, "a bottle, a brick and a bandage at the start");
 					}
 					helper.assertTrue(a.hasAttached(PolnochAttachments.RETURN_POINT), "the return point must be saved on the player");
 					helper.assertTrue(round.participants().stream().allMatch(p -> p.role() == PlayerRole.INTACT), "everyone starts unhurt");
@@ -507,8 +509,15 @@ public class TrialGameTests {
 		helper.assertTrue(trial != null, "/polnoch trial is not registered");
 
 		for (String child : List.of("start", "join", "spectate", "leave", "list", "status", "skip", "stop", "next_stage", "finish", "complete", "role",
-				"habit")) {
+				"habit", "loadout")) {
 			helper.assertTrue(trial.getChild(child) != null, "/polnoch trial " + child + " is not registered");
+		}
+
+		CommandNode<CommandSourceStack> gear = dispatcher.getRoot().getChild("polnoch").getChild("gear");
+		helper.assertTrue(gear != null, "/polnoch gear is not registered");
+
+		for (String child : List.of("battery", "night_vision", "module", "recharge", "cloud")) {
+			helper.assertTrue(gear.getChild(child) != null, "/polnoch gear " + child + " is not registered");
 		}
 
 		ServerPlayer player = TestPlayers.join(server, "command_j");

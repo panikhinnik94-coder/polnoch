@@ -533,10 +533,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("crouching in the dark must keep visibility low: " + dark + " %");
 		}
 
-		// The bottle from the last hotbar slot, thrown along the corridor at its end wall.
+		// The bottle from its consumable slot (the second hotbar slot, stage 5), thrown along the corridor at its end wall.
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 10, 15)), 90.0F, 0.0F);
 		context.waitTicks(10);
-		context.getInput().pressKey(options -> options.keyHotbarSlots[8]);
+		context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
 		context.waitFor(client -> client.player.getMainHandItem().is(PolnochItems.BOTTLE), TIMEOUT_TICKS);
 		long thrown = server.computeOnServer(StealthClientChecks::noiseCount);
 		context.getInput().pressKey(options -> options.keyUse);

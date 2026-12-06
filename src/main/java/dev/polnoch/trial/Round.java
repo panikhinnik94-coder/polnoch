@@ -1386,20 +1386,20 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 	}
 
-	/** A gear key of a player: the night vision device or the module (stage 5). */
-	void onGearKey(ServerPlayer player, GearKeyPayload.Key key) {
+	/** A gear key of a player: the night vision device or the module (stage 5). Tests press it here. */
+	public void onGearKey(ServerPlayer player, GearKeyPayload.Key key) {
 		this.gear.key(player, key);
 	}
 
 	/** A press in the lock pick's game, or giving up (stage 5). */
-	void onLockpickInput(ServerPlayer player, float position, boolean cancel) {
+	public void onLockpickInput(ServerPlayer player, float position, boolean cancel) {
 		if (this.state == RoundState.PLAYING) {
 			this.gear.lockpickInput(player, position, cancel);
 		}
 	}
 
-	/** The player chose a loadout on the loadout screen (stage 5). */
-	void onLoadout(ServerPlayer player, Loadout loadout) {
+	/** The player chose a loadout on the loadout screen (stage 5). Tests choose it here. */
+	public void onLoadout(ServerPlayer player, Loadout loadout) {
 		this.gear.chooseLoadout(player, loadout);
 	}
 
