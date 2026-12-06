@@ -217,7 +217,8 @@ public final class PolygonZero {
 			map.set(x, 4, 15, lantern);
 		}
 
-		int[][] rooms = {{5, 6}, {16, 6}, {27, 6}, {38, 6}, {5, 23}, {17, 23}, {27, 23}};
+		// The east half of the loading bay (the dock and the niche) has no lamp of its own: it is dark (stage 3).
+		int[][] rooms = {{5, 6}, {16, 6}, {27, 6}, {38, 6}, {5, 23}, {17, 23}};
 
 		for (int[] room : rooms) {
 			map.set(room[0], 4, room[1], lantern);
