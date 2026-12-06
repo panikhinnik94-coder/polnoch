@@ -539,6 +539,12 @@ public final class Enemies {
 		this.checked.put(spot.spot(), now());
 	}
 
+	/** Whether an enemy looked into the hiding spot at {@code spot} within {@value #CHECKED_TICKS} ticks. */
+	boolean checkedRecently(BlockPos spot) {
+		Integer at = this.checked.get(spot);
+		return at != null && now() - at < CHECKED_TICKS;
+	}
+
 	/** Who claimed a search point or hiding spot (for tests: different enemies take different places). */
 	public Optional<EnemyBrain> claimedBy(BlockPos pos) {
 		Claim claim = this.claims.get(pos);
@@ -627,11 +633,16 @@ public final class Enemies {
 
 			EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
 			grab.ticks++;
-			grab.progress = Math.max(0.0, grab.progress - STRUGGLE_FADE);
 
 			if (grab.progress >= 1.0) {
+				// Checked before the fade: a press tops the progress up to exactly 1.
 				breakFree(grab, player.get());
-			} else if (grab.ticks >= Math.round(attacks.grabSeconds() * 20)) {
+				continue;
+			}
+
+			grab.progress = Math.max(0.0, grab.progress - STRUGGLE_FADE);
+
+			if (grab.ticks >= Math.round(attacks.grabSeconds() * 20)) {
 				throwAway(grab, player.get());
 			} else {
 				hold(grab, player.get());

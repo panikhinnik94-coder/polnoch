@@ -362,10 +362,8 @@ public class EnemyGameTests {
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " " + describe(enemy.get(), behind))
-				.everyTick(() -> {
-					wobble(behind, walking, direction);
-					wobble(walled, walking, direction);
-				})
+				// Only the one behind the wall walks: steps three blocks behind the orderly would be heard (and should be).
+				.everyTick(() -> wobble(walled, walking, direction))
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(behind);
 					TestPlayers.acceptTeleport(walled);
@@ -476,7 +474,7 @@ public class EnemyGameTests {
 					helper.assertTrue(across.stream().anyMatch(point -> point.cell().getZ() >= round.toWorld(new BlockPos(0, 1, 18)).getZ()),
 							"the way goes through the loading bay: " + across);
 					helper.assertTrue(across.stream().anyMatch(point -> object(round, "door_bay").equals(point.door())), "and opens the bay door on the way");
-					helper.assertTrue(length(across) > 20.0, "a long way round: " + length(across));
+					helper.assertTrue(length(across) > 14.0, "a long way round (8 blocks straight): " + length(across));
 
 					helper.assertTrue(calm.find(cell(round, 6, 15), cell(round, 5, 24), 0, false).isEmpty(), "the control room is closed (card reader)");
 					helper.assertTrue(round.enemies().paths(true).find(cell(round, 6, 15), cell(round, 5, 24), 0, false).isEmpty(),
@@ -614,13 +612,17 @@ public class EnemyGameTests {
 		AtomicInteger direction = new AtomicInteger(1);
 		AtomicInteger since = new AtomicInteger();
 		AtomicInteger presses = new AtomicInteger();
+		AtomicInteger pressedOn = new AtomicInteger(-1);
 
 		new Scenario(helper)
-				.diagnostics(() -> round + " " + describe(enemy.get(), player) + " struggle " + round.enemies().struggleProgress(player.getUUID()))
+				.diagnostics(() -> round + " " + describe(enemy.get(), player) + " struggle " + round.enemies().struggleProgress(player.getUUID())
+						+ " presses " + presses.get())
 				.everyTick(() -> {
 					wobble(player, walking, direction);
 
-					if (struggling.get() && round.enemies().grabbed(player.getUUID())) {
+					// One press per tick of the round (the test framework may run several of its ticks in one).
+					if (struggling.get() && round.enemies().grabbed(player.getUUID()) && pressedOn.get() != round.playTicks()) {
+						pressedOn.set(round.playTicks());
 						round.enemies().struggle(player);
 						presses.incrementAndGet();
 					}
@@ -807,7 +809,8 @@ public class EnemyGameTests {
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " " + describe(enemy.get(), player) + " checked " + enemy.get().checkedSpots() + " hiding "
-						+ concealment(round, player).hiding())
+						+ concealment(round, player).hiding() + " breath " + concealment(round, player).breath() + " holding "
+						+ concealment(round, player).holdingBreath() + " play tick " + round.playTicks())
 				.everyTick(() -> {
 					if (enemy.get() != null) {
 						enemy.get().certainSpot().ifPresent(spot -> certain.set(spot.spot()));

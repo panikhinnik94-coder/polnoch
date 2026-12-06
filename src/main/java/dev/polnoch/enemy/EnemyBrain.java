@@ -38,7 +38,9 @@ import dev.polnoch.stealth.Senses;
  * the open within {@code senses.touch_range} is noticed whatever the direction. Seeing fills the player's awareness
  * meter: at full speed in {@code visibility.full_detection_seconds} (1.2 s), faster close by (×1.5) and slower at the
  * edge of the range (×0.5), ×1.5 when the enemy is already on edge, ×3 for the target it hunts. Unseen, the meter fades
- * in {@code suspicion.forget_seconds}. Full — the player is spotted.
+ * in {@code suspicion.forget_seconds}. Full — the player is spotted. Someone inside a locker or a crate is made out
+ * through the louvres only straight ahead (± {@value #LOUVRE_HALF_ANGLE}°), and never while the enemy goes to open that
+ * very spot (the roll of the check decides) or soon after an enemy looked into it (only a noise from inside counts).
  *
  * <p><b>Hearing.</b> Every noise a player makes that reaches the enemy through the blocks ({@link Senses#audibleAt}) with
  * a strength above {@code senses.hearing_threshold}. A noise is a point of interest of level 0.3 + strength. The noises
@@ -75,6 +77,8 @@ public final class EnemyBrain {
 	static final int MISS_COOLDOWN = 10;
 	/** Blood farther than this from the last known place is not followed. */
 	static final double BLOOD_RANGE = 10.0;
+	/** Someone inside a locker or a crate is made out only when it looks straight at the louvres: ± this, degrees. */
+	static final double LOUVRE_HALF_ANGLE = 25.0;
 
 	private final Enemies enemies;
 	private final EnemyEntity mob;
@@ -385,6 +389,8 @@ public final class EnemyBrain {
 		BalanceDefinition balance = this.enemies.host().balance();
 		double cone = Math.cos(Math.toRadians(senses.fieldOfView() / 2.0));
 		double wideCone = Math.cos(Math.toRadians(Math.min(180.0, senses.fieldOfView() / 2.0 + 15.0)));
+		double louvreCone = Math.cos(Math.toRadians(Math.min(senses.fieldOfView() / 2.0, LOUVRE_HALF_ANGLE)));
+		BlockPos opening = spotBeingChecked();
 		double fullTicks = Math.max(1.0, balance.visibility().fullDetectionSeconds() * 20.0);
 		double fade = 1.0 / Math.max(1.0, this.definition.suspicion().forgetSeconds() * 20.0);
 		Senses roundSenses = this.enemies.host().senses();
@@ -409,8 +415,13 @@ public final class EnemyBrain {
 			double range = concealment.exposure().range(balance) * senses.sightMultiplier();
 			double distance = eye.distanceTo(player.getEyePosition());
 			boolean touch = !hidden && distance <= senses.touchRange();
-			boolean inView = touch || distance <= range && inCone(eye, look, player.getBoundingBox().getCenter(), cone);
-			boolean seen = inView && roundSenses.lineOfSight(eye, player, concealment);
+			boolean louvres = hidden && concealment.hiding().enclosed();
+			boolean inView = touch || distance <= range && inCone(eye, look, player.getBoundingBox().getCenter(), louvres ? louvreCone : cone);
+			// Whoever is in the spot it is about to open is found or not by the roll of the check, not by a glimpse; nor is
+			// a spot looked into a moment ago given away by one (only a noise from inside sends an enemy back).
+			boolean byRoll = hidden && concealment.spot() != null
+					&& (concealment.spot().equals(opening) || this.enemies.checkedRecently(concealment.spot()));
+			boolean seen = inView && !byRoll && roundSenses.lineOfSight(eye, player, concealment);
 
 			if (hidden && !a.wasHidden && now - a.lastOpenSeenTick <= ENTER_MEMORY && concealment.spot() != null && distance <= ENTER_RANGE
 					&& inCone(eye, look, player.getBoundingBox().getCenter(), wideCone) && roundSenses.lineOfSight(eye, player, concealment)) {
@@ -444,6 +455,11 @@ public final class EnemyBrain {
 
 		this.awareness.keySet().retainAll(present);
 		hear(now);
+	}
+
+	/** The hiding spot it is on its way to check or checking now, if any. */
+	private BlockPos spotBeingChecked() {
+		return this.state == EnemyState.HIDING_SEARCH && this.planIndex < this.plan.size() ? this.plan.get(this.planIndex).spot() : null;
 	}
 
 	/** Whether {@code point} lies within the horizontal cone {@code look} ± the angle whose cosine is {@code cosine}. */

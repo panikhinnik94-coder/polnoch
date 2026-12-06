@@ -7,6 +7,8 @@ import java.util.function.Supplier;
 
 import net.minecraft.gametest.framework.GameTestHelper;
 
+import dev.polnoch.Polnoch;
+
 /**
  * A GameTest that runs over many ticks: each step waits for its condition, then runs its action.
  * The test succeeds after the last step. If it times out, the message names the step it was waiting for.
@@ -89,6 +91,7 @@ final class Scenario {
 			step.action().run();
 		} catch (RuntimeException | Error e) {
 			this.failed = true;
+			Polnoch.LOGGER.info("Scenario step '{}' failed on tick {}: {} | {}", step.name(), tick, e.getMessage(), this.diagnostics.get());
 			cleanUp();
 			throw e;
 		}
