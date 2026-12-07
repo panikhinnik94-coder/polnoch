@@ -193,11 +193,12 @@ public class GearGameTests {
 		helper.assertTrue(snare.level(2).has(ModuleDefinition.Perk.HIDDEN), "snare: unseen by enemies");
 		helper.assertValueEqual(snare.level(3).charges(), 2, "snare: two of them");
 
-		// Loot tables of Полигон-0.
-		helper.assertValueEqual(ContentManager.LOOT.entries().size(), 3, "loot tables");
+		// Loot tables of Полигон-0 and of the wing of Корпус «Белый» (stage 6).
+		helper.assertValueEqual(ContentManager.LOOT.entries().size(), 6, "loot tables");
 
 		for (ContainerKind kind : ContainerKind.values()) {
 			helper.assertTrue(ContentManager.LOOT.get(Polnoch.id("polygon/" + kind.id())).isPresent(), "a loot table for " + kind.id());
+			helper.assertTrue(ContentManager.LOOT.get(Polnoch.id("white/" + kind.id())).isPresent(), "a loot table of the wing for " + kind.id());
 		}
 
 		// Problems in files are found.
