@@ -44,6 +44,12 @@ import dev.polnoch.trial.script.TriggerDefinition;
  * @param enemies  who hunts the players (stage 4): kinds of enemy and the map's patrol route of each; a round takes the
  *                 first {@code enemies.base + enemies.per_player × players} of them (the balance)
  * @param loot     what the containers of the map hold (stage 5): the difficulty and the loot table of each kind of container
+ * @param enemyCount how many of {@code enemies} a round takes, when the trial sets its own rule instead of the balance
+ *                 (stage 6): {@code base + per_player × players}, at most {@code max}
+ * @param tripwires how many tripwires hang on the map (stage 6), by the same rule; the places are the map's
+ *                 ({@link MapTemplate#tripwires()}), the round picks them by its seed. Absent: none
+ * @param debug    a trial for developers (the test polygon): the lobby lists it only in debug mode; commands start it
+ *                 as any other
  */
 public record TrialDefinition(
 		Identifier map,
@@ -56,7 +62,10 @@ public record TrialDefinition(
 		List<TriggerDefinition> triggers,
 		Map<String, SceneDefinition> scenes,
 		List<EnemySpawn> enemies,
-		Loot loot
+		Loot loot,
+		Optional<Count> enemyCount,
+		Optional<Count> tripwires,
+		boolean debug
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -69,7 +78,10 @@ public record TrialDefinition(
 			PolnochCodecs.optional("triggers", TriggerDefinition.CODEC.listOf(), List.of()).forGetter(TrialDefinition::triggers),
 			PolnochCodecs.optional("scenes", Codec.unboundedMap(Codec.STRING, SceneDefinition.CODEC), Map.of()).forGetter(TrialDefinition::scenes),
 			PolnochCodecs.optional("enemies", EnemySpawn.CODEC.listOf(), List.of()).forGetter(TrialDefinition::enemies),
-			PolnochCodecs.optional("loot", Loot.CODEC, Loot.NONE).forGetter(TrialDefinition::loot)
+			PolnochCodecs.optional("loot", Loot.CODEC, Loot.NONE).forGetter(TrialDefinition::loot),
+			PolnochCodecs.optional("enemy_count", Count.CODEC).forGetter(TrialDefinition::enemyCount),
+			PolnochCodecs.optional("tripwires", Count.CODEC).forGetter(TrialDefinition::tripwires),
+			PolnochCodecs.optional("debug", Codec.BOOL, false).forGetter(TrialDefinition::debug)
 	).apply(instance, TrialDefinition::new)));
 
 	/** Every task of every stage, in order. */
@@ -154,7 +166,48 @@ public record TrialDefinition(
 					"route '" + route + "' is not on map " + this.map + " (routes: " + String.join(", ", mapTemplate.routes().keySet()) + ")");
 		}
 
+		this.enemyCount.ifPresent(count -> checks.nested("enemy_count", count.validate()));
+		this.tripwires.ifPresent(count -> {
+			checks.nested("tripwires", count.validate());
+			checks.require(!mapTemplate.tripwires().isEmpty(), "tripwires", "map " + this.map + " has no places for tripwires");
+		});
+
 		return checks.problems();
+	}
+
+	/** Enemies of a round with this many players: the trial's own rule, or the balance's. Never more than the trial lists. */
+	public int enemiesFor(int players, BalanceDefinition balance) {
+		int wanted = this.enemyCount.map(count -> count.of(players)).orElseGet(() -> balance.enemiesFor(players));
+		return Math.max(0, Math.min(this.enemies.size(), wanted));
+	}
+
+	/** Tripwires of a round with this many players; never more than the map has places for. */
+	public int tripwiresFor(int players) {
+		int wanted = this.tripwires.map(count -> count.of(players)).orElse(0);
+		return Math.max(0, Math.min(mapTemplate().tripwires().size(), wanted));
+	}
+
+	/**
+	 * A number that grows with the team (stage 6): {@code base + per_player × players}, at most {@code max}.
+	 */
+	public record Count(int base, int perPlayer, Optional<Integer> max) {
+		public static final Codec<Count> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Count>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("base", Codec.INT, 0).forGetter(Count::base),
+				PolnochCodecs.optional("per_player", Codec.INT, 0).forGetter(Count::perPlayer),
+				PolnochCodecs.optional("max", Codec.INT).forGetter(Count::max)
+		).apply(instance, Count::new)));
+
+		public int of(int players) {
+			int value = this.base + this.perPlayer * players;
+			return this.max.map(limit -> Math.min(limit, value)).orElse(value);
+		}
+
+		List<String> validate() {
+			Checks checks = new Checks();
+			checks.range("base", this.base, 0, 64).range("per_player", this.perPlayer, 0, 16);
+			this.max.ifPresent(limit -> checks.range("max", limit, 0, 64));
+			return checks.problems();
+		}
 	}
 
 	/**

@@ -58,6 +58,8 @@ public final class Concealment {
 	/** Farther than this from their hiding spot, a shut-in player is put back. */
 	static final double HOLD_SLACK = 0.35;
 	private static final int THREAT_EVERY = 10;
+	/** Share of {@code stealth.heartbeat_range} within which a player in the open hears their heart (hidden: all of it). */
+	public static final double OPEN_HEARTBEAT_SHARE = 2.0 / 3.0;
 
 	private final Host host;
 	private Exposure exposure = Exposure.NONE;
@@ -210,7 +212,8 @@ public final class Concealment {
 		tickBreath(player, balance);
 
 		if (this.ticks % THREAT_EVERY == 0) {
-			this.threat = this.hiding.hidden() ? threat(player, balance.stealth().heartbeatRange()) : 0;
+			// Hidden, the heart is heard from the full range; in the open only when the enemy is closer (stage 6).
+			this.threat = threat(player, balance.stealth().heartbeatRange() * (this.hiding.hidden() ? 1.0 : OPEN_HEARTBEAT_SHARE));
 		}
 
 		publish(player);

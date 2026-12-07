@@ -26,6 +26,7 @@ public final class Participant {
 	private boolean freeCamera;
 	private UUID watching;
 	private TrialHudPayload lastHud;
+	private boolean ready;
 
 	Participant(UUID id, String name, PlayerRole role, Body body, Concealment concealment, Gear gear) {
 		this.id = id;
@@ -39,6 +40,15 @@ public final class Participant {
 	/** The player's gear in this round: night vision, module, clouding, the lock pick's game (stage 5). */
 	public Gear gear() {
 		return this.gear;
+	}
+
+	/** In a lobby room: the player has pressed «Готов» (stage 6). Nothing waits for it; the host sees it. */
+	public boolean ready() {
+		return this.ready;
+	}
+
+	void setReady(boolean ready) {
+		this.ready = ready;
 	}
 
 	/** What the player takes into the round (chosen on the loadout screen; the default otherwise). */

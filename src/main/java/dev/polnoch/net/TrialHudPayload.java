@@ -28,12 +28,14 @@ import dev.polnoch.Polnoch;
  * @param role       {@code PlayerRole} ordinal of the receiving player
  * @param status     lang key of an extra line ("" for none)
  * @param statusArg  its argument (a percentage, a rating letter...)
+ * @param team       the players of the round while it plays (stage 6): who is hurt, down or out, and where they are
  */
 public record TrialHudPayload(boolean active, int round, String trial, int state, String stage, int stageIndex, int stageCount,
-		List<Line> lines, int seconds, int role, String status, String statusArg) implements CustomPacketPayload {
+		List<Line> lines, int seconds, int role, String status, String statusArg, List<Mate> team) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<TrialHudPayload> TYPE = new CustomPacketPayload.Type<>(Polnoch.id("trial_hud"));
-	public static final TrialHudPayload HIDDEN = new TrialHudPayload(false, 0, "", 0, "", 0, 0, List.of(), 0, 0, "", "");
+	public static final TrialHudPayload HIDDEN = new TrialHudPayload(false, 0, "", 0, "", 0, 0, List.of(), 0, 0, "", "", List.of());
 	public static final int MAX_LINES = 16;
+	public static final int MAX_TEAM = 16;
 
 	public static final StreamCodec<ByteBuf, TrialHudPayload> STREAM_CODEC = StreamCodec.of(TrialHudPayload::write, TrialHudPayload::read);
 
@@ -60,6 +62,17 @@ public record TrialHudPayload(boolean active, int round, String trial, int state
 		ByteBufCodecs.VAR_INT.encode(buf, payload.role);
 		ByteBufCodecs.STRING_UTF8.encode(buf, payload.status);
 		ByteBufCodecs.STRING_UTF8.encode(buf, payload.statusArg);
+		int mates = Math.min(MAX_TEAM, payload.team.size());
+		ByteBufCodecs.VAR_INT.encode(buf, mates);
+
+		for (int i = 0; i < mates; i++) {
+			Mate mate = payload.team.get(i);
+			ByteBufCodecs.STRING_UTF8.encode(buf, mate.name());
+			ByteBufCodecs.VAR_INT.encode(buf, mate.role());
+			ByteBufCodecs.VAR_INT.encode(buf, mate.seconds());
+			ByteBufCodecs.STRING_UTF8.encode(buf, mate.place());
+			ByteBufCodecs.BOOL.encode(buf, mate.self());
+		}
 	}
 
 	private static TrialHudPayload read(ByteBuf buf) {
@@ -82,12 +95,33 @@ public record TrialHudPayload(boolean active, int round, String trial, int state
 		int role = ByteBufCodecs.VAR_INT.decode(buf);
 		String status = ByteBufCodecs.STRING_UTF8.decode(buf);
 		String statusArg = ByteBufCodecs.STRING_UTF8.decode(buf);
-		return new TrialHudPayload(active, round, trial, state, stage, stageIndex, stageCount, List.copyOf(lines), seconds, role, status, statusArg);
+		int mates = Math.min(MAX_TEAM, ByteBufCodecs.VAR_INT.decode(buf));
+		List<Mate> team = new ArrayList<>(mates);
+
+		for (int i = 0; i < mates; i++) {
+			team.add(new Mate(ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+					ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.BOOL.decode(buf)));
+		}
+
+		return new TrialHudPayload(active, round, trial, state, stage, stageIndex, stageCount, List.copyOf(lines), seconds, role, status, statusArg,
+				List.copyOf(team));
 	}
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
 		return TYPE;
+	}
+
+	/**
+	 * A player of the round on the team panel (stage 6).
+	 *
+	 * @param name    the player's name
+	 * @param role    {@code PlayerRole} ordinal: unhurt, wounded, badly wounded, unconscious, out, escaped
+	 * @param seconds unconscious: seconds until they drop out; otherwise 0
+	 * @param place   lang key of the room they are in ("" when unknown: outside every room, offline, watching)
+	 * @param self    this is the receiving player
+	 */
+	public record Mate(String name, int role, int seconds, String place, boolean self) {
 	}
 
 	/**

@@ -42,6 +42,8 @@ public final class ClientStealth {
 	public static final float LOOK_DOWN = 35.0F;
 	/** Ticks the overlay takes to close when the player gets in (the door shutting). */
 	public static final int SHUT_TICKS = 8;
+	/** The heartbeat in the open is this much of its volume in a hiding spot. */
+	public static final float OPEN_HEARTBEAT_VOLUME = 0.6F;
 
 	private static KeyMapping breathKey;
 	private static boolean breathSent;
@@ -179,9 +181,12 @@ public final class ClientStealth {
 		}
 	}
 
-	/** The heart beats while an enemy is near a hidden player: faster the nearer, a little slower with the breath held. */
+	/**
+	 * The heart beats while an enemy is near: faster the nearer, a little slower with the breath held. In a hiding spot it
+	 * is loud; in the open (stage 6) it is quieter and the enemy has to be nearer to start it.
+	 */
 	private static void heartbeat(Minecraft client, StealthState state, HidingKind hiding) {
-		if (!hiding.hidden() || state.threat() <= 0) {
+		if (state.threat() <= 0) {
 			nextBeat = ticks;
 			return;
 		}
@@ -198,7 +203,7 @@ public final class ClientStealth {
 		nextBeat = ticks + interval + (state.holding() ? 3 : 0);
 		beats++;
 		beatAt = ticks;
-		float volume = 0.45F + 0.15F * state.threat();
+		float volume = (0.45F + 0.15F * state.threat()) * (hiding.hidden() ? 1.0F : OPEN_HEARTBEAT_VOLUME);
 		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_HEARTBEAT, state.holding() ? 0.9F : 1.0F, volume));
 	}
 

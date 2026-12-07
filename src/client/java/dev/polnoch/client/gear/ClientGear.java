@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.lobby.LobbyScreen;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.gear.GearRules;
 import dev.polnoch.gear.GearState;
@@ -102,7 +103,9 @@ public final class ClientGear {
 
 			echoes++;
 		});
-		ClientPlayNetworking.registerGlobalReceiver(LoadoutScreenPayload.TYPE, (payload, context) -> context.client().gui.setScreen(new LoadoutScreen(payload)));
+		// Opened from the lobby screen (stage 6), the loadout screen comes back to it.
+		ClientPlayNetworking.registerGlobalReceiver(LoadoutScreenPayload.TYPE, (payload, context) -> context.client().gui.setScreen(
+				new LoadoutScreen(payload, context.client().gui.screen() instanceof LobbyScreen lobby ? lobby : null)));
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> reset());
 		ClientTickEvents.START_CLIENT_TICK.register(ClientGear::beforeTick);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

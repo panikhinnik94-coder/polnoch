@@ -1,6 +1,7 @@
 {
 	"map": "polnoch:polygon_0",
 	"name": "trial.polnoch.polygon_0.name",
+	"debug": true,
 	"briefing": [
 		"trial.polnoch.polygon_0.briefing.1",
 		"trial.polnoch.polygon_0.briefing.2",

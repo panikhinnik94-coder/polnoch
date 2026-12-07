@@ -83,6 +83,11 @@ public final class PolnochItems {
 	public static final Item MEDICINE_CABINET = registerBlock(PolnochBlocks.MEDICINE_CABINET, BlockItem::new);
 	public static final Item SNARE = registerBlock(PolnochBlocks.SNARE, BlockItem::new);
 
+	/** «История болезни»: the folder the subjects are sent for in «Корпус «Белый» (stage 6). A key item of trials. */
+	public static final Item MEDICAL_RECORD = register("medical_record", properties -> new Item(properties.stacksTo(1)));
+
+	public static final Item TRIPWIRE = registerBlock(PolnochBlocks.TRIPWIRE, BlockItem::new);
+
 	private PolnochItems() {
 	}
 

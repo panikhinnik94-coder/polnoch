@@ -365,7 +365,7 @@ public final class Modules {
 		return true;
 	}
 
-	/** Loud floors and snares within the radius (the map's box), nearest first, at most {@value #MAX_TRAPS}. */
+	/** Loud floors, snares and tripwires within the radius (the map's box), nearest first, at most {@value #MAX_TRAPS}. */
 	private List<EchoPayload.Mark> traps(ServerLevel world, Vec3 center, double radius) {
 		List<EchoPayload.Mark> traps = new ArrayList<>();
 		var bounds = this.round.mapBounds();
@@ -379,7 +379,7 @@ public final class Modules {
 					BlockState state = world.getBlockState(pos);
 
 					if ((state.is(PolnochBlocks.BROKEN_GLASS) || state.is(PolnochBlocks.PUDDLE) || state.is(PolnochBlocks.FLOOR_GRATE)
-							|| state.is(PolnochBlocks.SNARE)) && Vec3.atCenterOf(pos).distanceTo(center) <= radius) {
+							|| state.is(PolnochBlocks.SNARE) || state.is(PolnochBlocks.TRIPWIRE)) && Vec3.atCenterOf(pos).distanceTo(center) <= radius) {
 						traps.add(new EchoPayload.Mark(EchoPayload.TRAP, -1, pos));
 					}
 				}

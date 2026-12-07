@@ -78,6 +78,8 @@ public final class Enemies {
 	static final double STRUGGLE_FADE = 0.004;
 	/** Points of the path the debug overlay shows. */
 	static final int DEBUG_PATH_POINTS = 24;
+	/** Places further than this above or below a point are on another floor: an enemy searching around the point leaves them alone. */
+	static final double FLOOR_HEIGHT = 2.5;
 
 	private final Host host;
 	private final List<EnemyBrain> brains = new ArrayList<>();
@@ -233,11 +235,11 @@ public final class Enemies {
 	}
 
 	/**
-	 * The trial's enemies: the first {@code enemies.base + enemies.per_player × players} of its list, each at the first
-	 * point of its route.
+	 * The trial's enemies: the first {@code wanted} of its list (the trial's {@code enemy_count}, or the balance's
+	 * {@code enemies.base + enemies.per_player × players}), each at the first point of its route.
 	 */
-	public void spawnTrialEnemies(List<TrialDefinition.EnemySpawn> list, int players) {
-		int count = Math.min(list.size(), this.host.balance().enemiesFor(players));
+	public void spawnTrialEnemies(List<TrialDefinition.EnemySpawn> list, int wanted) {
+		int count = Math.max(0, Math.min(list.size(), wanted));
 
 		for (int i = 0; i < count; i++) {
 			TrialDefinition.EnemySpawn entry = list.get(i);
@@ -463,7 +465,8 @@ public final class Enemies {
 			Vec3 at = Vec3.atBottomCenterOf(point);
 			double fromCenter = EnemyNavigator.horizontal(at, center);
 
-			if (fromCenter > radius || visited.contains(point) || takenByAnother(point, brain)) {
+			// It looks around on the floor where the trail went cold, not on the one above or below (stage 6).
+			if (fromCenter > radius || Math.abs(at.y - center.y) > FLOOR_HEIGHT || visited.contains(point) || takenByAnother(point, brain)) {
 				continue;
 			}
 
@@ -496,9 +499,11 @@ public final class Enemies {
 				continue;
 			}
 
-			double distance = Vec3.atBottomCenterOf(spot.spot()).distanceTo(center);
+			Vec3 where = Vec3.atBottomCenterOf(spot.spot());
+			double distance = where.distanceTo(center);
 
-			if (distance > radius || takenByAnother(spot.spot(), brain)) {
+			// The hiding spots of the floor where the target vanished, not of the one above or below (stage 6).
+			if (distance > radius || Math.abs(where.y - center.y) > FLOOR_HEIGHT || takenByAnother(spot.spot(), brain)) {
 				continue;
 			}
 

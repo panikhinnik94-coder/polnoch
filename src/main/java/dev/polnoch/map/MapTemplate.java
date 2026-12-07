@@ -17,10 +17,11 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 /**
  * A trial map: blocks in a box plus the markup the trial engine needs (spawn points, objects,
  * objective slots, zones) and, since stage 4, hints for enemies: patrol routes, search points and zones they never
- * enter (ducts). Coordinates are relative to the map's minimum corner.
+ * enter (ducts). Since stage 6 a map also names its rooms (zones {@code room_*}, shown to the team) and the places
+ * where a tripwire may hang. Coordinates are relative to the map's minimum corner.
  *
- * <p>Stage 1 maps are built by code ({@link TrialMaps}); the map package format with files and an
- * in-game editor comes at stage 12.
+ * <p>Stage 1 maps are built by code ({@link TrialMaps}); stage 6 adds maps made by {@code tools/gen_maps.py} and read
+ * from a file ({@link MapFile}); the map package format and an in-game editor come at stage 12.
  */
 public final class MapTemplate {
 	private final Identifier id;
@@ -36,6 +37,7 @@ public final class MapTemplate {
 	private final Map<String, List<BlockPos>> routes;
 	private final List<BlockPos> searchPoints;
 	private final Map<String, MapZone> forbidden;
+	private final List<List<BlockPos>> tripwires;
 	private final int nonAir;
 	private final Optional<BoundingBox> nonAirBounds;
 
@@ -57,6 +59,7 @@ public final class MapTemplate {
 		this.routes = Collections.unmodifiableMap(routeCopy);
 		this.searchPoints = List.copyOf(builder.searchPoints);
 		this.forbidden = Collections.unmodifiableMap(new LinkedHashMap<>(builder.forbidden));
+		this.tripwires = builder.tripwires.stream().map(List::copyOf).toList();
 		int count = 0;
 		int minX = Integer.MAX_VALUE;
 		int minY = Integer.MAX_VALUE;
@@ -181,6 +184,48 @@ public final class MapTemplate {
 		return this.forbidden;
 	}
 
+	/**
+	 * Places where a tripwire may hang (stage 6): each is a line of blocks across a corridor or a doorway. A round hangs
+	 * some of them, chosen by its seed.
+	 */
+	public List<List<BlockPos>> tripwires() {
+		return this.tripwires;
+	}
+
+	/** Zones whose id starts with this are rooms: the team's panel shows which one a player is in. */
+	public static final String ROOM_PREFIX = "room_";
+
+	/**
+	 * The room a relative position is in, as a lang key ({@code map.<namespace>.<map>.room.<name>} for the zone
+	 * {@code room_<name>}); empty outside every room. Of rooms that overlap, the smallest wins.
+	 */
+	public Optional<String> roomAt(int x, int y, int z) {
+		MapZone best = null;
+		long bestVolume = Long.MAX_VALUE;
+
+		for (MapZone zone : this.zones.values()) {
+			if (!zone.id().startsWith(ROOM_PREFIX) || x < zone.min().getX() || x > zone.max().getX() || y < zone.min().getY() || y > zone.max().getY()
+					|| z < zone.min().getZ() || z > zone.max().getZ()) {
+				continue;
+			}
+
+			long volume = (long) (zone.max().getX() - zone.min().getX() + 1) * (zone.max().getY() - zone.min().getY() + 1)
+					* (zone.max().getZ() - zone.min().getZ() + 1);
+
+			if (volume < bestVolume) {
+				best = zone;
+				bestVolume = volume;
+			}
+		}
+
+		return best == null ? Optional.empty() : Optional.of(roomKey(best.id()));
+	}
+
+	/** The lang key of a room zone of this map. */
+	public String roomKey(String zoneId) {
+		return "map." + this.id.getNamespace() + "." + this.id.getPath() + ".room." + zoneId.substring(ROOM_PREFIX.length());
+	}
+
 	private int index(int x, int y, int z) {
 		return (y * this.sizeZ + z) * this.sizeX + x;
 	}
@@ -215,6 +260,7 @@ public final class MapTemplate {
 		private final Map<String, List<BlockPos>> routes = new LinkedHashMap<>();
 		private final List<BlockPos> searchPoints = new ArrayList<>();
 		private final Map<String, MapZone> forbidden = new LinkedHashMap<>();
+		private final List<List<BlockPos>> tripwires = new ArrayList<>();
 
 		private Builder(Identifier id, int sizeX, int sizeY, int sizeZ) {
 			if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) {
@@ -359,6 +405,23 @@ public final class MapTemplate {
 				throw new IllegalArgumentException("duplicate forbidden zone " + zoneId + " in map " + this.id);
 			}
 
+			return this;
+		}
+
+		/** A place where a tripwire may hang: the blocks of its line {x, y, z}, side by side (stage 6). */
+		public Builder tripwire(int[]... cells) {
+			if (cells.length == 0) {
+				throw new IllegalArgumentException("a tripwire of map " + this.id + " has no blocks");
+			}
+
+			List<BlockPos> line = new ArrayList<>();
+
+			for (int[] cell : cells) {
+				checkInside(cell[0], cell[1], cell[2]);
+				line.add(new BlockPos(cell[0], cell[1], cell[2]));
+			}
+
+			this.tripwires.add(line);
 			return this;
 		}
 

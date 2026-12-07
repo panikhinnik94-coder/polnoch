@@ -29,7 +29,8 @@ import dev.polnoch.stealth.StealthState;
  *     <li><b>the view from a hiding spot</b>: in a locker the world shows only through its louvres, in a crate between
  *     its boards, under a bed below its edge; the view closes like a door when the player gets in;</li>
  *     <li><b>breath</b>: while hidden, a bar of the breath left and whether it is held;</li>
- *     <li><b>the heartbeat</b>: red edges pulse with each beat when an enemy is near the hiding spot.</li>
+ *     <li><b>the heartbeat</b>: red edges pulse with each beat when an enemy is near — strongly in a hiding spot, faintly
+ *     in the open (stage 6).</li>
  * </ul>
  */
 public final class StealthHud {
@@ -184,8 +185,9 @@ public final class StealthHud {
 			}
 		}
 
-		if (hiding.hidden() && state.threat() > 0) {
-			pulse(graphics, ClientStealth.sinceBeat(partialTick), state.threat());
+		if (state.threat() > 0) {
+			// In the open the edges only hint at it (stage 6); in a hiding spot they throb.
+			pulse(graphics, ClientStealth.sinceBeat(partialTick), state.threat(), hiding.hidden() ? 1.0F : 0.5F);
 		}
 
 		if (hiding.enclosed()) {
@@ -253,9 +255,9 @@ public final class StealthHud {
 	}
 
 	/** Red edges beating with the heart. */
-	private static void pulse(GuiGraphicsExtractor graphics, float sinceBeat, int threat) {
+	private static void pulse(GuiGraphicsExtractor graphics, float sinceBeat, int threat, float strength) {
 		float beat = Mth.clamp(1.0F - sinceBeat / 8.0F, 0.0F, 1.0F);
-		int alpha = Math.clamp(Math.round((0x30 + 0x20 * threat) * beat), 0, 255);
+		int alpha = Math.clamp(Math.round((0x30 + 0x20 * threat) * beat * strength), 0, 255);
 
 		if (alpha <= 0) {
 			return;

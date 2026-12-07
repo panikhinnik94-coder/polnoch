@@ -28,10 +28,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.gear.Loadout;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.HoldBreathPayload;
 import dev.polnoch.net.LoadoutPayload;
+import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LockpickInputPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.PingRequestPayload;
@@ -57,6 +59,8 @@ public final class TrialManager {
 	private final InstancePool instances;
 	private final Map<Integer, Round> rounds = new LinkedHashMap<>();
 	private final Map<UUID, Round> byPlayer = new HashMap<>();
+	/** What each player chose on the loadout screen last: the next room starts with it (until the server stops). */
+	private final Map<UUID, Loadout> loadouts = new HashMap<>();
 	private int nextId = 1;
 
 	private TrialManager(MinecraftServer server) {
@@ -124,6 +128,8 @@ public final class TrialManager {
 		ServerPlayNetworking.registerGlobalReceiver(LoadoutPayload.TYPE, (payload, context) ->
 				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
 						.ifPresent(round -> round.onLoadout(context.player(), payload.loadout())));
+		ServerPlayNetworking.registerGlobalReceiver(LobbyRequestPayload.TYPE, (payload, context) ->
+				get(context.server()).ifPresent(manager -> Lobby.handle(manager, context.player(), payload)));
 		// Objects of a round, unconscious teammates, getting up alone, hiding spots; doors come after (their own provider).
 		InteractionManager.register(new RoundInteractions());
 	}
@@ -215,12 +221,13 @@ public final class TrialManager {
 			this.byPlayer.put(player.getUUID(), round);
 		}
 
-		Polnoch.LOGGER.info("Round #{} ({}) created for {} player(s), seed {}", round.id(), trialId, players.size(), round.seed());
-		round.broadcast(Component.translatable("message.polnoch.trial.created", round.trialName(), round.id(),
+		Polnoch.LOGGER.info("Round #{} ({}) created for {} player(s), seed {}{}", round.id(), trialId, players.size(), round.seed(),
+				options.lobby() ? ", a lobby room" : "");
+		round.broadcast(options.lobby() ? Lobby.created(round) : Component.translatable("message.polnoch.trial.created", round.trialName(), round.id(),
 				(int) Math.ceil(definition.timings().waitingSeconds())).withStyle(ChatFormatting.GOLD));
 
 		if (!options.instant()) {
-			Component invite = round.invite();
+			Component invite = options.lobby() ? Lobby.invite(round) : round.invite();
 
 			for (ServerPlayer other : this.server.getPlayerList().getPlayers()) {
 				if (!this.byPlayer.containsKey(other.getUUID())) {
@@ -329,6 +336,11 @@ public final class TrialManager {
 		} else if (isInstanceLevel(player.level())) {
 			restoreHome(player);
 		}
+
+		if (round == null) {
+			// How a newcomer finds the game: the lobby key (stage 6).
+			player.sendSystemMessage(Component.translatable("message.polnoch.lobby.welcome", Component.keybind(Lobby.KEY)).withStyle(ChatFormatting.GRAY));
+		}
 	}
 
 	private void onLeave(ServerPlayer player) {
@@ -342,6 +354,15 @@ public final class TrialManager {
 	private boolean allowDeath(ServerPlayer player) {
 		Round round = this.byPlayer.get(player.getUUID());
 		return round == null || round.onFatalDamage(player);
+	}
+
+	/** The loadout a player chose last, if any. */
+	Optional<Loadout> lastLoadout(UUID player) {
+		return Optional.ofNullable(this.loadouts.get(player));
+	}
+
+	void rememberLoadout(UUID player, Loadout loadout) {
+		this.loadouts.put(player, loadout);
 	}
 
 	void unbind(UUID player, Round round) {

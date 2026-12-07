@@ -23,8 +23,11 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import dev.polnoch.enemy.EnemyEntity;
 
 /**
  * The door of the Institute («дверь»): a painted wooden door that opens slowly, can stand ajar, be pushed open and
@@ -73,6 +76,21 @@ public final class InstituteDoorBlock extends DoorBlock {
 		}
 
 		return CLOSED_SHAPES.get(state.getValue(FACING));
+	}
+
+	/**
+	 * The leaf of an open door does not stand in an enemy's way. A doorway is one block wide and the leaf takes three
+	 * sixteenths of it: a body of 0.6 walking through the middle clears the leaf by a hair, and an orderly that came at
+	 * the doorway a little off the middle hung on the end of the leaf until it gave the walk up (stage 6: the fire doors
+	 * of a corridor, left open by the orderly before it). Players are stopped by the leaf as before.
+	 */
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		if (state.getValue(OPEN) && context instanceof EntityCollisionContext entity && entity.getEntity() instanceof EnemyEntity) {
+			return Shapes.empty();
+		}
+
+		return super.getCollisionShape(state, level, pos, context);
 	}
 
 	/** A click never toggles the door: {@link DoorInteractions} handles every use (and the client predicts nothing). */

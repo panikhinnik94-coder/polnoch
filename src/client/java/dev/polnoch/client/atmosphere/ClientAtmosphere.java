@@ -1,0 +1,156 @@
+package dev.polnoch.client.atmosphere;
+
+import java.util.List;
+
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.net.TrialHudPayload;
+import dev.polnoch.trial.RoundState;
+
+/**
+ * The least atmosphere a round needs (stage 6; the real sound and picture come at stage 12):
+ *
+ * <ul>
+ * <li><b>sounds of the building</b>: every 12–30 seconds something drips, hums or creaks somewhere near the player —
+ *     vanilla sounds played low and slow. None of them is a sound the game uses to tell the player something (steps,
+ *     doors, glass): the building may frighten, it does not lie;</li>
+ * <li><b>the vignette</b>: the edges of the picture are darkened while the player is inside the pavilion.</li>
+ * </ul>
+ * The heartbeat near an enemy is the stealth's ({@code ClientStealth}, {@code StealthHud}).
+ */
+public final class ClientAtmosphere {
+	public static final Identifier VIGNETTE_ID = Polnoch.id("vignette");
+
+	/** Ticks until the first sound of a round, and between two sounds: from, to. */
+	private static final int FIRST_MIN = 100;
+	private static final int FIRST_MAX = 260;
+	private static final int PAUSE_MIN = 240;
+	private static final int PAUSE_MAX = 600;
+	private static final int STRIPS = 14;
+
+	private static final List<Ambient> SOUNDS = List.of(
+			new Ambient(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 0.9F, 0.5F, 0.8F, 5),
+			new Ambient(SoundEvents.AMBIENT_CAVE.value(), 0.55F, 0.5F, 0.7F, 3),
+			new Ambient(SoundEvents.BEACON_AMBIENT, 0.5F, 0.5F, 0.6F, 3),
+			new Ambient(SoundEvents.CHAIN_STEP, 0.6F, 0.5F, 0.6F, 3),
+			new Ambient(SoundEvents.VAULT_AMBIENT, 0.6F, 0.5F, 0.6F, 2),
+			new Ambient(SoundEvents.BELL_RESONATE, 0.35F, 0.5F, 0.55F, 1),
+			new Ambient(SoundEvents.ELDER_GUARDIAN_AMBIENT, 0.3F, 0.5F, 0.55F, 1));
+
+	private static final RandomSource RANDOM = RandomSource.create();
+	private static int wait = -1;
+	private static int played;
+
+	private ClientAtmosphere() {
+	}
+
+	/**
+	 * A sound of the building.
+	 *
+	 * @param sound    the vanilla sound
+	 * @param volume   how loud
+	 * @param pitchMin the lowest pitch
+	 * @param pitchMax the highest pitch
+	 * @param weight   how often it is picked
+	 */
+	private record Ambient(SoundEvent sound, float volume, float pitchMin, float pitchMax, int weight) {
+	}
+
+	public static void init() {
+		ClientTickEvents.END_CLIENT_TICK.register(ClientAtmosphere::tick);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, VIGNETTE_ID, ClientAtmosphere::vignette);
+	}
+
+	/** Sounds of the building played so far (the client test waits for one). */
+	public static int played() {
+		return played;
+	}
+
+	/** Inside the pavilion and on one's feet or down: the round plays and the player is not a spectator. */
+	private static boolean inside(Minecraft client) {
+		LocalPlayer player = client.player;
+		TrialHudPayload hud = ClientTrialState.hud();
+		return player != null && hud.active() && hud.state() == RoundState.PLAYING.ordinal() && !player.isSpectator();
+	}
+
+	private static void tick(Minecraft client) {
+		if (!inside(client)) {
+			wait = -1;
+			return;
+		}
+
+		if (wait < 0) {
+			wait = FIRST_MIN + RANDOM.nextInt(FIRST_MAX - FIRST_MIN);
+		}
+
+		if (--wait > 0) {
+			return;
+		}
+
+		wait = PAUSE_MIN + RANDOM.nextInt(PAUSE_MAX - PAUSE_MIN);
+		Ambient ambient = pick();
+		LocalPlayer player = client.player;
+		// Somewhere near, not at the player: round a corner, behind a wall.
+		double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+		double distance = 4.0 + RANDOM.nextDouble() * 5.0;
+		float pitch = ambient.pitchMin() + RANDOM.nextFloat() * (ambient.pitchMax() - ambient.pitchMin());
+		client.getSoundManager().play(new SimpleSoundInstance(ambient.sound(), SoundSource.AMBIENT, ambient.volume(), pitch, RANDOM,
+				player.getX() + Math.cos(angle) * distance, player.getY() + 1.0, player.getZ() + Math.sin(angle) * distance));
+		played++;
+	}
+
+	private static Ambient pick() {
+		int total = SOUNDS.stream().mapToInt(Ambient::weight).sum();
+		int roll = RANDOM.nextInt(total);
+
+		for (Ambient ambient : SOUNDS) {
+			roll -= ambient.weight();
+
+			if (roll < 0) {
+				return ambient;
+			}
+		}
+
+		return SOUNDS.getFirst();
+	}
+
+	/** Dark edges: the picture closes in on the player. Drawn under the rest of the HUD. */
+	private static void vignette(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		Minecraft client = Minecraft.getInstance();
+
+		if (!inside(client)) {
+			return;
+		}
+
+		int width = graphics.guiWidth();
+		int height = graphics.guiHeight();
+		int band = height / 4;
+		graphics.fillGradient(0, 0, width, band, 0x8C000000, 0x00000000);
+		graphics.fillGradient(0, height - band, width, height, 0x00000000, 0x8C000000);
+		int side = width / 6;
+
+		for (int i = 0; i < STRIPS; i++) {
+			float share = 1.0F - i / (float) STRIPS;
+			int color = Math.round(0x80 * share * share) << 24;
+			int from = side * i / STRIPS;
+			int to = side * (i + 1) / STRIPS;
+			graphics.fill(from, 0, to, height, color);
+			graphics.fill(width - to, 0, width - from, height, color);
+		}
+	}
+}
