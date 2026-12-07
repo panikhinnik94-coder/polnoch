@@ -353,7 +353,13 @@ public final class EnemyPaths {
 				return null;
 			}
 
-			return raised && level < here - 1e-6 && pass(this.level.getBlockState(overNext), overNext, false) == Pass.BLOCKED ? null : same;
+			if (raised && level < here - 1e-6 && pass(this.level.getBlockState(overNext), overNext, false) == Pass.BLOCKED) {
+				return null;
+			}
+
+			// And the other way: stepping up onto something low, the head rises while the body is still in this cell.
+			BlockPos overHere = cell.above(2);
+			return level > here + 1e-6 && level - same.getY() > LOW && pass(this.level.getBlockState(overHere), overHere, false) == Pass.BLOCKED ? null : same;
 		}
 
 		BlockPos up = same.above();

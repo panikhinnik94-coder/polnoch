@@ -302,10 +302,14 @@ class WhiteWing:
 
     def stairwell(self, name: str, x0: int) -> None:
         """
-        A stairwell six blocks wide (x0..x0+5) in the north row: the lower flight goes east along z=4, turns on a
-        landing at x0+5 and comes back west along z=3 to the upper floor at x0+1. Every step is half a block (a slab,
-        then a block), so both players and enemies walk it without jumping. The rows z=5..8 are floor on both levels;
-        a railing closes the well on the upper one.
+        A stairwell six blocks wide (x0..x0+5) in the north row. The lower flight goes east along z=5, turns on a landing
+        at x0+5 and comes back west along z=3 to the upper floor at x0+1; a pier (z=4) stands between the flights, as in
+        any stairwell. Every step is half a block (a slab, then a block), so both players and enemies walk it without
+        jumping. The rows z=6..8 are floor on both levels; on the upper one a railing closes the well.
+
+        Why the pier and the railing: an enemy takes any drop its way finder allows for a short cut, and a body on a
+        half step is taller than its two blocks — flights side by side with a railing over them trapped the orderlies
+        on the edge of a step.
         """
         m = self.m
         self.room(f"{name}_lower", F1, x0, x0 + 5, NORTH, SLAB)
@@ -321,24 +325,27 @@ class WhiteWing:
             if top <= 7:
                 m.fill(x, top, z, x, 7, z, AIR)
 
-        # The lower flight (z=4): the first step stays under the upper floor, the others are open to the top.
-        m.set(x0 + 1, 1, 4, STEP_SLAB)
-        column(x0 + 2, 4, 2.0)
-        column(x0 + 3, 4, 2.5)
-        column(x0 + 4, 4, 3.0)
-        # The landing.
-        column(x0 + 5, 4, 3.0)
-        column(x0 + 5, 3, 3.0)
+        # The lower flight (z=5): the first step stays under the upper floor, the others are open to the top.
+        m.set(x0 + 1, 1, 5, STEP_SLAB)
+        column(x0 + 2, 5, 2.0)
+        column(x0 + 3, 5, 2.5)
+        column(x0 + 4, 5, 3.0)
+        # The landing, across both flights and the pier.
+        for z in (5, 4, 3):
+            column(x0 + 5, z, 3.0)
         # The upper flight (z=3).
         column(x0 + 4, 3, 3.5)
         column(x0 + 3, 3, 4.0)
         column(x0 + 2, 3, 4.5)
         m.fill(x0 + 1, 1, 3, x0 + 1, 3, 3, STEP)
-        # A railing along the open side of the well on the upper floor: nobody walks off the floor onto the lower flight
-        # three blocks down (the enemies' way finder would take that for a short cut). It hangs over the lower flight,
-        # clear of the heads of those who walk it.
-        for x in range(x0 + 2, x0 + 6):
-            m.set(x, F2 + 1, 4, f"minecraft:iron_bars[east=true,west={'true' if x > x0 + 2 else 'false'}]")
+        # The pier between the flights, floor to ceiling.
+        m.fill(x0 + 2, 1, 4, x0 + 4, 7, 4, STEP)
+        # The railing of the upper floor: across the west end of the well (from the pier, over the second step) and
+        # along its south side, on the edge of the floor.
+        m.set(x0 + 2, F2 + 1, 5, "minecraft:iron_bars[north=true,south=true]")
+        m.set(x0 + 2, F2 + 1, 6, "minecraft:iron_bars[east=true,north=true]")
+        for x in range(x0 + 3, x0 + 6):
+            m.set(x, F2 + 1, 6, "minecraft:iron_bars[east=true,west=true]")
         # Under the stairs: a dark corner to crouch in.
         self.niche(name, F1, x0, 3)
         # The night light, on both levels.
@@ -790,7 +797,10 @@ class Walker:
         if level is not None:
             if level - here > MAX_STEP + 1e-6:
                 return None
-            return None if raised and level < here - 1e-6 and not self.passes(over_next, False) else same
+            if raised and level < here - 1e-6 and not self.passes(over_next, False):
+                return None
+            # And stepping up onto a slab: the head rises while the body is still in this cell.
+            return None if level > here + 1e-6 and level - y > 0.05 and not self.passes((x, y + 2, z), False) else same
         up = (x + dx, y + 1, z + dz)
         upper = self.height(up)
         if upper is not None and upper - here <= MAX_STEP + 1e-6 and self.passes((x, y + 2, z), False):

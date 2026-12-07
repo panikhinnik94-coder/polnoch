@@ -6,6 +6,8 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.door.DoorLock;
@@ -183,8 +185,8 @@ final class EnemyNavigator {
 
 		if (this.needPath && this.brain.enemies().allowPath()) {
 			this.needPath = false;
-			Optional<List<EnemyPaths.Waypoint>> found = this.brain.paths(this.hunting)
-					.find(mob.blockPosition(), BlockPos.containing(this.goal), this.tolerance, this.partial);
+			EnemyPaths paths = this.brain.paths(this.hunting);
+			Optional<List<EnemyPaths.Waypoint>> found = paths.find(standing(mob, paths), BlockPos.containing(this.goal), this.tolerance, this.partial);
 
 			if (found.isEmpty()) {
 				this.path = List.of();
@@ -330,6 +332,41 @@ final class EnemyNavigator {
 
 		this.checkPos = pos;
 		this.checkTicks = 0;
+	}
+
+	/**
+	 * The cell the enemy stands in: the block of its feet, or — when it stands on the edge of a step, its middle already
+	 * over the lower one beside it — the cell whose floor it is on. A path starts from the floor under the enemy, not
+	 * from the one it overhangs (stage 6, stairs).
+	 */
+	private static BlockPos standing(EnemyEntity mob, EnemyPaths paths) {
+		BlockPos feet = mob.blockPosition();
+		double y = mob.getY();
+		double floor = paths.height(feet);
+		BlockPos best = feet;
+		double bestGap = Double.isNaN(floor) ? Double.POSITIVE_INFINITY : Math.abs(floor - y);
+
+		if (bestGap < EnemyPaths.FLAT) {
+			return feet;
+		}
+
+		AABB box = mob.getBoundingBox();
+
+		for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {
+			for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
+				for (int dy = -1; dy <= 0; dy++) {
+					BlockPos cell = new BlockPos(x, feet.getY() + dy, z);
+					double height = paths.height(cell);
+
+					if (!Double.isNaN(height) && Math.abs(height - y) < bestGap - 1e-6) {
+						best = cell;
+						bestGap = Math.abs(height - y);
+					}
+				}
+			}
+		}
+
+		return best;
 	}
 
 	/**
