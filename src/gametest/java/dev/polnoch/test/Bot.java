@@ -38,8 +38,8 @@ final class Bot {
 	/** Blocks a tick: a player's walk and a player's crouch. */
 	static final double WALK = 0.2158;
 	static final double CROUCH = 0.0647;
-	/** Ticks a job may take once the bot has set about it. */
-	static final int PATIENCE = 1500;
+	/** Ticks a job may take once the bot has set about it (the long way back across the large map is some 2000). */
+	static final int PATIENCE = 4000;
 	/** How near a closed door the bot comes before it opens it. */
 	private static final double DOOR_REACH = 1.45;
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};

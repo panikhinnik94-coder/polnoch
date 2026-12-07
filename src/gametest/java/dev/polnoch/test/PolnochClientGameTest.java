@@ -69,7 +69,7 @@ import dev.polnoch.gear.Loot;
 import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.PolygonZero;
-import dev.polnoch.map.WhiteWing;
+import dev.polnoch.map.WhiteBlock;
 import dev.polnoch.net.LobbyStatePayload;
 import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.objective.TaskRuntime;
@@ -907,19 +907,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 	/**
 	 * Stage 6, the slice, as a player meets it: the lobby with real clicks (the key, a room, the gear, «Готов», «Старт»),
-	 * the wing of Корпус «Белый» in the dark and in night vision, the team row with the room the player is in, a tripwire
-	 * cut by holding the use button and another one walked into, the power, the alarm, the way out and the results screen.
+	 * Корпус «Белый» in the dark and in night vision — the reception hall under its gallery, a corridor, a stairwell, the
+	 * general ward, the canteen — the team row with the room the player is in, a tripwire cut by holding the use button
+	 * and another one walked into, the power that opens the gate, the alarm of the archive, the way out and the results.
 	 */
 	private static void playSlice(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
 
-		// The lobby: its key opens the screen; a room for the wing.
+		// The lobby: its key opens the screen; a room for the block (the only trial it offers outside debug mode).
 		context.getInput().pressKey(ClientLobby.lobbyKey());
 		context.waitForScreen(LobbyScreen.class);
 		context.getInput().setCursorPos(0.0, 0.0);
 		context.waitTicks(5);
 		context.takeScreenshot("polnoch-" + variant + "-slice-lobby");
-		context.clickScreenButton("trial.polnoch.white_wing.name");
+		context.clickScreenButton("trial.polnoch.white_block.name");
 		context.waitFor(client -> ClientLobby.state().room().map(LobbyStatePayload.Inside::host).orElse(false), TIMEOUT_TICKS);
 
 		// The gear is chosen from the room, and the loadout screen comes back to it.
@@ -944,8 +945,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal() && !ClientTrialState.hud().team().isEmpty(), TIMEOUT_TICKS);
 		int orderlies = server.computeOnServer(SliceClientChecks::orderlies);
 
-		if (orderlies != 2) {
-			throw new AssertionError("a room of one plays against two orderlies, there are " + orderlies);
+		if (orderlies != 4) {
+			throw new AssertionError("a room of one plays against four orderlies, there are " + orderlies);
 		}
 
 		// The rest is about the place and the script: the orderlies go.
@@ -953,8 +954,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		String place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
 
-		if (!"map.polnoch.white_wing.room.hall".equals(place)) {
-			throw new AssertionError("the team row must say the player is in admissions, says " + place);
+		if (!"map.polnoch.white_block.room.reception".equals(place)) {
+			throw new AssertionError("the team row must say the player is in the reception hall, says " + place);
 		}
 
 		context.takeScreenshot("polnoch-" + variant + "-slice-start");
@@ -964,17 +965,19 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		int heard = context.computeOnClient(client -> ClientAtmosphere.played());
 
-		// The wing through the night vision device: admissions, the corridor, the stairs, a ward, the canteen.
+		// The block through the night vision device: the reception hall from its doors and from the gallery above it, the
+		// main corridor up to the gate, stairwell A, the general ward, the canteen.
 		context.getInput().pressKey(ClientGear.nightVisionKey());
 		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
-		look(context, server, dimension, me, variant, "slice-hall", 5, WhiteWing.GROUND_Y, 11, -90.0F, 5.0F);
-		look(context, server, dimension, me, variant, "slice-corridor", 14, WhiteWing.GROUND_Y, 11, -90.0F, 5.0F);
-		look(context, server, dimension, me, variant, "slice-stairs", 15, WhiteWing.GROUND_Y, 8, -150.0F, -5.0F);
-		look(context, server, dimension, me, variant, "slice-ward", 6, WhiteWing.UPPER_Y, 8, 135.0F, 10.0F);
-		look(context, server, dimension, me, variant, "slice-canteen", 22, WhiteWing.GROUND_Y, 15, -59.0F, 10.0F);
+		look(context, server, dimension, me, variant, "slice-hall", 7, WhiteBlock.GROUND_Y, 33, -90.0F, -8.0F);
+		look(context, server, dimension, me, variant, "slice-gallery", 23, WhiteBlock.UPPER_Y, 30, 60.0F, 25.0F);
+		look(context, server, dimension, me, variant, "slice-corridor", 27, WhiteBlock.GROUND_Y, 33, -90.0F, 3.0F);
+		look(context, server, dimension, me, variant, "slice-stairs", 28, WhiteBlock.GROUND_Y, 55, -60.0F, -12.0F);
+		look(context, server, dimension, me, variant, "slice-ward", 52, WhiteBlock.GROUND_Y, 15, -90.0F, 8.0F);
+		look(context, server, dimension, me, variant, "slice-canteen", 51, WhiteBlock.GROUND_Y, 38, -70.0F, 8.0F);
 		place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
 
-		if (!"map.polnoch.white_wing.room.canteen".equals(place)) {
+		if (!"map.polnoch.white_block.room.canteen".equals(place)) {
 			throw new AssertionError("the team row must follow the player into the canteen, says " + place);
 		}
 
@@ -1000,18 +1003,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().pressKey(ClientGear.nightVisionKey());
 		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 
-		// The power: the lamps of the corridors light up.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 14, WhiteWing.GROUND_Y, 11)), -90.0F, 0.0F);
+		// The power: the lamps of the corridor light up and the gate at its end swings open.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 33, WhiteBlock.GROUND_Y, 33)), -90.0F, 0.0F);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-slice-dark");
 		server.runCommand("polnoch trial next_stage");
-		server.waitFor(s -> SliceClientChecks.lit(s, "lamp_lower_1"), TIMEOUT_TICKS);
+		server.waitFor(s -> SliceClientChecks.lit(s, "lamp_gate") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
 		context.waitTicks(25);
 		context.takeScreenshot("polnoch-" + variant + "-slice-power");
 		server.runCommand("title @a clear");
 
-		// The record is taken in the archive: the alarm.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 41, WhiteWing.UPPER_Y, 17)), 150.0F, -25.0F);
+		// The key card is found (the second stage), and the record is taken in the archive: the alarm.
+		server.runCommand("polnoch trial complete keycard");
+		server.waitFor(s -> SliceClientChecks.round(s).isStageDone("pass"), TIMEOUT_TICKS);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 35, WhiteBlock.UPPER_Y, 27)), 180.0F, -20.0F);
 		context.waitTicks(15);
 		server.runCommand("polnoch trial complete record");
 		server.waitFor(s -> SliceClientChecks.lit(s, "alarm_lamp_1") && SliceClientChecks.round(s).isStageDone("record"), TIMEOUT_TICKS);
@@ -1022,11 +1027,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// The building is heard: by now something has dripped or hummed near the player.
 		context.waitFor(client -> ClientAtmosphere.played() > heard, TIMEOUT_TICKS);
 
-		// The way out: the doors of admissions stand open under their lamp.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 7, WhiteWing.GROUND_Y, 11)), 90.0F, 0.0F);
+		// The way out: the doors of the reception hall stand open, their lamp between them.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 10, WhiteBlock.GROUND_Y, 33)), 90.0F, 0.0F);
 		context.waitTicks(20);
 		context.takeScreenshot("polnoch-" + variant + "-slice-exit");
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 2, WhiteWing.GROUND_Y, 11)), 90.0F, 0.0F);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 2, WhiteBlock.GROUND_Y, 33)), 90.0F, 0.0F);
 		context.waitFor(client -> ClientTrialState.hud().state() >= RoundState.FINALE.ordinal(), TIMEOUT_TICKS);
 
 		// The results screen: the rating lands, the lines come one by one.
@@ -1040,7 +1045,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		ResultsPayload results = context.computeOnClient(client -> ResultsHud.results());
 
 		if (results == null || !results.success() || !"S".equals(results.rating()) || results.players().size() != 1 || !results.players().getFirst().self()
-				|| results.tripwiresTriggered() != 1 || results.tripwiresDisarmed() != 1 || results.tripwiresHung() != 4) {
+				|| results.tripwiresTriggered() != 1 || results.tripwiresDisarmed() != 1 || results.tripwiresHung() != 8) {
 			throw new AssertionError("the results screen must show a won round rated S with one tripwire set off and one cut: " + results);
 		}
 
@@ -1053,11 +1058,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("the results screen must go away with the round");
 		}
 
-		Polnoch.LOGGER.info("Slice ({}): a room made, geared and started from the lobby screen, the wing walked, a tripwire cut and one set off, the power, "
+		Polnoch.LOGGER.info("Slice ({}): a room made, geared and started from the lobby screen, the block walked, a tripwire cut and one set off, the power, "
 				+ "the alarm, the exit, results rated {} in {}", variant, results.rating(), results.time());
 	}
 
-	/** Puts the player at a cell of the wing, looking along yaw and pitch, and takes a screenshot of what they see. */
+	/** Puts the player at a cell of the map, looking along yaw and pitch, and takes a screenshot of what they see. */
 	private static void look(ClientGameTestContext context, TestServerContext server, String dimension, String me, String variant, String name, int x, int y,
 			int z, float yaw, float pitch) {
 		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, x, y, z)), yaw, pitch);
@@ -1503,9 +1508,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			return round(server).enemies().brains().size();
 		}
 
-		/** The middle of the floor of the wing's cell (x, y, z). */
+		/** The middle of the floor of the map's cell (x, y, z). */
 		static Vec3 feet(MinecraftServer server, int x, int y, int z) {
 			return Vec3.atBottomCenterOf(round(server).toWorld(new BlockPos(x, y, z)));
+		}
+
+		/** Whether the gate between the admission department and the wards stands open. */
+		static boolean gateOpen(MinecraftServer server) {
+			Round round = round(server);
+			return round.object("gate_north").map(gate -> Doors.opening(round.level(), gate.pos()).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN)
+					.orElse(false);
 		}
 
 		static boolean lit(MinecraftServer server, String object) {

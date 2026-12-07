@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Maps known to the mod. At stage 1 every map is built by code (Полигон-0); stage 6 adds a map read from a file that
- * a script writes ({@link WhiteWing}, {@link MapFile}); stage 12 adds map packages. Templates are built once, on first
+ * a script writes ({@link WhiteWing}, {@link WhiteBlock}, {@link MapFile}); stage 12 adds map packages. Templates are built once, on first
  * use, and shared by all rounds.
  */
 public final class TrialMaps {
@@ -23,6 +23,7 @@ public final class TrialMaps {
 	static {
 		register(PolygonZero.ID, PolygonZero::build);
 		register(WhiteWing.ID, WhiteWing::build);
+		register(WhiteBlock.ID, WhiteBlock::build);
 	}
 
 	private TrialMaps() {

@@ -225,13 +225,15 @@ public record TrialDefinition(
 
 	/**
 	 * Durations of the service states of a round, in seconds. The time limit of the playing state comes
-	 * from the balance ({@code trial_minutes.limit}) unless the trial sets its own.
+	 * from the balance ({@code trial_minutes.limit}) unless the trial sets its own; so do the minutes a won round may take
+	 * for the ratings S and A ({@code rating_s.max_minutes}, {@code trial_minutes.target_max}) — a map several times the
+	 * size of another is not walked in the same time.
 	 */
 	public record Timings(double waitingSeconds, double briefingSeconds, double finaleSeconds, double resultsSeconds,
-			Optional<Double> timeLimitMinutes, double rejoinGraceSeconds) {
-		public static final Timings DEFAULT = new Timings(10, 8, 5, 15, Optional.empty(), 60);
+			Optional<Double> timeLimitMinutes, double rejoinGraceSeconds, Optional<Double> ratingSMinutes, Optional<Double> ratingAMinutes) {
+		public static final Timings DEFAULT = new Timings(10, 8, 5, 15, Optional.empty(), 60, Optional.empty(), Optional.empty());
 		/** For tests and the debug command: every service state lasts one tick. */
-		public static final Timings INSTANT = new Timings(0, 0, 0, 0, Optional.empty(), 60);
+		public static final Timings INSTANT = new Timings(0, 0, 0, 0, Optional.empty(), 60, Optional.empty(), Optional.empty());
 
 		public static final Codec<Timings> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Timings>mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("waiting_seconds", Codec.DOUBLE, DEFAULT.waitingSeconds()).forGetter(Timings::waitingSeconds),
@@ -239,12 +241,14 @@ public record TrialDefinition(
 				PolnochCodecs.optional("finale_seconds", Codec.DOUBLE, DEFAULT.finaleSeconds()).forGetter(Timings::finaleSeconds),
 				PolnochCodecs.optional("results_seconds", Codec.DOUBLE, DEFAULT.resultsSeconds()).forGetter(Timings::resultsSeconds),
 				PolnochCodecs.optional("time_limit_minutes", Codec.DOUBLE).forGetter(Timings::timeLimitMinutes),
-				PolnochCodecs.optional("rejoin_grace_seconds", Codec.DOUBLE, DEFAULT.rejoinGraceSeconds()).forGetter(Timings::rejoinGraceSeconds)
+				PolnochCodecs.optional("rejoin_grace_seconds", Codec.DOUBLE, DEFAULT.rejoinGraceSeconds()).forGetter(Timings::rejoinGraceSeconds),
+				PolnochCodecs.optional("rating_s_minutes", Codec.DOUBLE).forGetter(Timings::ratingSMinutes),
+				PolnochCodecs.optional("rating_a_minutes", Codec.DOUBLE).forGetter(Timings::ratingAMinutes)
 		).apply(instance, Timings::new)));
 
 		/** The same timings with every service state shortened to one tick; the time limit is kept. */
 		public Timings instant() {
-			return new Timings(0, 0, 0, 0, this.timeLimitMinutes, this.rejoinGraceSeconds);
+			return new Timings(0, 0, 0, 0, this.timeLimitMinutes, this.rejoinGraceSeconds, this.ratingSMinutes, this.ratingAMinutes);
 		}
 
 		List<String> validate() {
@@ -255,6 +259,10 @@ public record TrialDefinition(
 					.range("results_seconds", this.resultsSeconds, 0, 600)
 					.range("rejoin_grace_seconds", this.rejoinGraceSeconds, 0, 3600);
 			this.timeLimitMinutes.ifPresent(minutes -> checks.range("time_limit_minutes", minutes, 0.1, 600));
+			this.ratingSMinutes.ifPresent(minutes -> checks.range("rating_s_minutes", minutes, 0.1, 600));
+			this.ratingAMinutes.ifPresent(minutes -> checks.range("rating_a_minutes", minutes, 0.1, 600));
+			checks.require(this.ratingSMinutes.isEmpty() || this.ratingAMinutes.isEmpty() || this.ratingSMinutes.get() <= this.ratingAMinutes.get(),
+					"rating_s_minutes", "must not be more than rating_a_minutes");
 			return checks.problems();
 		}
 	}

@@ -3,11 +3,14 @@ package dev.polnoch.test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,37 +50,55 @@ import dev.polnoch.trial.TrialResults;
 public class BotGameTests {
 	static final String ENVIRONMENT = "polnoch-test:bots";
 	private static final String ROOM = "map.polnoch.white_wing.room.";
+	/** The wing as the bots play it. */
+	private static final Course WING = new Course(SliceGameTests.WING, ROOM, "door_archive", List.of("lamp_lower_1", "lamp_upper_4", "fuse_box"), 3,
+			count -> 3 + count, bot -> new BlockPos(2, WhiteWing.GROUND_Y, 10 + bot % 3));
+
+	/**
+	 * What a bot run has to know about a trial with the scenario «питание — ключ-карта — история болезни — выход».
+	 *
+	 * @param trial     the trial
+	 * @param rooms     the lang key of its rooms without the room's name
+	 * @param cardDoor  the object of the door the key card opens
+	 * @param lamps     objects the power lights up: the first is waited for, the others are checked
+	 * @param stages    how many stages the trial has
+	 * @param tripwires how many tripwires hang for a team of that size
+	 * @param exit      the cell of the exit zone a bot (by its number) walks into, in map coordinates
+	 */
+	record Course(Identifier trial, String rooms, String cardDoor, List<String> lamps, int stages, IntUnaryOperator tripwires,
+			IntFunction<BlockPos> exit) {
+	}
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void botRunSolo(GameTestHelper helper) {
-		run(helper, 1, 6101L);
+		run(helper, WING, 1, 6101L);
 	}
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void botRunPair(GameTestHelper helper) {
-		run(helper, 2, 6102L);
+		run(helper, WING, 2, 6102L);
 	}
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void botRunTrio(GameTestHelper helper) {
-		run(helper, 3, 6103L);
+		run(helper, WING, 3, 6103L);
 	}
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void botRunFour(GameTestHelper helper) {
-		run(helper, 4, 6104L);
+		run(helper, WING, 4, 6104L);
 	}
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void botRunSoloOtherSeed(GameTestHelper helper) {
-		run(helper, 1, 6105L);
+		run(helper, WING, 1, 6105L);
 	}
 
-	/** One round played to its end by {@code count} bots. */
-	private static void run(GameTestHelper helper, int count, long seed) {
+	/** One round of a trial played to its end by {@code count} bots. */
+	static void run(GameTestHelper helper, Course course, int count, long seed) {
 		MinecraftServer server = helper.getLevel().getServer();
 		List<ServerPlayer> players = IntStream.range(0, count).mapToObj(i -> TestPlayers.join(server, "bot" + seed + "_" + i)).toList();
-		Round round = SliceGameTests.start(helper, players, RoundOptions.instant(seed));
+		Round round = SliceGameTests.start(helper, course.trial(), players, RoundOptions.instant(seed));
 		InteractionManager interactions = SliceGameTests.interactions(helper);
 		List<Bot> bots = new ArrayList<>();
 
@@ -95,30 +116,34 @@ public class BotGameTests {
 					}
 				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
-					helper.assertValueEqual(round.traps().hung(), 3 + count, "tripwires for " + count);
+					helper.assertValueEqual(round.traps().hung(), course.tripwires().applyAsInt(count), "tripwires for " + count);
 
 					for (ServerPlayer player : players) {
 						bots.add(new Bot(player, round, interactions));
 					}
 
-					plan(round, bots);
+					plan(round, bots, course);
 				})
 				.then("the power is on", () -> round.isStageDone("power"), () -> {
-					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), ROOM + "switchboard",
+					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), course.rooms() + "switchboard",
 							"whoever threw the switch stands in the switchboard room");
 					helper.assertValueEqual(round.hud(SliceGameTests.participant(round, players.getFirst())).team().size(), count, "the whole team is on the panel");
 				})
-				.then("the lamps are lit", () -> SliceGameTests.lit(round, "lamp_lower_1"), () ->
-						helper.assertTrue(SliceGameTests.lit(round, "lamp_upper_4") && SliceGameTests.lit(round, "fuse_box"), "the corridors of both floors"))
+				.then("the lamps are lit", () -> SliceGameTests.lit(round, course.lamps().getFirst()), () -> {
+					for (String lamp : course.lamps()) {
+						helper.assertTrue(SliceGameTests.lit(round, lamp), "the power lights " + lamp);
+					}
+				})
 				.then("the record is taken", () -> round.isTaskDone("record"), () -> {
-					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), ROOM + "archive", "the record lies in the archive");
-					helper.assertTrue(round.isTaskDone("keycard"), "the archive was opened with the key card");
+					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), course.rooms() + "archive",
+							"the record lies in the archive");
+					helper.assertTrue(round.isTaskDone("keycard"), "the way to it was opened with the key card");
 				})
 				.then("everyone is out", () -> round.outcome() != RoundOutcome.NONE, () ->
 						helper.assertValueEqual(round.outcome(), RoundOutcome.SUCCESS, "the round is won"))
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
 					TrialResults results = round.results().orElseThrow(() -> helper.assertionException("no results"));
-					helper.assertValueEqual(results.stagesDone(), 3, "stages done");
+					helper.assertValueEqual(results.stagesDone(), course.stages(), "stages done");
 					helper.assertValueEqual(results.tasksDone(), 6, "tasks done");
 					helper.assertTrue(results.players().stream().allMatch(player -> player.role() == PlayerRole.ESCAPED), "everyone escaped: " + results.players());
 					helper.assertValueEqual(round.traps().triggered(), 0, "a careful player sets no tripwire off");
@@ -128,8 +153,9 @@ public class BotGameTests {
 					double walked = bots.stream().mapToDouble(Bot::walked).sum();
 					int doors = bots.stream().mapToInt(Bot::doorsOpened).sum();
 					int crouched = bots.stream().mapToInt(Bot::crouchedTicks).sum();
-					Polnoch.LOGGER.info("Bot run: seed {}, {} bot(s): {} in {} (rating {}), {} blocks walked, {} doors opened, {} ticks crouched over tripwires",
-							seed, count, results.outcome().id(), results.time(), results.rating(), Math.round(walked), doors, crouched);
+					Polnoch.LOGGER.info("Bot run of {}: seed {}, {} bot(s): {} in {} (rating {}), {} blocks walked, {} doors opened, {} ticks crouched over "
+							+ "tripwires", course.trial(), seed, count, results.outcome().id(), results.time(), results.rating(), Math.round(walked), doors,
+							crouched);
 					players.forEach(player -> TestPlayers.leave(server, player));
 				})
 				.start();
@@ -137,9 +163,9 @@ public class BotGameTests {
 
 	/**
 	 * Who does what. The first bot leads: it throws the switch and takes the record. The last one keeps the key card and
-	 * opens the archive. The fuses are shared out; everyone leaves by the exit.
+	 * opens the door it is for. The fuses are shared out; everyone leaves by the exit.
 	 */
-	private static void plan(Round round, List<Bot> bots) {
+	private static void plan(Round round, List<Bot> bots, Course course) {
 		ServerLevel level = round.level();
 		int count = bots.size();
 		Bot leader = bots.getFirst();
@@ -147,7 +173,7 @@ public class BotGameTests {
 		BooleanSupplier always = () -> true;
 		List<BlockPos> fuses = round.objectives().pickupPositions("fuses");
 		BlockPos fuseBox = SliceGameTests.object(round, "fuse_box");
-		BlockPos archive = SliceGameTests.object(round, "door_archive");
+		BlockPos archive = SliceGameTests.object(round, course.cardDoor());
 		BlockPos exitDoor = SliceGameTests.object(round, "exit_door_left");
 		BooleanSupplier archiveOpen = () -> Doors.lock(level, archive).orElse(DoorLock.NONE) == DoorLock.NONE;
 
@@ -164,14 +190,14 @@ public class BotGameTests {
 		leader.use("switch", () -> SliceGameTests.object(round, "switch"), () -> round.isTaskDone("fuse_box"), () -> round.isTaskDone("switch"));
 		keeper.use("key card", () -> round.objectives().pickupPositions("keycard").getFirst(),
 				() -> round.isStageDone("power") && !round.objectives().pickupPositions("keycard").isEmpty(), () -> round.isTaskDone("keycard"));
-		keeper.use("archive door", () -> archive, always, archiveOpen);
+		keeper.use("card reader", () -> archive, always, archiveOpen);
 		leader.use("medical record", () -> round.objectives().pickupPositions("record").getFirst(),
 				() -> archiveOpen.getAsBoolean() && round.isTaskDone("keycard") && !round.objectives().pickupPositions("record").isEmpty(),
 				() -> round.isTaskDone("record"));
 
 		for (int i = 0; i < count; i++) {
 			Bot bot = bots.get(i);
-			BlockPos cell = round.toWorld(new BlockPos(2, WhiteWing.GROUND_Y, 10 + i % 3));
+			BlockPos cell = round.toWorld(course.exit().apply(i));
 			bot.go("exit", () -> cell, () -> round.isStageDone("record") && Doors.opening(level, exitDoor).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN,
 					() -> round.role(bot.player().getUUID()).map(role -> !role.inPlay()).orElse(true));
 		}
@@ -184,10 +210,17 @@ public class BotGameTests {
 	 */
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void orderliesWalkTheirRounds(GameTestHelper helper) {
+		walkRounds(helper, SliceGameTests.wing(helper), SliceGameTests.WING, "bot_watcher", 6110L, new BlockPos(1, WhiteWing.GROUND_Y, 11));
+	}
+
+	/**
+	 * Every orderly of a trial walks its patrol route to the last point, with nobody to distract it: the one player of
+	 * the round stands at {@code watcher} (a cell of the map behind the sealed doors of the exit).
+	 */
+	static void walkRounds(GameTestHelper helper, TrialDefinition definition, Identifier trial, String name, long seed, BlockPos watcher) {
 		MinecraftServer server = helper.getLevel().getServer();
-		ServerPlayer player = TestPlayers.join(server, "bot_watcher");
-		Round round = SliceGameTests.start(helper, List.of(player), RoundOptions.instant(6110L));
-		TrialDefinition wing = SliceGameTests.wing(helper);
+		ServerPlayer player = TestPlayers.join(server, name);
+		Round round = SliceGameTests.start(helper, trial, List.of(player), RoundOptions.instant(seed));
 		List<EnemyBrain> brains = new ArrayList<>();
 		List<List<Vec3>> routes = new ArrayList<>();
 		List<boolean[]> visited = new ArrayList<>();
@@ -196,7 +229,7 @@ public class BotGameTests {
 		List<List<String>> walks = new ArrayList<>();
 
 		new Scenario(helper)
-				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> wing.enemies().get(i).route()
+				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> definition.enemies().get(i).route()
 						+ " " + brains.get(i).state() + " at " + shown(brains.get(i).mob().position().subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))
 						+ " missed " + IntStream.range(0, visited.get(i).length).filter(j -> !visited.get(i)[j]).boxed().toList() + " path "
 						+ brains.get(i).path().stream().limit(4).map(point -> shown(point.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))).toList()
@@ -221,15 +254,15 @@ public class BotGameTests {
 						}
 
 						if (brain.state() != EnemyState.PATROL && brain.state() != EnemyState.IDLE && strayed.isEmpty()) {
-							strayed.add(wing.enemies().get(i).route() + " went into " + brain.state() + " at " + brain.mob().blockPosition().toShortString());
+							strayed.add(definition.enemies().get(i).route() + " went into " + brain.state() + " at " + brain.mob().blockPosition().toShortString());
 						}
 					}
 				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					// The player waits behind the sealed doors of the exit: nobody sees or hears them there.
-					SliceGameTests.stand(player, round, 1, WhiteWing.GROUND_Y, 11);
+					SliceGameTests.stand(player, round, watcher.getX(), watcher.getY(), watcher.getZ());
 
-					for (TrialDefinition.EnemySpawn spawn : wing.enemies()) {
+					for (TrialDefinition.EnemySpawn spawn : definition.enemies()) {
 						List<BlockPos> points = round.map().route(spawn.route()).orElseThrow().stream().map(round::toWorld).toList();
 						brains.add(round.enemies().spawn(spawn.type(), points, Vec3.atBottomCenterOf(points.getFirst()), 0.0F)
 								.orElseThrow(() -> helper.assertionException("no orderly for the route " + spawn.route())));
@@ -240,7 +273,7 @@ public class BotGameTests {
 				})
 				.then("every point of every route is reached", () -> !visited.isEmpty() && visited.stream().allMatch(BotGameTests::all), () -> {
 					helper.assertTrue(strayed.isEmpty(), "an orderly left its round: " + strayed);
-					Polnoch.LOGGER.info("Orderlies walked all {} routes of the wing in {} ticks", brains.size(), round.playTicks());
+					Polnoch.LOGGER.info("Orderlies walked all {} routes of {} in {} ticks", brains.size(), trial, round.playTicks());
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
