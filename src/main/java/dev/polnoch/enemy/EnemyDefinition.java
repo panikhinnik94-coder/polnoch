@@ -27,6 +27,7 @@ import dev.polnoch.data.PolnochCodecs;
  * @param behavior what this kind of enemy does at all
  * @param shoutRadius how far the alarm shout carries, blocks
  * @param patrolPauseSeconds how long it stands at each point of its route
+ * @param tree     its behavior tree ({@link BehaviorTree}, stage 22): what it does with all that, by default the orderly's
  */
 public record EnemyDefinition(
 		String name,
@@ -38,7 +39,8 @@ public record EnemyDefinition(
 		Attacks attacks,
 		Behavior behavior,
 		double shoutRadius,
-		double patrolPauseSeconds
+		double patrolPauseSeconds,
+		Identifier tree
 ) {
 	/** «Санитар», the enemy of Полигон-0. */
 	public static final Identifier ORDERLY = Polnoch.id("orderly");
@@ -53,7 +55,8 @@ public record EnemyDefinition(
 			PolnochCodecs.field("attacks", Attacks.CODEC).forGetter(EnemyDefinition::attacks),
 			PolnochCodecs.optional("behavior", Behavior.CODEC, Behavior.ALL).forGetter(EnemyDefinition::behavior),
 			PolnochCodecs.field("shout_radius", Codec.DOUBLE).forGetter(EnemyDefinition::shoutRadius),
-			PolnochCodecs.field("patrol_pause_seconds", Codec.DOUBLE).forGetter(EnemyDefinition::patrolPauseSeconds)
+			PolnochCodecs.field("patrol_pause_seconds", Codec.DOUBLE).forGetter(EnemyDefinition::patrolPauseSeconds),
+			PolnochCodecs.optional("tree", Identifier.CODEC, BehaviorTree.ORDERLY).forGetter(EnemyDefinition::tree)
 	).apply(instance, EnemyDefinition::new)));
 
 	/** Rules a codec cannot express. Every message starts with the JSON path of the field. */

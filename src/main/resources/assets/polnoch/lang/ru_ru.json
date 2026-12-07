@@ -676,5 +676,16 @@
 	"screen.polnoch.lobby.leave": "Выйти",
 	"screen.polnoch.lobby.hint.host": "Вы ведёте группу: нажмите «Старт», когда все готовы",
 	"screen.polnoch.lobby.hint.guest": "Раунд начнёт %1$s. Esc — закрыть, клавиша лобби — вернуться",
-	"message.polnoch.lobby.welcome": "Протокол «Полночь»: лобби испытаний — клавиша %1$s"
+	"message.polnoch.lobby.welcome": "Протокол «Полночь»: лобби испытаний — клавиша %1$s",
+	"hud.polnoch.debug.enemy.node": "%1$s · узел: %2$s",
+	"hud.polnoch.enemy.node.stunned": "оглушён",
+	"hud.polnoch.enemy.node.grab": "захват",
+	"hud.polnoch.enemy.node.spot": "заметить",
+	"hud.polnoch.enemy.node.chase": "погоня",
+	"hud.polnoch.enemy.node.lost": "потеря цели",
+	"hud.polnoch.enemy.node.hiding_search": "обыск укрытий",
+	"hud.polnoch.enemy.node.alert": "настороженность",
+	"hud.polnoch.enemy.node.investigate": "проверка",
+	"hud.polnoch.enemy.node.search": "поиск",
+	"hud.polnoch.enemy.node.patrol": "патруль"
 }

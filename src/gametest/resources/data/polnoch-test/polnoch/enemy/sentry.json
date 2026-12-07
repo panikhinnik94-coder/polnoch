@@ -1,0 +1,47 @@
+{
+	"name": "entity.polnoch-test.sentry",
+	"senses": {
+		"sight_multiplier": 1.0,
+		"field_of_view": 120,
+		"touch_range": 1.5,
+		"hearing_multiplier": 1.0,
+		"hearing_threshold": 0.1
+	},
+	"speeds": {
+		"patrol": 2.2,
+		"search": 3.2,
+		"chase": 4.9
+	},
+	"suspicion": {
+		"alert": 0.25,
+		"investigate": 0.5,
+		"alert_seconds": 1.5,
+		"forget_seconds": 6
+	},
+	"memory": {
+		"chase_seconds": 2.5,
+		"lose_seconds": 10,
+		"search_seconds": 20,
+		"search_radius": 12,
+		"hiding_spots": 3
+	},
+	"doors": {
+		"open_seconds": 0.75,
+		"break_seconds": 2.5
+	},
+	"attacks": {
+		"reach": 1.6,
+		"windup_seconds": 0.35,
+		"hit_damage_percent": 35,
+		"hit_cooldown_seconds": 1.5,
+		"grab_cooldown_seconds": 10,
+		"grab_seconds": 3,
+		"struggle_per_press": 0.15,
+		"throw_speed": 0.9,
+		"throw_damage_percent": 35,
+		"stun_seconds": 2
+	},
+	"shout_radius": 24,
+	"patrol_pause_seconds": 2,
+	"tree": "polnoch-test:sentry"
+}

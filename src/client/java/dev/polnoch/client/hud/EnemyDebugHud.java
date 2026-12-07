@@ -21,6 +21,7 @@ import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.stealth.ClientStealth;
+import dev.polnoch.enemy.BehaviorNode;
 import dev.polnoch.enemy.EnemyActivity;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.net.EnemyDebugPayload;
@@ -29,7 +30,8 @@ import dev.polnoch.net.EnemyDebugPayload;
  * The AI debug overlay (debug mode, stage 4): for every enemy of the round its cone of sight on the floor — the edges
  * to the full range at which it sees a player walking in full light, and a bright arc at the range at which it sees
  * <i>you</i> now (your visibility × that range); its path ahead as a dotted line; the place it heads for (the last known
- * place of its target) as a cross; over its head its name, state, awareness and target. A panel at the bottom right
+ * place of its target) as a cross; over its head its name, state, awareness, the leaf of its behavior tree that runs
+ * (stage 22) and its target. A panel at the bottom right
  * lists them all. The colour tells the state: green patrol, yellow alert, orange check and search, red chase, purple
  * lost target, blue hiding spot search.
  */
@@ -101,10 +103,12 @@ public final class EnemyDebugHud {
 				Component.translatable(EnemyState.byOrdinal(line.state()).langKey()), line.awareness());
 	}
 
-	/** The second line: what it is busy with and whom it hunts. */
+	/** The second line: what it is busy with, the leaf of its behavior tree that runs and whom it hunts. */
 	static Component detail(EnemyDebugPayload.EnemyLine line) {
 		Component activity = Component.translatable(EnemyActivity.byOrdinal(line.activity()).langKey());
-		return line.target().isEmpty() ? activity : Component.translatable("hud.polnoch.debug.enemy.target", activity, line.target());
+		Component doing = line.node() < 0 ? activity : Component.translatable("hud.polnoch.debug.enemy.node", activity,
+				Component.translatable(BehaviorNode.Type.byOrdinal(line.node()).langKey()));
+		return line.target().isEmpty() ? doing : Component.translatable("hud.polnoch.debug.enemy.target", doing, line.target());
 	}
 
 	private static void cone(GuiGraphicsExtractor graphics, Minecraft minecraft, Vec3 pos, EnemyDebugPayload.EnemyLine line, int color, double myShare) {

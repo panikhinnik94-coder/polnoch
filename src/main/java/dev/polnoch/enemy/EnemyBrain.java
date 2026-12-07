@@ -17,21 +17,24 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
-import dev.polnoch.body.Body;
+import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.stealth.Concealment;
-import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.Senses;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
 
 /**
- * The mind of one enemy (docs/ARCHITECTURE.md, «ИИ врагов»). Every tick it perceives, decides and moves its body.
+ * The mind of one enemy (docs/architecture/enemies.md). Every tick it perceives, then runs its behavior tree
+ * ({@link BehaviorTree}, the enemy file's {@code tree}): the leaves of the tree decide and move the body. The brain is the
+ * enemy's senses and memory — what it saw and heard, whom it hunts, where it searches — and the changes of state the
+ * leaves ask for.
  *
  * <p><b>Sight.</b> A cone of {@code senses.field_of_view} along the head. A player is seen in the cone, in line of sight
  * and no farther than their visibility allows ({@code Exposure} × 24 blocks × {@code senses.sight_multiplier}); anyone in
@@ -52,7 +55,8 @@ import dev.polnoch.stealth.Senses;
  * {@code memory.chase_seconds} the chase becomes a hunt for the last place it saw or heard them (lost target), following
  * fresh blood; after {@code memory.lose_seconds} without seeing or hearing them the target is lost and it checks the
  * hiding spots near the last place, then searches, then patrols. Seeing someone get into a hiding spot sends it to that
- * spot for sure.
+ * spot for sure. Each state is done by a leaf of the tree; a state the tree has no leaf for is skipped
+ * ({@link BehaviorTree}).
  */
 public final class EnemyBrain {
 	/** A point of interest older than this is forgotten. */
@@ -61,78 +65,66 @@ public final class EnemyBrain {
 	static final int ENTER_MEMORY = 30;
 	/** ...and no farther than this. */
 	static final double ENTER_RANGE = 16.0;
-	/** Standing and looking around at a search point. */
-	static final int LOOK_TICKS = 40;
-	/** A hiding spot: the door opens on this tick of the check... */
-	static final int OPEN_TICK = 2;
-	/** ...the enemy finds (or not) the player on this one... */
-	static final int FIND_TICK = 14;
-	/** ...and closes it and moves on at this one. */
-	static final int CHECK_TICKS = 26;
-	/** Closer than this to a target it sees, it steps at it directly instead of following a path. */
-	static final double DIRECT_RANGE = 2.5;
-	/** The lead on a running target is at most this many ticks of its motion. */
-	static final int MAX_LEAD_TICKS = 20;
-	/** A missed swing waits this long. */
-	static final int MISS_COOLDOWN = 10;
-	/** Blood farther than this from the last known place is not followed. */
-	static final double BLOOD_RANGE = 10.0;
 	/** Someone inside a locker or a crate is made out only when it looks straight at the louvres: ± this, degrees. */
 	static final double LOUVRE_HALF_ANGLE = 25.0;
 
-	private final Enemies enemies;
-	private final EnemyEntity mob;
-	private final Identifier kind;
-	private final EnemyDefinition definition;
-	private final EnemyNavigator nav;
-	private List<BlockPos> route;
-	private int routeIndex;
-	private int pauseTicks;
+	final Enemies enemies;
+	final EnemyEntity mob;
+	final Identifier kind;
+	final EnemyDefinition definition;
+	final EnemyNavigator nav;
+	List<BlockPos> route;
+	int routeIndex;
+	int pauseTicks;
 
-	private EnemyState state;
-	private EnemyActivity activity = EnemyActivity.NONE;
-	private int stateTicks;
-	private int stateStart;
-	private final Map<UUID, Awareness> awareness = new HashMap<>();
-	private Interest interest;
-	private boolean hurry;
-	private long heardSerial;
+	EnemyState state;
+	EnemyActivity activity = EnemyActivity.NONE;
+	int stateTicks;
+	int stateStart;
+	final Map<UUID, Awareness> awareness = new HashMap<>();
+	Interest interest;
+	boolean hurry;
+	long heardSerial;
 
-	private UUID target;
-	private Vec3 lastKnown;
-	private Vec3 lastVelocity = Vec3.ZERO;
-	private int lastSeenTick;
-	private int lastHeardTick;
-	private Vec3 lastBlood;
+	UUID target;
+	Vec3 lastKnown;
+	Vec3 lastVelocity = Vec3.ZERO;
+	int lastSeenTick;
+	int lastHeardTick;
+	Vec3 lastBlood;
 
-	private Vec3 searchCenter;
-	private int searchUntil;
-	private BlockPos searchPoint;
-	private final Set<BlockPos> visited = new HashSet<>();
-	private int lookTicks;
+	Vec3 searchCenter;
+	int searchUntil;
+	BlockPos searchPoint;
+	final Set<BlockPos> visited = new HashSet<>();
+	int lookTicks;
 
-	private List<HidingSpot> plan = List.of();
-	private int planIndex;
-	private HidingSpot certain;
-	private int checkTicks;
-	private boolean opened;
-	private final List<BlockPos> checkedSpots = new ArrayList<>();
+	List<HidingSpot> plan = List.of();
+	int planIndex;
+	HidingSpot certain;
+	int checkTicks;
+	boolean opened;
+	final List<BlockPos> checkedSpots = new ArrayList<>();
 
-	private int attackCooldown;
-	private int grabCooldown;
-	private int windup;
-	private boolean windupGrab;
-	private int stunTicks;
-	private int heldTicks;
-	private int slowTicks;
-	private double slowFactor = 1.0;
-	private int hits;
-	private int grabsMade;
+	int attackCooldown;
+	int grabCooldown;
+	int windup;
+	boolean windupGrab;
+	int stunTicks;
+	int heldTicks;
+	int slowTicks;
+	double slowFactor = 1.0;
+	int hits;
+	int grabsMade;
 
-	private Vec3 lookAt;
-	private Vec3 direct;
-	private Vec3 aim;
-	private int lookPhase;
+	Vec3 lookAt;
+	Vec3 direct;
+	Vec3 aim;
+	int lookPhase;
+
+	/** The tree of the last tick (a reload may change it) and its leaf that ran. */
+	private BehaviorTree tree;
+	private BehaviorNode.Type node;
 
 	EnemyBrain(Enemies enemies, EnemyEntity mob, Identifier kind, EnemyDefinition definition, List<BlockPos> route) {
 		this.enemies = enemies;
@@ -147,10 +139,11 @@ public final class EnemyBrain {
 		this.lastSeenTick = now - 100_000;
 		this.lastHeardTick = now - 100_000;
 		this.stateStart = now;
+		this.tree = lookUpTree();
 	}
 
 	/** How aware the enemy is of one player. */
-	private static final class Awareness {
+	static final class Awareness {
 		double level;
 		boolean seenNow;
 		int lastSeenTick = Integer.MIN_VALUE / 2;
@@ -178,7 +171,7 @@ public final class EnemyBrain {
 	}
 
 	/** Something the enemy wants to look at: where, how sure (0–1), who made it, when. */
-	private record Interest(Vec3 point, double level, UUID who, int tick) {
+	record Interest(Vec3 point, double level, UUID who, int tick) {
 	}
 
 	// --- What the round and tests may ask ---------------------------------------------------------------
@@ -201,6 +194,16 @@ public final class EnemyBrain {
 
 	public EnemyActivity activity() {
 		return this.activity;
+	}
+
+	/** The behavior tree it runs (the one of its file, or the fallback when that is not loaded). */
+	public BehaviorTree tree() {
+		return this.tree;
+	}
+
+	/** The leaf of its tree that ran this tick (the debug overlay shows it); empty when none did. */
+	public Optional<BehaviorNode.Type> activeNode() {
+		return Optional.ofNullable(this.node);
 	}
 
 	/** The player it hunts (chase, lost target, a hiding spot search right after). */
@@ -389,12 +392,40 @@ public final class EnemyBrain {
 		});
 	}
 
+	// --- What the tree gives it ---------------------------------------------------------------------------
+
+	/** The tree the enemy's file names, as loaded now; the fallback when it is not loaded. */
+	private BehaviorTree lookUpTree() {
+		return ContentManager.BEHAVIOR_TREE.get(this.definition.tree()).orElse(BehaviorTree.FALLBACK);
+	}
+
+	/** Whether a leaf of its tree does the state. */
+	boolean serves(EnemyState next) {
+		return this.tree.serves(next);
+	}
+
+	/** Checks hiding spots at all: its file lets it, and its tree has the leaf. */
+	boolean searchesHidingSpots() {
+		return this.definition.behavior().searchesHidingSpots() && this.tree.has(BehaviorNode.Type.HIDING_SEARCH);
+	}
+
+	/** Grabs at all: its file lets it, and its tree has the leaf that holds a grabbed player. */
+	boolean grabs() {
+		return this.definition.behavior().grabs() && this.tree.has(BehaviorNode.Type.GRAB);
+	}
+
+	/** A leaf ran this tick. */
+	void ran(BehaviorNode.Type type) {
+		this.node = type;
+	}
+
 	// --- Ticking -----------------------------------------------------------------------------------------
 
 	void tick() {
 		int now = this.enemies.now();
 		this.stateTicks++;
 		this.activity = EnemyActivity.NONE;
+		this.node = null;
 
 		if (this.attackCooldown > 0) {
 			this.attackCooldown--;
@@ -412,28 +443,23 @@ public final class EnemyBrain {
 			this.slowFactor = 1.0;
 		}
 
+		BehaviorTree current = lookUpTree();
+
+		if (current != this.tree) {
+			// The tree was reloaded: a state the new tree has no leaf for ends here.
+			this.tree = current;
+
+			if (!serves(this.state)) {
+				resumePatrol(now);
+			}
+		}
+
 		perceive(now);
 
-		if (this.stunTicks > 0) {
-			this.stunTicks--;
-			this.activity = EnemyActivity.STUNNED;
-			this.windup = 0;
-			level().sendParticles(ParticleTypes.CRIT, this.mob.getX(), this.mob.getEyeY() + 0.4, this.mob.getZ(), 1, 0.2, 0.1, 0.2, 0.0);
+		if (this.tree.root().tick(this, now) == BehaviorNode.Status.FAILURE) {
+			// Nothing of the tree ran: the enemy stands.
 			steer(Vec3.ZERO, now);
-			return;
 		}
-
-		Optional<UUID> held = this.enemies.heldBy(this);
-
-		if (held.isPresent()) {
-			this.activity = EnemyActivity.GRAB;
-			this.enemies.host().player(held.get()).ifPresent(player -> this.lookAt = player.getEyePosition());
-			steer(Vec3.ZERO, now);
-			return;
-		}
-
-		think(now);
-		move(now);
 	}
 
 	/** A grabbed player broke free: stunned for {@code attacks.stun_seconds}. */
@@ -600,7 +626,7 @@ public final class EnemyBrain {
 			return;
 		}
 
-		if (fromHiding && this.definition.behavior().searchesHidingSpots()) {
+		if (fromHiding && searchesHidingSpots()) {
 			// A gasp or a knock from inside a hiding spot, however faint: it goes to look into that one.
 			startHidingSearch(noise.pos(), spotOf(concealment.get()), now);
 			return;
@@ -615,18 +641,18 @@ public final class EnemyBrain {
 		}
 	}
 
-	private boolean interestAt(double threshold, int now) {
+	boolean interestAt(double threshold, int now) {
 		return this.interest != null && now - this.interest.tick() <= INTEREST_TICKS && this.interest.level() >= threshold;
 	}
 
 	/** A new point of interest since this state began. */
-	private boolean freshInterest(double threshold, int now) {
+	boolean freshInterest(double threshold, int now) {
 		return interestAt(threshold, now) && this.interest.tick() >= this.stateStart;
 	}
 
 	/** Another enemy shouted: it comes to where the target was, hurrying, half aware of them already. */
 	private void onAlarm(Enemies.Alarm alarm, int now) {
-		if (this.state == EnemyState.CHASE) {
+		if (this.state == EnemyState.CHASE || !serves(EnemyState.INVESTIGATE)) {
 			return;
 		}
 
@@ -646,7 +672,7 @@ public final class EnemyBrain {
 		concealment.setSeenEntering(true);
 		Polnoch.LOGGER.debug("Enemy {} saw {} get into {} at {}", this.kind, player.getName().getString(), concealment.hiding().id(), concealment.spot());
 
-		if (!this.definition.behavior().searchesHidingSpots()) {
+		if (!searchesHidingSpots()) {
 			offerInterest(Vec3.atCenterOf(concealment.spot()), 1.0, player.getUUID(), now);
 			return;
 		}
@@ -661,7 +687,7 @@ public final class EnemyBrain {
 	}
 
 	/** The hunted player, hidden, made a noise from their spot (or was seen through its louvres). */
-	private void hiddenTargetGaveItselfAway(Concealment concealment, int now) {
+	void hiddenTargetGaveItselfAway(Concealment concealment, int now) {
 		this.lastKnown = Vec3.atBottomCenterOf(concealment.spot());
 		this.lastHeardTick = now;
 
@@ -679,40 +705,11 @@ public final class EnemyBrain {
 		});
 	}
 
-	// --- Decisions ---------------------------------------------------------------------------------------
-
-	private void setState(EnemyState next, int now) {
-		if (next != this.state) {
-			Polnoch.LOGGER.debug("Enemy {} #{}: {} -> {}", this.kind, this.mob.getId(), this.state, next);
-		}
-
-		if (this.state == EnemyState.HIDING_SEARCH && this.opened && this.plan.size() > this.planIndex) {
-			this.enemies.host().senses().shutAfter(this.plan.get(this.planIndex).spot());
-		}
-
-		this.opened = false;
-		this.state = next;
-		this.stateTicks = 0;
-		this.stateStart = now;
-		this.windup = 0;
-
-		if (next != EnemyState.SEARCH && next != EnemyState.HIDING_SEARCH) {
-			this.enemies.releaseClaims(this);
-		}
-
-		switch (next) {
-			case ALERT -> level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WARDEN_LISTENING, SoundSource.HOSTILE, 0.7F, 1.3F);
-			case LOST -> level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 0.8F, 1.2F);
-			default -> {
-			}
-		}
-	}
-
 	/**
 	 * A player in the open whose awareness is full and whom it sees now: the hunted one first, then the nearest. A
 	 * player it sees inside a hiding spot is not chased but pulled out ({@link #spottedHidden}).
 	 */
-	private ServerPlayer spotted() {
+	ServerPlayer spotted() {
 		ServerPlayer best = null;
 		double bestDistance = Double.POSITIVE_INFINITY;
 
@@ -749,8 +746,8 @@ public final class EnemyBrain {
 	}
 
 	/** Someone it made out inside a hiding spot (close, through the louvres): that spot is checked for sure. */
-	private boolean spottedHidden(int now) {
-		if (!this.definition.behavior().searchesHidingSpots()) {
+	boolean spottedHidden(int now) {
+		if (!searchesHidingSpots()) {
 			return false;
 		}
 
@@ -768,187 +765,86 @@ public final class EnemyBrain {
 		return false;
 	}
 
-	private void think(int now) {
-		ServerPlayer spotted = spotted();
+	// --- Changes of state (the leaves ask for them) ---------------------------------------------------------
 
-		if (spotted != null && (this.state != EnemyState.CHASE || !spotted.getUUID().equals(this.target) && !sees(this.target))) {
-			startChase(spotted, now);
-		} else if (spotted == null && this.state != EnemyState.CHASE) {
-			spottedHidden(now);
+	void setState(EnemyState next, int now) {
+		EnemyState previous = this.state;
+
+		if (next != previous) {
+			Polnoch.LOGGER.debug("Enemy {} #{}: {} -> {}", this.kind, this.mob.getId(), previous, next);
 		}
 
-		switch (this.state) {
-			case IDLE, PATROL -> patrol(now);
-			case ALERT -> alert(now);
-			case INVESTIGATE -> investigate(now);
-			case SEARCH -> search(now);
-			case CHASE -> chase(now);
-			case LOST -> lost(now);
-			case HIDING_SEARCH -> hidingSearch(now);
+		if (this.state == EnemyState.HIDING_SEARCH && this.opened && this.plan.size() > this.planIndex) {
+			this.enemies.host().senses().shutAfter(this.plan.get(this.planIndex).spot());
+		}
+
+		this.opened = false;
+		this.state = next;
+		this.stateTicks = 0;
+		this.stateStart = now;
+		this.windup = 0;
+
+		if (next != EnemyState.SEARCH && next != EnemyState.HIDING_SEARCH) {
+			this.enemies.releaseClaims(this);
+		}
+
+		switch (next) {
+			case ALERT -> level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WARDEN_LISTENING, SoundSource.HOSTILE, 0.7F, 1.3F);
+			case LOST -> level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 0.8F, 1.2F);
+			default -> {
+			}
+		}
+
+		if (next != previous) {
+			// On the round's bus: the record of the round keeps what each enemy did and where (stage 22).
+			this.enemies.host().post(TrialEvent.at(EventKind.ENEMY_STATE, next.id(), this.mob.position()).by(this.mob.getId()));
 		}
 	}
 
-	private void patrol(int now) {
-		EnemyDefinition.Suspicion suspicion = this.definition.suspicion();
-
-		if (interestAt(suspicion.alert(), now)) {
-			if (this.interest.level() >= 0.75) {
-				startInvestigate(now);
-			} else {
-				setState(EnemyState.ALERT, now);
-			}
-
-			return;
-		}
-
-		if (this.route.isEmpty()) {
-			// A post, not a route: it stands and looks the way it faces.
-			this.nav.stop();
-			return;
-		}
-
-		if (this.pauseTicks > 0) {
-			this.pauseTicks--;
-			this.nav.stop();
-			this.activity = EnemyActivity.LOOK_AROUND;
-
-			if (this.pauseTicks == 0) {
-				this.routeIndex = (this.routeIndex + 1) % this.route.size();
-			}
-
-			return;
-		}
-
-		this.routeIndex = Math.floorMod(this.routeIndex, this.route.size());
-		this.nav.moveTo(Vec3.atBottomCenterOf(this.route.get(this.routeIndex)), this.definition.speeds().patrol(), 0.7, false, true);
-
-		if (this.nav.status() == EnemyNavigator.Status.ARRIVED || this.nav.status() == EnemyNavigator.Status.FAILED) {
-			this.pauseTicks = Math.max(1, (int) Math.round(this.definition.patrolPauseSeconds() * 20));
+	/** Interest grew enough for the patrol to notice: stop and look («настороженность»), or check at once without it. */
+	void startAlert(int now) {
+		if (serves(EnemyState.ALERT)) {
+			setState(EnemyState.ALERT, now);
+		} else {
+			startInvestigate(now);
 		}
 	}
 
-	private void alert(int now) {
-		this.nav.stop();
+	/** Whether a glimpse or a noise draws it at all: its tree looks at things or goes to check them. */
+	boolean noticesInterest() {
+		return serves(EnemyState.ALERT) || serves(EnemyState.INVESTIGATE);
+	}
 
-		if (this.interest == null) {
+	void startInvestigate(int now) {
+		if (serves(EnemyState.INVESTIGATE)) {
+			setState(EnemyState.INVESTIGATE, now);
+		} else {
+			resumePatrol(now);
+		}
+	}
+
+	void startSearch(Vec3 center, int now) {
+		startSearch(center, (int) Math.round(this.definition.memory().searchSeconds() * 20), now);
+	}
+
+	void startSearch(Vec3 center, int ticks, int now) {
+		if (!serves(EnemyState.SEARCH)) {
+			// No search in its tree: back to the route.
 			resumePatrol(now);
 			return;
 		}
 
-		this.lookAt = this.interest.point().add(0, 1.2, 0);
-		EnemyDefinition.Suspicion suspicion = this.definition.suspicion();
-
-		if (this.interest.level() >= suspicion.investigate() && this.stateTicks >= 8) {
-			startInvestigate(now);
-		} else if (this.stateTicks >= Math.round(suspicion.alertSeconds() * 20)) {
-			if (interestAt(suspicion.investigate(), now)) {
-				startInvestigate(now);
-			} else {
-				resumePatrol(now);
-			}
-		}
-	}
-
-	private void startInvestigate(int now) {
-		setState(EnemyState.INVESTIGATE, now);
-	}
-
-	private void investigate(int now) {
-		if (this.interest == null) {
-			startSearch(this.mob.position(), now);
-			return;
-		}
-
-		double speed = this.hurry ? this.definition.speeds().chase() : this.definition.speeds().search();
-		this.nav.moveTo(this.interest.point(), speed, 1.2, this.hurry, true);
-
-		if (this.stateTicks < 6) {
-			this.lookAt = this.interest.point().add(0, 1.2, 0);
-		}
-
-		EnemyNavigator.Status status = this.nav.status();
-
-		if (this.stateTicks > 2 && (status == EnemyNavigator.Status.ARRIVED || status == EnemyNavigator.Status.FAILED) || this.stateTicks > 600) {
-			startSearch(this.interest.point(), now);
-		}
-	}
-
-	private void startSearch(Vec3 center, int now) {
-		startSearch(center, (int) Math.round(this.definition.memory().searchSeconds() * 20), now);
-	}
-
-	private void startSearch(Vec3 center, int ticks, int now) {
 		setState(EnemyState.SEARCH, now);
 		this.searchCenter = center;
 		this.searchUntil = now + ticks;
 		this.searchPoint = null;
 		this.visited.clear();
-		this.lookTicks = LOOK_TICKS;
+		this.lookTicks = this.tree.leaf(BehaviorNode.Type.SEARCH).map(BehaviorNode::lookTicks).orElse(0);
 		this.interest = null;
 		this.hurry = false;
 	}
 
-	private void search(int now) {
-		if (freshInterest(this.definition.suspicion().investigate(), now)) {
-			startInvestigate(now);
-			return;
-		}
-
-		if (now >= this.searchUntil) {
-			resumePatrol(now);
-			return;
-		}
-
-		if (this.lookTicks > 0) {
-			this.lookTicks--;
-			this.nav.stop();
-			this.activity = EnemyActivity.LOOK_AROUND;
-			return;
-		}
-
-		if (this.searchPoint == null) {
-			this.searchPoint = this.enemies.claimPoint(this, this.searchCenter, this.definition.memory().searchRadius(), this.visited).orElse(null);
-
-			if (this.searchPoint == null) {
-				this.searchPoint = randomPointNear(this.searchCenter);
-			}
-
-			if (this.searchPoint == null) {
-				this.lookTicks = LOOK_TICKS;
-				return;
-			}
-		}
-
-		this.nav.moveTo(Vec3.atBottomCenterOf(this.searchPoint), this.definition.speeds().search(), 0.8, false, true);
-		EnemyNavigator.Status status = this.nav.status();
-
-		if (status == EnemyNavigator.Status.ARRIVED || status == EnemyNavigator.Status.FAILED) {
-			this.visited.add(this.searchPoint);
-			this.searchPoint = null;
-			this.lookTicks = status == EnemyNavigator.Status.ARRIVED ? LOOK_TICKS : 1;
-		}
-	}
-
-	/** A random standable block near {@code center}, from the round's seed. */
-	private BlockPos randomPointNear(Vec3 center) {
-		EnemyPaths paths = paths(false);
-		double radius = Math.min(6.0, this.definition.memory().searchRadius());
-
-		for (int attempt = 0; attempt < 6; attempt++) {
-			double angle = this.enemies.random().nextDouble() * Math.PI * 2;
-			double distance = 2.0 + this.enemies.random().nextDouble() * (radius - 2.0);
-			BlockPos candidate = BlockPos.containing(center.x + Math.cos(angle) * distance, center.y + 0.1, center.z + Math.sin(angle) * distance);
-			BlockPos standable = paths.nearestStandable(candidate, 1);
-
-			if (standable != null && !this.visited.contains(standable)) {
-				return standable;
-			}
-		}
-
-		return null;
-	}
-
-	private void startChase(ServerPlayer player, int now) {
+	void startChase(ServerPlayer player, int now) {
 		boolean again = player.getUUID().equals(this.target) && this.state.hunting();
 
 		if (!again) {
@@ -973,168 +869,23 @@ public final class EnemyBrain {
 		level().sendParticles(ParticleTypes.ANGRY_VILLAGER, this.mob.getX(), this.mob.getEyeY() + 0.5, this.mob.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
 	}
 
-	private void chase(int now) {
-		Optional<ServerPlayer> found = this.target == null ? Optional.empty() : this.enemies.host().player(this.target);
-
-		if (found.isEmpty() || found.get().level() != level() || !this.enemies.host().onFeet(this.target)) {
-			// Down, out, gone: it looks around where it last had them.
-			this.target = null;
-			this.mob.setAggressive(false);
-			startSearch(this.lastKnown != null ? this.lastKnown : this.mob.position(), (int) Math.round(this.definition.memory().searchSeconds() * 10), now);
-			return;
-		}
-
-		ServerPlayer player = found.get();
-		Awareness a = this.awareness.get(this.target);
-		boolean seen = a != null && a.seenNow;
-		Concealment concealment = this.enemies.host().concealment(this.target).orElse(null);
-
-		if (concealment != null && concealment.hiding().hidden() && concealment.spot() != null && seen) {
-			// It sees them in their hiding spot (through the louvres, close): it goes to pull them out.
-			hiddenTargetGaveItselfAway(concealment, now);
-			return;
-		}
-
-		if (seen) {
-			this.lastKnown = player.position();
-			this.lastVelocity = a.velocity;
-			this.lastSeenTick = now;
-		} else if (now - Math.max(this.lastSeenTick, this.lastHeardTick) > Math.round(this.definition.memory().chaseSeconds() * 20)) {
-			// Where they were going: a little past the last place.
-			Vec3 ahead = this.lastVelocity.scale(Math.min(MAX_LEAD_TICKS, 40));
-			this.lastKnown = this.lastKnown.add(clampLength(ahead, 3.0));
+	/** Out of sight for {@code memory.chase_seconds}: the hunt goes on at the last place, or ends at once without it. */
+	void startLost(int now) {
+		if (serves(EnemyState.LOST)) {
 			setState(EnemyState.LOST, now);
-			return;
-		}
-
-		EnemyDefinition.Attacks attacks = this.definition.attacks();
-		double gap = gap(player);
-
-		if (this.windup > 0) {
-			this.windup--;
-			this.activity = EnemyActivity.WINDUP;
-			this.lookAt = player.getEyePosition();
-
-			if (this.windup == 0) {
-				land(player, seen, attacks, now);
-			}
-		} else if (seen && this.attackCooldown == 0 && gap <= attacks.reach() && !this.enemies.grabbed(this.target)
-				&& this.enemies.mayAttack(this, this.target)) {
-			this.windup = Math.max(1, (int) Math.round(attacks.windupSeconds() * 20));
-			this.windupGrab = this.definition.behavior().grabs() && this.grabCooldown == 0 && this.enemies.mayGrab(this.target);
-			this.enemies.swingStarted(this, this.target, this.windup);
-			this.mob.swingForAttack(InteractionHand.MAIN_HAND);
-			level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.CREAKING_ATTACK, SoundSource.HOSTILE, 1.0F, 0.8F);
-			this.activity = EnemyActivity.WINDUP;
-		}
-
-		if (seen) {
-			this.lookAt = player.getEyePosition();
-		}
-
-		double speed = this.definition.speeds().chase();
-
-		if (seen && this.mob.position().distanceTo(player.position()) <= DIRECT_RANGE) {
-			this.direct = player.position();
-			this.aim = this.direct;
 		} else {
-			this.aim = seen ? lead(player, a) : this.lastKnown;
-			this.nav.moveTo(this.aim, speed, 0.6, true, true);
-		}
-	}
-
-	/** Where a running target will be when the enemy gets there. */
-	private Vec3 lead(ServerPlayer player, Awareness a) {
-		double distance = this.mob.position().distanceTo(player.position());
-		double ticks = Math.min(MAX_LEAD_TICKS, distance / Math.max(0.01, this.definition.speeds().chase() / 20.0));
-		return player.position().add(clampLength(a.velocity.multiply(1, 0, 1).scale(ticks), 4.0));
-	}
-
-	private static Vec3 clampLength(Vec3 vector, double max) {
-		double length = vector.length();
-		return length > max ? vector.scale(max / length) : vector;
-	}
-
-	/** Distance from the enemy to the player's body (not to their feet). */
-	private double gap(ServerPlayer player) {
-		Vec3 centre = this.mob.position().add(0, this.mob.getBbHeight() / 2, 0);
-		Vec3 nearest = new Vec3(Math.clamp(centre.x, player.getBoundingBox().minX, player.getBoundingBox().maxX),
-				Math.clamp(centre.y, player.getBoundingBox().minY, player.getBoundingBox().maxY),
-				Math.clamp(centre.z, player.getBoundingBox().minZ, player.getBoundingBox().maxZ));
-		return Math.max(0.0, centre.distanceTo(nearest) - this.mob.getBbWidth() / 2);
-	}
-
-	/** The swing lands, if the target is still in reach: a grab (when it is ready) or a hit. */
-	private void land(ServerPlayer player, boolean seen, EnemyDefinition.Attacks attacks, int now) {
-		if (!seen || gap(player) > attacks.reach() + 0.6 || this.enemies.grabbed(player.getUUID()) || !this.enemies.mayAttack(this, player.getUUID())) {
-			this.attackCooldown = MISS_COOLDOWN;
-			return;
-		}
-
-		if (this.windupGrab && this.enemies.grab(this, player)) {
-			this.grabCooldown = Math.max(1, (int) Math.round(attacks.grabCooldownSeconds() * 20));
-			this.grabsMade++;
-			return;
-		}
-
-		this.hits++;
-		this.attackCooldown = Math.max(1, (int) Math.round(attacks.hitCooldownSeconds() * 20));
-		level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.0F, 0.7F);
-		this.enemies.hitLanded(this, player.getUUID());
-		this.enemies.host().hurt(player, attacks.hitDamagePercent());
-	}
-
-	private void lost(int now) {
-		int since = now - Math.max(this.lastSeenTick, this.lastHeardTick);
-
-		if (since >= Math.round(this.definition.memory().loseSeconds() * 20)) {
 			loseTarget(now);
-			return;
-		}
-
-		followBlood(now);
-		this.nav.moveTo(this.lastKnown, this.definition.speeds().search(), 0.8, true, true);
-
-		if (this.nav.status() == EnemyNavigator.Status.ARRIVED || this.nav.status() == EnemyNavigator.Status.FAILED) {
-			this.activity = EnemyActivity.LOOK_AROUND;
-		}
-	}
-
-	/** Fresh blood of the target near where it lost them leads it on (and keeps the hunt going). */
-	private void followBlood(int now) {
-		if (!this.definition.behavior().followsBlood() || this.target == null) {
-			return;
-		}
-
-		Optional<Body> body = this.enemies.host().body(this.target);
-
-		if (body.isEmpty()) {
-			return;
-		}
-
-		List<Vec3> trail = body.get().trail();
-
-		if (trail.isEmpty()) {
-			return;
-		}
-
-		Vec3 newest = trail.getLast();
-
-		if (!newest.equals(this.lastBlood) && newest.distanceTo(this.lastKnown) <= BLOOD_RANGE) {
-			this.lastBlood = newest;
-			this.lastKnown = newest;
-			this.lastHeardTick = now;
 		}
 	}
 
 	/** Out of sight and unheard for {@code memory.lose_seconds}: the target is lost. */
-	private void loseTarget(int now) {
+	void loseTarget(int now) {
 		Vec3 where = this.lastKnown != null ? this.lastKnown : this.mob.position();
 		Polnoch.LOGGER.debug("Enemy {} #{} lost its target", this.kind, this.mob.getId());
 		this.target = null;
 		this.mob.setAggressive(false);
 
-		if (this.definition.behavior().searchesHidingSpots() && this.definition.memory().hidingSpots() > 0) {
+		if (searchesHidingSpots() && this.definition.memory().hidingSpots() > 0) {
 			startHidingSearch(where, null, now);
 
 			if (this.state == EnemyState.HIDING_SEARCH) {
@@ -1145,7 +896,11 @@ public final class EnemyBrain {
 		startSearch(where, now);
 	}
 
-	private void startHidingSearch(Vec3 center, HidingSpot sure, int now) {
+	void startHidingSearch(Vec3 center, HidingSpot sure, int now) {
+		if (!serves(EnemyState.HIDING_SEARCH)) {
+			return;
+		}
+
 		List<HidingSpot> spots = this.enemies.plan(this, center, this.definition.memory().searchRadius(), sure, this.definition.memory().hidingSpots());
 
 		if (spots.isEmpty()) {
@@ -1161,94 +916,8 @@ public final class EnemyBrain {
 		this.interest = null;
 	}
 
-	private void hidingSearch(int now) {
-		if (this.checkTicks == 0 && (this.certain == null || this.planIndex > 0) && freshInterest(this.definition.suspicion().investigate(), now)) {
-			// A noise elsewhere draws it away (a bottle) — but a spot it saw someone get into it checks first.
-			startInvestigate(now);
-			return;
-		}
-
-		if (this.planIndex >= this.plan.size()) {
-			this.target = null;
-			this.certain = null;
-			startSearch(this.searchCenter, (int) Math.round(this.definition.memory().searchSeconds() * 10), now);
-			return;
-		}
-
-		HidingSpot spot = this.plan.get(this.planIndex);
-
-		if (this.checkTicks == 0) {
-			this.nav.moveTo(spot.standPos(), this.definition.speeds().search(), 0.45, true, true);
-			EnemyNavigator.Status status = this.nav.status();
-
-			if (status == EnemyNavigator.Status.ARRIVED && this.stateTicks > 1) {
-				this.checkTicks = 1;
-				this.nav.stop();
-			} else if (status == EnemyNavigator.Status.FAILED) {
-				this.planIndex++;
-			}
-
-			return;
-		}
-
-		this.activity = EnemyActivity.CHECK_SPOT;
-		this.lookAt = spot.lookAt();
-		this.checkTicks++;
-		Senses senses = this.enemies.host().senses();
-
-		if (this.checkTicks == OPEN_TICK && spot.kind().enclosed()) {
-			senses.openFor(spot.spot());
-			this.opened = true;
-		}
-
-		if (this.checkTicks == FIND_TICK) {
-			Optional<ServerPlayer> inside = this.enemies.occupant(spot);
-			boolean sure = this.certain != null && this.certain.spot().equals(spot.spot());
-
-			if (inside.isPresent() && this.enemies.roll() < senses.findChance(inside.get(), sure)) {
-				found(inside.get(), spot, now);
-				return;
-			}
-		}
-
-		if (this.checkTicks >= CHECK_TICKS) {
-			if (this.opened) {
-				senses.shutAfter(spot.spot());
-				this.opened = false;
-			}
-
-			this.enemies.markChecked(spot);
-			this.checkedSpots.add(spot.spot());
-			this.planIndex++;
-			this.checkTicks = 0;
-		}
-	}
-
-	/** It found someone in a hiding spot: pulls them out and holds them. */
-	private void found(ServerPlayer player, HidingSpot spot, int now) {
-		Senses senses = this.enemies.host().senses();
-		this.opened = false;
-		this.enemies.markChecked(spot);
-		this.checkedSpots.add(spot.spot());
-
-		if (spot.kind().enclosed()) {
-			senses.pullOut(player);
-		} else {
-			this.enemies.host().concealment(player.getUUID()).ifPresent(concealment -> concealment.setSeenEntering(false));
-		}
-
-		Polnoch.LOGGER.info("Enemy {} found {} in a {}", this.kind, player.getName().getString(), spot.kind().id());
-		this.plan = List.of();
-		startChase(player, now);
-
-		if (this.definition.behavior().grabs() && this.enemies.grab(this, player)) {
-			this.grabsMade++;
-			this.grabCooldown = Math.max(1, (int) Math.round(this.definition.attacks().grabCooldownSeconds() * 20));
-		}
-	}
-
 	/** Back to the route, at its point nearest to where it stands. */
-	private void resumePatrol(int now) {
+	void resumePatrol(int now) {
 		this.target = null;
 		this.interest = null;
 		this.hurry = false;
@@ -1279,7 +948,8 @@ public final class EnemyBrain {
 
 	// --- Moving and looking ------------------------------------------------------------------------------
 
-	private void move(int now) {
+	/** Moves the body along its path (or straight at a target close by) and turns the head. */
+	void move(int now) {
 		Vec3 velocity;
 
 		if (this.direct != null) {
@@ -1309,7 +979,7 @@ public final class EnemyBrain {
 	}
 
 	/** Gives the body its orders for this tick: the velocity, and where body and head turn. */
-	private void steer(Vec3 velocity, int now) {
+	void steer(Vec3 velocity, int now) {
 		Vec3 eye = this.mob.getEyePosition();
 		float bodyYaw = this.mob.getYRot();
 		boolean moving = velocity.horizontalDistanceSqr() > 1e-6;
@@ -1351,6 +1021,11 @@ public final class EnemyBrain {
 		return (float) -Math.toDegrees(Math.atan2(to.y - from.y, Math.max(horizontal, 1e-3)));
 	}
 
+	static Vec3 clampLength(Vec3 vector, double max) {
+		double length = vector.length();
+		return length > max ? vector.scale(max / length) : vector;
+	}
+
 	// --- Debug overlay -----------------------------------------------------------------------------------
 
 	EnemyDebugPayload.EnemyLine debugLine(int maxPoints) {
@@ -1373,8 +1048,8 @@ public final class EnemyBrain {
 
 		Vec3 known = this.state.hunting() && this.lastKnown != null ? this.lastKnown : this.interest != null ? this.interest.point() : null;
 		return new EnemyDebugPayload.EnemyLine(this.mob.getId(), this.definition.name(), this.state.ordinal(), this.activity.ordinal(),
-				(int) Math.round(highest * 100), targetName, this.mob.getYHeadRot(), (float) this.definition.senses().fieldOfView(),
-				(float) (this.enemies.host().balance().visibility().rangeFullLight() * this.definition.senses().sightMultiplier()), List.copyOf(points),
-				Optional.ofNullable(known));
+				this.node == null ? -1 : this.node.ordinal(), (int) Math.round(highest * 100), targetName, this.mob.getYHeadRot(),
+				(float) this.definition.senses().fieldOfView(), (float) (this.enemies.host().balance().visibility().rangeFullLight()
+				* this.definition.senses().sightMultiplier()), List.copyOf(points), Optional.ofNullable(known));
 	}
 }

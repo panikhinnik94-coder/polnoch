@@ -43,6 +43,8 @@ import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.Senses;
 import dev.polnoch.stealth.block.HidingBlock;
 import dev.polnoch.trial.TrialDefinition;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
 
 /**
  * The enemies of one round: spawns them on their patrol routes, ticks their brains, and does what they do together or
@@ -156,6 +158,9 @@ public final class Enemies {
 		 * straight on.
 		 */
 		boolean avoided(BlockPos pos);
+
+		/** Posts an event on the round's bus (stage 22: what the enemies do goes into the record of the round). */
+		void post(TrialEvent event);
 	}
 
 	/**
@@ -600,6 +605,12 @@ public final class Enemies {
 	void detected(EnemyBrain brain, ServerPlayer player) {
 		this.detections++;
 		Polnoch.LOGGER.info("Enemy {} spotted {} ({} detections in the round)", brain.kind(), player.getName().getString(), this.detections);
+		post(EventKind.DETECTED, brain, player);
+	}
+
+	/** An event of an enemy and a player, at the player. */
+	private void post(EventKind kind, EnemyBrain brain, ServerPlayer player) {
+		this.host.post(TrialEvent.at(kind, brain.kind().toString(), player.getUUID(), player.position()).by(brain.mob().getId()));
 	}
 
 	/** {@code brain} spotted {@code target}: a shout every enemy within its radius hears. */
@@ -666,8 +677,9 @@ public final class Enemies {
 	}
 
 	/** A hit landed on the player: the respite before the next one. */
-	void hitLanded(EnemyBrain brain, UUID player) {
-		respite(this.noHitBefore, player, brain.definition().attacks().hitRespiteSeconds());
+	void hitLanded(EnemyBrain brain, ServerPlayer player) {
+		respite(this.noHitBefore, player.getUUID(), brain.definition().attacks().hitRespiteSeconds());
+		post(EventKind.HIT, brain, player);
 	}
 
 	/** Ticks of the respite from grabs the player has left (0 — none): tests and the debug overlay. */
@@ -695,6 +707,7 @@ public final class Enemies {
 		InteractionManager.get(player).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.grabbed"));
 		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ZOMBIE_INFECT, SoundSource.HOSTILE, 1.0F, 0.7F);
 		hold(grab, player);
+		post(EventKind.GRABBED, brain, player);
 		return true;
 	}
 
@@ -771,6 +784,7 @@ public final class Enemies {
 		push(player, away.scale(0.6).add(0, 0.25, 0));
 		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0F, 1.2F);
 		Polnoch.LOGGER.info("{} broke free from enemy {}", player.getName().getString(), grab.brain.kind());
+		post(EventKind.BROKE_FREE, grab.brain, player);
 	}
 
 	/** Not free in time: thrown away and hurt. */
@@ -780,6 +794,7 @@ public final class Enemies {
 		push(player, grab.brain.mob().lookDirection().scale(attacks.throwSpeed()).add(0, 0.35, 0));
 		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.0F, 0.6F);
 		grab.brain.thrown();
+		post(EventKind.THROWN, grab.brain, player);
 		this.host.hurt(player, attacks.throwDamagePercent());
 		Polnoch.LOGGER.info("Enemy {} threw {}", grab.brain.kind(), player.getName().getString());
 	}

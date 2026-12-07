@@ -676,5 +676,16 @@
 	"screen.polnoch.lobby.leave": "Leave",
 	"screen.polnoch.lobby.hint.host": "You lead the group: press Start when everyone is ready",
 	"screen.polnoch.lobby.hint.guest": "%1$s starts the round. Esc closes this screen, the lobby key brings it back",
-	"message.polnoch.lobby.welcome": "Midnight Protocol: the trial lobby is on the %1$s key"
+	"message.polnoch.lobby.welcome": "Midnight Protocol: the trial lobby is on the %1$s key",
+	"hud.polnoch.debug.enemy.node": "%1$s · node: %2$s",
+	"hud.polnoch.enemy.node.stunned": "stunned",
+	"hud.polnoch.enemy.node.grab": "grab",
+	"hud.polnoch.enemy.node.spot": "spot",
+	"hud.polnoch.enemy.node.chase": "chase",
+	"hud.polnoch.enemy.node.lost": "lost target",
+	"hud.polnoch.enemy.node.hiding_search": "hiding spot search",
+	"hud.polnoch.enemy.node.alert": "alert",
+	"hud.polnoch.enemy.node.investigate": "check",
+	"hud.polnoch.enemy.node.search": "search",
+	"hud.polnoch.enemy.node.patrol": "patrol"
 }

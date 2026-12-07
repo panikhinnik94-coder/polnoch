@@ -9,7 +9,7 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 - keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
   our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
 - keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, PingKind, NoiseKind,
-  HidingKind, Exposure.Motion, EnemyState, EnemyActivity, ConsumableDefinition.Effect), listed in
+  HidingKind, Exposure.Motion, EnemyState, EnemyActivity, BehaviorNode.Type, ConsumableDefinition.Effect), listed in
   DYNAMIC below;
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
 - keys in enemy JSON (data/*/polnoch/enemy/*.json): "name";
@@ -54,6 +54,8 @@ DYNAMIC = [
     # Stage 4: the AI debug overlay and /polnoch enemy list name the state and the activity of an enemy.
     ("src/main/java/dev/polnoch/enemy/EnemyState.java", "EnemyState", ["hud.polnoch.enemy.state.{id}"], set()),
     ("src/main/java/dev/polnoch/enemy/EnemyActivity.java", "EnemyActivity", ["hud.polnoch.enemy.activity.{id}"], set()),
+    # Stage 22: the AI debug overlay names the leaf of the behavior tree that runs (composites never do).
+    ("src/main/java/dev/polnoch/enemy/BehaviorNode.java", "Type", ["hud.polnoch.enemy.node.{id}"], {"selector", "sequence"}),
     # Stage 5: what applying a consumable shows (the ring's label, the action bar when it is done).
     ("src/main/java/dev/polnoch/gear/ConsumableDefinition.java", "Effect",
      ["hud.polnoch.applying.{id}", "message.polnoch.gear.applied.{id}"], {"throw", "stun", "lockpick"}),

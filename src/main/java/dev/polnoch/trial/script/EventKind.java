@@ -37,8 +37,24 @@ public enum EventKind {
 	PLAYER_LEFT,
 	/** A player came back mid-round; id = player name. */
 	PLAYER_REJOINED,
-	/** Something made a noise; id = the kind of noise ({@code "door_slam"}). */
-	NOISE;
+	/** Something made a noise; id = the kind of noise ({@code "door_slam"}); at the noise. */
+	NOISE,
+	/** An enemy changed its state (stage 22); id = the new state ({@code "chase"}); at the enemy. */
+	ENEMY_STATE,
+	/** An enemy spotted a player it was not hunting — a detection of the rating (stage 22); id = the enemy's kind; at the player. */
+	DETECTED,
+	/** An enemy grabbed a player (stage 22); id = the enemy's kind; at the player. */
+	GRABBED,
+	/** A grabbed player broke free (stage 22); id = the enemy's kind; at the player. */
+	BROKE_FREE,
+	/** An enemy threw the player it held (stage 22); id = the enemy's kind; at the player. */
+	THROWN,
+	/** An enemy's hit landed on a player (stage 22); id = the enemy's kind; at the player. */
+	HIT,
+	/** A teammate helped an unconscious player up (stage 22); id = who helped ({@code "self"} for «Стальной хребет»); at the player. */
+	REVIVED,
+	/** A player used their module (stage 22); id = the module ({@code "polnoch:spark"}); at the player. */
+	MODULE_USED;
 
 	public static final Codec<EventKind> CODEC = PolnochCodecs.enumCodec(EventKind.class, EventKind::id);
 

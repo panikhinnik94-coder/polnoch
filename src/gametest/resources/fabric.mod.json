@@ -13,6 +13,7 @@
 			"dev.polnoch.test.BodyGameTests",
 			"dev.polnoch.test.StealthGameTests",
 			"dev.polnoch.test.EnemyGameTests",
+			"dev.polnoch.test.BehaviorGameTests",
 			"dev.polnoch.test.GearGameTests",
 			"dev.polnoch.test.SliceGameTests",
 			"dev.polnoch.test.BotGameTests",

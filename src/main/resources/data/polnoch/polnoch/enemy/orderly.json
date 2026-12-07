@@ -44,5 +44,6 @@
 		"hit_respite_seconds": 1.5
 	},
 	"shout_radius": 24,
-	"patrol_pause_seconds": 2
+	"patrol_pause_seconds": 2,
+	"tree": "polnoch:orderly"
 }

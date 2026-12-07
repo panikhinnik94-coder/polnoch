@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.enemy.BehaviorTree;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.gear.ConsumableDefinition;
 import dev.polnoch.gear.LootTable;
@@ -51,6 +52,9 @@ public final class ContentManager {
 
 	/** Enemies: senses, speeds, suspicion, memory, doors, attacks (stage 4). */
 	public static final ContentType<EnemyDefinition> ENEMY = register(new ContentType<>("enemy", EnemyDefinition.CODEC, EnemyDefinition::validate));
+
+	/** Behavior trees of enemies: what an enemy does, node by node (stage 22). */
+	public static final ContentType<BehaviorTree> BEHAVIOR_TREE = register(new ContentType<>("behavior_tree", BehaviorTree.CODEC, BehaviorTree::validate));
 
 	/** Habits: modifiers of a player's numbers (stage 5). */
 	public static final ContentType<HabitDefinition> HABIT = register(new ContentType<>("habit", HabitDefinition.CODEC, HabitDefinition::validate));

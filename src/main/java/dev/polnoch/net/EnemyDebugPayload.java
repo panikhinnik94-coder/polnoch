@@ -15,7 +15,8 @@ import dev.polnoch.Polnoch;
 
 /**
  * Server → client, only while debug mode is on (stage 4): every enemy of the round for the AI debug overlay — its
- * state and what it is busy with, how aware it is, whom it hunts, its cone of sight, its path and the place it heads for.
+ * state and what it is busy with, the leaf of its behavior tree that runs (stage 22), how aware it is, whom it hunts,
+ * its cone of sight, its path and the place it heads for.
  *
  * @param enemies every enemy of the round
  */
@@ -57,6 +58,7 @@ public record EnemyDebugPayload(List<EnemyLine> enemies) implements CustomPacket
 	 * @param name       lang key of its name
 	 * @param state      {@code EnemyState} ordinal
 	 * @param activity   {@code EnemyActivity} ordinal
+	 * @param node       {@code BehaviorNode.Type} ordinal of the leaf that ran, or -1
 	 * @param awareness  how aware it is of the player it noticed most, percent
 	 * @param target     the name of the player it hunts ("" for nobody)
 	 * @param headYaw    where its head looks
@@ -65,13 +67,14 @@ public record EnemyDebugPayload(List<EnemyLine> enemies) implements CustomPacket
 	 * @param path       the points of its path ahead
 	 * @param heading    the last known place of its target, or the point it wants to look at
 	 */
-	public record EnemyLine(int entity, String name, int state, int activity, int awareness, String target, float headYaw, float fov, float sightRange,
-			List<Vec3> path, Optional<Vec3> heading) {
+	public record EnemyLine(int entity, String name, int state, int activity, int node, int awareness, String target, float headYaw, float fov,
+			float sightRange, List<Vec3> path, Optional<Vec3> heading) {
 		private static void write(ByteBuf buf, EnemyLine line) {
 			ByteBufCodecs.VAR_INT.encode(buf, line.entity);
 			ByteBufCodecs.STRING_UTF8.encode(buf, line.name);
 			ByteBufCodecs.VAR_INT.encode(buf, line.state);
 			ByteBufCodecs.VAR_INT.encode(buf, line.activity);
+			ByteBufCodecs.VAR_INT.encode(buf, line.node + 1);
 			ByteBufCodecs.VAR_INT.encode(buf, line.awareness);
 			ByteBufCodecs.STRING_UTF8.encode(buf, line.target);
 			ByteBufCodecs.FLOAT.encode(buf, line.headYaw);
@@ -92,6 +95,7 @@ public record EnemyDebugPayload(List<EnemyLine> enemies) implements CustomPacket
 			String name = ByteBufCodecs.STRING_UTF8.decode(buf);
 			int state = ByteBufCodecs.VAR_INT.decode(buf);
 			int activity = ByteBufCodecs.VAR_INT.decode(buf);
+			int node = ByteBufCodecs.VAR_INT.decode(buf) - 1;
 			int awareness = ByteBufCodecs.VAR_INT.decode(buf);
 			String target = ByteBufCodecs.STRING_UTF8.decode(buf);
 			float headYaw = ByteBufCodecs.FLOAT.decode(buf);
@@ -105,7 +109,7 @@ public record EnemyDebugPayload(List<EnemyLine> enemies) implements CustomPacket
 			}
 
 			Optional<Vec3> heading = ByteBufCodecs.BOOL.decode(buf) ? Optional.of(Vec3.STREAM_CODEC.decode(buf)) : Optional.empty();
-			return new EnemyLine(entity, name, state, activity, awareness, target, headYaw, fov, sightRange, List.copyOf(path), heading);
+			return new EnemyLine(entity, name, state, activity, node, awareness, target, headYaw, fov, sightRange, List.copyOf(path), heading);
 		}
 	}
 }

@@ -1,0 +1,17 @@
+{
+	"root": {
+		"type": "selector",
+		"children": [
+			{"type": "stunned"},
+			{"type": "grab"},
+			{"type": "spot"},
+			{"type": "chase", "lead_seconds": 1, "lead_blocks": 4, "direct_range": 2.5, "miss_pause_seconds": 0.5},
+			{"type": "lost", "blood_range": 10},
+			{"type": "hiding_search", "look_seconds": 1.3, "find_at_seconds": 0.7},
+			{"type": "alert"},
+			{"type": "investigate"},
+			{"type": "search", "look_seconds": 2},
+			{"type": "patrol"}
+		]
+	}
+}
