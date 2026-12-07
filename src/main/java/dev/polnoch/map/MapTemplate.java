@@ -194,6 +194,8 @@ public final class MapTemplate {
 
 	/** Zones whose id starts with this are rooms: the team's panel shows which one a player is in. */
 	public static final String ROOM_PREFIX = "room_";
+	/** A script action that names an object with this at the end means every object whose id starts with the rest. */
+	public static final String GROUP_SUFFIX = "*";
 
 	/**
 	 * The room a relative position is in, as a lang key ({@code map.<namespace>.<map>.room.<name>} for the zone

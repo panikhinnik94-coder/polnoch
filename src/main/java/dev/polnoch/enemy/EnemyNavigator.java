@@ -187,6 +187,7 @@ final class EnemyNavigator {
 			this.needPath = false;
 			EnemyPaths paths = this.brain.paths(this.hunting);
 			Optional<List<EnemyPaths.Waypoint>> found = paths.find(standing(mob, paths), BlockPos.containing(this.goal), this.tolerance, this.partial);
+			this.brain.enemies().pathSearched(paths.expanded());
 
 			if (found.isEmpty()) {
 				this.path = List.of();

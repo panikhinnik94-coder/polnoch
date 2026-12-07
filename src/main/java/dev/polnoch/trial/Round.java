@@ -1731,7 +1731,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	 * sealed exit opens for good); vanilla doors just switch.
 	 */
 	public void setDoor(String objectId, boolean open) {
-		object(objectId).ifPresent(object -> {
+		objectsNamed(objectId).forEach(object -> {
 			if (Doors.isDoor(level(), object.pos())) {
 				if (open) {
 					Doors.setLock(level(), object.pos(), DoorLock.NONE);
@@ -1756,7 +1756,21 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	/** Replaces the block of an object (a lamp lights up). */
 	public void setObjectBlock(String objectId, BlockState state) {
-		object(objectId).ifPresent(object -> level().setBlock(object.pos(), state, BlockPlacer.FLAGS));
+		objectsNamed(objectId).forEach(object -> level().setBlock(object.pos(), state, BlockPlacer.FLAGS));
+	}
+
+	/**
+	 * The objects a script action names: the one with this id, or — when the name ends with {@code *} — every object
+	 * whose id starts with what is before it ({@code lamp_a_*}: all lamps of a zone, {@code gate_*}: the leaves of a
+	 * gate). A big map has too many lamps to list each in every scene.
+	 */
+	public List<RoundObject> objectsNamed(String name) {
+		if (!name.endsWith(MapTemplate.GROUP_SUFFIX)) {
+			return object(name).map(List::of).orElse(List.of());
+		}
+
+		String prefix = name.substring(0, name.length() - MapTemplate.GROUP_SUFFIX.length());
+		return this.objects.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix)).map(Map.Entry::getValue).toList();
 	}
 
 	/** Invite for the players who are not in a round: "[Join]". */

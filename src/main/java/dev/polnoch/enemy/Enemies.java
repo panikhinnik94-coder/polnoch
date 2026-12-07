@@ -57,7 +57,9 @@ import dev.polnoch.trial.TrialDefinition;
  *     <li><b>Grabs.</b> A grabbed player is held in front of the enemy; each press of the jump key frees a share
  *     ({@code attacks.struggle_per_press}). Free, they leave the enemy stunned; not free in {@code attacks.grab_seconds},
  *     they are thrown and hurt.</li>
- *     <li><b>Budget.</b> At most {@value #PATHS_PER_TICK} paths a tick for the whole round.</li>
+ *     <li><b>Budget.</b> At most {@value #PATHS_PER_TICK} paths a tick for the whole round, and about
+ *     {@value #NODES_PER_TICK} cells expanded by them: a long search (across a big map) is paid off over the next
+ *     ticks, the other enemies keep to the paths they have meanwhile.</li>
  * </ul>
  *
  * Detections (an enemy spotting a player it was not already hunting) are counted for the «рейтинг эфира». Every random
@@ -66,6 +68,11 @@ import dev.polnoch.trial.TrialDefinition;
 public final class Enemies {
 	/** Paths the whole round may look for in one tick. */
 	static final int PATHS_PER_TICK = 4;
+	/**
+	 * Cells the way finders of a round expand in a tick, on average: a search that takes more leaves a debt, and no new
+	 * search starts until it is paid (the large map of «Корпус «Белый»» has paths of thousands of cells).
+	 */
+	static final int NODES_PER_TICK = 8000;
 	/** A claimed search point or hiding spot is kept for its enemy this long. */
 	static final int CLAIM_TICKS = 600;
 	/** A hiding spot checked this recently is worth less to the next searcher. */
@@ -100,6 +107,7 @@ public final class Enemies {
 	private BoundingBox bounds;
 	private int detections;
 	private int pathsLeft = PATHS_PER_TICK;
+	private int nodesLeft = NODES_PER_TICK;
 
 	public Enemies(Host host) {
 		this.host = host;
@@ -333,6 +341,7 @@ public final class Enemies {
 
 	public void tick() {
 		this.pathsLeft = PATHS_PER_TICK;
+		this.nodesLeft = Math.min(NODES_PER_TICK, this.nodesLeft + NODES_PER_TICK);
 		Iterator<EnemyBrain> iterator = this.brains.iterator();
 
 		while (iterator.hasNext()) {
@@ -360,12 +369,22 @@ public final class Enemies {
 
 	/** One more path this tick? */
 	boolean allowPath() {
-		if (this.pathsLeft <= 0) {
+		if (this.pathsLeft <= 0 || this.nodesLeft <= 0) {
 			return false;
 		}
 
 		this.pathsLeft--;
 		return true;
+	}
+
+	/** A search has expanded this many cells: they come off the tick's allowance. */
+	void pathSearched(int expanded) {
+		this.nodesLeft -= expanded;
+	}
+
+	/** Cells the way finders may still expand this tick (negative: a debt); for tests. */
+	public int pathAllowance() {
+		return this.nodesLeft;
 	}
 
 	/** A way finder over this round's map, as an enemy sees it (for tests and the overlay). */
