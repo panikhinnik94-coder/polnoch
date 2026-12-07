@@ -32,7 +32,8 @@ public final class LoadoutScreen extends Screen {
 	private static final int TEXT = 0xFFE6E6E6;
 	private static final int MUTED = 0xFFA0A0A0;
 	private static final int ROW = 18;
-	private static final int TOP = 24;
+	/** Below the title and the column headers. */
+	private static final int TOP = 34;
 
 	private final LoadoutScreenPayload options;
 	private Identifier module;
@@ -60,8 +61,8 @@ public final class LoadoutScreen extends Screen {
 		this.habitButtons.clear();
 		this.consumableButtons.clear();
 		int moduleX = 8;
-		int habitX = 124;
-		int consumableX = this.width - 131;
+		int habitX = 120;
+		int consumableX = this.width - 146;
 
 		for (int i = 0; i < this.options.modules().size(); i++) {
 			LoadoutScreenPayload.ModuleOption option = this.options.modules().get(i);
@@ -86,7 +87,7 @@ public final class LoadoutScreen extends Screen {
 			int column = i / 6;
 			int row = i % 6;
 			Button button = addRenderableWidget(Button.builder(Component.translatable(option.name()), pressed -> toggleHabit(option.id()))
-					.bounds(habitX + column * 84, TOP + row * ROW, 80, 16)
+					.bounds(habitX + column * 78, TOP + row * ROW, 76, 16)
 					.tooltip(Tooltip.create(Component.translatable(option.description())))
 					.build());
 			this.habitButtons.put(option.id(), button);
@@ -163,9 +164,9 @@ public final class LoadoutScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 		graphics.centeredText(this.font, this.title, this.width / 2, 8, TEXT);
 		graphics.text(this.font, Component.translatable("screen.polnoch.loadout.modules"), 8, TOP - 11, MUTED, true);
-		graphics.text(this.font, Component.translatable("screen.polnoch.loadout.habits", this.habits.size(), this.options.maxHabits()), 124, TOP - 11,
+		graphics.text(this.font, Component.translatable("screen.polnoch.loadout.habits", this.habits.size(), this.options.maxHabits()), 120, TOP - 11,
 				MUTED, true);
-		int consumableX = this.width - 131;
+		int consumableX = this.width - 146;
 		graphics.text(this.font, Component.translatable("screen.polnoch.loadout.consumables", this.consumables.size(), slots()), consumableX, TOP - 11,
 				MUTED, true);
 
@@ -188,7 +189,7 @@ public final class LoadoutScreen extends Screen {
 
 			if (count > 0) {
 				highlight(graphics, button);
-				graphics.text(this.font, Component.literal("×" + count), button.getX() + button.getWidth() - 14, button.getY() + 4, SELECTED, true);
+				graphics.text(this.font, Component.literal("×" + count), button.getX() + button.getWidth() + 3, button.getY() + 4, SELECTED, true);
 			}
 		}
 
