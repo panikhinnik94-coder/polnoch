@@ -51,7 +51,7 @@ public enum EventKind {
 	THROWN,
 	/** An enemy's hit landed on a player (stage 22); id = the enemy's kind; at the player. */
 	HIT,
-	/** A teammate helped an unconscious player up (stage 22); id = who helped ({@code "self"} for «Стальной хребет»); at the player. */
+	/** An unconscious player got up (stage 22); id = {@code "teammate"} who helped, or {@code "self"} («Стальной хребет»); at the player. */
 	REVIVED,
 	/** A player used their module (stage 22); id = the module ({@code "polnoch:spark"}); at the player. */
 	MODULE_USED;

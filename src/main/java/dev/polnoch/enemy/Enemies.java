@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.Body;
+import dev.polnoch.core.TickBudget;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.interaction.InteractionManager;
@@ -161,6 +162,9 @@ public final class Enemies {
 
 		/** Posts an event on the round's bus (stage 22: what the enemies do goes into the record of the round). */
 		void post(TrialEvent event);
+
+		/** What the round's tick costs (stage 22): the cells the way finders expand count into it. */
+		TickBudget budget();
 	}
 
 	/**
@@ -385,6 +389,7 @@ public final class Enemies {
 	/** A search has expanded this many cells: they come off the tick's allowance. */
 	void pathSearched(int expanded) {
 		this.nodesLeft -= expanded;
+		this.host.budget().add(TickBudget.Work.PATH_CELLS, expanded);
 	}
 
 	/** Cells the way finders may still expand this tick (negative: a debt); for tests. */

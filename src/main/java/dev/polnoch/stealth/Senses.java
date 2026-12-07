@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 import dev.polnoch.body.Body;
+import dev.polnoch.core.TickBudget;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.net.StealthDebugPayload;
@@ -96,6 +97,9 @@ public final class Senses {
 		default boolean blocksSight(Vec3 from, Vec3 to) {
 			return false;
 		}
+
+		/** What the round's tick costs (stage 22): rays of sight and cells of sound count into it. */
+		TickBudget budget();
 	}
 
 	/** A player an eye sees, or could see. */
@@ -404,6 +408,7 @@ public final class Senses {
 		}
 
 		for (Vec3 target : targets) {
+			this.host.budget().add(TickBudget.Work.SIGHT_RAYS, 1);
 			BlockHitResult hit = this.host.level().clip(new ClipContext(eye, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
 
 			if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(eye) >= eye.distanceTo(target) - 0.05) {
@@ -436,8 +441,15 @@ public final class Senses {
 
 	/** How a noise spreads through the blocks (made once, kept while the noise is fresh). */
 	public SoundField field(Noise noise) {
-		return this.fields.computeIfAbsent(noise.serial(), serial -> SoundField.flood(this.host.level(), noise.pos(), noise.radius(),
-				this.host.balance().stealth()));
+		SoundField field = this.fields.get(noise.serial());
+
+		if (field == null) {
+			field = SoundField.flood(this.host.level(), noise.pos(), noise.radius(), this.host.balance().stealth());
+			this.fields.put(noise.serial(), field);
+			this.host.budget().add(TickBudget.Work.SOUND_CELLS, field.size());
+		}
+
+		return field;
 	}
 
 	/**

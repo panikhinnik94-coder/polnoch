@@ -1,8 +1,8 @@
 package dev.polnoch.trial;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,7 +20,6 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -37,7 +36,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
@@ -47,11 +45,9 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.body.Body;
 import dev.polnoch.body.HealthStage;
 import dev.polnoch.body.Motion;
+import dev.polnoch.core.TickBudget;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.debug.DebugMode;
-import dev.polnoch.door.DoorLock;
-import dev.polnoch.door.DoorOpening;
-import dev.polnoch.door.Doors;
 import dev.polnoch.enemy.Enemies;
 import dev.polnoch.gear.Gear;
 import dev.polnoch.gear.Loadout;
@@ -68,9 +64,7 @@ import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundContext;
 import dev.polnoch.objective.RoundObject;
-import dev.polnoch.objective.StageRuntime;
 import dev.polnoch.objective.TaskDefinition;
-import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.objective.TaskType;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.ping.Pings;
@@ -78,6 +72,7 @@ import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PlayerSnapshot;
 import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.stealth.Concealment;
+import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.Senses;
@@ -91,16 +86,19 @@ import dev.polnoch.trial.script.TrialEvent;
 import dev.polnoch.trial.script.ZoneTracker;
 
 /**
- * One round of a trial: the state machine ({@link RoundState}), its players and their bodies, its instance and its
- * objectives. Everything runs on the server thread, driven by {@link TrialManager}.
+ * One round of a trial: the state machine ({@link RoundState}), its players and their bodies, its instance and its parts
+ * (docs/architecture/trial.md, «Подсистемы раунда»). The parts — bodies, zones, objectives, the script and the director,
+ * marks, senses, enemies, gear, traps and the record — are {@link RoundSystem}s: the round prepares, starts, ticks (in
+ * the order of {@link #systems()}, timing each for the tick budget) and stops them, and they tell one another what
+ * happened through the round's bus ({@link #post}). Noises, objects, the trial panel and the results have classes of their
+ * own ({@link RoundNoise}, {@link RoundObjects}, {@code RoundHud}, {@code RoundResults}). Everything runs on the server
+ * thread, driven by {@link TrialManager}.
  */
-public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host, Enemies.Host, Gear.Host {
+public final class Round implements RoundContext, Body.Host, Concealment.Host, Senses.Host, Enemies.Host, Gear.Host, LightField.Host {
 	/** Time per tick a round may spend placing its map. */
 	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
 	/** When nobody in play is on their feet and nobody can get up alone, the unconscious drop out after this. */
 	static final int ALL_DOWN_TICKS = 60;
-	/** Noises kept for enemies (they ask about the last seconds), tests and the debug overlay. */
-	static final int NOISE_LOG = 256;
 
 	private final int id;
 	private final Identifier trialId;
@@ -113,23 +111,27 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final TrialManager manager;
 	private final EventBus events;
 	private final Map<UUID, Participant> participants = new LinkedHashMap<>();
-	private final Map<String, RoundObject> objects = new LinkedHashMap<>();
-	private final Map<BlockPos, String> objectsByPos = new HashMap<>();
+	private final RoundObjects objects;
 	private final Set<Identifier> keyItems = new HashSet<>();
 	private final ObjectiveTracker objectives;
 	private final ScriptRuntime script;
 	private final Director director;
 	private final ZoneTracker zones;
 	private final Pings pings;
-	private final List<Noise> noises = new ArrayList<>();
+	private final RoundNoise noise;
+	private final TickBudget budget = new TickBudget();
+	private final LightField light;
 	private final Senses senses;
 	private final Enemies enemies;
 	private final RoundGear gear;
 	private final Traps traps;
+	private final RoundRecorder record;
+	private final RoundHud hudPanel;
+	private final RoundResults resultsBoard;
+	private final List<RoundSystem> systems;
 	private final boolean enemiesOn;
 	private final boolean lobby;
 	private UUID host;
-	private long noiseCount;
 	private final List<RoundState> history = new ArrayList<>();
 	private RoundState state = RoundState.WAITING;
 	private int ticks;
@@ -155,15 +157,21 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.server = server;
 		this.manager = manager;
 		this.events = new EventBus("Round #" + id);
+		this.objects = new RoundObjects(this);
 		this.objectives = new ObjectiveTracker(this, definition);
 		this.script = new ScriptRuntime(this, definition);
 		this.director = new Director(this, definition.scenes());
 		this.zones = new ZoneTracker(this);
 		this.pings = new Pings(this);
+		this.noise = new RoundNoise(this);
+		this.light = new LightField(this);
 		this.senses = new Senses(this);
 		this.enemies = new Enemies(this);
 		this.gear = new RoundGear(this);
 		this.traps = new Traps(this);
+		this.record = new RoundRecorder(this);
+		this.hudPanel = new RoundHud(this);
+		this.resultsBoard = new RoundResults(this);
 		this.enemiesOn = options.enemies();
 		this.lobby = options.lobby();
 		this.history.add(RoundState.WAITING);
@@ -174,8 +182,23 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			}
 		}
 
+		// The order of the work in a playing tick (and of preparing, starting and stopping the parts).
+		this.systems = List.of(
+				RoundSystem.of("bodies", this::tickBodies),
+				RoundSystem.of("zones", this.zones::tick).onPrepare(this.zones::setUp),
+				RoundSystem.of("objectives", this.objectives::tick).onStart(this.objectives::start),
+				RoundSystem.of("script", this.script::tick).onStart(this.script::start),
+				RoundSystem.of("director", this.director::tick).onStop(this.director::stopAll),
+				RoundSystem.of("pings", this.pings::tick),
+				RoundSystem.of("senses", this.senses::tick),
+				RoundSystem.of("enemies", this.enemies::tick).onStart(this::startEnemies).onStop(this.enemies::removeAll),
+				RoundSystem.of("gear", this.gear::tick).onPrepare(this.gear::setUp).onStop(this.gear::clear),
+				RoundSystem.of("traps", this.traps::tick).onPrepare(() -> this.traps.setUp(playersCount())).onStop(this.traps::clear),
+				RoundSystem.of("record", this.record::tick).onStart(this.record::start));
+
 		this.events.subscribe(this.script::onEvent);
 		this.events.subscribe(event -> this.manager.eventPosted(this, event));
+		this.events.subscribe(this.record::event);
 	}
 
 	// --- Accessors -------------------------------------------------------------------------------------
@@ -252,20 +275,42 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.pings;
 	}
 
-	/** The latest noises (up to {@value #NOISE_LOG}), oldest first. */
+	/** The latest noises, oldest first ({@link RoundNoise}). */
 	@Override
 	public List<Noise> noises() {
-		return List.copyOf(this.noises);
+		return this.noise.all();
 	}
 
 	/** How many noises the round has made so far (the serial the next one gets). */
+	@Override
 	public long noiseCount() {
-		return this.noiseCount;
+		return this.noise.count();
 	}
 
 	/** The noises made since the round had made {@code count} of them, oldest first. */
 	public List<Noise> noisesSince(long count) {
-		return this.noises.stream().filter(noise -> noise.serial() >= count).toList();
+		return this.noise.since(count);
+	}
+
+	/** The light of the round (stage 22): the light of the blocks and the sources of {@code /polnoch light}. */
+	public LightField light() {
+		return this.light;
+	}
+
+	/** What the playing ticks of the round cost (stage 22): the tick budget test reads it. */
+	@Override
+	public TickBudget budget() {
+		return this.budget;
+	}
+
+	/** The parts of the round in the order of the work in a tick. */
+	public List<RoundSystem> systems() {
+		return this.systems;
+	}
+
+	/** The file of the round's record (stage 22), once the play began and the file could be written. */
+	public Optional<Path> recordFile() {
+		return this.record.file();
 	}
 
 	/** Stealth of the round: hiding spots, how noises spread, what enemies see and hear. */
@@ -349,6 +394,19 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.playTicks;
 	}
 
+	/** Ticks in the current state. */
+	int stateTicks() {
+		return this.stateTicks;
+	}
+
+	TrialDefinition.Timings timings() {
+		return this.timings;
+	}
+
+	MinecraftServer server() {
+		return this.server;
+	}
+
 	public int timeLimitTicks() {
 		double minutes = this.timings.timeLimitMinutes().orElse(this.balance.trialMinutes().limit());
 		return (int) Math.round(minutes * 60 * 20);
@@ -430,7 +488,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		flush();
-		updateHud();
+		this.hudPanel.update();
 	}
 
 	/** Handles the queued events: triggers, listeners. Every entry point of the round ends with it. */
@@ -546,9 +604,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			addObject(object.id(), this.instance.toWorld(object.pos()), object.label());
 		}
 
-		this.zones.setUp();
-		this.gear.setUp();
-		this.traps.setUp(playersCount());
+		for (RoundSystem system : this.systems) {
+			system.prepare().run();
+		}
+
 		int spawn = 0;
 
 		for (Participant participant : List.copyOf(this.participants.values())) {
@@ -564,29 +623,32 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		setState(RoundState.PLAYING);
-		this.objectives.start();
-		this.script.start();
-		this.enemies.setUp();
 
-		if (this.enemiesOn) {
-			this.enemies.spawnTrialEnemies(this.definition.enemies(), this.definition.enemiesFor(playersCount(), this.balance));
+		for (RoundSystem system : this.systems) {
+			system.start().run();
 		}
 
 		broadcast(Component.translatable("message.polnoch.trial.started", trialName(), timeLimitTicks() / 1200).withStyle(ChatFormatting.GOLD));
 	}
 
+	/** The enemies of the trial come out (unless the round was started without them); the map's hiding spots are read. */
+	private void startEnemies() {
+		this.enemies.setUp();
+
+		if (this.enemiesOn) {
+			this.enemies.spawnTrialEnemies(this.definition.enemies(), this.definition.enemiesFor(playersCount(), this.balance));
+		}
+	}
+
 	private void tickPlaying() {
+		long started = System.nanoTime();
 		this.playTicks++;
-		tickBodies();
-		this.zones.tick();
-		this.objectives.tick();
-		this.script.tick();
-		this.director.tick();
-		this.pings.tick();
-		this.senses.tick();
-		this.enemies.tick();
-		this.gear.tick();
-		this.traps.tick();
+
+		for (RoundSystem system : this.systems) {
+			long before = System.nanoTime();
+			system.tick().run();
+			this.budget.part(system.name(), System.nanoTime() - before);
+		}
 
 		if (DebugMode.isEnabled() && this.senses.debugDue()) {
 			StealthDebugPayload overlay = this.senses.debugPayload();
@@ -606,6 +668,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		if (this.state == RoundState.PLAYING) {
 			checkEnd();
 		}
+
+		this.budget.endTick(System.nanoTime() - started);
 	}
 
 	/** Bodies of the players in play: health, stamina, moves, the unconscious timer, carrying a load. */
@@ -761,10 +825,14 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			return;
 		}
 
-		this.director.stopAll();
-		this.enemies.removeAll();
-		this.gear.clear();
-		this.traps.clear();
+		if (this.budget.ticks() > 0) {
+			Polnoch.LOGGER.info("Round #{} ({}) tick budget: {}", this.id, this.trialId, this.budget.report());
+		}
+
+		for (RoundSystem system : this.systems) {
+			system.stop().run();
+		}
+
 		setState(RoundState.FINALE);
 		showTitle(Component.translatable("trial.polnoch.finale." + result.id() + ".title"),
 				Component.translatable("trial.polnoch.finale." + result.id() + ".subtitle"));
@@ -776,10 +844,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.director.tick();
 
 		if (stateOver(this.timings.finaleSeconds())) {
-			this.results = countResults();
+			this.results = this.resultsBoard.count();
+			this.record.finish(this.results);
 			setState(RoundState.RESULTS);
-			announceResults();
-			sendResults();
+			this.resultsBoard.announce(this.results);
+			this.record.file().ifPresent(this.resultsBoard::tellRecord);
+			this.resultsBoard.send();
 		}
 	}
 
@@ -803,6 +873,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private void close() {
 		this.enemies.removeAll();
 		this.gear.clear();
+		this.record.close();
 
 		if (this.instance != null) {
 			this.manager.instances().release(this.instance);
@@ -832,6 +903,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.enemies.removeAll();
 		this.gear.clear();
+		this.record.close();
 
 		for (Participant participant : this.participants.values()) {
 			if (participant.inside() && !participant.left()) {
@@ -1120,6 +1192,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		participant.body().revive(target, by);
+		post(TrialEvent.at(EventKind.REVIVED, by == target ? "self" : "teammate", target.getUUID(), target.position()));
 
 		if (by == target) {
 			broadcast(Component.translatable("message.polnoch.trial.self_revived", target.getName()).withStyle(ChatFormatting.GREEN));
@@ -1165,7 +1238,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			return UseResult.CONSUME;
 		}
 
-		post(TrialEvent.of(EventKind.OBJECT_USED, object.get().id(), player.getUUID()));
+		post(TrialEvent.at(EventKind.OBJECT_USED, object.get().id(), player.getUUID(), Vec3.atCenterOf(object.get().pos())));
 		UseResult result = this.objectives.use(player, object.get());
 		flush();
 		return result;
@@ -1194,179 +1267,21 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	// --- Results -----------------------------------------------------------------------------------------
 
-	private TrialResults countResults() {
-		List<TrialResults.PlayerResult> players = new ArrayList<>();
-
-		for (Participant participant : this.participants.values()) {
-			if (participant.role() != PlayerRole.SPECTATOR) {
-				players.add(new TrialResults.PlayerResult(participant.id(), participant.name(), participant.role(), participant.tasks(),
-						participant.connected()));
-			}
-		}
-
-		int stagesTotal = this.definition.stages().size();
-		int stagesDone = this.objectives.stagesDone();
-		int detections = this.enemies.detections();
-		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, detections, stagesDone, stagesTotal, this.balance,
-				this.timings.ratingSMinutes().orElse(this.balance.ratingS().maxMinutes()),
-				this.timings.ratingAMinutes().orElse(this.balance.trialMinutes().targetMax()));
-		int revives = this.participants.values().stream().mapToInt(Participant::revives).sum();
-		return new TrialResults(this.trialId, this.seed, this.outcome, this.playTicks, stagesDone, stagesTotal, this.objectives.tasksDone(),
-				this.objectives.tasks().size(), detections, revives, this.objectives.cooperativeDone(), rating, List.copyOf(players));
-	}
-
-	private void announceResults() {
-		TrialResults r = this.results;
-		broadcast(Component.translatable("message.polnoch.trial.results.header", trialName()).withStyle(ChatFormatting.GOLD));
-		broadcast(Component.translatable("message.polnoch.trial.results.outcome", Component.translatable(r.outcome().langKey()),
-				Component.literal(r.rating().name()).withStyle(ChatFormatting.BOLD)));
-		broadcast(Component.translatable("message.polnoch.trial.results.progress", r.time(), r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal()));
-		broadcast(Component.translatable("message.polnoch.trial.results.team", r.detections(), r.revives(), r.cooperative()));
-
-		for (TrialResults.PlayerResult player : r.players()) {
-			broadcast(Component.translatable("message.polnoch.trial.results.player", player.name(), Component.translatable(player.role().langKey()), player.tasks()));
-		}
-
-		broadcast(Component.translatable("message.polnoch.trial.results.seed", Long.toString(r.seed())).withStyle(ChatFormatting.DARK_GRAY));
-		Polnoch.LOGGER.info("Round #{} results: {} rating {} in {} (stages {}/{}, tasks {}/{}, seed {})", this.id, r.outcome().id(), r.rating(),
-				r.time(), r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal(), r.seed());
-	}
-
-	/** The results screen of every player of the round (stage 6). */
-	private void sendResults() {
-		for (Participant participant : this.participants.values()) {
-			if (!participant.left()) {
-				// The title of the finale goes: the results are read without it behind them.
-				online(participant).ifPresent(player -> player.connection.send(new ClientboundClearTitlesPacket(false)));
-				online(participant).ifPresent(player -> PolnochNetwork.send(player, resultsFor(participant)));
-			}
-		}
-	}
-
 	/** What the results screen of a player shows; empty results before the round has counted them. */
 	public ResultsPayload resultsFor(Participant viewer) {
-		TrialResults r = this.results != null ? this.results : countResults();
-		List<ResultsPayload.Player> players = new ArrayList<>();
-
-		for (TrialResults.PlayerResult player : r.players()) {
-			players.add(new ResultsPayload.Player(player.name(), player.role().ordinal(), player.tasks(), player.id().equals(viewer.id())));
-		}
-
-		// The words of the finale: "Испытание пройдено", "Все испытуемые выбыли".
-		String outcome = r.outcome() == RoundOutcome.NONE ? r.outcome().langKey() : "trial.polnoch.finale." + r.outcome().id() + ".subtitle";
-		return new ResultsPayload(this.definition.name(), outcome, r.outcome().success(), r.rating().name(), r.durationTicks() / 20,
-				r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal(), r.detections(), r.revives(), r.cooperative(), this.traps.triggered(),
-				this.traps.disarmed(), this.traps.hung(), r.seed(), List.copyOf(players));
+		return this.resultsBoard.payload(viewer);
 	}
 
 	// --- HUD ---------------------------------------------------------------------------------------------
 
-	private void updateHud() {
-		if (this.state == RoundState.CLOSED) {
-			return;
-		}
-
-		for (Participant participant : this.participants.values()) {
-			if (participant.left()) {
-				continue;
-			}
-
-			online(participant).ifPresent(player -> {
-				TrialHudPayload hud = hud(participant);
-
-				if (!hud.equals(participant.lastHud())) {
-					participant.setLastHud(hud);
-					PolnochNetwork.send(player, hud);
-				}
-			});
-		}
-	}
-
 	/** What the trial panel of a player shows now (sent when it changes; tests read it here). */
 	public TrialHudPayload hud(Participant participant) {
-		Optional<StageRuntime> stage = this.state.ordinal() >= RoundState.PLAYING.ordinal() ? this.objectives.currentStage() : Optional.empty();
-		List<TrialHudPayload.Line> lines = new ArrayList<>();
-
-		stage.ifPresent(current -> {
-			for (TaskRuntime task : current.tasks()) {
-				int flags = (task.isDone() ? TrialHudPayload.Line.DONE : 0)
-						| (task.status() == TaskRuntime.Status.LOCKED ? TrialHudPayload.Line.LOCKED : 0)
-						| (task.definition().optional() ? TrialHudPayload.Line.OPTIONAL : 0);
-				lines.add(new TrialHudPayload.Line(task.definition().title(), task.progress(), task.target(), flags));
-			}
-		});
-
-		int seconds = switch (this.state) {
-			case WAITING -> this.lobby ? 0 : secondsLeft(this.timings.waitingSeconds());
-			case BRIEFING -> secondsLeft(this.timings.briefingSeconds());
-			case PLAYING -> Math.max(0, (timeLimitTicks() - this.playTicks + 19) / 20);
-			case FINALE, RETURNING, CLOSED, LOADING -> 0;
-			case RESULTS -> secondsLeft(this.timings.resultsSeconds());
-		};
-
-		String status = "";
-		String statusArg = "";
-
-		switch (this.state) {
-			case WAITING -> {
-				status = this.lobby ? "hud.polnoch.trial.status.lobby" : "hud.polnoch.trial.status.waiting";
-				statusArg = Integer.toString(playersCount());
-			}
-			case BRIEFING -> status = this.instance == null ? "hud.polnoch.trial.status.no_instance" : "hud.polnoch.trial.status.briefing";
-			case LOADING -> {
-				status = "hud.polnoch.trial.status.loading";
-				statusArg = Integer.toString(this.placer == null ? 0 : (int) Math.floor(this.placer.progress() * 100));
-			}
-			case FINALE -> status = this.outcome.langKey();
-			case RESULTS -> {
-				status = "hud.polnoch.trial.status.rating";
-				statusArg = this.results == null ? "?" : this.results.rating().name();
-			}
-			default -> {
-			}
-		}
-
-		return new TrialHudPayload(true, this.id, this.definition.name(), this.state.ordinal(),
-				stage.map(current -> current.definition().title()).orElse(""), stage.map(current -> current.index() + 1).orElse(0),
-				this.definition.stages().size(), List.copyOf(lines), seconds, participant.role().ordinal(), status, statusArg, team(participant));
-	}
-
-	/** The team panel of a player (stage 6): everyone who plays, their state and the room they are in. Only while the round plays. */
-	private List<TrialHudPayload.Mate> team(Participant viewer) {
-		if (this.state != RoundState.PLAYING) {
-			return List.of();
-		}
-
-		List<TrialHudPayload.Mate> team = new ArrayList<>();
-		long now = gameTime();
-
-		for (Participant mate : this.participants.values()) {
-			if (mate.left() || mate.role() == PlayerRole.SPECTATOR) {
-				continue;
-			}
-
-			int seconds = mate.role() == PlayerRole.DOWNED ? mate.body().state().downedSecondsLeft(now) : 0;
-			team.add(new TrialHudPayload.Mate(mate.name(), mate.role().ordinal(), seconds, mate.role().inPlay() ? place(mate) : "", mate == viewer));
-		}
-
-		return List.copyOf(team);
+		return this.hudPanel.panel(participant);
 	}
 
 	/** Lang key of the room a player is in ({@link MapTemplate#roomAt}); "" outside every room or offline. */
 	public String place(Participant participant) {
-		if (this.instance == null || !participant.inside()) {
-			return "";
-		}
-
-		return online(participant).filter(player -> player.level() == this.instance.level()).flatMap(player -> {
-			BlockPos origin = this.instance.origin();
-			BlockPos feet = player.blockPosition();
-			return this.map.roomAt(feet.getX() - origin.getX(), feet.getY() - origin.getY(), feet.getZ() - origin.getZ());
-		}).orElse("");
-	}
-
-	private int secondsLeft(double stateSeconds) {
-		return Math.max(0, (int) Math.ceil(stateSeconds - this.stateTicks / 20.0));
+		return this.hudPanel.place(participant);
 	}
 
 	// --- RoundContext ------------------------------------------------------------------------------------
@@ -1393,42 +1308,27 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	@Override
 	public Optional<RoundObject> object(String objectId) {
-		return Optional.ofNullable(this.objects.get(objectId));
+		return this.objects.get(objectId);
 	}
 
 	@Override
 	public Optional<RoundObject> objectAt(BlockPos pos) {
-		String objectId = this.objectsByPos.get(pos);
-		return objectId == null ? Optional.empty() : object(objectId);
+		return this.objects.at(pos);
 	}
 
 	@Override
 	public RoundObject addObject(String objectId, BlockPos pos, Optional<String> label) {
-		removeObject(objectId);
-		RoundObject object = new RoundObject(objectId, pos.immutable(), label);
-		this.objects.put(objectId, object);
-		this.objectsByPos.put(object.pos(), objectId);
-		return object;
+		return this.objects.add(objectId, pos, label);
 	}
 
 	@Override
 	public void removeObject(String objectId) {
-		RoundObject removed = this.objects.remove(objectId);
-
-		if (removed != null) {
-			this.objectsByPos.remove(removed.pos(), objectId);
-		}
+		this.objects.remove(objectId);
 	}
 
 	@Override
 	public RoundObject moveObject(String objectId, BlockPos pos) {
-		RoundObject object = this.objects.get(objectId);
-
-		if (object == null) {
-			throw new IllegalArgumentException("no object " + objectId);
-		}
-
-		return addObject(objectId, pos, object.label());
+		return this.objects.move(objectId, pos);
 	}
 
 	@Override
@@ -1456,19 +1356,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	/**
 	 * A noise of a given radius (footsteps on a loud floor, the voice): logged for enemies and posted as a
-	 * {@code noise} event (its id is the kind).
+	 * {@code noise} event (its id is the kind) — {@link RoundNoise}.
 	 */
+	@Override
 	public Noise noise(Vec3 pos, NoiseKind kind, double radius, Optional<UUID> source) {
-		Noise noise = new Noise(this.noiseCount++, pos, kind, radius, source, this.playTicks);
-		this.noises.add(noise);
-
-		while (this.noises.size() > NOISE_LOG) {
-			this.noises.removeFirst();
-		}
-
-		source.map(this.participants::get).ifPresent(participant -> participant.concealment().noted(radius));
-		post(source.map(player -> TrialEvent.of(EventKind.NOISE, kind.id(), player)).orElseGet(() -> TrialEvent.of(EventKind.NOISE, kind.id())));
-		return noise;
+		return this.noise.make(pos, kind, radius, source);
 	}
 
 	// --- Concealment.Host, Senses.Host ---------------------------------------------------------------------
@@ -1486,6 +1378,17 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public Optional<Body> body(UUID player) {
 		return participant(player).map(Participant::body);
+	}
+
+	/** The light at a player, from the round's light field (stage 22). */
+	@Override
+	public int light(ServerPlayer player) {
+		return this.light.at(player);
+	}
+
+	@Override
+	public int light(BlockPos pos) {
+		return this.light.at(pos);
 	}
 
 	/** On their feet and free (a player an enemy holds cannot get into a hiding spot). */
@@ -1621,7 +1524,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			InteractionManager.get(player).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.lost"));
 		}
 
-		post(TrialEvent.of(EventKind.ROLE_CHANGED, role.id(), player.getUUID()));
+		post(TrialEvent.at(EventKind.ROLE_CHANGED, role.id(), player.getUUID(), player.position()));
 	}
 
 	// --- Body.Host -----------------------------------------------------------------------------------------
@@ -1733,46 +1636,20 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	 * sealed exit opens for good); vanilla doors just switch.
 	 */
 	public void setDoor(String objectId, boolean open) {
-		objectsNamed(objectId).forEach(object -> {
-			if (Doors.isDoor(level(), object.pos())) {
-				if (open) {
-					Doors.setLock(level(), object.pos(), DoorLock.NONE);
-				}
-
-				Doors.set(level(), object.pos(), open ? DoorOpening.OPEN : DoorOpening.CLOSED);
-				level().playSound(null, object.pos(), open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
-				return;
-			}
-
-			for (BlockPos pos : List.of(object.pos(), object.pos().above())) {
-				BlockState state = level().getBlockState(pos);
-
-				if (state.hasProperty(BlockStateProperties.OPEN)) {
-					level().setBlock(pos, state.setValue(BlockStateProperties.OPEN, open), BlockPlacer.FLAGS);
-				}
-			}
-
-			level().playSound(null, object.pos(), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
-		});
+		this.objects.setDoor(objectId, open);
 	}
 
 	/** Replaces the block of an object (a lamp lights up). */
 	public void setObjectBlock(String objectId, BlockState state) {
-		objectsNamed(objectId).forEach(object -> level().setBlock(object.pos(), state, BlockPlacer.FLAGS));
+		this.objects.setBlock(objectId, state);
 	}
 
 	/**
 	 * The objects a script action names: the one with this id, or — when the name ends with {@code *} — every object
-	 * whose id starts with what is before it ({@code lamp_a_*}: all lamps of a zone, {@code gate_*}: the leaves of a
-	 * gate). A big map has too many lamps to list each in every scene.
+	 * whose id starts with what is before it ({@code lamp_*}).
 	 */
 	public List<RoundObject> objectsNamed(String name) {
-		if (!name.endsWith(MapTemplate.GROUP_SUFFIX)) {
-			return object(name).map(List::of).orElse(List.of());
-		}
-
-		String prefix = name.substring(0, name.length() - MapTemplate.GROUP_SUFFIX.length());
-		return this.objects.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix)).map(Map.Entry::getValue).toList();
+		return this.objects.named(name);
 	}
 
 	/** Invite for the players who are not in a round: "[Join]". */

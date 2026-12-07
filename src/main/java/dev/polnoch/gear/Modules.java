@@ -43,6 +43,8 @@ import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
 
 /**
  * What the modules of a round do (stage 5, docs/BIBLE.md «Модули»), and what they leave in the world while it lasts:
@@ -237,6 +239,7 @@ public final class Modules {
 			this.uses++;
 			Polnoch.LOGGER.info("Round #{}: {} used module {} (level {})", this.round.id(), player.getName().getString(), gear.module().orElseThrow(),
 					gear.level());
+			this.round.post(TrialEvent.at(EventKind.MODULE_USED, gear.module().orElseThrow().toString(), player.getUUID(), player.position()));
 		}
 
 		return used;

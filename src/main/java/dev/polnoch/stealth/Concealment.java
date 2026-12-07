@@ -1,6 +1,7 @@
 package dev.polnoch.stealth;
 
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -91,6 +92,12 @@ public final class Concealment {
 
 		/** The player made a noise of this radius. */
 		void noise(ServerPlayer player, NoiseKind kind, double radius, Vec3 pos);
+
+		/** The light at the player, from the round's light field (stage 22): blocks and light sources. */
+		int light(ServerPlayer player);
+
+		/** The light in a block, from the round's light field. */
+		int light(BlockPos pos);
 	}
 
 	// --- State -------------------------------------------------------------------------------------------
@@ -189,14 +196,14 @@ public final class Concealment {
 		if (this.hiding.enclosed()) {
 			holdInPlace(player);
 		} else {
-			HidingKind passive = state.downed() ? HidingKind.NONE : passiveHiding(player.level(), pos, low, balance);
+			HidingKind passive = state.downed() ? HidingKind.NONE : passiveHiding(player.level(), pos, low, balance, this.host::light);
 
 			if (passive != this.hiding) {
 				setPassive(player, body, passive);
 			}
 		}
 
-		int light = light(player);
+		int light = this.host.light(player);
 		this.exposure = Exposure.of(light, low || this.hiding.prone(), motion, this.hiding, body.stat(Stat.DARK_VISIBILITY), balance);
 
 		if (moving && player.onGround() && !this.hiding.enclosed() && (state.motion() == Motion.NONE || state.motion() == Motion.PRONE)) {
@@ -217,14 +224,6 @@ public final class Concealment {
 		}
 
 		publish(player);
-	}
-
-	/** The light at the player: the brighter of the blocks at the feet and at the eyes. */
-	public static int light(ServerPlayer player) {
-		ServerLevel level = player.level();
-		BlockPos feet = BlockPos.containing(player.getX(), player.getY() + 0.1, player.getZ());
-		BlockPos eyes = BlockPos.containing(player.getEyePosition());
-		return Math.max(level.getMaxLocalRawBrightness(feet), level.getMaxLocalRawBrightness(eyes));
 	}
 
 	private void step(ServerPlayer player, Body body, boolean low, Exposure.Motion motion) {
@@ -343,9 +342,10 @@ public final class Concealment {
 
 	/**
 	 * Hidden without being shut in: lying low in the block of a bed, or low in a dark niche (light at most
-	 * {@code dark_light_threshold}, and walls on at least three of the four sides both at the feet and a block up).
+	 * {@code dark_light_threshold} — by the round's light field — and walls on at least three of the four sides both at
+	 * the feet and a block up).
 	 */
-	static HidingKind passiveHiding(ServerLevel level, Vec3 pos, boolean low, BalanceDefinition balance) {
+	static HidingKind passiveHiding(ServerLevel level, Vec3 pos, boolean low, BalanceDefinition balance, ToIntFunction<BlockPos> lightAt) {
 		if (!low) {
 			return HidingKind.NONE;
 		}
@@ -356,7 +356,7 @@ public final class Concealment {
 			return HidingKind.UNDER_BED;
 		}
 
-		int light = Math.max(level.getMaxLocalRawBrightness(feet), level.getMaxLocalRawBrightness(feet.above()));
+		int light = Math.max(lightAt.applyAsInt(feet), lightAt.applyAsInt(feet.above()));
 
 		if (light <= balance.visibility().darkLightThreshold() && walled(level, feet) >= 3 && walled(level, feet.above()) >= 3) {
 			return HidingKind.NICHE;

@@ -72,6 +72,15 @@ jobs:
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=3, enemy=2, behavior_tree=2, habit=12, consumable=9, module=6, loot=8 \(0 errors\)"
+          --require "Tick budget with 4 players and 10 enemies on polnoch:white_block"
+      - name: Draw the maps of recorded rounds (the bot run in the block, the tick budget test)
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          records=(build/run/gameTest/polnoch/records/*_white_block_7101_r*.jsonl.gz build/run/gameTest/polnoch/records/*_white_block_2201_r*.jsonl.gz)
+          if [ ${#records[@]} -ne 2 ]; then echo "::error::expected the records of the bot run (seed 7101) and the tick budget test (seed 2201), got ${#records[@]}"; exit 1; fi
+          python tools/round_report.py "${records[@]}" --out build/reports/rounds
+          python tools/ci/print_images.py build/reports/rounds
       - name: Show the GameTest report
         if: ${{ !cancelled() }}
         run: cat build/run/gameTest/TEST-polnoch-gametest.xml || true
@@ -93,6 +102,7 @@ jobs:
             build/run/gameTest/logs/
             build/run/gameTest/crash-reports/
             build/run/gameTest/TEST-*.xml
+            build/run/gameTest/polnoch/records/
             build/reports/
             build/previews/
           if-no-files-found: ignore

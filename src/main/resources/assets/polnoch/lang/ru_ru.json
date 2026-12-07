@@ -687,5 +687,14 @@
 	"hud.polnoch.enemy.node.alert": "настороженность",
 	"hud.polnoch.enemy.node.investigate": "проверка",
 	"hud.polnoch.enemy.node.search": "поиск",
-	"hud.polnoch.enemy.node.patrol": "патруль"
+	"hud.polnoch.enemy.node.patrol": "патруль",
+	"commands.polnoch.light.spot": "Прожектор #%1$s: свет %2$s, %3$s бл., конус %4$s° — раунд #%5$s, у %6$s",
+	"commands.polnoch.light.point": "Точечный свет #%1$s: %2$s, на %3$s бл. — раунд #%4$s, у %5$s",
+	"commands.polnoch.light.list.header": "Источники света раунда #%1$s: %2$s",
+	"commands.polnoch.light.list.line": "#%1$s %2$s: свет %3$s, %4$s бл., угол %5$s°, у %6$s",
+	"commands.polnoch.light.kind.point": "точка",
+	"commands.polnoch.light.kind.cone": "прожектор",
+	"commands.polnoch.light.cleared": "Убрано источников света: %1$s (раунд #%2$s)",
+	"message.polnoch.trial.results.record": "Запись раунда: %1$s",
+	"message.polnoch.trial.results.record.hover": "Нажмите, чтобы скопировать путь. Карту путей из записи строит tools/round_report.py"
 }
