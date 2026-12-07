@@ -24,9 +24,11 @@ import dev.polnoch.interaction.Interaction;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.player.Stat;
+import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundGear;
 import dev.polnoch.trial.TrialDefinition;
 
 /**
@@ -148,6 +150,22 @@ public final class Loot {
 		Component name = Component.translatable(container.kind.langKey());
 		String key = "loot:" + pos.toShortString();
 
+		if (StrongboxBlock.locked(this.round.level(), pos)) {
+			// The padlock first: with a lock pick, its little game; without one, the box only rattles.
+			if (RoundGear.carries(player, PolnochItems.LOCKPICK)) {
+				return Interaction.instant("lockpick:" + pos.toShortString(), Component.translatable("hud.polnoch.hint.loot.pick", name), clicker -> {
+					this.round.gear().startLockpick(clicker, participant, pos);
+					return UseResult.CONSUME;
+				}).optional();
+			}
+
+			return Interaction.instant(key, Component.translatable("hud.polnoch.hint.loot.locked", name), clicker -> {
+				this.round.level().playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.7F, 1.0F);
+				clicker.sendOverlayMessage(Component.translatable("message.polnoch.loot.locked"));
+				return UseResult.CONSUME;
+			}).optional();
+		}
+
 		if (!container.searched) {
 			LootTable table = table(container.kind).orElse(null);
 			double seconds = (table == null ? 2.0 : table.searchSeconds()) * participant.body().stat(Stat.SEARCH_TIME);
@@ -168,14 +186,29 @@ public final class Loot {
 		}
 
 		if (container.items != null && !container.items.isEmpty()) {
-			int left = container.items.stream().mapToInt(ItemStack::getCount).sum();
-			return Interaction.instant(key, Component.translatable("hud.polnoch.hint.loot.take", name, left), clicker -> {
+			// What is left inside is named: a player with full pockets knows what they leave or come back for.
+			return Interaction.instant(key, Component.translatable("hud.polnoch.hint.loot.take", name, named(container.items)), clicker -> {
 				take(clicker, pos, container);
 				return UseResult.CONSUME;
 			}).optional();
 		}
 
 		return Interaction.instant(key, Component.translatable("hud.polnoch.hint.loot.empty", name), clicker -> UseResult.CONSUME).optional();
+	}
+
+	/** «Бинт ×1, Отмычка ×2»: the stacks by their names. */
+	public static Component named(List<ItemStack> stacks) {
+		MutableComponent names = Component.empty();
+
+		for (int i = 0; i < stacks.size(); i++) {
+			if (i > 0) {
+				names.append(", ");
+			}
+
+			names.append(Component.translatable("message.polnoch.loot.item", stacks.get(i).getHoverName(), stacks.get(i).getCount()));
+		}
+
+		return names;
 	}
 
 	/** The rummaging: a sound for everyone near and a noise for enemies. */

@@ -1,8 +1,11 @@
 package dev.polnoch.trial;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -34,6 +37,7 @@ import dev.polnoch.gear.Lockpicking;
 import dev.polnoch.gear.Loot;
 import dev.polnoch.gear.ModuleDefinition;
 import dev.polnoch.gear.Modules;
+import dev.polnoch.gear.StrongboxBlock;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.LoadoutScreenPayload;
@@ -55,10 +59,16 @@ public final class RoundGear {
 	static final int PICKUP_EVERY = 2;
 	/** A dropped item is not picked up again before this age (ticks). */
 	static final int PICKUP_AGE = 20;
+	/** The player who threw a consumable away does not pick it up again before it is this old (ticks). */
+	public static final int TOSS_REPICK_AGE = 60;
+	/** A thrown-away consumable flies this fast, blocks per tick (the game's own toss). */
+	static final double TOSS_SPEED = 0.3;
 
 	private final Round round;
 	private final Modules modules;
 	private final Loot loot;
+	/** Consumables thrown away on purpose: the item on the floor and who threw it. */
+	private final Map<UUID, UUID> tossed = new HashMap<>();
 
 	RoundGear(Round round) {
 		this.round = round;
@@ -123,6 +133,7 @@ public final class RoundGear {
 	/** The round ends: gadgets go. */
 	void clear() {
 		this.modules.clear();
+		this.tossed.clear();
 	}
 
 	void tick() {
@@ -208,7 +219,8 @@ public final class RoundGear {
 		double range = balance().gear().pickupRange();
 
 		for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(range, 0.5, range),
-				entity -> entity.isAlive() && entity.getAge() >= PICKUP_AGE && Kit.isConsumable(entity.getItem()))) {
+				entity -> entity.isAlive() && entity.getAge() >= PICKUP_AGE && Kit.isConsumable(entity.getItem())
+						&& !(entity.getAge() < TOSS_REPICK_AGE && player.getUUID().equals(this.tossed.get(entity.getUUID()))))) {
 			ItemStack stack = item.getItem();
 			int room = Kit.room(player, stack, gear.slots());
 
@@ -226,6 +238,7 @@ public final class RoundGear {
 
 				if (stack.isEmpty()) {
 					item.discard();
+					this.tossed.remove(item.getUUID());
 				} else {
 					item.setItem(stack);
 				}
@@ -337,7 +350,16 @@ public final class RoundGear {
 
 	// --- The lock pick ------------------------------------------------------------------------------------
 
-	/** Starts picking the locked door at {@code lower}. */
+	/**
+	 * Whether the lock of the door at {@code lower} can be picked by the player from where they stand: a mechanical lock
+	 * from either side, a lock on one side ({@link DoorLock#BOLTED}) only from the side it hangs on.
+	 */
+	public static boolean pickable(ServerPlayer player, BlockPos lower) {
+		DoorLock lock = Doors.lock(player.level(), lower).orElse(DoorLock.NONE);
+		return lock == DoorLock.LOCKED || lock == DoorLock.BOLTED && Doors.inFront(player.level(), lower, player.position());
+	}
+
+	/** Starts picking the lock at {@code lower}: a locked door (its lower half) or a locked strongbox. */
 	public void startLockpick(ServerPlayer player, Participant participant, BlockPos lower) {
 		Lockpicking game = participant.gear().lockpicking();
 		game.start(lower, this.round.seed(), balance().gear().lockpick(), participant.body().stat(Stat.LOCKPICK_ZONE));
@@ -375,7 +397,12 @@ public final class RoundGear {
 		switch (result) {
 			case PIN -> world.playSound(null, lock, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.BLOCKS, 0.8F, 1.6F + game.pin() * 0.1F);
 			case OPEN -> {
-				Doors.setLock(world, lock, DoorLock.NONE);
+				if (StrongboxBlock.locked(world, lock)) {
+					StrongboxBlock.unlock(world, lock);
+				} else {
+					Doors.setLock(world, lock, DoorLock.NONE);
+				}
+
 				world.playSound(null, lock, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.7F, 1.5F);
 				player.sendOverlayMessage(Component.translatable("message.polnoch.lockpick.open"));
 				Polnoch.LOGGER.info("Round #{}: {} picked the lock at {}", this.round.id(), player.getName().getString(), lock.toShortString());
@@ -406,7 +433,7 @@ public final class RoundGear {
 		BlockPos lock = participant.gear().lockpicking().lock();
 		return participant.role().able() && !this.round.enemies().grabbed(player.getUUID()) && carries(player, PolnochItems.LOCKPICK)
 				&& player.getEyePosition().distanceTo(Vec3.atCenterOf(lock)) <= balance().gear().lockpick().range() + 1.0
-				&& Doors.lock(player.level(), lock).orElse(DoorLock.NONE) == DoorLock.LOCKED;
+				&& (StrongboxBlock.locked(player.level(), lock) || pickable(player, lock));
 	}
 
 	// --- Keys --------------------------------------------------------------------------------------------
@@ -430,9 +457,43 @@ public final class RoundGear {
 				}
 			}
 			case MODULE -> this.modules.activate(player, participant.get());
+			case DROP -> toss(player, participant.get());
 		}
 
 		this.round.flush();
+	}
+
+	/**
+	 * The drop key: one of the consumable in the hand is thrown away, a couple of blocks ahead. It lies there for anyone
+	 * with room in the pockets — a way to hand a bandage to a teammate or to make room for something better. The one who
+	 * threw it does not pick it up again at once ({@link #TOSS_REPICK_AGE}). Key items of the trial are never dropped.
+	 */
+	private void toss(ServerPlayer player, Participant participant) {
+		if (!participant.role().able() || this.round.enemies().grabbed(player.getUUID()) || player.isUsingItem()) {
+			return;
+		}
+
+		ItemStack selected = player.getInventory().getSelectedItem();
+
+		if (!Kit.isConsumable(selected)) {
+			player.sendOverlayMessage(Component.translatable("message.polnoch.gear.nothing_to_drop"));
+			return;
+		}
+
+		ItemStack one = selected.split(1);
+		Component name = one.getHoverName();
+		ItemEntity item = new ItemEntity(player.level(), player.getX(), player.getEyeY() - 0.3, player.getZ(), one);
+		item.setNeverPickUp();
+		item.setDeltaMovement(player.getLookAngle().scale(TOSS_SPEED).add(0, 0.1, 0));
+		player.level().addFreshEntity(item);
+		this.tossed.put(item.getUUID(), player.getUUID());
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 0.6F);
+		player.sendOverlayMessage(Component.translatable("message.polnoch.gear.dropped", name));
+	}
+
+	/** Tests throw a consumable away directly. */
+	public void tossSelected(ServerPlayer player) {
+		this.round.participant(player.getUUID()).ifPresent(participant -> toss(player, participant));
 	}
 
 	/** Clouds a player (the trial's gas). */
@@ -456,7 +517,12 @@ public final class RoundGear {
 					extraSlots(habit))));
 		}
 
-		List<Identifier> consumables = new ArrayList<>(ContentManager.CONSUMABLE.entries().keySet());
+		List<Identifier> consumables = new ArrayList<>();
+		ContentManager.CONSUMABLE.entries().forEach((id, consumable) -> {
+			if (consumable.loadout()) {
+				consumables.add(id);
+			}
+		});
 		return new LoadoutScreenPayload(List.copyOf(modules), List.copyOf(habits), List.copyOf(consumables), balance().gear().consumableSlots(), Habit.SLOTS,
 				participant.loadout());
 	}

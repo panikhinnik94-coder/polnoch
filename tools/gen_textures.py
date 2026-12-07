@@ -702,6 +702,19 @@ def draw_brick() -> np.ndarray:
     return image
 
 
+def draw_cracked_brick() -> np.ndarray:
+    """The brick after its first hit on an enemy: a corner gone, a crack across."""
+    image = draw_brick()
+    crack = hex_color("#2a110b")
+    for x, y in ((7, 6), (7, 7), (8, 8), (8, 9), (9, 10), (6, 8), (10, 9)):
+        put(image, x, y, crack)
+    for x, y in ((13, 5), (14, 5), (14, 6), (13, 6), (14, 7)):
+        put(image, x, y, TRANSPARENT)
+    for x, y in ((12, 5), (13, 7), (14, 8)):
+        put(image, x, y, hex_color("#3b1a12"))
+    return image
+
+
 # --- Stage 4: the dummy of «Санитар» (64x64 humanoid skin, zombie layout) -------------------------
 
 ORDERLY_SKIN = "#b6b1a6"
@@ -964,6 +977,43 @@ def draw_supply_box_top() -> np.ndarray:
     return image
 
 
+def draw_strongbox_side() -> np.ndarray:
+    """The first playtest of v0.1.0: a steel box, riveted, for what a lock pick is kept for."""
+    image = canvas(16, 16, hex_color("#5d6670"))
+    for y in range(16):
+        for x in range(16):
+            if noise_at(x, y, 41) == 0:
+                put(image, x, y, hex_color("#525a63"))
+    for x in range(16):
+        put(image, x, 0, hex_color("#3a4047"))
+        put(image, x, 15, hex_color("#30353b"))
+        put(image, x, 8, hex_color("#474e56"))
+    for y in range(16):
+        put(image, 0, y, hex_color("#3a4047"))
+        put(image, 15, y, hex_color("#3a4047"))
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13), (2, 6), (13, 6), (2, 10), (13, 10)):
+        put(image, x, y, hex_color("#9aa3ad"))
+    return image
+
+
+def draw_strongbox_top() -> np.ndarray:
+    image = canvas(16, 16, hex_color("#66707a"))
+    for y in range(16):
+        for x in range(16):
+            if noise_at(x, y, 43) == 0:
+                put(image, x, y, hex_color("#5a636c"))
+    for x in range(16):
+        put(image, x, 0, hex_color("#3a4047"))
+        put(image, x, 15, hex_color("#3a4047"))
+    for y in range(16):
+        put(image, 0, y, hex_color("#3a4047"))
+        put(image, 15, y, hex_color("#3a4047"))
+    rect(image, 6, 7, 10, 9, "#2c3136")  # the handle
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        put(image, x, y, hex_color("#9aa3ad"))
+    return image
+
+
 def draw_box_inside() -> np.ndarray:
     """The inside of a box or a cabinet: dark, a little straw."""
     image = canvas(16, 16, hex_color("#2a2116"))
@@ -1163,6 +1213,7 @@ TEXTURES = [
     Texture("textures/item/locker.png", draw_locker_item, preview_scale=8),
     Texture("textures/item/bottle.png", draw_bottle, preview_scale=8),
     Texture("textures/item/brick.png", draw_brick, preview_scale=8),
+    Texture("textures/item/cracked_brick.png", draw_cracked_brick, preview_scale=8),
     Texture("textures/entity/orderly.png", draw_orderly, preview_scale=4),
     Texture("textures/item/bandage.png", draw_bandage, preview_scale=8),
     Texture("textures/item/syringe.png", draw_syringe, preview_scale=8),
@@ -1174,6 +1225,8 @@ TEXTURES = [
     Texture("textures/item/cricket.png", draw_cricket, preview_scale=8),
     Texture("textures/block/supply_box_side.png", draw_supply_box_side, preview_scale=8),
     Texture("textures/block/supply_box_top.png", draw_supply_box_top, preview_scale=8),
+    Texture("textures/block/strongbox_side.png", draw_strongbox_side, preview_scale=8),
+    Texture("textures/block/strongbox_top.png", draw_strongbox_top, preview_scale=8),
     Texture("textures/block/box_inside.png", draw_box_inside, preview_scale=8),
     Texture("textures/block/nightstand_side.png", draw_nightstand_side, preview_scale=8),
     Texture("textures/block/nightstand_front.png", draw_nightstand_front, preview_scale=8),

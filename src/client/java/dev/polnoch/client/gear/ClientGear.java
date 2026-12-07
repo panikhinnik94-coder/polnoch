@@ -35,7 +35,8 @@ import dev.polnoch.player.PolnochAttachments;
  * Gear on the client (stage 5): the keys of the night vision device ({@value #NIGHT_VISION_KEY}, N), of the module
  * ({@value #MODULE_KEY}, R) and of the loadout screen ({@value #LOADOUT_KEY}, K); the lock pick's game (the marker runs
  * by the client's clock; the attack button presses, the use button gives up); the marks of «Эхо»; the numbers the
- * server sends. Inside a round the ordinary inventory is closed: the inventory, drop and swap keys do nothing.
+ * server sends. Inside a round the ordinary inventory is closed: the inventory and swap keys do nothing, the drop key
+ * throws away one of the consumable in the hand.
  */
 public final class ClientGear {
 	public static final String NIGHT_VISION_KEY = "key.polnoch.night_vision";
@@ -175,8 +176,8 @@ public final class ClientGear {
 	}
 
 	/**
-	 * Before the game handles the keys: inside a round the inventory, drop and swap keys are swallowed; the lock pick's
-	 * game takes the attack and use buttons; the gear keys go to the server.
+	 * Before the game handles the keys: inside a round the inventory and swap keys are swallowed, the drop key goes to
+	 * the server; the lock pick's game takes the attack and use buttons; the gear keys go to the server.
 	 */
 	private static void beforeTick(Minecraft client) {
 		LocalPlayer player = client.player;
@@ -191,7 +192,8 @@ public final class ClientGear {
 			}
 
 			while (client.options.keyDrop.consumeClick()) {
-				// Nothing is dropped inside a round.
+				// The round throws one of the consumable in the hand away (and nothing else).
+				send(GearKeyPayload.Key.DROP);
 			}
 
 			while (client.options.keySwapOffhand.consumeClick()) {

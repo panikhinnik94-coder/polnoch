@@ -211,6 +211,8 @@ def blockstate() -> Json:
                           "polnoch:block/door_card_reader", CLOSED_Y[facing]))
         parts.append(part({"facing": facing, "half": "lower", "open": "false", "ajar": "false", "lock": "locked"},
                           "polnoch:block/door_padlock", CLOSED_Y[facing]))
+        parts.append(part({"facing": facing, "half": "lower", "open": "false", "ajar": "false", "lock": "bolted"},
+                          "polnoch:block/door_bolt", CLOSED_Y[facing]))
     return {"multipart": parts}
 
 
@@ -387,6 +389,44 @@ def supply_box(open_: bool) -> Json:
     return {"ambientocclusion": False, "textures": textures, "elements": elements}
 
 
+def strongbox(open_: bool, locked: bool = False) -> Json:
+    """The first playtest of v0.1.0: the supply box in steel; locked, a padlock hangs on its front."""
+    model = supply_box(open_)
+    model["textures"] = {"particle": "polnoch:block/strongbox_side", "side": "polnoch:block/strongbox_side", "top": "polnoch:block/strongbox_top",
+                         "inside": "polnoch:block/box_inside"}
+    if locked:
+        model["textures"]["lock"] = "polnoch:block/door_lock"
+        model["elements"].append(box(6, 3, 2, 10, 8, 3, {
+            "north": ("#lock", [0, 0, 16, 16]), "east": ("#lock", [15, 0, 16, 16]), "west": ("#lock", [0, 0, 1, 16]),
+            "up": ("#lock", [0, 0, 16, 1]), "down": ("#lock", [0, 15, 16, 16])}))
+    return model
+
+
+def strongbox_blockstate() -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for open_ in ("false", "true"):
+            for locked in ("false", "true"):
+                name = "polnoch:block/strongbox" + ("_open" if open_ == "true" else "_locked" if locked == "true" else "")
+                entry: Json = {"model": name}
+                if y:
+                    entry["y"] = y
+                variants[f"facing={facing},locked={locked},open={open_}"] = entry
+    return {"variants": variants}
+
+
+def bolt() -> Json:
+    """A lock on one side of a door (lock=bolted): the padlock of a locked door, on the side the door faces only."""
+    texture = "polnoch:block/door_lock"
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": texture, "lock": texture},
+        "elements": [
+            plate("#lock", 3, 4, 6, 11, 6, 10, "east"),
+        ],
+    }
+
+
 def nightstand(open_: bool) -> Json:
     side, front, top, inside = "#side", "#front", "#top", "#inside"
     textures = {"particle": "polnoch:block/nightstand_side", "side": "polnoch:block/nightstand_side", "front": "polnoch:block/nightstand_front",
@@ -532,6 +572,16 @@ def files() -> dict[str, Json]:
     result["models/block/snare.json"] = snare()
     result["items/snare.json"] = item_definition("polnoch:item/snare")
     result["models/item/snare.json"] = generated_item("polnoch:block/snare")
+
+    # The first playtest of v0.1.0.
+    result["models/block/door_bolt.json"] = bolt()
+    result["blockstates/strongbox.json"] = strongbox_blockstate()
+    result["models/block/strongbox.json"] = strongbox(False)
+    result["models/block/strongbox_locked.json"] = strongbox(False, locked=True)
+    result["models/block/strongbox_open.json"] = strongbox(True)
+    result["items/strongbox.json"] = item_definition("polnoch:block/strongbox_locked")
+    result["items/cracked_brick.json"] = item_definition("polnoch:item/cracked_brick")
+    result["models/item/cracked_brick.json"] = generated_item("polnoch:item/cracked_brick")
 
     # Stage 6.
     result["blockstates/tripwire.json"] = axis_blockstate("polnoch:block/tripwire")

@@ -28,7 +28,7 @@ import dev.polnoch.stealth.block.Shapes16;
  * door open), so a player sees from afar what was searched. The front faces {@code facing}; a medicine cabinet hangs on
  * the wall behind it.
  */
-public final class LootContainerBlock extends Block {
+public class LootContainerBlock extends Block {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
@@ -42,7 +42,7 @@ public final class LootContainerBlock extends Block {
 
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
 			this.shapes.put(facing, switch (kind) {
-				case SUPPLY_BOX -> Shapes16.box(facing, 2, 0, 3, 14, 9, 13);
+				case SUPPLY_BOX, STRONGBOX -> Shapes16.box(facing, 2, 0, 3, 14, 9, 13);
 				case NIGHTSTAND -> Shapes16.box(facing, 1, 0, 2, 15, 14, 15);
 				// Drawn facing north, hanging on the wall to the south of it.
 				case MEDICINE_CABINET -> Shapes16.box(facing, 2, 3, 11, 14, 15, 16);

@@ -61,6 +61,10 @@ public final class DoorInteractions implements InteractionProvider {
 			case SEALED -> locked(key, lower, "hud.polnoch.hint.door.sealed", "message.polnoch.door.sealed");
 			// With a lock pick in the pockets, the gear's interactions (asked before the doors) offer to pick the lock.
 			case LOCKED -> locked(key, lower, "hud.polnoch.hint.door.locked", "message.polnoch.door.locked");
+			// A lock on one side: from the other side there is nothing to pick.
+			case BOLTED -> Doors.inFront(level, lower, player.position())
+					? locked(key, lower, "hud.polnoch.hint.door.locked", "message.polnoch.door.locked")
+					: locked(key, lower, "hud.polnoch.hint.door.bolted", "message.polnoch.door.bolted");
 			case BOARDED -> Interaction.hold(key, Component.translatable("hud.polnoch.hint.door.boarded"),
 							Component.translatable("hud.polnoch.action.door.unboard"), ticks(rules.unboardSeconds()), holder -> {
 								Doors.setLock(level, lower, DoorLock.NONE);

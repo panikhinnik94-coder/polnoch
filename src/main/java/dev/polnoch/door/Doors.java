@@ -3,6 +3,7 @@ package dev.polnoch.door;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -77,6 +78,24 @@ public final class Doors {
 	}
 
 	/** Centre of the door's doorway, between the two halves. */
+	/**
+	 * Whether {@code position} is on the side the door at {@code lower} faces: the side its closed panel looks at, where
+	 * the lock of a {@link DoorLock#BOLTED} door hangs. (A door facing east has its panel on the west edge of its block:
+	 * a player in front of it stands in the door's own block or east of it.)
+	 */
+	public static boolean inFront(Level level, BlockPos lower, Vec3 position) {
+		BlockState state = level.getBlockState(lower);
+
+		if (!(state.getBlock() instanceof InstituteDoorBlock)) {
+			return false;
+		}
+
+		Direction facing = state.getValue(DoorBlock.FACING);
+		double along = (position.x - (lower.getX() + 0.5)) * facing.getStepX() + (position.z - (lower.getZ() + 0.5)) * facing.getStepZ();
+		// The panel's front is 0.31 behind the middle of the block; a body cannot be nearer to it than 0.3 on either side.
+		return along > -0.4;
+	}
+
 	public static Vec3 centre(BlockPos lower) {
 		return new Vec3(lower.getX() + 0.5, lower.getY() + 1.0, lower.getZ() + 0.5);
 	}

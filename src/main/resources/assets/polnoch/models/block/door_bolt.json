@@ -1,0 +1,68 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/door_lock",
+		"lock": "polnoch:block/door_lock"
+	},
+	"elements": [
+		{
+			"from": [
+				3,
+				6,
+				6
+			],
+			"to": [
+				4,
+				11,
+				10
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#lock"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#lock"
+				},
+				"down": {
+					"uv": [
+						0,
+						15,
+						16,
+						16
+					],
+					"texture": "#lock"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						1,
+						16
+					],
+					"texture": "#lock"
+				},
+				"south": {
+					"uv": [
+						15,
+						0,
+						16,
+						16
+					],
+					"texture": "#lock"
+				}
+			}
+		}
+	]
+}

@@ -24,10 +24,14 @@ import dev.polnoch.data.PolnochCodecs;
  * @param stack       how many of it one slot holds
  * @param noise       radius of the noise of using it, blocks (0 — silent)
  * @param healStages  {@code heal}: wound stages it heals (3 — all of them)
- * @param stunSeconds {@code stun}: how long the enemy is stunned
+ * @param stunSeconds {@code stun}: how long the enemy is stunned; {@code throw}: how long an enemy it hits is stunned
+ *                    (0 — it only makes its noise: a bottle)
  * @param reach       {@code stun}: how close the enemy must be, blocks
+ * @param loadout     whether a player may take it into a round on the loadout screen (a cracked brick is only ever
+ *                    found on the floor)
  */
-public record ConsumableDefinition(Effect effect, double useSeconds, int stack, double noise, int healStages, double stunSeconds, double reach) {
+public record ConsumableDefinition(Effect effect, double useSeconds, int stack, double noise, int healStages, double stunSeconds, double reach,
+		boolean loadout) {
 	public static final Codec<ConsumableDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<ConsumableDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("effect", Effect.CODEC).forGetter(ConsumableDefinition::effect),
 			PolnochCodecs.optional("use_seconds", Codec.DOUBLE, 0.0).forGetter(ConsumableDefinition::useSeconds),
@@ -35,7 +39,8 @@ public record ConsumableDefinition(Effect effect, double useSeconds, int stack, 
 			PolnochCodecs.optional("noise", Codec.DOUBLE, 0.0).forGetter(ConsumableDefinition::noise),
 			PolnochCodecs.optional("heal_stages", Codec.INT, 0).forGetter(ConsumableDefinition::healStages),
 			PolnochCodecs.optional("stun_seconds", Codec.DOUBLE, 0.0).forGetter(ConsumableDefinition::stunSeconds),
-			PolnochCodecs.optional("reach", Codec.DOUBLE, 0.0).forGetter(ConsumableDefinition::reach)
+			PolnochCodecs.optional("reach", Codec.DOUBLE, 0.0).forGetter(ConsumableDefinition::reach),
+			PolnochCodecs.optional("loadout", Codec.BOOL, true).forGetter(ConsumableDefinition::loadout)
 	).apply(instance, ConsumableDefinition::new)));
 
 	/** Ticks applying it takes (at least one for an item that is applied at all). */
@@ -54,7 +59,8 @@ public record ConsumableDefinition(Effect effect, double useSeconds, int stack, 
 			case HEAL -> checks.range("heal_stages", this.healStages, 1, 3).positive("use_seconds", this.useSeconds);
 			case CURE, BATTERY -> checks.positive("use_seconds", this.useSeconds);
 			case STUN -> checks.positive("stun_seconds", this.stunSeconds).range("reach", this.reach, 1, 6);
-			case THROW, LOCKPICK -> {
+			case THROW -> checks.range("stun_seconds", this.stunSeconds, 0, 30);
+			case LOCKPICK -> {
 			}
 		}
 
@@ -63,7 +69,11 @@ public record ConsumableDefinition(Effect effect, double useSeconds, int stack, 
 		}
 
 		if (this.effect != Effect.STUN) {
-			checks.require(this.stunSeconds == 0 && this.reach == 0, "stun_seconds", "stun_seconds and reach are only used by effect 'stun'");
+			checks.require(this.reach == 0, "reach", "is only used by effect 'stun'");
+		}
+
+		if (this.effect != Effect.STUN && this.effect != Effect.THROW) {
+			checks.require(this.stunSeconds == 0, "stun_seconds", "is only used by the effects 'stun' and 'throw'");
 		}
 
 		return checks.problems();
@@ -77,7 +87,7 @@ public record ConsumableDefinition(Effect effect, double useSeconds, int stack, 
 		CURE,
 		/** Recharges the night vision device: «батарейка». */
 		BATTERY,
-		/** Thrown to make a noise where it lands: «бутылка», «кирпич». */
+		/** Thrown to make a noise where it lands: «бутылка», «кирпич» (a brick that hits an enemy stuns it). */
 		THROW,
 		/** Stuns an enemy within reach, or the one that holds the player: «шокер-кастет». */
 		STUN,

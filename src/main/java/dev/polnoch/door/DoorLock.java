@@ -15,7 +15,13 @@ public enum DoorLock implements StringRepresentable {
 	/** Sealed: only the trial's script opens it (the exit). */
 	SEALED,
 	/** A mechanical lock (stage 5): opened with a lock pick and its little game. */
-	LOCKED;
+	LOCKED,
+	/**
+	 * A lock on one side of the door only: a short cut back. It is picked like {@link #LOCKED}, but only from the side
+	 * the door faces (where the lock hangs); from the other side the door is just shut. A map hangs these so that a lock
+	 * pick opens a way back to where the team has been, never a way forward past a task.
+	 */
+	BOLTED;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

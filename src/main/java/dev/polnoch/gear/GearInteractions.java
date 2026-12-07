@@ -67,8 +67,7 @@ public final class GearInteractions implements InteractionProvider {
 
 		Optional<BlockPos> lower = Doors.lowerHalf(player.level(), pos);
 
-		if (lower.isPresent() && Doors.lock(player.level(), lower.get()).orElse(DoorLock.NONE) == DoorLock.LOCKED
-				&& RoundGear.carries(player, PolnochItems.LOCKPICK)) {
+		if (lower.isPresent() && RoundGear.pickable(player, lower.get()) && RoundGear.carries(player, PolnochItems.LOCKPICK)) {
 			BlockPos lock = lower.get();
 			return Interaction.instant("lockpick:" + lock.toShortString(), Component.translatable("hud.polnoch.hint.lockpick"), clicker -> {
 				round.gear().startLockpick(clicker, participant, lock);
