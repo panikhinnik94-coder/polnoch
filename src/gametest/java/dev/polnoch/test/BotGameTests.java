@@ -195,8 +195,10 @@ public class BotGameTests {
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> wing.enemies().get(i).route()
-						+ " " + brains.get(i).state() + " at " + brains.get(i).mob().blockPosition().toShortString() + " missed "
-						+ IntStream.range(0, visited.get(i).length).filter(j -> !visited.get(i)[j]).boxed().toList()).collect(Collectors.joining("; ")))
+						+ " " + brains.get(i).state() + " at " + shown(brains.get(i).mob().position().subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))
+						+ " missed " + IntStream.range(0, visited.get(i).length).filter(j -> !visited.get(i)[j]).boxed().toList() + " path "
+						+ brains.get(i).path().stream().limit(4).map(point -> shown(point.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))).toList())
+						.collect(Collectors.joining("; ")))
 				.everyTick(() -> {
 					for (int i = 0; i < brains.size(); i++) {
 						EnemyBrain brain = brains.get(i);
@@ -232,6 +234,11 @@ public class BotGameTests {
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
 				.start();
+	}
+
+	/** A position to two decimals, for messages. */
+	private static String shown(Vec3 pos) {
+		return String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f)", pos.x, pos.y, pos.z);
 	}
 
 	private static boolean all(boolean[] flags) {

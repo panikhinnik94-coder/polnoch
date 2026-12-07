@@ -47,6 +47,10 @@ public final class EnemyPaths {
 	public static final double MAX_STEP = 0.6;
 	/** The deepest drop it walks off, blocks. */
 	public static final int MAX_DROP = 3;
+	/** A floor this much higher than its cell (a slab, not a carpet) lifts the head out of the cell above. */
+	static final double LOW = 0.05;
+	/** Floors that differ by no more than this are one flat stretch (a carpet's edge). */
+	static final double FLAT = 0.1;
 	static final double DOOR_COST = 3.0;
 	static final double BOARDED_COST = 16.0;
 	private static final double UNKNOWN = Double.NEGATIVE_INFINITY;
@@ -273,7 +277,7 @@ public final class EnemyPaths {
 				double top = shape.max(Direction.Axis.Y);
 				BlockPos above = pos.above(2);
 
-				if (top > 0.05 && pass(this.level.getBlockState(above), above, false) == Pass.BLOCKED) {
+				if (top > LOW && pass(this.level.getBlockState(above), above, false) == Pass.BLOCKED) {
 					return Double.NaN;
 				}
 
@@ -339,9 +343,17 @@ public final class EnemyPaths {
 	private BlockPos step(BlockPos cell, double here, int dx, int dz) {
 		BlockPos same = cell.offset(dx, 0, dz);
 		double level = height(same);
+		// Standing on something low (a slab), the head is higher than the two blocks of the cell: where the body comes
+		// down from it, the block over the next cell's head must let it through as well (stage 6, stairs of half steps).
+		boolean raised = here - cell.getY() > LOW;
+		BlockPos overNext = same.above(2);
 
 		if (!Double.isNaN(level)) {
-			return level - here <= MAX_STEP + 1e-6 ? same : null;
+			if (level - here > MAX_STEP + 1e-6) {
+				return null;
+			}
+
+			return raised && level < here - 1e-6 && pass(this.level.getBlockState(overNext), overNext, false) == Pass.BLOCKED ? null : same;
 		}
 
 		BlockPos up = same.above();
@@ -355,7 +367,8 @@ public final class EnemyPaths {
 		// Walking off an edge: the column ahead must let the body through, then it drops to the first floor.
 		BlockPos head = same.above();
 
-		if (pass(this.level.getBlockState(same), same, false) != Pass.OPEN || pass(this.level.getBlockState(head), head, false) != Pass.OPEN) {
+		if (pass(this.level.getBlockState(same), same, false) != Pass.OPEN || pass(this.level.getBlockState(head), head, false) != Pass.OPEN
+				|| raised && pass(this.level.getBlockState(overNext), overNext, false) == Pass.BLOCKED) {
 			return null;
 		}
 
@@ -504,7 +517,8 @@ public final class EnemyPaths {
 				BlockPos cell = BlockPos.containing(x + nx * side, y + 0.5, z + nz * side);
 				double floor = height(cell);
 
-				if (Double.isNaN(floor) || Math.abs(floor - a.pos().y) > MAX_STEP || doorIn(cell) != null) {
+				// Flat floor only: a step up or down stays a point of its own, walked the way the search found it.
+				if (Double.isNaN(floor) || Math.abs(floor - a.pos().y) > FLAT || doorIn(cell) != null) {
 					return false;
 				}
 			}

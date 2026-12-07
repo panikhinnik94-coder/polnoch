@@ -24,6 +24,10 @@ import dev.polnoch.stealth.NoiseKind;
 final class EnemyNavigator {
 	/** Close enough to a point of the path, blocks. */
 	static final double ARRIVE = 0.35;
+	/** On flat floor the enemy turns to the next point of its path this far from the one before it. */
+	static final double CORNER = 0.6;
+	/** The same where the path changes level. */
+	static final double STEP_CORNER = 0.3;
 	/** A point of the path this far above or below the enemy is on another level: not passed yet. */
 	static final double LEVEL = 1.0;
 	/** A goal that moved farther than this needs a new path. */
@@ -197,7 +201,7 @@ final class EnemyNavigator {
 			return this.status;
 		}
 
-		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), this.index == this.path.size() - 1 ? ARRIVE : 0.6)) {
+		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), reach(this.index))) {
 			this.index++;
 		}
 
@@ -326,6 +330,22 @@ final class EnemyNavigator {
 
 		this.checkPos = pos;
 		this.checkTicks = 0;
+	}
+
+	/**
+	 * How near the enemy comes to a point of its path before it turns to the next one: the last point is walked up to;
+	 * on flat floor a corner is cut wide; where the path steps up or down (stairs, a drop) it is hardly cut at all, so the
+	 * body is on the step, not beside it, when it turns (stage 6).
+	 */
+	private double reach(int point) {
+		if (point == this.path.size() - 1) {
+			return ARRIVE;
+		}
+
+		double y = this.path.get(point).pos().y;
+		boolean flat = Math.abs(this.path.get(point + 1).pos().y - y) < EnemyPaths.FLAT
+				&& (point == 0 || Math.abs(this.path.get(point - 1).pos().y - y) < EnemyPaths.FLAT);
+		return flat ? CORNER : STEP_CORNER;
 	}
 
 	/**

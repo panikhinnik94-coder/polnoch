@@ -784,13 +784,18 @@ class Walker:
         here = self.height(cell)
         same = (x + dx, y, z + dz)
         level = self.height(same)
+        # Coming down from a slab, the head needs the block over the next cell's head as well.
+        raised = here - y > 0.05
+        over_next = (x + dx, y + 2, z + dz)
         if level is not None:
-            return same if level - here <= MAX_STEP + 1e-6 else None
+            if level - here > MAX_STEP + 1e-6:
+                return None
+            return None if raised and level < here - 1e-6 and not self.passes(over_next, False) else same
         up = (x + dx, y + 1, z + dz)
         upper = self.height(up)
         if upper is not None and upper - here <= MAX_STEP + 1e-6 and self.passes((x, y + 2, z), False):
             return up
-        if not self.passes(same, False) or not self.passes((x + dx, y + 1, z + dz), False):
+        if not self.passes(same, False) or not self.passes((x + dx, y + 1, z + dz), False) or raised and not self.passes(over_next, False):
             return None
         for drop in range(1, MAX_DROP + 1):
             down = (x + dx, y - drop, z + dz)
