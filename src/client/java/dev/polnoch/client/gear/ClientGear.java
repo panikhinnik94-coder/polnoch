@@ -9,6 +9,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
@@ -191,9 +192,30 @@ public final class ClientGear {
 				player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.polnoch.gear.inventory_closed"));
 			}
 
+			int drops = 0;
+
 			while (client.options.keyDrop.consumeClick()) {
-				// The round throws one of the consumable in the hand away (and nothing else).
-				send(GearKeyPayload.Key.DROP);
+				drops++;
+			}
+
+			if (drops > 0) {
+				// The round throws one of the consumable in the hand away (and nothing else). The game reads the slot keys
+				// later in this tick and tells the server the selected slot a tick after that: a slot key and the drop key
+				// pressed one after the other would drop from the slot selected before. So the slot keys are read here, and
+				// the slot goes to the server ahead of the drop.
+				for (int slot = 0; slot < client.options.keyHotbarSlots.length; slot++) {
+					while (client.options.keyHotbarSlots[slot].consumeClick()) {
+						player.getInventory().setSelectedSlot(slot);
+					}
+				}
+
+				if (client.getConnection() != null) {
+					client.getConnection().send(new ServerboundSetCarriedItemPacket(player.getInventory().getSelectedSlot()));
+				}
+
+				for (int drop = 0; drop < drops; drop++) {
+					send(GearKeyPayload.Key.DROP);
+				}
 			}
 
 			while (client.options.keySwapOffhand.consumeClick()) {
