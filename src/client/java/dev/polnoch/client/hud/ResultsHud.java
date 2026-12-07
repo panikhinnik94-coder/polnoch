@@ -111,6 +111,8 @@ public final class ResultsHud {
 		int top = Math.max(4, (screenHeight - height) / 2);
 		int right = left + width;
 
+		// Over everything the HUD has drawn so far, the hotbar and the chat too.
+		graphics.nextStratum();
 		graphics.fill(0, 0, screenWidth, screenHeight, withAlpha(DIM, Math.min(1.0F, age / 300.0F)));
 		graphics.fill(left, top, right, top + height, PANEL);
 		graphics.fill(left, top, right, top + 2, ACCENT);

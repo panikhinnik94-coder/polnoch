@@ -499,10 +499,11 @@ public final class Enemies {
 				continue;
 			}
 
-			Vec3 at = Vec3.atBottomCenterOf(spot.spot());
-			double distance = at.distanceTo(center);
+			Vec3 where = Vec3.atBottomCenterOf(spot.spot());
+			double distance = where.distanceTo(center);
 
-			if (distance > radius || Math.abs(at.y - center.y) > FLOOR_HEIGHT || takenByAnother(spot.spot(), brain)) {
+			// The hiding spots of the floor where the target vanished, not of the one above or below (stage 6).
+			if (distance > radius || Math.abs(where.y - center.y) > FLOOR_HEIGHT || takenByAnother(spot.spot(), brain)) {
 				continue;
 			}
 

@@ -547,7 +547,7 @@
 	"screen.polnoch.lobby.subtitle": "Make a room or enter an open one",
 	"screen.polnoch.lobby.trials": "Make a room",
 	"screen.polnoch.lobby.rooms": "Open rooms",
-	"screen.polnoch.lobby.create": "%1$s · players: %2$s",
+	"screen.polnoch.lobby.trial_players": "%1$s pl.",
 	"screen.polnoch.lobby.room": "#%1$s · %2$s · %3$s · %4$s/%5$s",
 	"screen.polnoch.lobby.no_trials": "No trials: the content is not loaded",
 	"screen.polnoch.lobby.not_allowed": "On this server rooms are made by an administrator. Enter an open room.",

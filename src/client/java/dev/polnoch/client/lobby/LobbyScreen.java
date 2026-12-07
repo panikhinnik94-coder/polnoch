@@ -31,6 +31,8 @@ public final class LobbyScreen extends Screen {
 	private static final int REFRESH_TICKS = 20;
 	/** Rows of trials or rooms that fit on the smallest screen. */
 	private static final int MAX_ROWS = 6;
+	/** Room for "1–4 чел." to the right of a trial's button. */
+	private static final int PLAYERS_WIDTH = 52;
 
 	private int sinceRefresh;
 
@@ -71,9 +73,10 @@ public final class LobbyScreen extends Screen {
 
 		for (int i = 0; i < Math.min(MAX_ROWS, state.trials().size()); i++) {
 			LobbyStatePayload.Trial trial = state.trials().get(i);
-			Button button = addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.create", Component.translatable(trial.name()),
-							players(trial.minPlayers(), trial.maxPlayers())), pressed -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, trial.id()))
-					.bounds(leftColumn(), TOP + i * ROW, columnWidth, 20)
+			// The button bears the trial's name alone; how many play it is written next to it.
+			Button button = addRenderableWidget(Button.builder(Component.translatable(trial.name()),
+							pressed -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, trial.id()))
+					.bounds(leftColumn(), TOP + i * ROW, columnWidth - PLAYERS_WIDTH, 20)
 					.build());
 			button.active = trial.allowed();
 		}
@@ -170,6 +173,12 @@ public final class LobbyScreen extends Screen {
 		graphics.centeredText(this.font, Component.translatable("screen.polnoch.lobby.subtitle"), this.width / 2, 22, MUTED);
 		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.trials"), leftColumn(), TOP - 11, TEXT, true);
 		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.rooms"), rightColumn(), TOP - 11, TEXT, true);
+
+		for (int i = 0; i < Math.min(MAX_ROWS, state.trials().size()); i++) {
+			LobbyStatePayload.Trial trial = state.trials().get(i);
+			graphics.text(this.font, Component.translatable("screen.polnoch.lobby.trial_players", players(trial.minPlayers(), trial.maxPlayers())),
+					leftColumn() + columnWidth() - PLAYERS_WIDTH + 5, TOP + i * ROW + 6, MUTED, true);
+		}
 
 		if (state.trials().isEmpty()) {
 			wrapped(graphics, Component.translatable("screen.polnoch.lobby.no_trials"), leftColumn(), TOP + 4, columnWidth(), MUTED, this.height - 44);

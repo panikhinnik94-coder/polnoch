@@ -12,7 +12,9 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,10 +44,14 @@ import dev.polnoch.body.HealthStage;
 import dev.polnoch.body.Motion;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.atmosphere.ClientAtmosphere;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
+import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.lobby.ClientLobby;
+import dev.polnoch.client.lobby.LobbyScreen;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.data.ContentManager;
@@ -60,7 +67,11 @@ import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.gear.Loadout;
 import dev.polnoch.gear.Loot;
 import dev.polnoch.gear.LootContainerBlock;
+import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.PolygonZero;
+import dev.polnoch.map.WhiteWing;
+import dev.polnoch.net.LobbyStatePayload;
+import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.Habit;
 import dev.polnoch.player.PlayerRole;
@@ -125,6 +136,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playStealth(context, world.getServer(), world.getConnection(), variant);
 			playEnemies(context, world.getServer(), world.getConnection(), variant);
 			playGear(context, world.getServer(), world.getConnection(), variant);
+			playSlice(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -893,6 +905,167 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Stage 6, the slice, as a player meets it: the lobby with real clicks (the key, a room, the gear, «Готов», «Старт»),
+	 * the wing of Корпус «Белый» in the dark and in night vision, the team row with the room the player is in, a tripwire
+	 * cut by holding the use button and another one walked into, the power, the alarm, the way out and the results screen.
+	 */
+	private static void playSlice(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+
+		// The lobby: its key opens the screen; a room for the wing.
+		context.getInput().pressKey(ClientLobby.lobbyKey());
+		context.waitForScreen(LobbyScreen.class);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-slice-lobby");
+		context.clickScreenButton("trial.polnoch.white_wing.name");
+		context.waitFor(client -> ClientLobby.state().room().map(LobbyStatePayload.Inside::host).orElse(false), TIMEOUT_TICKS);
+
+		// The gear is chosen from the room, and the loadout screen comes back to it.
+		context.clickScreenButton("screen.polnoch.lobby.loadout");
+		context.waitForScreen(LoadoutScreen.class);
+		context.clickScreenButton("module.polnoch.echo");
+		context.clickScreenButton("screen.polnoch.loadout.level.2");
+		context.clickScreenButton("screen.polnoch.loadout.done");
+		context.waitForScreen(LobbyScreen.class);
+		context.clickScreenButton("screen.polnoch.lobby.ready");
+		context.waitFor(client -> ClientLobby.state().room().map(room -> room.members().stream().anyMatch(member -> member.self() && member.ready()
+				&& member.level() == 2 && member.module().equals("module.polnoch.echo"))).orElse(false), TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-slice-room");
+
+		// The host starts the round: the screen closes by itself, the briefing begins.
+		context.clickScreenButton("screen.polnoch.lobby.start");
+		context.waitFor(client -> client.gui.screen() == null && ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal() && !ClientTrialState.hud().team().isEmpty(), TIMEOUT_TICKS);
+		int orderlies = server.computeOnServer(SliceClientChecks::orderlies);
+
+		if (orderlies != 2) {
+			throw new AssertionError("a room of one plays against two orderlies, there are " + orderlies);
+		}
+
+		// The rest is about the place and the script: the orderlies go.
+		server.runOnServer(EnemyClientChecks::clear);
+		context.waitTicks(30);
+		String place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
+
+		if (!"map.polnoch.white_wing.room.hall".equals(place)) {
+			throw new AssertionError("the team row must say the player is in admissions, says " + place);
+		}
+
+		context.takeScreenshot("polnoch-" + variant + "-slice-start");
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+
+		int heard = context.computeOnClient(client -> ClientAtmosphere.played());
+
+		// The wing through the night vision device: admissions, the corridor, the stairs, a ward, the canteen.
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "slice-hall", 5, WhiteWing.GROUND_Y, 11, -90.0F, 5.0F);
+		look(context, server, dimension, me, variant, "slice-corridor", 14, WhiteWing.GROUND_Y, 11, -90.0F, 5.0F);
+		look(context, server, dimension, me, variant, "slice-stairs", 15, WhiteWing.GROUND_Y, 7, -135.0F, -15.0F);
+		look(context, server, dimension, me, variant, "slice-ward", 6, WhiteWing.UPPER_Y, 8, 135.0F, 10.0F);
+		look(context, server, dimension, me, variant, "slice-canteen", 22, WhiteWing.GROUND_Y, 15, -59.0F, 10.0F);
+		place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
+
+		if (!"map.polnoch.white_wing.room.canteen".equals(place)) {
+			throw new AssertionError("the team row must follow the player into the canteen, says " + place);
+		}
+
+		// A tripwire: looked at, it offers to be cut; holding the use button cuts it without a sound.
+		TrialClientChecks.Spot wire = server.computeOnServer(SliceClientChecks::wireSpot);
+		teleport(server, dimension, Vec3.atBottomCenterOf(wire.feet()), 0.0F, 30.0F);
+		context.waitTicks(10);
+		lookAt(context, new Vec3(wire.target().getX() + 0.5, wire.target().getY() + 0.15, wire.target().getZ() + 0.5));
+		server.waitFor(s -> "hud.polnoch.hint.tripwire".equals(SliceClientChecks.hint(s, me)), TIMEOUT_TICKS);
+		server.runCommand("polnoch gear battery " + me + " 100");
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-slice-tripwire");
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> SliceClientChecks.round(s).traps().disarmed() == 1, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+
+		// Another one, walked into: the bottles clatter.
+		BlockPos second = server.computeOnServer(s -> SliceClientChecks.round(s).traps().wires().iterator().next());
+		teleport(server, dimension, Vec3.atBottomCenterOf(second), 0.0F, 30.0F);
+		server.waitFor(s -> SliceClientChecks.round(s).traps().triggered() == 1, TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-slice-tripwire-set-off");
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+
+		// The power: the lamps of the corridors light up.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 14, WhiteWing.GROUND_Y, 11)), -90.0F, 0.0F);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-slice-dark");
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> SliceClientChecks.lit(s, "lamp_lower_1"), TIMEOUT_TICKS);
+		context.waitTicks(25);
+		context.takeScreenshot("polnoch-" + variant + "-slice-power");
+		server.runCommand("title @a clear");
+
+		// The record is taken in the archive: the alarm.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 41, WhiteWing.UPPER_Y, 17)), 150.0F, -25.0F);
+		context.waitTicks(15);
+		server.runCommand("polnoch trial complete record");
+		server.waitFor(s -> SliceClientChecks.lit(s, "alarm_lamp_1") && SliceClientChecks.round(s).isStageDone("record"), TIMEOUT_TICKS);
+		context.waitTicks(12);
+		context.takeScreenshot("polnoch-" + variant + "-slice-alarm");
+		server.runCommand("title @a clear");
+
+		// The building is heard: by now something has dripped or hummed near the player.
+		context.waitFor(client -> ClientAtmosphere.played() > heard, TIMEOUT_TICKS);
+
+		// The way out: the doors of admissions stand open under their lamp.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 7, WhiteWing.GROUND_Y, 11)), 90.0F, 0.0F);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-slice-exit");
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 2, WhiteWing.GROUND_Y, 11)), 90.0F, 0.0F);
+		context.waitFor(client -> ClientTrialState.hud().state() >= RoundState.FINALE.ordinal(), TIMEOUT_TICKS);
+
+		// The results screen: the rating lands, the lines come one by one.
+		for (int attempt = 0; attempt < 40 && context.computeOnClient(client -> ClientTrialState.hud().state() == RoundState.FINALE.ordinal()); attempt++) {
+			server.runCommand("polnoch trial skip");
+			context.waitTicks(5);
+		}
+
+		context.waitFor(client -> ResultsHud.results() != null, TIMEOUT_TICKS);
+		context.waitTicks(50);
+		ResultsPayload results = context.computeOnClient(client -> ResultsHud.results());
+
+		if (results == null || !results.success() || !"S".equals(results.rating()) || results.players().size() != 1 || !results.players().getFirst().self()
+				|| results.tripwiresTriggered() != 1 || results.tripwiresDisarmed() != 1 || results.tripwiresHung() != 4) {
+			throw new AssertionError("the results screen must show a won round rated S with one tripwire set off and one cut: " + results);
+		}
+
+		context.takeScreenshot("polnoch-" + variant + "-slice-results");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+
+		if (context.computeOnClient(client -> ResultsHud.results()) != null) {
+			throw new AssertionError("the results screen must go away with the round");
+		}
+
+		Polnoch.LOGGER.info("Slice ({}): a room made, geared and started from the lobby screen, the wing walked, a tripwire cut and one set off, the power, "
+				+ "the alarm, the exit, results rated {} in {}", variant, results.rating(), results.time());
+	}
+
+	/** Puts the player at a cell of the wing, looking along yaw and pitch, and takes a screenshot of what they see. */
+	private static void look(ClientGameTestContext context, TestServerContext server, String dimension, String me, String variant, String name, int x, int y,
+			int z, float yaw, float pitch) {
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, x, y, z)), yaw, pitch);
+		server.runCommand("polnoch gear battery " + me + " 100");
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-" + name);
+	}
+
+	/**
 	 * Blocks a tick the local player covers over {@code ticks} ticks of carrying a load. Every tick they must stay on the
 	 * ground and not sprint, whatever keys are held.
 	 */
@@ -1313,6 +1486,61 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			}
 
 			throw new AssertionError("no broken glass under the bottle's hit at " + hit.pos());
+		}
+	}
+
+	/** Server-side checks of the stage 6 client test (run on the server thread). */
+	static final class SliceClientChecks {
+		private SliceClientChecks() {
+		}
+
+		static Round round(MinecraftServer server) {
+			return StealthClientChecks.round(server);
+		}
+
+		static int orderlies(MinecraftServer server) {
+			return round(server).enemies().brains().size();
+		}
+
+		/** The middle of the floor of the wing's cell (x, y, z). */
+		static Vec3 feet(MinecraftServer server, int x, int y, int z) {
+			return Vec3.atBottomCenterOf(round(server).toWorld(new BlockPos(x, y, z)));
+		}
+
+		static boolean lit(MinecraftServer server, String object) {
+			Round round = round(server);
+			return round.object(object).map(lamp -> round.level().getBlockState(lamp.pos()))
+					.map(state -> state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)).orElse(false);
+		}
+
+		/** The lang key of the hint the server shows the player under the crosshair, or "". */
+		static String hint(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player == null ? "" : InteractionManager.get(server).flatMap(manager -> manager.shown(player))
+					.map(shown -> shown.hint().getContents() instanceof TranslatableContents contents ? contents.getKey() : "").orElse("");
+		}
+
+		/** A hung tripwire and a place two blocks from it, in the open, to look at it from. */
+		static TrialClientChecks.Spot wireSpot(MinecraftServer server) {
+			Round round = round(server);
+			ServerLevel level = round.level();
+
+			for (BlockPos wire : round.traps().wires()) {
+				for (Direction direction : Direction.Plane.HORIZONTAL) {
+					BlockPos near = wire.relative(direction);
+					BlockPos feet = wire.relative(direction, 2);
+
+					if (!round.traps().isWire(near) && !round.traps().isWire(feet) && free(level, near) && free(level, feet)) {
+						return new TrialClientChecks.Spot(level.dimension().identifier().toString(), feet, wire);
+					}
+				}
+			}
+
+			throw new AssertionError("no tripwire with two free blocks beside it: " + round.traps().wires());
+		}
+
+		private static boolean free(ServerLevel level, BlockPos feet) {
+			return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir() && !level.getBlockState(feet.below()).isAir();
 		}
 	}
 

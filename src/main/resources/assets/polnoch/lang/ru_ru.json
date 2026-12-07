@@ -547,7 +547,7 @@
 	"screen.polnoch.lobby.subtitle": "Создайте комнату или войдите в открытую",
 	"screen.polnoch.lobby.trials": "Создать комнату",
 	"screen.polnoch.lobby.rooms": "Открытые комнаты",
-	"screen.polnoch.lobby.create": "%1$s · игроков: %2$s",
+	"screen.polnoch.lobby.trial_players": "%1$s чел.",
 	"screen.polnoch.lobby.room": "#%1$s · %2$s · %3$s · %4$s/%5$s",
 	"screen.polnoch.lobby.no_trials": "Испытаний нет: контент не загружен",
 	"screen.polnoch.lobby.not_allowed": "На этом сервере комнаты создаёт администратор. Войдите в открытую комнату.",
