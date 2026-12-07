@@ -21,7 +21,8 @@ import dev.polnoch.trial.RoundState;
 
 /**
  * Temporary trial panel (top left): trial and state, the timer, the current stage and its tasks, the
- * player's role. The full HUD in the «аппаратная» style comes at stage 11.
+ * player's role and, while the round plays, the team — the state of every player and the room they are in (stage 6).
+ * The full HUD in the «аппаратная» style comes at stage 11.
  */
 public final class TrialHud {
 	public static final Identifier ID = Polnoch.id("trial_hud");
@@ -60,7 +61,8 @@ public final class TrialHud {
 			rows.add(new Row(Component.translatable("hud.polnoch.trial.stage", hud.stageIndex(), hud.stageCount(), Component.translatable(hud.stage())), TEXT));
 
 			for (TrialHudPayload.Line line : hud.lines()) {
-				String mark = line.has(TrialHudPayload.Line.DONE) ? "✔ " : line.has(TrialHudPayload.Line.LOCKED) ? "○ " : "• ";
+				String mark = line.has(TrialHudPayload.Line.DONE) ? "✔ " : line.has(TrialHudPayload.Line.LOCKED) ? "○ "
+						: line.has(TrialHudPayload.Line.OPTIONAL) ? "◇ " : "• ";
 				Component text = line.target() > 1
 						? Component.translatable("hud.polnoch.trial.task.counted", mark, Component.translatable(line.title()), line.progress(), line.target())
 						: Component.translatable("hud.polnoch.trial.task", mark, Component.translatable(line.title()));
@@ -73,8 +75,23 @@ public final class TrialHud {
 			rows.add(new Row(Component.translatable(hud.status(), hud.statusArg()), STATUS));
 		}
 
-		PlayerRole role = PlayerRole.values()[Math.floorMod(hud.role(), PlayerRole.values().length)];
-		rows.add(new Row(Component.translatable("hud.polnoch.trial.role", Component.translatable(role.langKey())), LOCKED));
+		if (hud.team().isEmpty()) {
+			PlayerRole role = PlayerRole.values()[Math.floorMod(hud.role(), PlayerRole.values().length)];
+			rows.add(new Row(Component.translatable("hud.polnoch.trial.role", Component.translatable(role.langKey())), LOCKED));
+		} else {
+			// The team while the round plays (stage 6): who is hurt, down or out, and the room each one is in.
+			boolean blink = System.currentTimeMillis() / 400L % 2L == 0L;
+
+			for (TrialHudPayload.Mate mate : hud.team()) {
+				PlayerRole role = PlayerRole.values()[Math.floorMod(mate.role(), PlayerRole.values().length)];
+				Component state = role == PlayerRole.DOWNED ? Component.translatable("hud.polnoch.team.downed", mate.seconds())
+						: Component.translatable(role.langKey());
+				String mark = mate.self() ? "▸ " : "  ";
+				Component text = mate.place().isEmpty() ? Component.translatable("hud.polnoch.team.mate", mark, mate.name(), state)
+						: Component.translatable("hud.polnoch.team.mate.place", mark, mate.name(), state, Component.translatable(mate.place()));
+				rows.add(new Row(text, role == PlayerRole.DOWNED && blink ? TEXT : roleColor(role)));
+			}
+		}
 
 		int width = font.width(title) + font.width(timer) + 12;
 
@@ -99,6 +116,18 @@ public final class TrialHud {
 			textY += lineHeight;
 			graphics.text(font, row.text(), textX, textY, row.color(), true);
 		}
+	}
+
+	/** The colour of a player's state in the team rows and on the results screen. */
+	public static int roleColor(PlayerRole role) {
+		return switch (role) {
+			case INTACT -> DONE;
+			case WOUNDED -> STATUS;
+			case BADLY_WOUNDED -> 0xFFE8A547;
+			case DOWNED -> 0xFFE0533D;
+			case ESCAPED -> 0xFF7FB8E6;
+			case OUT, SPECTATOR -> LOCKED;
+		};
 	}
 
 	private record Row(Component text, int color) {

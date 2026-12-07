@@ -156,7 +156,8 @@ public record BalanceDefinition(
 				.range("stealth.hold_breath_seconds", stealth.holdBreathSeconds(), 1, 60)
 				.range("stealth.breath_recovery_seconds", stealth.breathRecoverySeconds(), 1, 60)
 				.range("stealth.heartbeat_range", stealth.heartbeatRange(), 1, 64)
-				.range("stealth.throw_speed", stealth.throwSpeed(), 0.2, 4);
+				.range("stealth.throw_speed", stealth.throwSpeed(), 0.2, 4)
+				.range("stealth.tripwire_disarm_seconds", stealth.tripwireDisarmSeconds(), 0.05, 60);
 
 		Gear gear = this.gear;
 		checks.range("gear.consumable_slots", gear.consumableSlots(), 1, 4)
@@ -338,11 +339,13 @@ public record BalanceDefinition(
 	 * Noise through walls: a sound's way through a solid block costs wall_cost blocks of its radius, through a closed
 	 * door door_cost. Hiding spots take hide_seconds of holding to get in and out; breath can be held for
 	 * hold_breath_seconds and comes back in breath_recovery_seconds; the heart beats when an enemy is within
-	 * heartbeat_range of a hidden player. Thrown items fly at throw_speed blocks per tick.
+	 * heartbeat_range of a hidden player (and, since stage 6, within two thirds of it of a player in the open). Thrown
+	 * items fly at throw_speed blocks per tick. A tripwire (stage 6) is cut in tripwire_disarm_seconds of holding; set off,
+	 * it is as loud as a thrown bottle (noise_radius.thrown_item).
 	 */
 	public record Stealth(double stillMultiplier, double sprintMultiplier, double stepBlocks, double carpetMultiplier, double metalMultiplier,
 			double glassMultiplier, double waterMultiplier, double wallCost, double doorCost, double hideSeconds, double holdBreathSeconds,
-			double breathRecoverySeconds, double heartbeatRange, double throwSpeed) {
+			double breathRecoverySeconds, double heartbeatRange, double throwSpeed, double tripwireDisarmSeconds) {
 		public static final Codec<Stealth> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Stealth>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("still_multiplier", Codec.DOUBLE).forGetter(Stealth::stillMultiplier),
 				PolnochCodecs.field("sprint_multiplier", Codec.DOUBLE).forGetter(Stealth::sprintMultiplier),
@@ -357,7 +360,8 @@ public record BalanceDefinition(
 				PolnochCodecs.field("hold_breath_seconds", Codec.DOUBLE).forGetter(Stealth::holdBreathSeconds),
 				PolnochCodecs.field("breath_recovery_seconds", Codec.DOUBLE).forGetter(Stealth::breathRecoverySeconds),
 				PolnochCodecs.field("heartbeat_range", Codec.DOUBLE).forGetter(Stealth::heartbeatRange),
-				PolnochCodecs.field("throw_speed", Codec.DOUBLE).forGetter(Stealth::throwSpeed)
+				PolnochCodecs.field("throw_speed", Codec.DOUBLE).forGetter(Stealth::throwSpeed),
+				PolnochCodecs.field("tripwire_disarm_seconds", Codec.DOUBLE).forGetter(Stealth::tripwireDisarmSeconds)
 		).apply(instance, Stealth::new)));
 	}
 

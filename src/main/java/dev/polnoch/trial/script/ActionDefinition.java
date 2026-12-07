@@ -34,6 +34,9 @@ import dev.polnoch.data.PolnochCodecs;
  *                                                            the round inventory's way (consumables into their slots)
  * {"type": "cloud", "amount": 12}                            clouds the player of the event (or everyone in play) for
  *                                                            that many seconds («помутнение», stage 5)
+ * {"type": "noise", "object": "alarm", "amount": 30}         a noise at an object, heard that many blocks away (stage 6):
+ *                                                            enemies take it for the player of the event (or the first
+ *                                                            player on their feet) and come to look
  * </pre>
  * Messages and sounds go to every player of the round.
  */
@@ -117,6 +120,11 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				used.add("amount");
 				checks.range(path + ".amount", this.amount, 1, 120);
 			}
+			case NOISE -> {
+				used.addAll(List.of("object", "amount"));
+				required(path, "object", this.object, checks).ifPresent(id -> refs.object(path + ".object", id, checks));
+				checks.range(path + ".amount", this.amount, 1, 128);
+			}
 		}
 
 		unused(path, "text", this.text.isPresent(), used, checks);
@@ -163,7 +171,8 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		END_ROUND,
 		DAMAGE,
 		GIVE,
-		CLOUD;
+		CLOUD,
+		NOISE;
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

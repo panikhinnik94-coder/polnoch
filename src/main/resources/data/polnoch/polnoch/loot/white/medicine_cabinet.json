@@ -1,0 +1,57 @@
+{
+	"search_seconds": 1.5,
+	"noise": 3,
+	"pools": {
+		"easy": {
+			"rolls": {
+				"min": 2,
+				"max": 2
+			},
+			"empty_weight": 0,
+			"entries": [
+				{
+					"item": "polnoch:bandage",
+					"weight": 5
+				},
+				{
+					"item": "polnoch:syringe",
+					"weight": 2
+				}
+			]
+		},
+		"normal": {
+			"rolls": {
+				"min": 1,
+				"max": 2
+			},
+			"empty_weight": 1,
+			"entries": [
+				{
+					"item": "polnoch:bandage",
+					"weight": 5
+				},
+				{
+					"item": "polnoch:syringe",
+					"weight": 2
+				}
+			]
+		},
+		"hard": {
+			"rolls": {
+				"min": 1,
+				"max": 1
+			},
+			"empty_weight": 2,
+			"entries": [
+				{
+					"item": "polnoch:bandage",
+					"weight": 5
+				},
+				{
+					"item": "polnoch:syringe",
+					"weight": 2
+				}
+			]
+		}
+	}
+}

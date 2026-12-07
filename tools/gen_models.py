@@ -429,6 +429,32 @@ def snare() -> Json:
     }
 
 
+def tripwire() -> Json:
+    """The tripwire along x: a wire four pixels above the floor between two pegs, three bottles hanging on it."""
+    texture = "#wire"
+    wire = (texture, [0, 0, 16, 1])
+    peg = (texture, [0, 13, 2, 16])
+    elements: list[Json] = [
+        box(0, 4, 7.5, 16, 4.5, 8.5, {"north": wire, "south": wire, "up": wire, "down": wire}),
+        box(0, 0, 7, 1, 5, 9, {"north": peg, "south": peg, "east": peg, "west": peg, "up": peg}),
+        box(15, 0, 7, 16, 5, 9, {"north": peg, "south": peg, "east": peg, "west": peg, "up": peg}),
+    ]
+    for x, u in ((3, 0), (7.5, 6), (11.5, 12)):
+        glass = (texture, [u, 4, u + 2, 8])
+        neck = (texture, [u, 4, u + 1, 5])
+        elements.append(box(x, 0.5, 7, x + 2, 3.5, 9, {"north": glass, "south": glass, "east": glass, "west": glass, "up": glass, "down": glass}))
+        elements.append(box(x + 0.5, 3.5, 7.5, x + 1.5, 4.5, 8.5, {"north": neck, "south": neck, "east": neck, "west": neck}))
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/tripwire", "wire": "polnoch:block/tripwire"},
+        "elements": elements,
+    }
+
+
+def axis_blockstate(model: str) -> Json:
+    return {"variants": {"axis=x": {"model": model}, "axis=z": {"model": model, "y": 90}}}
+
+
 def open_blockstate(model: str) -> Json:
     variants: Json = {}
     for facing, y in FACING_Y.items():
@@ -506,6 +532,13 @@ def files() -> dict[str, Json]:
     result["models/block/snare.json"] = snare()
     result["items/snare.json"] = item_definition("polnoch:item/snare")
     result["models/item/snare.json"] = generated_item("polnoch:block/snare")
+
+    # Stage 6.
+    result["blockstates/tripwire.json"] = axis_blockstate("polnoch:block/tripwire")
+    result["models/block/tripwire.json"] = tripwire()
+    for name in ("tripwire", "medical_record"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
+        result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
     return result
 
 

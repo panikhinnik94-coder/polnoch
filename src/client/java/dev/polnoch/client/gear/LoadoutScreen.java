@@ -36,6 +36,8 @@ public final class LoadoutScreen extends Screen {
 	private static final int TOP = 34;
 
 	private final LoadoutScreenPayload options;
+	/** The screen to come back to (the lobby, stage 6); null for none. */
+	private final Screen parent;
 	private Identifier module;
 	private int level;
 	private final List<Identifier> habits;
@@ -46,8 +48,13 @@ public final class LoadoutScreen extends Screen {
 	private final Map<Identifier, Button> consumableButtons = new LinkedHashMap<>();
 
 	public LoadoutScreen(LoadoutScreenPayload options) {
+		this(options, null);
+	}
+
+	public LoadoutScreen(LoadoutScreenPayload options, Screen parent) {
 		super(Component.translatable("screen.polnoch.loadout.title"));
 		this.options = options;
+		this.parent = parent;
 		this.module = options.current().module().orElse(null);
 		this.level = options.current().level();
 		this.habits = new ArrayList<>(options.current().habits());
@@ -206,6 +213,15 @@ public final class LoadoutScreen extends Screen {
 	private static void highlight(GuiGraphicsExtractor graphics, Button button) {
 		if (button != null) {
 			graphics.outline(button.getX() - 1, button.getY() - 1, button.getWidth() + 2, button.getHeight() + 2, SELECTED);
+		}
+	}
+
+	@Override
+	public void onClose() {
+		if (this.parent != null) {
+			this.minecraft.gui.setScreen(this.parent);
+		} else {
+			super.onClose();
 		}
 	}
 

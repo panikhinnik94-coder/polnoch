@@ -46,10 +46,11 @@ jobs:
           cache-dependency-path: tools/requirements.txt
       - name: Install Python tools
         run: pip install -r tools/requirements.txt
-      - name: Check generated textures, models and lang files
+      - name: Check generated textures, models, maps and lang files
         run: |
           python tools/gen_textures.py --check
           python tools/gen_models.py --check
+          python tools/gen_maps.py --check
           python tools/check_lang.py
       # setup-gradle first: if ~/.gradle already exists, it does not restore its cache, and then every run downloads
       # all dependencies from Maven Central, which answers 429 Too Many Requests to busy runners.
@@ -70,7 +71,7 @@ jobs:
           python tools/check_logs.py build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=1, enemy=1, habit=12, consumable=8, module=6, loot=3 \(0 errors\)"
+          --require "Content loaded: balance=1, trial=2, enemy=1, habit=12, consumable=8, module=6, loot=6 \(0 errors\)"
       - name: Show the GameTest report
         if: ${{ !cancelled() }}
         run: cat build/run/gameTest/TEST-polnoch-gametest.xml || true
@@ -212,8 +213,8 @@ jobs:
           python tools/check_logs.py build/smoke-server/*/logs/latest.log
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=1, enemy=1, habit=12, consumable=8, module=6, loot=3 \(0 errors\)"
-          --require "network protocol 7"
+          --require "Content loaded: balance=1, trial=2, enemy=1, habit=12, consumable=8, module=6, loot=6 \(0 errors\)"
+          --require "network protocol 8"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

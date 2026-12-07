@@ -7,13 +7,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundOutcome;
 import dev.polnoch.trial.TrialDefinition;
@@ -112,7 +115,18 @@ public final class ScriptRuntime {
 			case DAMAGE -> damage(action.amount(), player);
 			case GIVE -> action.item().flatMap(BuiltInRegistries.ITEM::getOptional).ifPresent(item -> give(item, action.amount(), player));
 			case CLOUD -> cloud(action.amount(), player);
+			case NOISE -> action.object().flatMap(this.round::object).ifPresent(object -> noise(object.pos(), action.amount(), player));
 		}
+	}
+
+	/**
+	 * An alarm at a place (stage 6). Enemies only look into noises a player made, so it is put down to the event's player
+	 * if they are in play, otherwise to the first player on their feet; with nobody on their feet nobody hears it.
+	 */
+	private void noise(BlockPos pos, int radius, Optional<UUID> player) {
+		Optional<UUID> source = player.filter(id -> this.round.role(id).map(role -> role.inPlay()).orElse(false))
+				.or(() -> this.round.playersAble().stream().findFirst().map(ServerPlayer::getUUID));
+		this.round.noise(Vec3.atCenterOf(pos), NoiseKind.ALARM, radius, source);
 	}
 
 	/**

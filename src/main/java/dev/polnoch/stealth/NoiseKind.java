@@ -40,7 +40,11 @@ public enum NoiseKind {
 	/** Rummaging through a container for loot (stage 5). */
 	SEARCH,
 	/** The chirps of the decoy of «Сверчок» (stage 5). */
-	DECOY;
+	DECOY,
+	/** A tripwire set off: the bottles on it clatter (stage 6). */
+	TRIPWIRE,
+	/** An alarm the script of a trial rings where something happened (stage 6): the action {@code noise}. */
+	ALARM;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -60,9 +64,9 @@ public enum NoiseKind {
 			case CROUCH_STEP -> radii.crouchStep();
 			case WALK, GASP, GEAR, SEARCH, DECOY -> radii.walk();
 			case GLASS -> radii.glassUnderfoot();
-			case THROWN -> radii.thrownItem();
+			case THROWN, TRIPWIRE -> radii.thrownItem();
 			case VOICE -> radii.voiceMin();
-			case SHOUT -> radii.voiceMax();
+			case SHOUT, ALARM -> radii.voiceMax();
 		};
 	}
 

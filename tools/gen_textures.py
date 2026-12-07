@@ -1072,6 +1072,74 @@ def draw_door_lock() -> np.ndarray:
     return image
 
 
+# --- Stage 6: the tripwire and the medical record ---------------------------------------------------
+
+def draw_tripwire() -> np.ndarray:
+    """The sheet the tripwire's model cuts its faces from: the wire, three bottles, the pegs."""
+    image = canvas(16, 16, hex_color("#1b1b1b"))
+    for x in range(16):
+        put(image, x, 0, hex_color("#9a9a94" if x % 3 else "#c9c9c2"))
+        put(image, x, 1, hex_color("#5c5c58"))
+    for x0, glass, light, dark in ((0, "#3f6b46", "#79b181", "#27462d"), (6, "#6b4a2a", "#a87c48", "#44301c"), (12, "#9fb3b0", "#e4eeec", "#6e8380")):
+        rect(image, x0, 4, x0 + 4, 12, glass)
+        for y in range(4, 12):
+            put(image, x0, y, hex_color(light))
+            put(image, x0 + 3, y, hex_color(dark))
+        put(image, x0 + 1, 5, hex_color(light))
+    rect(image, 0, 13, 16, 16, "#5a4630")
+    for x in range(0, 16, 2):
+        put(image, x, 14, hex_color("#6f573c"))
+    return image
+
+
+def draw_tripwire_item() -> np.ndarray:
+    """The tripwire in a hand: two pegs, the wire sagging between them, three bottles on it."""
+    image = canvas(16, 16)
+    outline = hex_color("#231d16")
+    for x in (1, 14):
+        for y in range(3, 14):
+            put(image, x, y, hex_color("#6f573c"))
+        put(image, x, 2, outline)
+        put(image, x, 14, outline)
+    for x in range(2, 14):
+        sag = 5 if 4 <= x <= 11 else 4
+        put(image, x, sag, hex_color("#c9c9c2"))
+    for x0, glass, light in ((3, "#3f6b46", "#79b181"), (7, "#6b4a2a", "#a87c48"), (10, "#9fb3b0", "#e4eeec")):
+        put(image, x0 + 1, 6, hex_color(glass))
+        rect(image, x0, 7, x0 + 3, 12, glass)
+        for y in range(7, 12):
+            put(image, x0, y, hex_color(light))
+        for x in range(x0, x0 + 3):
+            put(image, x, 12, outline)
+    return image
+
+
+def draw_medical_record() -> np.ndarray:
+    """«История болезни»: a worn cardboard folder with a label, a red stamp and string ties."""
+    image = canvas(16, 16)
+    outline = hex_color("#2a2622")
+    rect(image, 2, 2, 14, 15, "#b99b6b")
+    for y in range(2, 15):
+        put(image, 2, y, outline)
+        put(image, 13, y, outline)
+    for x in range(2, 14):
+        put(image, x, 2, outline)
+        put(image, x, 14, outline)
+    rect(image, 3, 3, 13, 4, "#d2b888")  # the lit edge
+    rect(image, 4, 5, 12, 9, "#ece8dd")  # the label
+    for x in range(5, 11):
+        put(image, x, 6, hex_color("#5a554e"))
+    for x in range(5, 9):
+        put(image, x, 8, hex_color("#8a847a"))
+    rect(image, 9, 10, 12, 13, "#b3261e")  # the stamp
+    put(image, 10, 11, hex_color("#e0766f"))
+    for y in range(9, 14):
+        put(image, 3, y, hex_color("#7a6340"))  # the string
+    for x in range(3, 6):
+        put(image, x, 11, hex_color("#7a6340"))
+    return image
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -1114,6 +1182,9 @@ TEXTURES = [
     Texture("textures/block/medicine_cabinet_inside.png", draw_medicine_cabinet_inside, preview_scale=8),
     Texture("textures/block/snare.png", draw_snare, preview_scale=8),
     Texture("textures/block/door_lock.png", draw_door_lock, preview_scale=8),
+    Texture("textures/block/tripwire.png", draw_tripwire, preview_scale=8),
+    Texture("textures/item/tripwire.png", draw_tripwire_item, preview_scale=8),
+    Texture("textures/item/medical_record.png", draw_medical_record, preview_scale=8),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

@@ -233,11 +233,11 @@ public final class Enemies {
 	}
 
 	/**
-	 * The trial's enemies: the first {@code enemies.base + enemies.per_player × players} of its list, each at the first
-	 * point of its route.
+	 * The trial's enemies: the first {@code wanted} of its list (the trial's {@code enemy_count}, or the balance's
+	 * {@code enemies.base + enemies.per_player × players}), each at the first point of its route.
 	 */
-	public void spawnTrialEnemies(List<TrialDefinition.EnemySpawn> list, int players) {
-		int count = Math.min(list.size(), this.host.balance().enemiesFor(players));
+	public void spawnTrialEnemies(List<TrialDefinition.EnemySpawn> list, int wanted) {
+		int count = Math.max(0, Math.min(list.size(), wanted));
 
 		for (int i = 0; i < count; i++) {
 			TrialDefinition.EnemySpawn entry = list.get(i);

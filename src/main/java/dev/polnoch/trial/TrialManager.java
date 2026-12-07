@@ -32,6 +32,7 @@ import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.HoldBreathPayload;
 import dev.polnoch.net.LoadoutPayload;
+import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LockpickInputPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.PingRequestPayload;
@@ -124,6 +125,8 @@ public final class TrialManager {
 		ServerPlayNetworking.registerGlobalReceiver(LoadoutPayload.TYPE, (payload, context) ->
 				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
 						.ifPresent(round -> round.onLoadout(context.player(), payload.loadout())));
+		ServerPlayNetworking.registerGlobalReceiver(LobbyRequestPayload.TYPE, (payload, context) ->
+				get(context.server()).ifPresent(manager -> Lobby.handle(manager, context.player(), payload)));
 		// Objects of a round, unconscious teammates, getting up alone, hiding spots; doors come after (their own provider).
 		InteractionManager.register(new RoundInteractions());
 	}
@@ -215,12 +218,13 @@ public final class TrialManager {
 			this.byPlayer.put(player.getUUID(), round);
 		}
 
-		Polnoch.LOGGER.info("Round #{} ({}) created for {} player(s), seed {}", round.id(), trialId, players.size(), round.seed());
-		round.broadcast(Component.translatable("message.polnoch.trial.created", round.trialName(), round.id(),
+		Polnoch.LOGGER.info("Round #{} ({}) created for {} player(s), seed {}{}", round.id(), trialId, players.size(), round.seed(),
+				options.lobby() ? ", a lobby room" : "");
+		round.broadcast(options.lobby() ? Lobby.created(round) : Component.translatable("message.polnoch.trial.created", round.trialName(), round.id(),
 				(int) Math.ceil(definition.timings().waitingSeconds())).withStyle(ChatFormatting.GOLD));
 
 		if (!options.instant()) {
-			Component invite = round.invite();
+			Component invite = options.lobby() ? Lobby.invite(round) : round.invite();
 
 			for (ServerPlayer other : this.server.getPlayerList().getPlayers()) {
 				if (!this.byPlayer.containsKey(other.getUUID())) {
@@ -328,6 +332,11 @@ public final class TrialManager {
 			PolnochNetwork.send(player, TrialHudPayload.HIDDEN);
 		} else if (isInstanceLevel(player.level())) {
 			restoreHome(player);
+		}
+
+		if (round == null) {
+			// How a newcomer finds the game: the lobby key (stage 6).
+			player.sendSystemMessage(Component.translatable("message.polnoch.lobby.welcome", Component.keybind(Lobby.KEY)).withStyle(ChatFormatting.GRAY));
 		}
 	}
 

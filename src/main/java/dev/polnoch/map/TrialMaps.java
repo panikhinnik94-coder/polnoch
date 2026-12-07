@@ -12,8 +12,9 @@ import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 
 /**
- * Maps known to the mod. At stage 1 every map is built by code (Полигон-0); stage 12 adds map packages
- * loaded from files. Templates are built once, on first use, and shared by all rounds.
+ * Maps known to the mod. At stage 1 every map is built by code (Полигон-0); stage 6 adds a map read from a file that
+ * a script writes ({@link WhiteWing}, {@link MapFile}); stage 12 adds map packages. Templates are built once, on first
+ * use, and shared by all rounds.
  */
 public final class TrialMaps {
 	private static final Map<Identifier, Supplier<MapTemplate>> SOURCES = new LinkedHashMap<>();
@@ -21,6 +22,7 @@ public final class TrialMaps {
 
 	static {
 		register(PolygonZero.ID, PolygonZero::build);
+		register(WhiteWing.ID, WhiteWing::build);
 	}
 
 	private TrialMaps() {

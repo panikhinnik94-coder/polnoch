@@ -24,6 +24,7 @@ import dev.polnoch.stealth.block.CotBlock;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.LayerBlock;
 import dev.polnoch.stealth.block.LockerBlock;
+import dev.polnoch.trap.TripwireBlock;
 
 /** Blocks of the mod. Models and block states are written by tools/gen_models.py, textures by tools/gen_textures.py. */
 public final class PolnochBlocks {
@@ -114,6 +115,15 @@ public final class PolnochBlocks {
 			.noCollision()
 			.noOcclusion()
 			.sound(SoundType.CHAIN)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Растяжка»: a wire with bottles across the way; walking into it is loud (stage 6). */
+	public static final Block TRIPWIRE = register("tripwire", TripwireBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.NONE)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.GLASS)
 			.pushReaction(PushReaction.POPPED));
 
 	private PolnochBlocks() {

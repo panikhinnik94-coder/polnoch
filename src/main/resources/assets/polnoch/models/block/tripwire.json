@@ -1,0 +1,531 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/tripwire",
+		"wire": "polnoch:block/tripwire"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				4,
+				7.5
+			],
+			"to": [
+				16,
+				4.5,
+				8.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#wire"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#wire"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				7
+			],
+			"to": [
+				1,
+				5,
+				9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"up": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				15,
+				0,
+				7
+			],
+			"to": [
+				16,
+				5,
+				9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				},
+				"up": {
+					"uv": [
+						0,
+						13,
+						2,
+						16
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				3,
+				0.5,
+				7
+			],
+			"to": [
+				5,
+				3.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						4,
+						2,
+						8
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						0,
+						4,
+						2,
+						8
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						0,
+						4,
+						2,
+						8
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						0,
+						4,
+						2,
+						8
+					],
+					"texture": "#wire"
+				},
+				"up": {
+					"uv": [
+						0,
+						4,
+						2,
+						8
+					],
+					"texture": "#wire"
+				},
+				"down": {
+					"uv": [
+						0,
+						4,
+						2,
+						8
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				3.5,
+				3.5,
+				7.5
+			],
+			"to": [
+				4.5,
+				4.5,
+				8.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						4,
+						1,
+						5
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						0,
+						4,
+						1,
+						5
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						0,
+						4,
+						1,
+						5
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						0,
+						4,
+						1,
+						5
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				7.5,
+				0.5,
+				7
+			],
+			"to": [
+				9.5,
+				3.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						6,
+						4,
+						8,
+						8
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						6,
+						4,
+						8,
+						8
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						6,
+						4,
+						8,
+						8
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						6,
+						4,
+						8,
+						8
+					],
+					"texture": "#wire"
+				},
+				"up": {
+					"uv": [
+						6,
+						4,
+						8,
+						8
+					],
+					"texture": "#wire"
+				},
+				"down": {
+					"uv": [
+						6,
+						4,
+						8,
+						8
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				8.0,
+				3.5,
+				7.5
+			],
+			"to": [
+				9.0,
+				4.5,
+				8.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						6,
+						4,
+						7,
+						5
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						6,
+						4,
+						7,
+						5
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						6,
+						4,
+						7,
+						5
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						6,
+						4,
+						7,
+						5
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				11.5,
+				0.5,
+				7
+			],
+			"to": [
+				13.5,
+				3.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						4,
+						14,
+						8
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						12,
+						4,
+						14,
+						8
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						12,
+						4,
+						14,
+						8
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						12,
+						4,
+						14,
+						8
+					],
+					"texture": "#wire"
+				},
+				"up": {
+					"uv": [
+						12,
+						4,
+						14,
+						8
+					],
+					"texture": "#wire"
+				},
+				"down": {
+					"uv": [
+						12,
+						4,
+						14,
+						8
+					],
+					"texture": "#wire"
+				}
+			}
+		},
+		{
+			"from": [
+				12.0,
+				3.5,
+				7.5
+			],
+			"to": [
+				13.0,
+				4.5,
+				8.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						4,
+						13,
+						5
+					],
+					"texture": "#wire"
+				},
+				"south": {
+					"uv": [
+						12,
+						4,
+						13,
+						5
+					],
+					"texture": "#wire"
+				},
+				"east": {
+					"uv": [
+						12,
+						4,
+						13,
+						5
+					],
+					"texture": "#wire"
+				},
+				"west": {
+					"uv": [
+						12,
+						4,
+						13,
+						5
+					],
+					"texture": "#wire"
+				}
+			}
+		}
+	]
+}

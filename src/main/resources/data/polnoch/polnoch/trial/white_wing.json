@@ -1,0 +1,271 @@
+{
+	"map": "polnoch:white_wing",
+	"name": "trial.polnoch.white_wing.name",
+	"briefing": [
+		"trial.polnoch.white_wing.briefing.1",
+		"trial.polnoch.white_wing.briefing.2",
+		"trial.polnoch.white_wing.briefing.3",
+		"trial.polnoch.white_wing.briefing.4",
+		"trial.polnoch.white_wing.briefing.5",
+		"trial.polnoch.white_wing.briefing.6"
+	],
+	"timings": {
+		"waiting_seconds": 20,
+		"briefing_seconds": 8,
+		"finale_seconds": 6,
+		"results_seconds": 25
+	},
+	"stages": [
+		{
+			"id": "power",
+			"title": "trial.polnoch.white_wing.stage.power",
+			"tasks": [
+				{
+					"id": "fuses",
+					"type": "collect",
+					"title": "trial.polnoch.white_wing.task.fuses",
+					"slots": "fuse",
+					"count": 3,
+					"item": "polnoch:fuse"
+				},
+				{
+					"id": "fuse_box",
+					"type": "deliver",
+					"title": "trial.polnoch.white_wing.task.fuse_box",
+					"object": "fuse_box",
+					"item": "polnoch:fuse",
+					"count": 3,
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "switch",
+					"type": "interact",
+					"title": "trial.polnoch.white_wing.task.switch",
+					"object": "switch",
+					"requires": ["fuse_box"],
+					"hold_seconds": 1
+				}
+			]
+		},
+		{
+			"id": "record",
+			"title": "trial.polnoch.white_wing.stage.record",
+			"tasks": [
+				{
+					"id": "keycard",
+					"type": "collect",
+					"title": "trial.polnoch.white_wing.task.keycard",
+					"optional": true,
+					"slots": "keycard",
+					"count": 1,
+					"item": "polnoch:keycard",
+					"block": "minecraft:heavy_weighted_pressure_plate"
+				},
+				{
+					"id": "record",
+					"type": "collect",
+					"title": "trial.polnoch.white_wing.task.record",
+					"slots": "record",
+					"count": 1,
+					"item": "polnoch:medical_record",
+					"block": "minecraft:birch_pressure_plate",
+					"hold_seconds": 1.5
+				}
+			]
+		},
+		{
+			"id": "exit",
+			"title": "trial.polnoch.white_wing.stage.exit",
+			"tasks": [
+				{
+					"id": "escape",
+					"type": "escape",
+					"title": "trial.polnoch.white_wing.task.escape",
+					"zone": "exit"
+				}
+			]
+		}
+	],
+	"timers": [
+		{"id": "hint", "seconds": 150, "autostart": true},
+		{"id": "alarm_bell", "seconds": 2, "repeat": true},
+		{"id": "alarm_dark", "seconds": 1}
+	],
+	"triggers": [
+		{
+			"event": "state_changed",
+			"id": "playing",
+			"actions": [
+				{"type": "play_scene", "scene": "intro"}
+			]
+		},
+		{
+			"event": "timer_fired",
+			"id": "hint",
+			"conditions": [{"type": "task_completed", "task": "fuses", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.hint"}]
+		},
+		{
+			"event": "task_completed",
+			"id": "fuses",
+			"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.fuses"}]
+		},
+		{
+			"event": "task_completed",
+			"id": "fuse_box",
+			"actions": [
+				{"type": "set_block", "object": "fuse_box", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "message", "text": "trial.polnoch.white_wing.msg.fuse_box", "display": "actionbar"}
+			]
+		},
+		{
+			"event": "stage_completed",
+			"id": "power",
+			"actions": [
+				{"type": "play_scene", "scene": "power_on"}
+			]
+		},
+		{
+			"event": "task_completed",
+			"id": "keycard",
+			"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.keycard"}]
+		},
+		{
+			"event": "task_completed",
+			"id": "record",
+			"actions": [
+				{"type": "play_scene", "scene": "alarm"},
+				{"type": "start_timer", "timer": "alarm_bell"}
+			]
+		},
+		{
+			"event": "timer_fired",
+			"id": "alarm_bell",
+			"once": false,
+			"actions": [
+				{"type": "set_block", "object": "alarm_lamp_1", "block": "minecraft:redstone_lamp[lit=true]"},
+				{"type": "set_block", "object": "alarm_lamp_2", "block": "minecraft:redstone_lamp[lit=true]"},
+				{"type": "sound", "sound": "minecraft:block.bell.use", "volume": 0.6, "pitch": 0.6},
+				{"type": "start_timer", "timer": "alarm_dark"}
+			]
+		},
+		{
+			"event": "timer_fired",
+			"id": "alarm_dark",
+			"once": false,
+			"actions": [
+				{"type": "set_block", "object": "alarm_lamp_1", "block": "minecraft:redstone_lamp[lit=false]"},
+				{"type": "set_block", "object": "alarm_lamp_2", "block": "minecraft:redstone_lamp[lit=false]"}
+			]
+		},
+		{
+			"event": "stage_started",
+			"id": "exit",
+			"actions": [
+				{"type": "door", "object": "exit_door_left"},
+				{"type": "door", "object": "exit_door_right"},
+				{"type": "set_block", "object": "exit_lamp", "block": "minecraft:waxed_copper_bulb[lit=true]"}
+			]
+		},
+		{
+			"event": "role_changed",
+			"id": "downed",
+			"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.downed"}]
+		},
+		{
+			"event": "noise",
+			"id": "tripwire",
+			"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.tripwire"}]
+		}
+	],
+	"scenes": {
+		"intro": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "message", "text": "trial.polnoch.white_wing.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.white_wing.scene.intro.subtitle"},
+						{"type": "sound", "sound": "minecraft:block.note_block.bell", "pitch": 0.6}
+					]
+				},
+				{
+					"at": 4,
+					"actions": [{"type": "message", "text": "trial.polnoch.white_wing.scene.intro.speaker1"}]
+				},
+				{
+					"at": 10,
+					"actions": [{"type": "message", "text": "trial.polnoch.white_wing.scene.intro.speaker2"}]
+				}
+			]
+		},
+		"power_on": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "set_block", "object": "lamp_hall_1", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_hall_2", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_lower_1", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_lower_2", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_lower_3", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_lower_4", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_upper_1", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_upper_2", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_upper_3", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_upper_4", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_operating_1", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_operating_2", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+						{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.9, "pitch": 0.6},
+						{"type": "message", "text": "trial.polnoch.white_wing.msg.power_on", "display": "title", "subtitle": "trial.polnoch.white_wing.msg.power_on.subtitle"}
+					]
+				},
+				{
+					"at": 4,
+					"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.record"}]
+				}
+			]
+		},
+		"alarm": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "set_block", "object": "alarm_lamp_1", "block": "minecraft:redstone_lamp[lit=true]"},
+						{"type": "set_block", "object": "alarm_lamp_2", "block": "minecraft:redstone_lamp[lit=true]"},
+						{"type": "sound", "sound": "minecraft:block.bell.use", "volume": 1.0, "pitch": 0.5},
+						{"type": "noise", "object": "alarm", "amount": 40},
+						{"type": "door", "object": "door_storage"},
+						{"type": "message", "text": "trial.polnoch.white_wing.msg.alarm", "display": "title", "subtitle": "trial.polnoch.white_wing.msg.alarm.subtitle"}
+					]
+				},
+				{
+					"at": 3,
+					"actions": [{"type": "message", "text": "trial.polnoch.white_wing.msg.alarm.speaker"}]
+				}
+			]
+		}
+	},
+	"enemies": [
+		{"type": "polnoch:orderly", "route": "ground"},
+		{"type": "polnoch:orderly", "route": "upper"},
+		{"type": "polnoch:orderly", "route": "stairs"},
+		{"type": "polnoch:orderly", "route": "west"}
+	],
+	"enemy_count": {
+		"base": 1,
+		"per_player": 1,
+		"max": 4
+	},
+	"tripwires": {
+		"base": 3,
+		"per_player": 1
+	},
+	"loot": {
+		"difficulty": "normal",
+		"tables": {
+			"supply_box": "polnoch:white/supply_box",
+			"nightstand": "polnoch:white/nightstand",
+			"medicine_cabinet": "polnoch:white/medicine_cabinet"
+		}
+	}
+}

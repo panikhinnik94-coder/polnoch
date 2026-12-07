@@ -61,6 +61,7 @@ import dev.polnoch.map.MapTemplate;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.net.MoveRejectedPayload;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.objective.ObjectiveTracker;
@@ -123,7 +124,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Senses senses;
 	private final Enemies enemies;
 	private final RoundGear gear;
+	private final Traps traps;
 	private final boolean enemiesOn;
+	private final boolean lobby;
+	private UUID host;
 	private long noiseCount;
 	private final List<RoundState> history = new ArrayList<>();
 	private RoundState state = RoundState.WAITING;
@@ -158,7 +162,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.senses = new Senses(this);
 		this.enemies = new Enemies(this);
 		this.gear = new RoundGear(this);
+		this.traps = new Traps(this);
 		this.enemiesOn = options.enemies();
+		this.lobby = options.lobby();
 		this.history.add(RoundState.WAITING);
 
 		for (TaskDefinition task : definition.allTasks()) {
@@ -276,6 +282,57 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.gear;
 	}
 
+	/** The traps of the round's map: tripwires (stage 6). */
+	public Traps traps() {
+		return this.traps;
+	}
+
+	/** A lobby room (stage 6): the wait for players has no timer, the host starts the round. */
+	public boolean lobby() {
+		return this.lobby;
+	}
+
+	/**
+	 * The host of a lobby room: who made it, or, once they are gone, whoever has been in it longest. Empty for a round
+	 * started by a command.
+	 */
+	public Optional<UUID> host() {
+		if (!this.lobby) {
+			return Optional.empty();
+		}
+
+		if (this.host == null || !this.participants.containsKey(this.host) || this.participants.get(this.host).left()) {
+			this.host = this.participants.values().stream().filter(p -> !p.left() && p.role() != PlayerRole.SPECTATOR).map(Participant::id)
+					.findFirst().orElse(null);
+		}
+
+		return Optional.ofNullable(this.host);
+	}
+
+	void setHost(UUID player) {
+		this.host = player;
+	}
+
+	/** Whether the lobby room still gathers players (its host has not started it). */
+	public boolean gathering() {
+		return this.state == RoundState.WAITING;
+	}
+
+	/** The host starts the round of a lobby room: the briefing begins. */
+	void startFromLobby() {
+		if (this.lobby && this.state == RoundState.WAITING) {
+			this.skipRequested = true;
+		}
+	}
+
+	void setReady(UUID player, boolean ready) {
+		Participant participant = this.participants.get(player);
+
+		if (participant != null) {
+			participant.setReady(ready);
+		}
+	}
+
 	@Override
 	public BalanceDefinition balance() {
 		return this.balance;
@@ -313,7 +370,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		if (this.state.playersInside()) {
 			moveIn(player, participant, this.participants.size() - 1);
-		} else if (role.inPlay()) {
+		} else if (role.inPlay() && !this.lobby) {
+			// A lobby room has the button on its screen.
 			player.sendSystemMessage(loadoutInvite());
 		}
 
@@ -399,10 +457,16 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			return;
 		}
 
-		if (stateOver(this.timings.waitingSeconds())) {
+		// A lobby room waits for its host, however long; a round started by a command waits for its timer.
+		if (this.lobby ? this.skipRequested : stateOver(this.timings.waitingSeconds())) {
 			setState(RoundState.BRIEFING);
 			brief();
 			takeInstance();
+
+			if (this.lobby) {
+				// The lobby screens close: the room is a round now.
+				Lobby.tell(this.manager, this, null);
+			}
 		}
 	}
 
@@ -475,6 +539,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.zones.setUp();
 		this.gear.setUp();
+		this.traps.setUp(playersCount());
 		int spawn = 0;
 
 		for (Participant participant : List.copyOf(this.participants.values())) {
@@ -495,7 +560,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.enemies.setUp();
 
 		if (this.enemiesOn) {
-			this.enemies.spawnTrialEnemies(this.definition.enemies(), playersCount());
+			this.enemies.spawnTrialEnemies(this.definition.enemies(), this.definition.enemiesFor(playersCount(), this.balance));
 		}
 
 		broadcast(Component.translatable("message.polnoch.trial.started", trialName(), timeLimitTicks() / 1200).withStyle(ChatFormatting.GOLD));
@@ -512,6 +577,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.senses.tick();
 		this.enemies.tick();
 		this.gear.tick();
+		this.traps.tick();
 
 		if (DebugMode.isEnabled() && this.senses.debugDue()) {
 			StealthDebugPayload overlay = this.senses.debugPayload();
@@ -689,6 +755,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.director.stopAll();
 		this.enemies.removeAll();
 		this.gear.clear();
+		this.traps.clear();
 		setState(RoundState.FINALE);
 		showTitle(Component.translatable("trial.polnoch.finale." + result.id() + ".title"),
 				Component.translatable("trial.polnoch.finale." + result.id() + ".subtitle"));
@@ -703,6 +770,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			this.results = countResults();
 			setState(RoundState.RESULTS);
 			announceResults();
+			sendResults();
 		}
 	}
 
@@ -1153,6 +1221,31 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				r.time(), r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal(), r.seed());
 	}
 
+	/** The results screen of every player of the round (stage 6). */
+	private void sendResults() {
+		for (Participant participant : this.participants.values()) {
+			if (!participant.left()) {
+				online(participant).ifPresent(player -> PolnochNetwork.send(player, resultsFor(participant)));
+			}
+		}
+	}
+
+	/** What the results screen of a player shows; empty results before the round has counted them. */
+	public ResultsPayload resultsFor(Participant viewer) {
+		TrialResults r = this.results != null ? this.results : countResults();
+		List<ResultsPayload.Player> players = new ArrayList<>();
+
+		for (TrialResults.PlayerResult player : r.players()) {
+			players.add(new ResultsPayload.Player(player.name(), player.role().ordinal(), player.tasks(), player.id().equals(viewer.id())));
+		}
+
+		// The words of the finale: "Испытание пройдено", "Все испытуемые выбыли".
+		String outcome = r.outcome() == RoundOutcome.NONE ? r.outcome().langKey() : "trial.polnoch.finale." + r.outcome().id() + ".subtitle";
+		return new ResultsPayload(this.definition.name(), outcome, r.outcome().success(), r.rating().name(), r.durationTicks() / 20,
+				r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal(), r.detections(), r.revives(), r.cooperative(), this.traps.triggered(),
+				this.traps.disarmed(), this.traps.hung(), r.seed(), List.copyOf(players));
+	}
+
 	// --- HUD ---------------------------------------------------------------------------------------------
 
 	private void updateHud() {
@@ -1190,7 +1283,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		});
 
 		int seconds = switch (this.state) {
-			case WAITING -> secondsLeft(this.timings.waitingSeconds());
+			case WAITING -> this.lobby ? 0 : secondsLeft(this.timings.waitingSeconds());
 			case BRIEFING -> secondsLeft(this.timings.briefingSeconds());
 			case PLAYING -> Math.max(0, (timeLimitTicks() - this.playTicks + 19) / 20);
 			case FINALE, RETURNING, CLOSED, LOADING -> 0;
@@ -1202,7 +1295,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		switch (this.state) {
 			case WAITING -> {
-				status = "hud.polnoch.trial.status.waiting";
+				status = this.lobby ? "hud.polnoch.trial.status.lobby" : "hud.polnoch.trial.status.waiting";
 				statusArg = Integer.toString(playersCount());
 			}
 			case BRIEFING -> status = this.instance == null ? "hud.polnoch.trial.status.no_instance" : "hud.polnoch.trial.status.briefing";
@@ -1221,7 +1314,41 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		return new TrialHudPayload(true, this.id, this.definition.name(), this.state.ordinal(),
 				stage.map(current -> current.definition().title()).orElse(""), stage.map(current -> current.index() + 1).orElse(0),
-				this.definition.stages().size(), List.copyOf(lines), seconds, participant.role().ordinal(), status, statusArg);
+				this.definition.stages().size(), List.copyOf(lines), seconds, participant.role().ordinal(), status, statusArg, team(participant));
+	}
+
+	/** The team panel of a player (stage 6): everyone who plays, their state and the room they are in. Only while the round plays. */
+	private List<TrialHudPayload.Mate> team(Participant viewer) {
+		if (this.state != RoundState.PLAYING) {
+			return List.of();
+		}
+
+		List<TrialHudPayload.Mate> team = new ArrayList<>();
+		long now = gameTime();
+
+		for (Participant mate : this.participants.values()) {
+			if (mate.left() || mate.role() == PlayerRole.SPECTATOR) {
+				continue;
+			}
+
+			int seconds = mate.role() == PlayerRole.DOWNED ? mate.body().state().downedSecondsLeft(now) : 0;
+			team.add(new TrialHudPayload.Mate(mate.name(), mate.role().ordinal(), seconds, mate.role().inPlay() ? place(mate) : "", mate == viewer));
+		}
+
+		return List.copyOf(team);
+	}
+
+	/** Lang key of the room a player is in ({@link MapTemplate#roomAt}); "" outside every room or offline. */
+	public String place(Participant participant) {
+		if (this.instance == null || !participant.inside()) {
+			return "";
+		}
+
+		return online(participant).filter(player -> player.level() == this.instance.level()).flatMap(player -> {
+			BlockPos origin = this.instance.origin();
+			BlockPos feet = player.blockPosition();
+			return this.map.roomAt(feet.getX() - origin.getX(), feet.getY() - origin.getY(), feet.getZ() - origin.getZ());
+		}).orElse("");
 	}
 
 	private int secondsLeft(double stateSeconds) {

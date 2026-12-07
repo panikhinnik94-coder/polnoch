@@ -1,0 +1,11 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "polnoch:block/tripwire"
+		},
+		"axis=z": {
+			"model": "polnoch:block/tripwire",
+			"y": 90
+		}
+	}
+}

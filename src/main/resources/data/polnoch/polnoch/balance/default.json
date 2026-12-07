@@ -101,7 +101,8 @@
 		"hold_breath_seconds": 8,
 		"breath_recovery_seconds": 6,
 		"heartbeat_range": 12,
-		"throw_speed": 1.2
+		"throw_speed": 1.2,
+		"tripwire_disarm_seconds": 2
 	},
 	"gear": {
 		"consumable_slots": 3,
