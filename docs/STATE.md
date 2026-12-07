@@ -82,8 +82,8 @@ Release [47649337021](https://github.com/panikhinnik94-coder/polnoch/actions/run
 
 ## Чем подтверждён этап 5
 
-**Этап 5 (v0.0.7).** Прогон CI [RUN_FINAL](https://github.com/panikhinnik94-coder/polnoch/actions/runs/RUN_FINAL)
-(коммит `COMMIT_FINAL`, ветка `stage-5`, версия 0.0.7), все три job зелёные:
+**Этап 5 (v0.0.7).** Прогон CI [47761339507](https://github.com/panikhinnik94-coder/polnoch/actions/runs/47761339507)
+(коммит `0330074`, ветка `stage-5`, версия 0.0.7), все три job зелёные:
 
 - серверные GameTest: все 64 прошли, из них 13 — снаряжение: три из дорожной карты (батарея садится на 1/120 в секунду,
   с «Экономным» ×0,75, мерцает при 9 %, пустая не включается, батарейка +40 %; «Искра» оглушает санитара в конусе и не
@@ -93,15 +93,29 @@ Release [47649337021](https://github.com/panikhinnik94-coder/polnoch/actions/run
   и ошибки в файлах, расходники и прерывание уроном, «Бодрость», «Эхо», «Туман», «Сверчок», «Капкан», отмычка на боковой
   двери, инвентарь раунда, обыск с «Собирателем», выбор снаряжения, шокер и газ;
 - клиент (в обоих вариантах): «Gear: loadout chosen on its screen, night vision, a bandage, the lock pick in 3 presses,
-  a box searched, modules, gas». Скриншоты просмотрены (клиент в CI — на английском). SCREENSHOTS_TEXT
-- сборка: SIZES_TEXT; в логах `Content loaded: balance=1, trial=1, enemy=1, habit=12, consumable=8, module=6, loot=3
+  a box searched, modules, gas». Скриншоты просмотрены (клиент в CI — на английском).
+  `-gear-loadout` — экран «Subject's loadout»: модули, уровни B/+1/+2/+3 (выбран +1), привычки
+  двумя колонками («Habits: 2 of 3», выбраны «Hoarder» и «Nimble fingers»), расходники со значками и «×1» у четырёх
+  выбранных («Consumables: 4 of 4»), перезарядка и описание «Искры»; `-gear-kit` — пустая рука, бинт, батарейка,
+  отмычка и шокер в ячейках 2–5, слева внизу панель «[N] NV 100%» и «[R] Spark» с готовым зарядом, «Loadout saved»;
+  `-gear-dark` и `-gear-night-vision` — тёмная погрузочная и она же в зелёном с развёрткой, после E — «No backpack in
+  a trial»; `-gear-night-vision-low` — 8 %, красная цифра, «BATTERY LOW» над прицелом (или провал изображения);
+  `-gear-bandage` — кольцо «Treating: Bandage», «You: wounded»; `-gear-lockpick` — полоса замка с зелёной зоной
+  и меткой, «Lock pick: pin 1 of 3», «Misses: 0/3», подсказка клавиш; `-gear-search` и `-gear-searched` — кольцо
+  «Searching…» на ящике, потом открытый ящик, «Found: Bottle ×1», «Supply box: empty»; `-gear-spark` — искры
+  на санитаре, «Spark! Enemies stunned: 1»; `-gear-echo` — красная рамка санитара за стеной щитовой, голубые метки
+  громких полов, «Echo: 18 marks»; `-gear-cricket` — приманка в коридоре; `-gear-snare` — капкан на полу;
+  `-gear-shocker` — оглушённый санитар, «Zap! The enemy is stunned», шокера на панели нет; `-gear-fog` — облако дыма
+  в коридоре; `-gear-gas` — «Gas hisses from a broken pipe», значок тошноты, «Clouded: 11 s» на панели;
+- сборка: `polnoch-0.0.7.mrpack` (830 464 байт) и `polnoch-server-0.0.7.zip` (3 667 211 байт); серверный пакет
+  стартует за 2,7 с, `polnoch version` отвечает «Midnight Protocol 0.0.7 · network protocol 7»; в логах `Content loaded: balance=1, trial=1, enemy=1, habit=12, consumable=8, module=6, loot=3
   (0 errors)`.
 
 Первый прогон новых тестов упал на компиляции (импорт `UseResult` не из того пакета), второй — на одном тесте:
 «Искра» не оглушила санитара прямо перед тестовым игроком (взгляд по повороту головы, см. «Исправлено по ходу»).
 Клиентский тест прошёл с первого раза; по его скриншотам поправлены налезания на экране выбора и в HUD.
 
-MERGE_TEXT
+Ветка `stage-5` слита в `main` перемоткой; CI на `main` — см. следующий коммит этого файла (номер прогона).
 
 ## Сделано на этапе 4
 
