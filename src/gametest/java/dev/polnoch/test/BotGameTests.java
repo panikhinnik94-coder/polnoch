@@ -1,0 +1,260 @@
+package dev.polnoch.test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.door.DoorLock;
+import dev.polnoch.door.DoorOpening;
+import dev.polnoch.door.Doors;
+import dev.polnoch.enemy.EnemyBrain;
+import dev.polnoch.enemy.EnemyState;
+import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.map.WhiteWing;
+import dev.polnoch.player.PlayerRole;
+import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.trial.Rating;
+import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundOptions;
+import dev.polnoch.trial.RoundOutcome;
+import dev.polnoch.trial.RoundState;
+import dev.polnoch.trial.TrialDefinition;
+import dev.polnoch.trial.TrialResults;
+
+/**
+ * «Пять прогонов ботов по маршрутам, доказывающих проходимость раунда» (stage 6): five rounds of the wing of Корпус
+ * «Белый», each with its own seed — so with its own places of the fuses, the key card, the medical record and the
+ * tripwires — and one to four {@link Bot}s that walk, open doors, crouch over tripwires and do every task with the real
+ * interactions, to the exit and the results. The runs go without enemies (a bot knows nothing of stealth); the
+ * orderlies get a run of their own, in which each walks every point of its patrol route — up and down the stairs too.
+ *
+ * <p>These tests are long (a round is minutes of game time), so they run in their own batch, after all the others.
+ */
+public class BotGameTests {
+	static final String ENVIRONMENT = "polnoch-test:bots";
+	private static final String ROOM = "map.polnoch.white_wing.room.";
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void botRunSolo(GameTestHelper helper) {
+		run(helper, 1, 6101L);
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void botRunPair(GameTestHelper helper) {
+		run(helper, 2, 6102L);
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void botRunTrio(GameTestHelper helper) {
+		run(helper, 3, 6103L);
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void botRunFour(GameTestHelper helper) {
+		run(helper, 4, 6104L);
+	}
+
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void botRunSoloOtherSeed(GameTestHelper helper) {
+		run(helper, 1, 6105L);
+	}
+
+	/** One round played to its end by {@code count} bots. */
+	private static void run(GameTestHelper helper, int count, long seed) {
+		MinecraftServer server = helper.getLevel().getServer();
+		List<ServerPlayer> players = IntStream.range(0, count).mapToObj(i -> TestPlayers.join(server, "bot" + seed + "_" + i)).toList();
+		Round round = SliceGameTests.start(helper, players, RoundOptions.instant(seed));
+		InteractionManager interactions = SliceGameTests.interactions(helper);
+		List<Bot> bots = new ArrayList<>();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " play ticks " + round.playTicks() + " tasks " + round.objectives().tasks().stream()
+						.map(task -> task.id() + "=" + task.status()).collect(Collectors.joining(",")) + " bots: "
+						+ bots.stream().map(Bot::describe).collect(Collectors.joining("; ")))
+				.everyTick(() -> {
+					for (Bot bot : bots) {
+						bot.tick();
+
+						if (bot.failure() != null) {
+							throw helper.assertionException("a bot gave up: " + bot.describe());
+						}
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					helper.assertValueEqual(round.traps().hung(), 3 + count, "tripwires for " + count);
+
+					for (ServerPlayer player : players) {
+						bots.add(new Bot(player, round, interactions));
+					}
+
+					plan(round, bots);
+				})
+				.then("the power is on", () -> round.isStageDone("power"), () -> {
+					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), ROOM + "switchboard",
+							"whoever threw the switch stands in the switchboard room");
+					helper.assertValueEqual(round.hud(SliceGameTests.participant(round, players.getFirst())).team().size(), count, "the whole team is on the panel");
+				})
+				.then("the lamps are lit", () -> SliceGameTests.lit(round, "lamp_lower_1"), () ->
+						helper.assertTrue(SliceGameTests.lit(round, "lamp_upper_4") && SliceGameTests.lit(round, "fuse_box"), "the corridors of both floors"))
+				.then("the record is taken", () -> round.isTaskDone("record"), () -> {
+					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), ROOM + "archive", "the record lies in the archive");
+					helper.assertTrue(round.isTaskDone("keycard"), "the archive was opened with the key card");
+				})
+				.then("everyone is out", () -> round.outcome() != RoundOutcome.NONE, () ->
+						helper.assertValueEqual(round.outcome(), RoundOutcome.SUCCESS, "the round is won"))
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TrialResults results = round.results().orElseThrow(() -> helper.assertionException("no results"));
+					helper.assertValueEqual(results.stagesDone(), 3, "stages done");
+					helper.assertValueEqual(results.tasksDone(), 6, "tasks done");
+					helper.assertTrue(results.players().stream().allMatch(player -> player.role() == PlayerRole.ESCAPED), "everyone escaped: " + results.players());
+					helper.assertValueEqual(round.traps().triggered(), 0, "a careful player sets no tripwire off");
+					helper.assertValueEqual(results.detections(), 0, "nobody to be seen by");
+					helper.assertTrue(results.rating() == Rating.S || results.rating() == Rating.A, "a clean run is rated S or A: " + results.rating()
+							+ " in " + results.time());
+					double walked = bots.stream().mapToDouble(Bot::walked).sum();
+					int doors = bots.stream().mapToInt(Bot::doorsOpened).sum();
+					int crouched = bots.stream().mapToInt(Bot::crouchedTicks).sum();
+					Polnoch.LOGGER.info("Bot run: seed {}, {} bot(s): {} in {} (rating {}), {} blocks walked, {} doors opened, {} ticks crouched over tripwires",
+							seed, count, results.outcome().id(), results.time(), results.rating(), Math.round(walked), doors, crouched);
+					players.forEach(player -> TestPlayers.leave(server, player));
+				})
+				.start();
+	}
+
+	/**
+	 * Who does what. The first bot leads: it throws the switch and takes the record. The last one keeps the key card and
+	 * opens the archive. The fuses are shared out; everyone leaves by the exit.
+	 */
+	private static void plan(Round round, List<Bot> bots) {
+		ServerLevel level = round.level();
+		int count = bots.size();
+		Bot leader = bots.getFirst();
+		Bot keeper = bots.getLast();
+		BooleanSupplier always = () -> true;
+		List<BlockPos> fuses = round.objectives().pickupPositions("fuses");
+		BlockPos fuseBox = SliceGameTests.object(round, "fuse_box");
+		BlockPos archive = SliceGameTests.object(round, "door_archive");
+		BlockPos exitDoor = SliceGameTests.object(round, "exit_door_left");
+		BooleanSupplier archiveOpen = () -> Doors.lock(level, archive).orElse(DoorLock.NONE) == DoorLock.NONE;
+
+		for (int i = 0; i < fuses.size(); i++) {
+			BlockPos fuse = fuses.get(i);
+			bots.get(i % count).use("fuse " + (i + 1), () -> fuse, always, () -> round.objectAt(fuse).isEmpty());
+		}
+
+		for (int i = 0; i < Math.min(count, fuses.size()); i++) {
+			Bot bot = bots.get(i);
+			bot.use("fuse box", () -> fuseBox, always, () -> count(bot.player(), PolnochItems.FUSE) == 0 || round.isTaskDone("fuse_box"));
+		}
+
+		leader.use("switch", () -> SliceGameTests.object(round, "switch"), () -> round.isTaskDone("fuse_box"), () -> round.isTaskDone("switch"));
+		keeper.use("key card", () -> round.objectives().pickupPositions("keycard").getFirst(),
+				() -> round.isStageDone("power") && !round.objectives().pickupPositions("keycard").isEmpty(), () -> round.isTaskDone("keycard"));
+		keeper.use("archive door", () -> archive, always, archiveOpen);
+		leader.use("medical record", () -> round.objectives().pickupPositions("record").getFirst(),
+				() -> archiveOpen.getAsBoolean() && round.isTaskDone("keycard") && !round.objectives().pickupPositions("record").isEmpty(),
+				() -> round.isTaskDone("record"));
+
+		for (int i = 0; i < count; i++) {
+			Bot bot = bots.get(i);
+			BlockPos cell = round.toWorld(new BlockPos(2, WhiteWing.GROUND_Y, 10 + i % 3));
+			bot.go("exit", () -> cell, () -> round.isStageDone("record") && Doors.opening(level, exitDoor).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN,
+					() -> round.role(bot.player().getUUID()).map(role -> !role.inPlay()).orElse(true));
+		}
+	}
+
+	/**
+	 * The orderlies' patrol routes can be walked by the orderlies themselves: each of the four reaches every point of its
+	 * route — along the corridors, through the doors and up and down the half steps of the stairs — and never leaves its
+	 * round for anything else.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void orderliesWalkTheirRounds(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "bot_watcher");
+		Round round = SliceGameTests.start(helper, List.of(player), RoundOptions.instant(6110L));
+		TrialDefinition wing = SliceGameTests.wing(helper);
+		List<EnemyBrain> brains = new ArrayList<>();
+		List<List<Vec3>> routes = new ArrayList<>();
+		List<boolean[]> visited = new ArrayList<>();
+		List<String> strayed = new ArrayList<>();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> wing.enemies().get(i).route()
+						+ " " + brains.get(i).state() + " at " + brains.get(i).mob().blockPosition().toShortString() + " missed "
+						+ IntStream.range(0, visited.get(i).length).filter(j -> !visited.get(i)[j]).boxed().toList()).collect(Collectors.joining("; ")))
+				.everyTick(() -> {
+					for (int i = 0; i < brains.size(); i++) {
+						EnemyBrain brain = brains.get(i);
+						Vec3 at = brain.mob().position();
+
+						for (int j = 0; j < routes.get(i).size(); j++) {
+							if (at.distanceTo(routes.get(i).get(j)) < 1.6) {
+								visited.get(i)[j] = true;
+							}
+						}
+
+						if (brain.state() != EnemyState.PATROL && brain.state() != EnemyState.IDLE && strayed.isEmpty()) {
+							strayed.add(wing.enemies().get(i).route() + " went into " + brain.state() + " at " + brain.mob().blockPosition().toShortString());
+						}
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					// The player waits behind the sealed doors of the exit: nobody sees or hears them there.
+					SliceGameTests.stand(player, round, 1, WhiteWing.GROUND_Y, 11);
+
+					for (TrialDefinition.EnemySpawn spawn : wing.enemies()) {
+						List<BlockPos> points = round.map().route(spawn.route()).orElseThrow().stream().map(round::toWorld).toList();
+						brains.add(round.enemies().spawn(spawn.type(), points, Vec3.atBottomCenterOf(points.getFirst()), 0.0F)
+								.orElseThrow(() -> helper.assertionException("no orderly for the route " + spawn.route())));
+						routes.add(points.stream().map(Vec3::atBottomCenterOf).toList());
+						visited.add(new boolean[points.size()]);
+					}
+				})
+				.then("every point of every route is reached", () -> !visited.isEmpty() && visited.stream().allMatch(BotGameTests::all), () -> {
+					helper.assertTrue(strayed.isEmpty(), "an orderly left its round: " + strayed);
+					Polnoch.LOGGER.info("Orderlies walked all {} routes of the wing in {} ticks", brains.size(), round.playTicks());
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	private static boolean all(boolean[] flags) {
+		for (boolean flag : flags) {
+			if (!flag) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static int count(ServerPlayer player, Item item) {
+		int total = 0;
+
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+
+			if (stack.is(item)) {
+				total += stack.getCount();
+			}
+		}
+
+		return total;
+	}
+}

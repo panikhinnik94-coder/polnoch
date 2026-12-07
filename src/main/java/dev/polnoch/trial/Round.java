@@ -1269,7 +1269,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 	}
 
-	TrialHudPayload hud(Participant participant) {
+	/** What the trial panel of a player shows now (sent when it changes; tests read it here). */
+	public TrialHudPayload hud(Participant participant) {
 		Optional<StageRuntime> stage = this.state.ordinal() >= RoundState.PLAYING.ordinal() ? this.objectives.currentStage() : Optional.empty();
 		List<TrialHudPayload.Line> lines = new ArrayList<>();
 
