@@ -311,7 +311,9 @@ final class Bot {
 			return true;
 		}
 
-		for (double ahead = 0.3; ahead <= 0.9 && ahead <= distance + 0.3; ahead += 0.3) {
+		// Every spot of the way up to 0.9 ahead, finely: a wire whose corner the way only clips is a wire too, and the next
+		// step must not land the feet in it standing.
+		for (double ahead = 0.05; ahead <= 0.9 && ahead <= distance + 0.3; ahead += 0.05) {
 			Vec3 point = pos.add(delta.scale(ahead / distance));
 
 			if (this.round.traps().isWire(BlockPos.containing(point.x, point.y + 0.1, point.z))) {
@@ -319,6 +321,7 @@ final class Bot {
 			}
 		}
 
-		return false;
+		Vec3 step = pos.add(delta.scale(Math.min(WALK, distance) / distance));
+		return this.round.traps().isWire(BlockPos.containing(step.x, step.y + 0.1, step.z));
 	}
 }
