@@ -78,6 +78,8 @@ public final class Enemies {
 	static final double STRUGGLE_FADE = 0.004;
 	/** Points of the path the debug overlay shows. */
 	static final int DEBUG_PATH_POINTS = 24;
+	/** Places further than this above or below a point are on another floor: an enemy searching around the point leaves them alone. */
+	static final double FLOOR_HEIGHT = 2.5;
 
 	private final Host host;
 	private final List<EnemyBrain> brains = new ArrayList<>();
@@ -463,7 +465,8 @@ public final class Enemies {
 			Vec3 at = Vec3.atBottomCenterOf(point);
 			double fromCenter = EnemyNavigator.horizontal(at, center);
 
-			if (fromCenter > radius || visited.contains(point) || takenByAnother(point, brain)) {
+			// It looks around on the floor where the trail went cold, not on the one above or below (stage 6).
+			if (fromCenter > radius || Math.abs(at.y - center.y) > FLOOR_HEIGHT || visited.contains(point) || takenByAnother(point, brain)) {
 				continue;
 			}
 
@@ -496,9 +499,10 @@ public final class Enemies {
 				continue;
 			}
 
-			double distance = Vec3.atBottomCenterOf(spot.spot()).distanceTo(center);
+			Vec3 at = Vec3.atBottomCenterOf(spot.spot());
+			double distance = at.distanceTo(center);
 
-			if (distance > radius || takenByAnother(spot.spot(), brain)) {
+			if (distance > radius || Math.abs(at.y - center.y) > FLOOR_HEIGHT || takenByAnother(spot.spot(), brain)) {
 				continue;
 			}
 

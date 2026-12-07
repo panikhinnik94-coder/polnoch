@@ -198,7 +198,8 @@ final class Bot {
 		this.path = null;
 		this.target = null;
 		this.jobTicks = 0;
-		this.player.setShiftKeyDown(false);
+		// Whoever stands in a wire stays down until they are out of it.
+		this.player.setShiftKeyDown(inWire(this.player.position()));
 		this.done.add(job.name());
 		this.jobs.poll();
 	}
@@ -272,7 +273,7 @@ final class Bot {
 		if (to.door() != null && Doors.opening(level, to.door()).orElse(DoorOpening.OPEN) != DoorOpening.OPEN
 				&& Math.hypot(delta.x, delta.z) <= DOOR_REACH) {
 			this.door = to.door();
-			this.player.setShiftKeyDown(false);
+			this.player.setShiftKeyDown(inWire(pos));
 			return;
 		}
 
@@ -300,9 +301,13 @@ final class Bot {
 		}
 	}
 
+	private boolean inWire(Vec3 pos) {
+		return this.round.traps().isWire(BlockPos.containing(pos.x, pos.y + 0.1, pos.z));
+	}
+
 	/** Whether the bot stands in a wire or is about to step into one. */
 	private boolean wireAhead(Vec3 pos, Vec3 delta, double distance) {
-		if (this.round.traps().isWire(BlockPos.containing(pos.x, pos.y + 0.1, pos.z))) {
+		if (inWire(pos)) {
 			return true;
 		}
 

@@ -24,6 +24,8 @@ import dev.polnoch.stealth.NoiseKind;
 final class EnemyNavigator {
 	/** Close enough to a point of the path, blocks. */
 	static final double ARRIVE = 0.35;
+	/** A point of the path this far above or below the enemy is on another level: not passed yet. */
+	static final double LEVEL = 1.0;
 	/** A goal that moved farther than this needs a new path. */
 	static final double REPATH_DISTANCE = 1.0;
 	/** The enemy deals with a closed door when it is this close to the door's block (horizontally). */
@@ -195,7 +197,7 @@ final class EnemyNavigator {
 			return this.status;
 		}
 
-		while (this.index < this.path.size() && horizontal(pos, this.path.get(this.index).pos()) <= (this.index == this.path.size() - 1 ? ARRIVE : 0.6)) {
+		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), this.index == this.path.size() - 1 ? ARRIVE : 0.6)) {
 			this.index++;
 		}
 
@@ -324,6 +326,14 @@ final class EnemyNavigator {
 
 		this.checkPos = pos;
 		this.checkTicks = 0;
+	}
+
+	/**
+	 * Whether the enemy at {@code pos} has passed a point of its path: over it and on its level. A point one floor down
+	 * (the foot of a drop, the stairs under a gallery) is not passed from above (stage 6, maps with floors).
+	 */
+	static boolean passed(Vec3 pos, Vec3 point, double within) {
+		return horizontal(pos, point) <= within && Math.abs(pos.y - point.y) <= LEVEL;
 	}
 
 	static double horizontal(Vec3 a, Vec3 b) {

@@ -304,7 +304,8 @@ class WhiteWing:
         """
         A stairwell six blocks wide (x0..x0+5) in the north row: the lower flight goes east along z=4, turns on a
         landing at x0+5 and comes back west along z=3 to the upper floor at x0+1. Every step is half a block (a slab,
-        then a block), so both players and enemies walk it without jumping. The rows z=5..8 are floor on both levels.
+        then a block), so both players and enemies walk it without jumping. The rows z=5..8 are floor on both levels;
+        a railing closes the well on the upper one.
         """
         m = self.m
         self.room(f"{name}_lower", F1, x0, x0 + 5, NORTH, SLAB)
@@ -333,6 +334,11 @@ class WhiteWing:
         column(x0 + 3, 3, 4.0)
         column(x0 + 2, 3, 4.5)
         m.fill(x0 + 1, 1, 3, x0 + 1, 3, 3, STEP)
+        # A railing along the open side of the well on the upper floor: nobody walks off the floor onto the lower flight
+        # three blocks down (the enemies' way finder would take that for a short cut). It hangs over the lower flight,
+        # clear of the heads of those who walk it.
+        for x in range(x0 + 2, x0 + 6):
+            m.set(x, F2 + 1, 4, f"minecraft:iron_bars[east=true,west={'true' if x > x0 + 2 else 'false'}]")
         # Under the stairs: a dark corner to crouch in.
         self.niche(name, F1, x0, 3)
         # The night light, on both levels.
@@ -711,6 +717,8 @@ def build_white_wing() -> MapPlan:
 
 MAX_STEP = 0.6
 MAX_DROP = 3
+# The deepest drop a map leaves open to those who walk it (the rules allow MAX_DROP; see validate).
+MAX_WALK_DROP = 1.5
 NEIGHBOURS = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
 
 
@@ -873,6 +881,21 @@ def validate(plan: MapPlan) -> list[str]:
         for point in points:
             if tuple(point) not in calm:
                 problems.append(f"route {name}: nobody walks to {point} through plain doors")
+    # A patrol is a round trip: every point must be reached from the one before it (the way down a floor is not the way
+    # up), through doors an enemy opens.
+    patrol = Walker(plan, {"none"})
+    for name, points in plan.routes.items():
+        for index, point in enumerate(points):
+            after = tuple(points[(index + 1) % len(points)])
+            if tuple(point) in calm and after not in patrol.reach(tuple(point)):
+                problems.append(f"route {name}: no way from {point} to {list(after)}")
+    # Nobody drops more than a step and a half: an enemy takes any drop the rules allow for a short cut, and a body
+    # jumping down a stairwell is not what a patrol looks like.
+    for cell in calm:
+        for dx, dz in NEIGHBOURS[:4]:
+            landing = patrol.step(cell, dx, dz)
+            if landing is not None and patrol.height(cell) - patrol.height(landing) > MAX_WALK_DROP + 1e-6:
+                problems.append(f"a drop of {patrol.height(cell) - patrol.height(landing):.1f} from {list(cell)} to {list(landing)}: put a railing there")
     for point in plan.search_points:
         if tuple(point) not in anyone:
             problems.append(f"search point {point} cannot be reached")
