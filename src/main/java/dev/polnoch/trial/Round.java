@@ -20,6 +20,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -474,6 +475,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	private void brief() {
 		showTitle(Component.translatable("trial.polnoch.briefing.title"), trialName());
+
+		if (this.lobby) {
+			// The players have read the briefing on the screen of their room: the chat stays clear for the round.
+			return;
+		}
+
 		broadcast(Component.translatable("message.polnoch.trial.briefing.header", trialName()).withStyle(ChatFormatting.GOLD));
 
 		for (String line : this.definition.briefing()) {
@@ -1227,6 +1234,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private void sendResults() {
 		for (Participant participant : this.participants.values()) {
 			if (!participant.left()) {
+				// The title of the finale goes: the results are read without it behind them.
+				online(participant).ifPresent(player -> player.connection.send(new ClientboundClearTitlesPacket(false)));
 				online(participant).ifPresent(player -> PolnochNetwork.send(player, resultsFor(participant)));
 			}
 		}

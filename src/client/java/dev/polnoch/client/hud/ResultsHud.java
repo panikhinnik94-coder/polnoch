@@ -43,6 +43,7 @@ public final class ResultsHud {
 	private static final long STEP = 220L;
 	/** When the rating lands, after the lines above it. */
 	private static final long STAMP_AT = STEP * 3;
+	private static final float SEED_SCALE = 0.75F;
 	private static final float RATING_SCALE = 6.0F;
 
 	private static volatile ResultsPayload results;
@@ -186,8 +187,13 @@ public final class ResultsHud {
 
 		y += 6;
 		graphics.text(font, Component.translatable("hud.polnoch.results.returning", hud.seconds()), left + 16, y, MUTED, true);
+		// The seed is for a report of a bug, not for reading: small letters in the corner.
 		Component seed = Component.translatable("hud.polnoch.results.seed", Long.toString(r.seed()));
-		graphics.text(font, seed, right - 16 - font.width(seed), y, FAINT, true);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(right - 16 - font.width(seed) * SEED_SCALE, y + 2);
+		graphics.pose().scale(SEED_SCALE, SEED_SCALE);
+		graphics.text(font, seed, 0, 0, FAINT, true);
+		graphics.pose().popMatrix();
 	}
 
 	private static int withAlpha(int color, float share) {

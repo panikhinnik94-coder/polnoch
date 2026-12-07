@@ -47,7 +47,8 @@ public final class TrialHud {
 		TrialHudPayload hud = ClientTrialState.hud();
 		Minecraft minecraft = Minecraft.getInstance();
 
-		if (!hud.active()) {
+		if (!hud.active() || ResultsHud.results() != null) {
+			// Nothing to show, or the results screen says it all.
 			return;
 		}
 

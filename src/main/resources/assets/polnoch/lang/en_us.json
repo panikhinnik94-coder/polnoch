@@ -478,7 +478,7 @@
 	"trial.polnoch.white_wing.msg.record": "Announcer: \"Next on the programme: the medical record. The archive on the upper floor is locked with a keycard\"",
 	"trial.polnoch.white_wing.msg.keycard": "Announcer: \"The keycard is found. The archive is at the east end of the upper floor\"",
 	"trial.polnoch.white_wing.msg.alarm": "ALARM",
-	"trial.polnoch.white_wing.msg.alarm.subtitle": "The orderlies are coming to the archive. Run for admissions!",
+	"trial.polnoch.white_wing.msg.alarm.subtitle": "The orderlies are coming. Get out!",
 	"trial.polnoch.white_wing.msg.alarm.speaker": "Announcer: \"The medical record is leaving the archive. The alarm has released the lock of the storage — the ladder in the archive leads down there\"",
 	"trial.polnoch.white_wing.msg.downed": "Announcer: \"A subject is down. Help them up: hold RMB next to them\"",
 	"trial.polnoch.white_wing.msg.tripwire": "Announcer: \"A tripwire. The orderlies heard that. Step over crouching from now on — or cut it\"",

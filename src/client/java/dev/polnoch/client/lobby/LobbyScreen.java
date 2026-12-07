@@ -1,5 +1,6 @@
 package dev.polnoch.client.lobby;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,6 +34,9 @@ public final class LobbyScreen extends Screen {
 	private static final int MAX_ROWS = 6;
 	/** Room for "1–4 чел." to the right of a trial's button. */
 	private static final int PLAYERS_WIDTH = 52;
+	/** Sizes of the letters the briefing is tried in, the largest that fits is used. */
+	private static final float[] SCALES = {1.0F, 0.9F, 0.8F, 0.7F, 0.6F};
+	private static final int PARAGRAPH_GAP = 3;
 
 	private int sinceRefresh;
 
@@ -169,8 +173,8 @@ public final class LobbyScreen extends Screen {
 	}
 
 	private void extractList(GuiGraphicsExtractor graphics, LobbyStatePayload state) {
-		graphics.centeredText(this.font, this.title, this.width / 2, 10, ACCENT);
-		graphics.centeredText(this.font, Component.translatable("screen.polnoch.lobby.subtitle"), this.width / 2, 22, MUTED);
+		graphics.centeredText(this.font, this.title, this.width / 2, 6, ACCENT);
+		graphics.centeredText(this.font, Component.translatable("screen.polnoch.lobby.subtitle"), this.width / 2, 17, MUTED);
 		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.trials"), leftColumn(), TOP - 11, TEXT, true);
 		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.rooms"), rightColumn(), TOP - 11, TEXT, true);
 
@@ -193,9 +197,14 @@ public final class LobbyScreen extends Screen {
 	}
 
 	private void extractRoom(GuiGraphicsExtractor graphics, LobbyStatePayload.Inside room) {
-		graphics.centeredText(this.font, Component.translatable(room.trial()), this.width / 2, 10, ACCENT);
-		graphics.centeredText(this.font, Component.translatable("screen.polnoch.lobby.room_title", room.round()), this.width / 2, 22, MUTED);
+		// One line of heading: the briefing below needs the room.
+		Component trialName = Component.translatable(room.trial());
+		Component roomNumber = Component.literal("  ·  ").append(Component.translatable("screen.polnoch.lobby.room_title", room.round()));
+		int headingX = this.width / 2 - (this.font.width(trialName) + this.font.width(roomNumber)) / 2;
+		graphics.text(this.font, trialName, headingX, 7, ACCENT, true);
+		graphics.text(this.font, roomNumber, headingX + this.font.width(trialName), 7, MUTED, true);
 
+		int top = 20;
 		int bottom = this.height - 46;
 		int left = Math.max(8, this.width / 2 - 210);
 		int right = this.width - left;
@@ -203,9 +212,9 @@ public final class LobbyScreen extends Screen {
 		int briefingX = left + playersWidth + 8;
 
 		// Who is in the room.
-		panel(graphics, left, TOP - 14, left + playersWidth, bottom);
-		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), left + 6, TOP - 9, TEXT, true);
-		int y = TOP + 6;
+		panel(graphics, left, top, left + playersWidth, bottom);
+		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), left + 6, top + 5, TEXT, true);
+		int y = top + 20;
 
 		for (LobbyStatePayload.Member member : room.members()) {
 			if (y + 20 > bottom) {
@@ -224,12 +233,49 @@ public final class LobbyScreen extends Screen {
 		}
 
 		// What the trial is about.
-		panel(graphics, briefingX, TOP - 14, right, bottom);
-		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.briefing"), briefingX + 6, TOP - 9, TEXT, true);
-		y = TOP + 6;
+		panel(graphics, briefingX, top, right, bottom);
+		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.briefing"), briefingX + 6, top + 5, TEXT, true);
+		paragraphs(graphics, room.briefing().stream().<Component>map(line -> Component.translatable(line)).toList(), briefingX + 6, top + 20, right - briefingX - 12, MUTED,
+				bottom - 3);
+	}
 
-		for (String line : room.briefing()) {
-			y = wrapped(graphics, Component.translatable(line), briefingX + 6, y, right - briefingX - 12, MUTED, bottom - 2) + 3;
+	/**
+	 * Draws paragraphs wrapped to a width from {@code y} down to {@code limit}: in smaller letters when they would not
+	 * fit (a long briefing on a small window is read whole, not cut).
+	 */
+	private void paragraphs(GuiGraphicsExtractor graphics, List<Component> texts, int x, int y, int width, int color, int limit) {
+		int line = this.font.lineHeight + 1;
+
+		for (float scale : SCALES) {
+			List<List<FormattedCharSequence>> split = new ArrayList<>();
+			int height = 0;
+
+			for (Component text : texts) {
+				List<FormattedCharSequence> lines = this.font.split(text, Math.max(40, (int) (width / scale)));
+				split.add(lines);
+				height += lines.size() * line + PARAGRAPH_GAP;
+			}
+
+			if ((height - PARAGRAPH_GAP) * scale > limit - y && scale != SCALES[SCALES.length - 1]) {
+				continue;
+			}
+
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(x, y);
+			graphics.pose().scale(scale, scale);
+			int at = 0;
+
+			for (List<FormattedCharSequence> lines : split) {
+				for (FormattedCharSequence sequence : lines) {
+					graphics.text(this.font, sequence, 0, at, color, true);
+					at += line;
+				}
+
+				at += PARAGRAPH_GAP;
+			}
+
+			graphics.pose().popMatrix();
+			return;
 		}
 	}
 
