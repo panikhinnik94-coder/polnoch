@@ -338,8 +338,11 @@ class WhiteWing:
         column(x0 + 3, 3, 4.0)
         column(x0 + 2, 3, 4.5)
         m.fill(x0 + 1, 1, 3, x0 + 1, 3, 3, STEP)
-        # The pier between the flights, floor to ceiling.
-        m.fill(x0 + 2, 1, 4, x0 + 4, 7, 4, STEP)
+        # The pier between the flights, floor to ceiling: a wall like the others, so the steps are seen against it.
+        for base in (F1, F2):
+            m.fill(x0 + 2, base + 1, 4, x0 + 4, base + 1, 4, WALL_LOW)
+            m.fill(x0 + 2, base + 2, 4, x0 + 4, base + 3, 4, WALL_HIGH)
+        m.fill(x0 + 2, F2, 4, x0 + 4, F2, 4, SLAB)
         # The railing of the upper floor: across the west end of the well (from the pier, over the second step) and
         # along its south side, on the edge of the floor.
         m.set(x0 + 2, F2 + 1, 5, "minecraft:iron_bars[north=true,south=true]")

@@ -968,7 +968,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 		look(context, server, dimension, me, variant, "slice-hall", 5, WhiteWing.GROUND_Y, 11, -90.0F, 5.0F);
 		look(context, server, dimension, me, variant, "slice-corridor", 14, WhiteWing.GROUND_Y, 11, -90.0F, 5.0F);
-		look(context, server, dimension, me, variant, "slice-stairs", 14, WhiteWing.GROUND_Y, 6, -108.0F, -12.0F);
+		look(context, server, dimension, me, variant, "slice-stairs", 15, WhiteWing.GROUND_Y, 8, -150.0F, -5.0F);
 		look(context, server, dimension, me, variant, "slice-ward", 6, WhiteWing.UPPER_Y, 8, 135.0F, 10.0F);
 		look(context, server, dimension, me, variant, "slice-canteen", 22, WhiteWing.GROUND_Y, 15, -59.0F, 10.0F);
 		place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
