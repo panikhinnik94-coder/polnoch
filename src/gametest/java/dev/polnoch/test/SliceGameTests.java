@@ -460,8 +460,10 @@ public class SliceGameTests {
 					helper.assertTrue(record.size() == 1 && map.slots().get("record").stream().map(round::toWorld).anyMatch(record.getFirst()::equals),
 							"the medical record lies at one of its slots: " + record);
 
-					// The player has opened the archive with the card and is inside; an orderly stands on its post further down the
-					// corridor of the floor, its back to the archive.
+					// The player has found the card (there is no other way into the archive), opened the archive with it and is
+					// inside; an orderly stands on its post further down the corridor of the floor, its back to the archive.
+					helper.assertValueEqual(round.onUseBlock(player, card.getFirst()), UseResult.CONSUME, "the key card is picked up");
+					helper.assertTrue(round.isTaskDone("keycard") && !round.isStageDone("record"), "the card is half of the stage");
 					Doors.setLock(round.level(), object(round, "door_archive"), DoorLock.NONE);
 					stand(player, round, 41, WhiteWing.UPPER_Y, 16);
 					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(30, WhiteWing.UPPER_Y, 11)));

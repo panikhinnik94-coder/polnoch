@@ -41,8 +41,11 @@ import dev.polnoch.stealth.block.HidingBlock;
  * enemy stops in front of them). One instance is one search: the floor heights it reads are cached for its duration.
  */
 public final class EnemyPaths {
-	/** A search gives up after expanding this many cells. */
-	public static final int MAX_NODES = 8000;
+	/**
+	 * A search gives up after expanding this many cells. Both floors of the large map of «Корпус «Белый»» are about
+	 * 11 000 cells an enemy can stand in, and the way to a noise right overhead goes round by the far stairs.
+	 */
+	public static final int MAX_NODES = 24000;
 	/** The highest step up an enemy walks, blocks (the step height of mobs). */
 	public static final double MAX_STEP = 0.6;
 	/** The deepest drop it walks off, blocks. */

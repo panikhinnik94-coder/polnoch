@@ -32,6 +32,14 @@ public record ScriptRefs(Set<String> tasks, Set<String> stages, Set<String> time
 	}
 
 	void object(String path, String id, Checks checks) {
+		if (id.endsWith(MapTemplate.GROUP_SUFFIX)) {
+			// A group: every object whose id starts so (see Round#objectsNamed).
+			String prefix = id.substring(0, id.length() - MapTemplate.GROUP_SUFFIX.length());
+			checks.require(!prefix.isEmpty() && this.map.objects().keySet().stream().anyMatch(name -> name.startsWith(prefix)), path,
+					"no object of map " + this.map.id() + " starts with '" + prefix + "'");
+			return;
+		}
+
 		checks.require(this.map.object(id).isPresent(), path, "object '" + id + "' is not on map " + this.map.id()
 				+ " (objects: " + String.join(", ", this.map.objects().keySet()) + ")");
 	}

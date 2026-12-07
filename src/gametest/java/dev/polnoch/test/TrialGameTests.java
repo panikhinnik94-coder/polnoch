@@ -115,7 +115,7 @@ public class TrialGameTests {
 		expect(helper, typo, "unknown value 'colect'", "did you mean 'collect'");
 
 		JsonObject noZone = valid.deepCopy();
-		task(noZone, 1, 2).remove("zone");
+		task(noZone, 1, 3).remove("zone");
 		expect(helper, noZone, "radio", "needs field 'zone'");
 
 		JsonObject badObject = valid.deepCopy();
@@ -146,11 +146,11 @@ public class TrialGameTests {
 		expect(helper, badTimer, "timer 'nope' is not in the trial");
 
 		JsonObject heldPuzzle = valid.deepCopy();
-		task(heldPuzzle, 1, 1).addProperty("hold_seconds", 2);
+		task(heldPuzzle, 1, 2).addProperty("hold_seconds", 2);
 		expect(helper, heldPuzzle, "(code).hold_seconds", "is not used by type 'puzzle'");
 
 		JsonObject unknownField = valid.deepCopy();
-		task(unknownField, 1, 0).addProperty("zones", "dock");
+		task(unknownField, 1, 1).addProperty("zones", "dock");
 		expect(helper, unknownField, "unknown field 'zones'", "did you mean 'zone'");
 		helper.succeed();
 	}
