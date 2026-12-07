@@ -44,7 +44,13 @@
 					"title": "trial.polnoch.polygon_0.task.switch",
 					"object": "switch",
 					"requires": ["fuse_box"]
-				},
+				}
+			]
+		},
+		{
+			"id": "cargo",
+			"title": "trial.polnoch.polygon_0.stage.cargo",
+			"tasks": [
 				{
 					"id": "keycard",
 					"type": "collect",
@@ -53,13 +59,7 @@
 					"count": 1,
 					"item": "polnoch:keycard",
 					"block": "minecraft:heavy_weighted_pressure_plate"
-				}
-			]
-		},
-		{
-			"id": "cargo",
-			"title": "trial.polnoch.polygon_0.stage.cargo",
-			"tasks": [
+				},
 				{
 					"id": "crate",
 					"type": "carry_together",
@@ -208,7 +208,8 @@
 		"tables": {
 			"supply_box": "polnoch:polygon/supply_box",
 			"nightstand": "polnoch:polygon/nightstand",
-			"medicine_cabinet": "polnoch:polygon/medicine_cabinet"
+			"medicine_cabinet": "polnoch:polygon/medicine_cabinet",
+			"strongbox": "polnoch:polygon/strongbox"
 		}
 	}
 }

@@ -496,7 +496,9 @@ class WhiteWing:
         self.points(b, (32, 16), (31, 18))
 
         self.room("storage", b, 36, 39, SOUTH)
-        self.door(b, 37, 13, "south", "locked", name="door_storage")
+        # Bolted on the storage side: a lock pick opens it from inside only — a way out of the archive (down the ladder),
+        # never a way round its card reader (the first playtest of v0.1.0).
+        self.door(b, 37, 13, "south", "bolted", name="door_storage")
         self.crate(b, 36, 16, "east")
         self.crate(b, 36, 18, "east")
         self.box("supply_box", b, 39, 14, "west")
@@ -681,7 +683,7 @@ class WhiteWing:
         self.vent("duct_upper_west", F2, 2, 11, 1, [2, 11])
         self.vent("duct_upper_north", F2, 22, 37, 1, [23, 31, 37])
         self.vent("duct_upper_south", F2, 13, 33, 21, [14, 19, 24, 33])
-        # The service ladder from the locked storage up into the archive: a way round the card reader.
+        # The service ladder between the archive and the storage under it: with the record in hand, the short way down.
         for y in range(1, 6):
             m.set(39, y, 19, "minecraft:ladder[facing=north]")
         m.forbidden["ladder"] = [39, 1, 19, 39, 7, 19]
@@ -725,6 +727,8 @@ def build_white_wing() -> MapPlan:
 
 # --- The game's rules, repeated -----------------------------------------------------------------------------
 
+# Every lock a player gets through sooner or later (the script, a key card, a lock pick).
+ANY_LOCK = {"none", "boarded", "keycard", "sealed", "locked", "bolted"}
 MAX_STEP = 0.6
 MAX_DROP = 3
 # The deepest drop a map leaves open to those who walk it (the rules allow MAX_DROP; see validate).
@@ -884,7 +888,7 @@ def validate(plan: MapPlan) -> list[str]:
     problems: list[str] = []
     start = tuple(plan.spawns[0][:3])
     enemy = Walker(plan, {"none", "boarded"}).reach(start)
-    anyone = Walker(plan, {"none", "boarded", "keycard", "sealed", "locked"}).reach(start)
+    anyone = Walker(plan, ANY_LOCK).reach(start)
     calm = Walker(plan, {"none"}).reach(start)
 
     def near(cells: dict, pos: tuple[int, int, int], reach: float = 3.2) -> bool:
@@ -948,7 +952,7 @@ def validate(plan: MapPlan) -> list[str]:
             along = (1, 0) if props["facing"] in ("north", "south") else (0, 1)
             for side in (-1, 1):
                 front = (x + along[1] * side, y, z + along[0] * side)
-                if Walker(plan, {"none", "boarded", "keycard", "sealed", "locked"}).height(front) is None:
+                if Walker(plan, ANY_LOCK).height(front) is None:
                     problems.append(f"door at {x} {y} {z}: nobody can stand at {front}")
     for line in plan.tripwires:
         for cell in line:
@@ -1108,7 +1112,7 @@ def preview(plan: MapPlan, base: int, power: bool, path: Path) -> None:
                 label = "" if kind(head) == "full" else "▪"
             elif what == "door":
                 lock = props.get("lock", "none")
-                color = {"none": (150, 110, 60), "keycard": (60, 110, 200), "sealed": (60, 180, 80), "locked": (200, 170, 40), "boarded": (140, 60, 40)}[lock]
+                color = {"none": (150, 110, 60), "keycard": (60, 110, 200), "sealed": (60, 180, 80), "locked": (200, 170, 40), "bolted": (230, 130, 30), "boarded": (140, 60, 40)}[lock]
                 label = "D"
             elif namespace == "polnoch" and name in HIDING:
                 color = (40, 130, 150)
