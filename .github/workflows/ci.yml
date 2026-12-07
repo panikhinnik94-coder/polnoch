@@ -120,7 +120,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: Install Pillow and numpy (screenshots: comparison with the references, printing into the log)
+      - name: Install Pillow and numpy (screenshots compared with the references and printed into the log)
         run: pip install Pillow==13.0.0 numpy==2.5.5
       - name: Install Xvfb and Mesa (software OpenGL and Vulkan)
         run: |
