@@ -90,6 +90,7 @@ public final class GearHud {
 		if (state.flicker() && dropout(tick)) {
 			// The image drops out for a moment: the battery is nearly flat.
 			graphics.fill(0, 0, width, height, 0xD0020802);
+			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24, BAD);
 			return;
 		}
 
@@ -115,7 +116,8 @@ public final class GearHud {
 
 		if (state.flicker()) {
 			// Always there while the battery is low, blinking between bright and dim.
-			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, band / 2,
+			// Above the crosshair: the top of the screen belongs to the trial's panel.
+			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24,
 					(tick / 10) % 2 == 0 ? BAD : 0xFF7A2A2A);
 		}
 	}
@@ -242,8 +244,8 @@ public final class GearHud {
 
 		Font font = minecraft.font;
 		int cx = graphics.guiWidth() / 2;
-		// Above the crosshair: below it are the interaction hints of the door.
-		int top = graphics.guiHeight() / 2 - 58;
+		// Under the crosshair, where the interaction hints are (InteractionHud hides them during the game).
+		int top = graphics.guiHeight() / 2 + 26;
 		// Wide enough for the hint of the keys under the lock (the Russian one is the longest).
 		int width = Math.max(140, font.width(Component.translatable("hud.polnoch.lockpick.hint")) - 10);
 		int left = cx - width / 2;

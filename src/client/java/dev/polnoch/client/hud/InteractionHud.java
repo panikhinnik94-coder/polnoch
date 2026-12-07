@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.interaction.ClientInteraction;
 import dev.polnoch.net.InteractionHudPayload;
 
@@ -41,7 +42,8 @@ public final class InteractionHud {
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft minecraft = Minecraft.getInstance();
 
-		if (minecraft.player == null) {
+		// The lock pick's game takes the place under the crosshair, and its keys mean other things there.
+		if (minecraft.player == null || ClientGear.lockpick().active()) {
 			return;
 		}
 

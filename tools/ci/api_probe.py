@@ -17,6 +17,9 @@ Request lines (empty lines and lines starting with # are skipped):
     resource <path/in/jar>           text file from the jars, e.g. data/minecraft/dimension_type/overworld.json
     resources <path/prefix>          names of the files under a directory of the jars
 
+Besides the game jars, the jars of Fabric API modules that Gradle has downloaded are searched too
+(for example net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext).
+
 Only signatures (the same information as Mojang's published mappings) and small data files are printed,
 never decompiled code.
 """
@@ -41,6 +44,11 @@ def find_jars() -> list[Path]:
                 name = jar.name
                 if name.startswith("minecraft-") and "sources" not in name:
                     jars.append(jar)
+    fabric_api = Path.home() / ".gradle" / "caches" / "modules-2" / "files-2.1" / "net.fabricmc.fabric-api"
+    if fabric_api.is_dir():
+        for jar in fabric_api.rglob("fabric-*.jar"):
+            if "sources" not in jar.name:
+                jars.append(jar)
     return sorted(set(jars))
 
 
