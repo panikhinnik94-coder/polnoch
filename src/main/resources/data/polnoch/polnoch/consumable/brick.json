@@ -1,4 +1,5 @@
 {
 	"effect": "throw",
-	"stack": 2
+	"stack": 2,
+	"stun_seconds": 3
 }

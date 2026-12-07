@@ -97,7 +97,9 @@ public record EnemyDefinition(
 				.range("attacks.struggle_per_press", attacks.strugglePerPress(), 0.01, 1)
 				.range("attacks.throw_speed", attacks.throwSpeed(), 0, 4)
 				.range("attacks.throw_damage_percent", attacks.throwDamagePercent(), 0, 100)
-				.range("attacks.stun_seconds", attacks.stunSeconds(), 0, 30);
+				.range("attacks.stun_seconds", attacks.stunSeconds(), 0, 30)
+				.range("attacks.grab_respite_seconds", attacks.grabRespiteSeconds(), 0, 120)
+				.range("attacks.hit_respite_seconds", attacks.hitRespiteSeconds(), 0, 30);
 
 		checks.range("shout_radius", this.shoutRadius, 0, 128)
 				.range("patrol_pause_seconds", this.patrolPauseSeconds, 0, 60);
@@ -184,9 +186,14 @@ public record EnemyDefinition(
 	 * @param throwSpeed         a thrown player flies away at this speed, blocks per tick
 	 * @param throwDamagePercent the throw takes this share of full health
 	 * @param stunSeconds        a player who broke free leaves the enemy stunned this long
+	 * @param grabRespiteSeconds after a grab ends (free or thrown) no enemy grabs that player again this long (0 — no
+	 *                           respite): several enemies do not hold a player in turns
+	 * @param hitRespiteSeconds  after a hit lands or a grab ends no enemy hits that player this long: a player among
+	 *                           several enemies takes the hits one at a time
 	 */
 	public record Attacks(double reach, double windupSeconds, double hitDamagePercent, double hitCooldownSeconds, double grabCooldownSeconds,
-			double grabSeconds, double strugglePerPress, double throwSpeed, double throwDamagePercent, double stunSeconds) {
+			double grabSeconds, double strugglePerPress, double throwSpeed, double throwDamagePercent, double stunSeconds,
+			double grabRespiteSeconds, double hitRespiteSeconds) {
 		public static final Codec<Attacks> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Attacks>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("reach", Codec.DOUBLE).forGetter(Attacks::reach),
 				PolnochCodecs.field("windup_seconds", Codec.DOUBLE).forGetter(Attacks::windupSeconds),
@@ -197,7 +204,9 @@ public record EnemyDefinition(
 				PolnochCodecs.field("struggle_per_press", Codec.DOUBLE).forGetter(Attacks::strugglePerPress),
 				PolnochCodecs.field("throw_speed", Codec.DOUBLE).forGetter(Attacks::throwSpeed),
 				PolnochCodecs.field("throw_damage_percent", Codec.DOUBLE).forGetter(Attacks::throwDamagePercent),
-				PolnochCodecs.field("stun_seconds", Codec.DOUBLE).forGetter(Attacks::stunSeconds)
+				PolnochCodecs.field("stun_seconds", Codec.DOUBLE).forGetter(Attacks::stunSeconds),
+				PolnochCodecs.optional("grab_respite_seconds", Codec.DOUBLE, 0.0).forGetter(Attacks::grabRespiteSeconds),
+				PolnochCodecs.optional("hit_respite_seconds", Codec.DOUBLE, 0.0).forGetter(Attacks::hitRespiteSeconds)
 		).apply(instance, Attacks::new)));
 	}
 

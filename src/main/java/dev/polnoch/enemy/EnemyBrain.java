@@ -1018,9 +1018,11 @@ public final class EnemyBrain {
 			if (this.windup == 0) {
 				land(player, seen, attacks, now);
 			}
-		} else if (seen && this.attackCooldown == 0 && gap <= attacks.reach() && !this.enemies.grabbed(this.target)) {
+		} else if (seen && this.attackCooldown == 0 && gap <= attacks.reach() && !this.enemies.grabbed(this.target)
+				&& this.enemies.mayAttack(this, this.target)) {
 			this.windup = Math.max(1, (int) Math.round(attacks.windupSeconds() * 20));
-			this.windupGrab = this.definition.behavior().grabs() && this.grabCooldown == 0;
+			this.windupGrab = this.definition.behavior().grabs() && this.grabCooldown == 0 && this.enemies.mayGrab(this.target);
+			this.enemies.swingStarted(this, this.target, this.windup);
 			this.mob.swingForAttack(InteractionHand.MAIN_HAND);
 			level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.CREAKING_ATTACK, SoundSource.HOSTILE, 1.0F, 0.8F);
 			this.activity = EnemyActivity.WINDUP;
@@ -1064,7 +1066,7 @@ public final class EnemyBrain {
 
 	/** The swing lands, if the target is still in reach: a grab (when it is ready) or a hit. */
 	private void land(ServerPlayer player, boolean seen, EnemyDefinition.Attacks attacks, int now) {
-		if (!seen || gap(player) > attacks.reach() + 0.6 || this.enemies.grabbed(player.getUUID())) {
+		if (!seen || gap(player) > attacks.reach() + 0.6 || this.enemies.grabbed(player.getUUID()) || !this.enemies.mayAttack(this, player.getUUID())) {
 			this.attackCooldown = MISS_COOLDOWN;
 			return;
 		}
@@ -1078,6 +1080,7 @@ public final class EnemyBrain {
 		this.hits++;
 		this.attackCooldown = Math.max(1, (int) Math.round(attacks.hitCooldownSeconds() * 20));
 		level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.0F, 0.7F);
+		this.enemies.hitLanded(this, player.getUUID());
 		this.enemies.host().hurt(player, attacks.hitDamagePercent());
 	}
 

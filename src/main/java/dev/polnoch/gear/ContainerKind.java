@@ -16,7 +16,9 @@ public enum ContainerKind {
 	/** «Тумбочка»: a bedside cabinet with a drawer. */
 	NIGHTSTAND,
 	/** «Аптечка»: a medicine cabinet on the wall. */
-	MEDICINE_CABINET;
+	MEDICINE_CABINET,
+	/** «Железный ящик»: a steel box with a padlock, opened with a lock pick first ({@link StrongboxBlock}). */
+	STRONGBOX;
 
 	public static final Codec<ContainerKind> CODEC = PolnochCodecs.enumCodec(ContainerKind.class, ContainerKind::id);
 

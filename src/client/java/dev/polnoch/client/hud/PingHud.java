@@ -1,5 +1,8 @@
 package dev.polnoch.client.hud;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.joml.Matrix3x2fStack;
 
 import net.minecraft.client.DeltaTracker;
@@ -8,8 +11,13 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
@@ -22,8 +30,8 @@ import dev.polnoch.ping.PingKind;
 
 /**
  * Markers in the world, drawn over the screen: the team's marks (a diamond in the colour of the kind, with the
- * distance and who put it) and unconscious teammates (a red cross with the time left). A marker behind the player
- * or off the screen sticks to the edge on its side.
+ * distance and who put it), unconscious teammates (a red cross with the time left) and the names of consumables lying
+ * on the floor near the player. A marker behind the player or off the screen sticks to the edge on its side.
  */
 public final class PingHud {
 	public static final Identifier ID = Polnoch.id("ping_hud");
@@ -34,7 +42,17 @@ public final class PingHud {
 	private static final int DOWNED = 0xFFFF4A3D;
 	private static final int REVIVING = 0xFF7FD67F;
 
+	/** Items on the floor are named from this far, blocks. */
+	private static final double ITEM_LABEL_RANGE = 6.0;
+	private static final int ITEM_LABEL_BACK = 0xA0101010;
+	private static List<String> itemLabels = List.of();
+
 	private PingHud() {
+	}
+
+	/** The names drawn over items on the floor in the last frame (the client test reads them). */
+	public static List<String> itemLabels() {
+		return itemLabels;
 	}
 
 	public static void register() {
@@ -81,6 +99,36 @@ public final class PingHud {
 					: Component.translatable("hud.polnoch.downed_marker", other.getName(), String.format("%d:%02d", seconds / 60, seconds % 60));
 			graphics.centeredText(font, line, spot.x(), spot.y() + 7, state.revive() > 0 ? REVIVING : DOWNED);
 		}
+
+		// Consumables lying about are named (the first playtest of v0.1.0): what was thrown away, what did not fit the
+		// pockets by an open box, a cracked brick at an orderly's feet. Only near and in plain sight.
+		List<String> named = new ArrayList<>();
+
+		for (ItemEntity item : minecraft.level.getEntitiesOfClass(ItemEntity.class, minecraft.player.getBoundingBox().inflate(ITEM_LABEL_RANGE),
+				entity -> entity.isAlive())) {
+			Vec3 at = item.getPosition(partialTick).add(0, 0.55, 0);
+
+			if (eye.distanceTo(at) > ITEM_LABEL_RANGE || minecraft.level.clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+					CollisionContext.empty())).getType() != HitResult.Type.MISS) {
+				continue;
+			}
+
+			Spot spot = spot(minecraft, graphics, at);
+
+			if (!spot.onScreen()) {
+				continue;
+			}
+
+			ItemStack stack = item.getItem();
+			Component line = stack.getCount() > 1 ? Component.translatable("message.polnoch.loot.item", stack.getHoverName(), stack.getCount())
+					: stack.getHoverName();
+			int half = font.width(line) / 2 + 3;
+			graphics.fill(spot.x() - half, spot.y() - 2, spot.x() + half, spot.y() + font.lineHeight, ITEM_LABEL_BACK);
+			graphics.centeredText(font, line, spot.x(), spot.y(), TEXT);
+			named.add(line.getString());
+		}
+
+		itemLabels = List.copyOf(named);
 
 		for (ClientPings.Mark mark : ClientPings.marks()) {
 			Vec3 at = mark.position(minecraft, partialTick);

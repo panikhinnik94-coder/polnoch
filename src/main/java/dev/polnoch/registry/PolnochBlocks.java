@@ -20,6 +20,7 @@ import dev.polnoch.door.InstituteDoorBlock;
 import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.gear.SnareBlock;
+import dev.polnoch.gear.StrongboxBlock;
 import dev.polnoch.stealth.block.CotBlock;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.LayerBlock;
@@ -90,6 +91,14 @@ public final class PolnochBlocks {
 					.mapColor(MapColor.WOOD)
 					.strength(2.0F)
 					.sound(SoundType.WOOD)
+					.noOcclusion());
+
+	/** «Железный ящик»: a steel box with a padlock; a lock pick opens it, then it is searched like the others. */
+	public static final Block STRONGBOX = register("strongbox", StrongboxBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(4.0F)
+					.sound(SoundType.METAL)
 					.noOcclusion());
 
 	/** «Тумбочка»: a bedside cabinet with a drawer, searched for loot. */

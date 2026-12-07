@@ -40,8 +40,11 @@ public final class PolnochItems {
 	/** «Бутылка»: thrown, shatters with a noise and leaves broken glass (stage 3). */
 	public static final Item BOTTLE = register("bottle", properties -> new DistractionItem(properties.stacksTo(4)));
 
-	/** «Кирпич»: thrown, knocks against walls with a noise; can be picked up again. */
+	/** «Кирпич»: thrown, knocks against walls with a noise; can be picked up again. One that hits an enemy stuns it and cracks. */
 	public static final Item BRICK = register("brick", properties -> new DistractionItem(properties.stacksTo(4)));
+
+	/** «Надколотый кирпич»: a brick after its first hit on an enemy. The second hit stuns as well and leaves nothing of it. */
+	public static final Item CRACKED_BRICK = register("cracked_brick", properties -> new DistractionItem(properties.stacksTo(4)));
 
 	public static final Item LOCKER = registerBlock(PolnochBlocks.LOCKER, (block, properties) -> new DoubleHighBlockItem(block, properties));
 	public static final Item CRATE = registerBlock(PolnochBlocks.CRATE, BlockItem::new);
@@ -79,6 +82,7 @@ public final class PolnochItems {
 	public static final Item CRICKET = register("cricket", properties -> new Item(properties.stacksTo(1)));
 
 	public static final Item SUPPLY_BOX = registerBlock(PolnochBlocks.SUPPLY_BOX, BlockItem::new);
+	public static final Item STRONGBOX = registerBlock(PolnochBlocks.STRONGBOX, BlockItem::new);
 	public static final Item NIGHTSTAND = registerBlock(PolnochBlocks.NIGHTSTAND, BlockItem::new);
 	public static final Item MEDICINE_CABINET = registerBlock(PolnochBlocks.MEDICINE_CABINET, BlockItem::new);
 	public static final Item SNARE = registerBlock(PolnochBlocks.SNARE, BlockItem::new);

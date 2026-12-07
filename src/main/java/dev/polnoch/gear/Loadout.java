@@ -93,7 +93,8 @@ public record Loadout(Optional<Identifier> module, int level, List<Identifier> h
 		List<Identifier> knownConsumables = new ArrayList<>();
 
 		for (Identifier item : this.consumables) {
-			if (ContentManager.CONSUMABLE.get(item).isPresent() && BuiltInRegistries.ITEM.containsKey(item) && knownConsumables.size() < slots) {
+			if (ContentManager.CONSUMABLE.get(item).filter(ConsumableDefinition::loadout).isPresent() && BuiltInRegistries.ITEM.containsKey(item)
+					&& knownConsumables.size() < slots) {
 				knownConsumables.add(item);
 			}
 		}

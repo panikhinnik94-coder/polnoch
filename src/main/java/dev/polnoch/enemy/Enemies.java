@@ -84,6 +84,11 @@ public final class Enemies {
 	private final Host host;
 	private final List<EnemyBrain> brains = new ArrayList<>();
 	private final Map<UUID, Grab> grabs = new LinkedHashMap<>();
+	/** The play tick before which nobody grabs the player / nobody hits them (the respite after a grab or a hit). */
+	private final Map<UUID, Integer> noGrabBefore = new HashMap<>();
+	private final Map<UUID, Integer> noHitBefore = new HashMap<>();
+	/** Who swings at the player right now: the others wait for their turn. */
+	private final Map<UUID, Swing> swings = new HashMap<>();
 	private final List<HidingSpot> spots = new ArrayList<>();
 	private final List<BlockPos> searchPoints = new ArrayList<>();
 	private final List<AABB> forbidden = new ArrayList<>();
@@ -157,6 +162,10 @@ public final class Enemies {
 	}
 
 	private record Claim(EnemyBrain brain, int until) {
+	}
+
+	/** An enemy's swing at a player: until {@code until} the player is its own. */
+	private record Swing(EnemyBrain brain, int until) {
 	}
 
 	/** A player held by an enemy. */
@@ -610,9 +619,52 @@ public final class Enemies {
 		return this.grabs.values().stream().filter(grab -> grab.brain == brain).map(grab -> grab.player).findFirst();
 	}
 
+	/**
+	 * Whether an enemy may grab the player now: not while the respite after their last grab runs
+	 * ({@code attacks.grab_respite_seconds}).
+	 */
+	public boolean mayGrab(UUID player) {
+		return now() >= this.noGrabBefore.getOrDefault(player, Integer.MIN_VALUE);
+	}
+
+	/**
+	 * Whether {@code brain} may swing at the player now: not while the respite after a hit or a grab runs
+	 * ({@code attacks.hit_respite_seconds}), and not while another enemy swings at them. Without this a player among
+	 * several enemies was held and hit by them in turns with nothing to do about it (the first playtest of v0.1.0).
+	 */
+	public boolean mayAttack(EnemyBrain brain, UUID player) {
+		if (now() < this.noHitBefore.getOrDefault(player, Integer.MIN_VALUE)) {
+			return false;
+		}
+
+		Swing swing = this.swings.get(player);
+		return swing == null || swing.brain() == brain || now() > swing.until() || !this.brains.contains(swing.brain());
+	}
+
+	/** {@code brain} starts its swing at the player: nobody else swings at them for {@code ticks}. */
+	void swingStarted(EnemyBrain brain, UUID player, int ticks) {
+		this.swings.put(player, new Swing(brain, now() + ticks + 1));
+	}
+
+	/** A hit landed on the player: the respite before the next one. */
+	void hitLanded(EnemyBrain brain, UUID player) {
+		respite(this.noHitBefore, player, brain.definition().attacks().hitRespiteSeconds());
+	}
+
+	/** Ticks of the respite from grabs the player has left (0 — none): tests and the debug overlay. */
+	public int grabRespite(UUID player) {
+		return Math.max(0, this.noGrabBefore.getOrDefault(player, Integer.MIN_VALUE) - now());
+	}
+
+	private void respite(Map<UUID, Integer> until, UUID player, double seconds) {
+		if (seconds > 0) {
+			until.merge(player, now() + (int) Math.round(seconds * 20), Math::max);
+		}
+	}
+
 	/** {@code brain} grabs {@code player}: held in front of it until they break free or are thrown. */
 	boolean grab(EnemyBrain brain, ServerPlayer player) {
-		if (this.grabs.containsKey(player.getUUID()) || holding(brain)) {
+		if (this.grabs.containsKey(player.getUUID()) || holding(brain) || !mayGrab(player.getUUID())) {
 			return false;
 		}
 
@@ -719,6 +771,10 @@ public final class Enemies {
 
 	private void release(Grab grab) {
 		this.grabs.remove(grab.player);
+		// However the grab ended, the player gets a respite: nobody grabs them at once, nobody hits them at once.
+		EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
+		respite(this.noGrabBefore, grab.player, attacks.grabRespiteSeconds());
+		respite(this.noHitBefore, grab.player, attacks.hitRespiteSeconds());
 		this.host.player(grab.player).ifPresent(player -> this.host.body(grab.player).ifPresent(body -> body.setGrabbed(player, -1, 0.0)));
 	}
 

@@ -7,7 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +27,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.enemy.EnemyEntity;
+import dev.polnoch.gear.ConsumableDefinition;
+import dev.polnoch.gear.Kit;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.registry.PolnochItems;
@@ -37,6 +42,10 @@ import dev.polnoch.trial.TrialManager;
  * ({@code noise_radius.thrown_item}), to lure enemies away. A bottle shatters on the first hit and leaves broken
  * glass on the floor below; a brick knocks against a wall, bounces back and knocks again, and lies on the floor where
  * it stops — it can be picked up and thrown again.
+ *
+ * <p>A brick that hits an enemy stuns it ({@code stun_seconds} of the consumable). The first such hit cracks the brick:
+ * «надколотый кирпич» falls at the enemy's feet and can be picked up and thrown once more; its hit stuns as well and
+ * leaves nothing of it (the first playtest of v0.1.0).
  */
 public final class ThrownDistraction extends ThrowableItemProjectile {
 	/** Bounces of a brick off walls before it drops. */
@@ -47,6 +56,8 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 	static final int GLASS_FALL = 4;
 
 	private int bounces;
+	/** It hit an enemy and stunned it: the brick cracks or crumbles instead of bouncing. */
+	private boolean struck;
 
 	public ThrownDistraction(EntityType<? extends ThrownDistraction> type, Level level) {
 		super(type, level);
@@ -68,7 +79,21 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 	@Override
 	protected void onHitEntity(EntityHitResult hit) {
 		super.onHitEntity(hit);
-		// Nobody gets hurt: the thing bounces off and makes its noise.
+
+		// Nobody gets hurt: the thing bounces off and makes its noise. An enemy hit by a brick is stunned.
+		if (bottle() || !(level() instanceof ServerLevel level) || !(hit.getEntity() instanceof EnemyEntity mob)) {
+			return;
+		}
+
+		double seconds = Kit.consumable(getItem().getItem()).map(ConsumableDefinition::stunSeconds).orElse(0.0);
+		Optional<Round> round = TrialManager.get(level.getServer()).flatMap(manager -> manager.roundIn(level));
+
+		if (seconds > 0 && round.isPresent()) {
+			round.get().enemies().brain(mob).ifPresent(brain -> {
+				brain.stun(Math.max(1, (int) Math.round(seconds * 20)));
+				this.struck = true;
+			});
+		}
 	}
 
 	@Override
@@ -91,6 +116,13 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 		}
 
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_HIT, SoundSource.NEUTRAL, 1.0F, 0.8F + this.random.nextFloat() * 0.2F);
+
+		if (this.struck) {
+			crack(level, at);
+			discard();
+			return;
+		}
+
 		boolean wall = face.getAxis().isHorizontal() || hit.getType() == HitResult.Type.ENTITY;
 
 		if (wall && this.bounces < MAX_BOUNCES) {
@@ -106,7 +138,13 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 			return;
 		}
 
-		ItemEntity brick = new ItemEntity(level, at.x, at.y + 0.1, at.z, getItem().copyWithCount(1));
+		lie(level, at, getItem().copyWithCount(1));
+		discard();
+	}
+
+	/** The brick (or what is left of it) lies on the floor at {@code at}, to be picked up again. */
+	private static void lie(ServerLevel level, Vec3 at, ItemStack stack) {
+		ItemEntity brick = new ItemEntity(level, at.x, at.y + 0.1, at.z, stack);
 		brick.setDeltaMovement(Vec3.ZERO);
 
 		if (TrialManager.get(level.getServer()).flatMap(manager -> manager.roundIn(level)).isPresent()) {
@@ -117,7 +155,21 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 		}
 
 		level.addFreshEntity(brick);
-		discard();
+	}
+
+	/** After a hit on an enemy: a whole brick cracks and falls where it hit, a cracked one crumbles. The thrower is told. */
+	private void crack(ServerLevel level, Vec3 at) {
+		boolean whole = getItem().is(PolnochItems.BRICK);
+		level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, PolnochItems.BRICK), at.x, at.y, at.z, whole ? 6 : 16, 0.15, 0.15, 0.15, 0.1);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_BREAK, SoundSource.NEUTRAL, 1.0F, whole ? 1.1F : 0.7F);
+
+		if (whole) {
+			lie(level, at, new ItemStack(PolnochItems.CRACKED_BRICK));
+		}
+
+		if (getOwner() instanceof ServerPlayer thrower) {
+			thrower.sendOverlayMessage(Component.translatable(whole ? "message.polnoch.brick.cracked" : "message.polnoch.brick.crumbled"));
+		}
 	}
 
 	/** The noise of the hit, in the round of the thrower (or of the level, if the thrower is gone). */

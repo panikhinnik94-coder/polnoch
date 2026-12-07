@@ -39,7 +39,9 @@
 		"struggle_per_press": 0.15,
 		"throw_speed": 0.9,
 		"throw_damage_percent": 35,
-		"stun_seconds": 2
+		"stun_seconds": 2,
+		"grab_respite_seconds": 8,
+		"hit_respite_seconds": 1.5
 	},
 	"shout_radius": 24,
 	"patrol_pause_seconds": 2
