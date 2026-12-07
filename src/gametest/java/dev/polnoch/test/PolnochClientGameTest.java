@@ -12,6 +12,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,14 +37,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.BodyState;
+import dev.polnoch.body.HealthStage;
 import dev.polnoch.body.Motion;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.enemy.ClientEnemies;
+import dev.polnoch.client.gear.ClientGear;
+import dev.polnoch.client.gear.LoadoutScreen;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.data.ContentManager;
+import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
@@ -52,8 +57,12 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyEntity;
 import dev.polnoch.enemy.EnemyState;
+import dev.polnoch.gear.Loadout;
+import dev.polnoch.gear.Loot;
+import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.objective.TaskRuntime;
+import dev.polnoch.player.Habit;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochBlocks;
@@ -61,6 +70,7 @@ import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundState;
 import dev.polnoch.trial.TrialManager;
@@ -114,6 +124,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playBody(context, world.getServer(), world.getConnection(), variant);
 			playStealth(context, world.getServer(), world.getConnection(), variant);
 			playEnemies(context, world.getServer(), world.getConnection(), variant);
+			playGear(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -674,6 +685,214 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Stage 5, gear: the loadout chosen with the mouse on its screen before the start; the round inventory (an empty
+	 * hand, the consumables in slots 2–5, no inventory screen); the night vision device in the dark, then with a low
+	 * battery; a bandage held on until it heals; the lock pick's game on the side door, pressed in its zones; a supply
+	 * box searched by holding; «Искра», «Эхо», «Сверчок», «Капкан», the shocker, «Туман»; the radio room's gas.
+	 */
+	private static void playGear(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start polygon_0 @a 20261209 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+
+		// The loadout screen, before the trial starts: «Искра» upgraded once, «Запасливый» (a fourth slot) and «Ловкач»,
+		// four consumables.
+		context.getInput().pressKey(ClientGear.loadoutKey());
+		context.waitForScreen(LoadoutScreen.class);
+		context.clickScreenButton("module.polnoch.spark");
+		context.clickScreenButton("screen.polnoch.loadout.level.1");
+		context.clickScreenButton("trial.polnoch.habit.hoarder");
+		context.clickScreenButton("trial.polnoch.habit.nimble_fingers");
+		context.clickScreenButton("screen.polnoch.loadout.clear");
+
+		for (String item : List.of("bandage", "battery", "lockpick", "shocker")) {
+			context.clickScreenButton("item.polnoch." + item);
+		}
+
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(3);
+		context.takeScreenshot("polnoch-" + variant + "-gear-loadout");
+		context.clickScreenButton("screen.polnoch.loadout.done");
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+		server.waitFor(s -> GearClientChecks.CHOSEN.equals(GearClientChecks.loadout(s, me)), TIMEOUT_TICKS);
+
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		context.waitFor(client -> ClientGear.inPlay(client.player) && ClientGear.state(client.player).slots() == 4, TIMEOUT_TICKS);
+		context.waitTicks(20);
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+
+		// The round inventory.
+		String hotbar = context.computeOnClient(client -> GearClientChecks.hotbar(client.player));
+
+		if (!GearClientChecks.KIT.equals(hotbar)) {
+			throw new AssertionError("the round's hotbar must be " + GearClientChecks.KIT + ", is " + hotbar);
+		}
+
+		context.takeScreenshot("polnoch-" + variant + "-gear-kit");
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitTicks(5);
+
+		if (context.computeOnClient(client -> client.gui.screen() != null)) {
+			throw new AssertionError("the inventory opened inside a round");
+		}
+
+		// The night vision device in the dark loading bay, then with 8 % left.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 180.0F, 0.0F);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-gear-dark");
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-gear-night-vision");
+		server.runCommand("polnoch gear battery " + me + " 8");
+		context.waitFor(client -> ClientGear.state(client.player).flicker(), TIMEOUT_TICKS);
+		context.waitTicks(4);
+		context.takeScreenshot("polnoch-" + variant + "-gear-night-vision-low");
+		server.runCommand("polnoch gear battery " + me + " 100");
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+
+		// A bandage, held on until it heals.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 0.0F);
+		context.waitTicks(10);
+		server.runCommand("polnoch trial role " + me + " wounded");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::stage).orElse(HealthStage.INTACT) == HealthStage.WOUNDED, TIMEOUT_TICKS);
+		context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
+		context.waitTicks(2);
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(25);
+		context.takeScreenshot("polnoch-" + variant + "-gear-bandage");
+		server.waitFor(s -> BodyClientChecks.role(s, me) == PlayerRole.INTACT, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitFor(client -> count(client, PolnochItems.BANDAGE) == 0, TIMEOUT_TICKS);
+		context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+
+		// The lock pick on the locked side door: every press in its zone («Ловкач» makes them wide).
+		BlockPos door = server.computeOnServer(GearClientChecks::sideDoor);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 12, 22)), 90.0F, 0.0F);
+		context.waitTicks(10);
+		lookAt(context, Vec3.atCenterOf(door.above()));
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitFor(client -> ClientGear.lockpick().active(), TIMEOUT_TICKS);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-gear-lockpick");
+		int pressed = context.computeOnClient(client -> ClientGear.presses());
+
+		for (int attempt = 0; attempt < 6 && !server.computeOnServer(s -> GearClientChecks.unlocked(s, door)); attempt++) {
+			context.waitFor(client -> Math.abs(ClientGear.marker(0.0F) - ClientGear.lockpick().center()) < 0.04F, TIMEOUT_TICKS);
+			context.getInput().pressKey(options -> options.keyAttack);
+			context.waitTicks(4);
+		}
+
+		int presses = context.computeOnClient(client -> ClientGear.presses()) - pressed;
+
+		if (!server.computeOnServer(s -> GearClientChecks.unlocked(s, door))) {
+			throw new AssertionError("the lock pick did not open the side door in " + presses + " presses");
+		}
+
+		context.waitFor(client -> !ClientGear.lockpick().active(), TIMEOUT_TICKS);
+
+		// A supply box, searched by holding.
+		BlockPos box = server.computeOnServer(s -> EnemyClientChecks.cell(s, 13, 1, 6));
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 14, 6)), 90.0F, 0.0F);
+		context.waitTicks(10);
+		lookAt(context, Vec3.atCenterOf(box));
+		context.waitTicks(2);
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-gear-search");
+		server.waitFor(s -> GearClientChecks.searched(s, box), TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitFor(client -> client.level.getBlockState(box).getValue(LootContainerBlock.OPEN), TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-gear-searched");
+
+		// «Искра»: an orderly three blocks ahead (its back to the player) is stunned; the module goes on cooldown.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 0.0F);
+		context.waitTicks(10);
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, 11, 15, -90.0F));
+		context.waitFor(EnemyClientChecks::orderlySeen, TIMEOUT_TICKS);
+		context.getInput().pressKey(ClientGear.moduleKey());
+		server.waitFor(EnemyClientChecks::stunned, TIMEOUT_TICKS);
+		context.waitFor(client -> ClientGear.state(client.player).cooldown() > 0, TIMEOUT_TICKS);
+		context.waitTicks(2);
+		context.takeScreenshot("polnoch-" + variant + "-gear-spark");
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// «Эхо», upgraded: an orderly in the switchboard room, the containers and the loud floors, through the walls.
+		server.runCommand("polnoch gear module " + me + " polnoch:echo 2");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 20, 15)), -115.0F, 5.0F);
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, 28, 7, 0.0F));
+		context.waitTicks(10);
+		int echoes = context.computeOnClient(client -> ClientGear.echoCount());
+		context.getInput().pressKey(ClientGear.moduleKey());
+		context.waitFor(client -> ClientGear.echoCount() > echoes && !ClientGear.echoes().isEmpty(), TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-gear-echo");
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// «Сверчок»: the decoy thrown along the corridor chirps.
+		server.runCommand("polnoch gear module " + me + " polnoch:cricket 0");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 4, 15)), -90.0F, 10.0F);
+		context.waitTicks(10);
+		context.getInput().pressKey(ClientGear.moduleKey());
+		server.waitFor(s -> GearClientChecks.decoys(s) > 0, TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-gear-cricket");
+
+		// «Капкан» on the floor where the player looks.
+		server.runCommand("polnoch gear module " + me + " polnoch:snare 0");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 3, 15)), -90.0F, 50.0F);
+		context.waitTicks(10);
+		context.getInput().pressKey(ClientGear.moduleKey());
+		server.waitFor(s -> GearClientChecks.snares(s) > 0, TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-gear-snare");
+
+		// The shocker on an orderly two blocks away.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 0.0F);
+		context.waitTicks(10);
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, 10, 15, -90.0F));
+		context.waitFor(EnemyClientChecks::orderlySeen, TIMEOUT_TICKS);
+		Vec3 orderly = context.computeOnClient(client -> client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(8.0))
+				.getFirst().getBoundingBox().getCenter());
+		lookAt(context, orderly);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(EnemyClientChecks::stunned, TIMEOUT_TICKS);
+		context.waitFor(client -> count(client, PolnochItems.SHOCKER) == 0, TIMEOUT_TICKS);
+		context.waitTicks(2);
+		context.takeScreenshot("polnoch-" + variant + "-gear-shocker");
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// «Туман»: the canister thrown along the corridor, the smoke.
+		server.runCommand("polnoch gear module " + me + " polnoch:fog 0");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 4, 15)), -90.0F, 15.0F);
+		context.waitTicks(10);
+		context.getInput().pressKey(ClientGear.moduleKey());
+		server.waitFor(s -> GearClientChecks.clouds(s) > 0, TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-gear-fog");
+
+		// The gas of the radio room clouds the player.
+		teleport(server, dimension, server.computeOnServer(GearClientChecks::radio), 0.0F, 0.0F);
+		context.waitFor(client -> ClientGear.state(client.player).clouded() > 0, TIMEOUT_TICKS);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-gear-gas");
+		Polnoch.LOGGER.info("Gear ({}): loadout chosen on its screen, night vision, a bandage, the lock pick in {} presses, a box searched, modules, gas",
+				variant, presses);
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+	}
+
+	/**
 	 * Blocks a tick the local player covers over {@code ticks} ticks of carrying a load. Every tick they must stay on the
 	 * ground and not sprint, whatever keys are held.
 	 */
@@ -885,6 +1104,67 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
 			BodyState state = player == null ? null : player.getAttached(PolnochAttachments.BODY);
 			return state == null ? 0 : state.revive();
+		}
+	}
+
+	/** Server-side checks of the stage 5 client test (run on the server thread). */
+	static final class GearClientChecks {
+		/** What the client test chooses on the loadout screen. */
+		static final Loadout CHOSEN = new Loadout(Optional.of(Polnoch.id("spark")), 1, List.of(Habit.HOARDER, Habit.NIMBLE_FINGERS),
+				List.of(Polnoch.id("bandage"), Polnoch.id("battery"), Polnoch.id("lockpick"), Polnoch.id("shocker")));
+		/** The hotbar it brings into the round: the empty hand, four consumables, no key items yet. */
+		static final String KIT = "- polnoch:bandage polnoch:battery polnoch:lockpick polnoch:shocker - - - -";
+
+		private GearClientChecks() {
+		}
+
+		static Loadout loadout(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player == null ? null : TrialClientChecks.round(server).flatMap(round -> round.participant(player.getUUID())).map(Participant::loadout)
+					.orElse(null);
+		}
+
+		/** The hotbar of the local player, item ids or "-" (run on the client thread). */
+		static String hotbar(LocalPlayer player) {
+			StringBuilder line = new StringBuilder();
+
+			for (int slot = 0; slot < 9; slot++) {
+				ItemStack stack = player.getInventory().getItem(slot);
+				line.append(slot == 0 ? "" : " ").append(stack.isEmpty() ? "-" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+			}
+
+			return line.toString();
+		}
+
+		static BlockPos sideDoor(MinecraftServer server) {
+			return StealthClientChecks.round(server).object("door_side").orElseThrow(() -> new AssertionError("no side door on the map")).pos();
+		}
+
+		static boolean unlocked(MinecraftServer server, BlockPos door) {
+			return Doors.lock(StealthClientChecks.round(server).level(), door).map(lock -> lock == DoorLock.NONE).orElse(false);
+		}
+
+		static boolean searched(MinecraftServer server, BlockPos pos) {
+			Loot.Container container = StealthClientChecks.round(server).gear().loot().containers().get(pos);
+			return container != null && container.searched();
+		}
+
+		static int decoys(MinecraftServer server) {
+			return StealthClientChecks.round(server).gear().modules().decoys();
+		}
+
+		static int snares(MinecraftServer server) {
+			return StealthClientChecks.round(server).gear().modules().snares().size();
+		}
+
+		static int clouds(MinecraftServer server) {
+			return StealthClientChecks.round(server).gear().modules().clouds().size();
+		}
+
+		/** The middle of the radio room's floor (its gas zone). */
+		static Vec3 radio(MinecraftServer server) {
+			AABB zone = StealthClientChecks.round(server).zoneBox("radio");
+			return new Vec3(zone.getCenter().x, zone.minY, zone.getCenter().z);
 		}
 	}
 

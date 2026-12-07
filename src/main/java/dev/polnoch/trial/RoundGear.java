@@ -260,6 +260,8 @@ public final class RoundGear {
 			return;
 		}
 
+		Component name = stack.getHoverName();
+		Identifier item = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		stack.shrink(1);
 		ServerLevel world = player.level();
 		world.playSound(null, player.getX(), player.getY(), player.getZ(), switch (effect) {
@@ -272,8 +274,8 @@ public final class RoundGear {
 			this.round.noise(player.position(), NoiseKind.GEAR, definition.get().noise(), Optional.of(player.getUUID()));
 		}
 
-		player.sendOverlayMessage(Component.translatable("message.polnoch.gear.applied." + effect.id(), stack.getHoverName()));
-		Polnoch.LOGGER.info("Round #{}: {} applied {}", this.round.id(), player.getName().getString(), BuiltInRegistries.ITEM.getKey(stack.getItem()));
+		player.sendOverlayMessage(Component.translatable("message.polnoch.gear.applied." + effect.id(), name));
+		Polnoch.LOGGER.info("Round #{}: {} applied {}", this.round.id(), player.getName().getString(), item);
 		this.round.flush();
 	}
 

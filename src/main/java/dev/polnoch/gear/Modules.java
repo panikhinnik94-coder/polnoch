@@ -246,7 +246,7 @@ public final class Modules {
 	private boolean spark(ServerPlayer player, ModuleDefinition.Level level) {
 		ServerLevel world = player.level();
 		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0F);
+		Vec3 look = look(player);
 		double cosine = Math.cos(Math.toRadians(level.angle() / 2.0));
 		Optional<EnemyBrain> holder = this.round.enemies().holder(player.getUUID());
 		int stunned = 0;
@@ -454,7 +454,7 @@ public final class Modules {
 	private Optional<BlockPos> snareSpot(ServerPlayer player, double range) {
 		ServerLevel world = player.level();
 		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0F);
+		Vec3 look = look(player);
 		BlockHitResult hit = world.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		List<BlockPos> candidates = new ArrayList<>();
 
@@ -599,6 +599,11 @@ public final class Modules {
 		this.decoys.clear();
 		this.snares.clear();
 		this.thrown.clear();
+	}
+
+	/** Where the player looks: by the rotation the client sends (the head's own yaw lags behind it on the server). */
+	private static Vec3 look(ServerPlayer player) {
+		return Vec3.directionFromRotation(player.getXRot(), player.getYRot());
 	}
 
 	private static boolean clear(ServerLevel world, Vec3 from, Vec3 to) {
