@@ -244,41 +244,42 @@ public final class GearHud {
 
 		Font font = minecraft.font;
 		int cx = graphics.guiWidth() / 2;
-		// Under the crosshair, where the interaction hints are (InteractionHud hides them during the game).
-		int top = graphics.guiHeight() / 2 + 26;
-		// Wide enough for the hint of the keys under the lock (the Russian one is the longest).
-		int width = Math.max(140, font.width(Component.translatable("hud.polnoch.lockpick.hint")) - 10);
+		// Under the crosshair, where the interaction hints are (InteractionHud hides them during the game), and above the
+		// line of the game's overlay messages.
+		int top = graphics.guiHeight() / 2 + 22;
+		// Wide enough for the hint of the keys under the lock (the Russian one is the longest) and for the title line.
+		int width = Math.max(176, font.width(Component.translatable("hud.polnoch.lockpick.hint")) - 6);
 		int left = cx - width / 2;
 		int flash = since < 8 ? game.result() == Lockpicking.Result.PIN.ordinal() || game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD
 				: game.result() == Lockpicking.Result.MISS.ordinal() || game.result() == Lockpicking.Result.BROKEN.ordinal() ? BAD : BORDER : BORDER;
-		graphics.fill(left - 8, top - 16, left + width + 8, top + 34, BACK);
-		graphics.outline(left - 8, top - 16, width + 16, 50, flash);
+		graphics.fill(left - 6, top - 14, left + width + 6, top + 23, BACK);
+		graphics.outline(left - 6, top - 14, width + 12, 37, flash);
 
 		if (ended) {
 			String key = game.result() == Lockpicking.Result.OPEN.ordinal() ? "hud.polnoch.lockpick.open" : "hud.polnoch.lockpick.broken";
-			graphics.centeredText(font, Component.translatable(key), cx, top + 6, game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD : BAD);
+			graphics.centeredText(font, Component.translatable(key), cx, top + 1, game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD : BAD);
 			return;
 		}
 
-		graphics.centeredText(font, Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), cx, top - 12, TEXT);
-		// The lock, the zone of the current pin, the marker.
+		// The pin on the left, the misses on the right.
+		graphics.text(font, Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), left, top - 11, TEXT, true);
+		Component misses = Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes());
+		graphics.text(font, misses, left + width - font.width(misses), top - 11, game.mistakes() > 0 ? BAD : MUTED, true);
+		// The lock, the zone of the current pin, the marker; lifted pins as notches along the bottom of the lock.
 		graphics.fill(left - 1, top - 1, left + width + 1, top + 11, BORDER);
 		graphics.fill(left, top, left + width, top + 10, 0xFF181818);
 		int zoneLeft = left + Math.round((game.center() - game.width() / 2) * width);
 		int zoneRight = left + Math.round((game.center() + game.width() / 2) * width);
 		graphics.fill(zoneLeft, top, zoneRight, top + 10, 0xFF2F7A3A);
-		int marker = left + Math.round(ClientGear.marker(partialTick) * width);
-		graphics.fill(marker - 1, top - 3, marker + 1, top + 13, 0xFFFFFFFF);
 
-		// Pins on the right: lifted, current, left; misses on the left.
 		for (int i = 0; i < game.pins(); i++) {
-			int px = left + width - game.pins() * 10 + i * 10 + 4;
-			graphics.fill(px, top + 15, px + 6, top + 21, i < game.pin() ? GOOD : i == game.pin() ? WARN : CLOSED);
+			int px = left + 2 + i * 7;
+			graphics.fill(px, top + 7, px + 5, top + 9, i < game.pin() ? GOOD : i == game.pin() ? WARN : CLOSED);
 		}
 
-		graphics.text(font, Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes()), left, top + 14,
-				game.mistakes() > 0 ? BAD : MUTED, true);
-		graphics.centeredText(font, Component.translatable("hud.polnoch.lockpick.hint"), cx, top + 24, MUTED);
+		int marker = left + Math.round(ClientGear.marker(partialTick) * width);
+		graphics.fill(marker - 1, top - 3, marker + 1, top + 13, 0xFFFFFFFF);
+		graphics.centeredText(font, Component.translatable("hud.polnoch.lockpick.hint"), cx, top + 13, MUTED);
 	}
 
 	/** «Эхо»: a frame around each enemy, a mark on each thing and trap — through the walls. */
