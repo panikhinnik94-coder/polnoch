@@ -270,10 +270,9 @@ public class TrialGameTests {
 					helper.assertValueEqual(count(a, PolnochItems.FUSE), 3, "fuses in the inventory");
 					helper.assertTrue(round.isTaskDone("fuses"), "collect task must be done");
 
-					List<BlockPos> cards = round.objectives().pickupPositions("keycard");
-					helper.assertValueEqual(cards.size(), 1, "one key card lies at its slot");
-					round.onUseBlock(b, cards.getFirst());
-					helper.assertValueEqual(count(b, PolnochItems.KEYCARD), 1, "the key card is picked up");
+					// The key card comes with the second stage: nothing of it lies around before the power is on (the first
+					// playtest of v0.1.0: found early, it let a team skip ahead).
+					helper.assertTrue(round.objectives().pickupPositions("keycard").isEmpty(), "no key card before the power is on");
 
 					BlockPos lever = object(round, "switch");
 					helper.assertValueEqual(round.onUseBlock(b, lever), UseResult.CONSUME, "the switch is locked until the fuse box is full");
@@ -284,6 +283,11 @@ public class TrialGameTests {
 					helper.assertValueEqual(count(a, PolnochItems.FUSE), 0, "the fuses went into the fuse box");
 					helper.assertValueEqual(round.onUseBlock(b, lever), UseResult.PASS, "the switch flips when the fuse box is full");
 					helper.assertTrue(round.isStageDone("power"), "stage power must be done");
+
+					List<BlockPos> cards = round.objectives().pickupPositions("keycard");
+					helper.assertValueEqual(cards.size(), 1, "one key card lies at its slot once the power is on");
+					round.onUseBlock(b, cards.getFirst());
+					helper.assertValueEqual(count(b, PolnochItems.KEYCARD), 1, "the key card is picked up");
 
 					BlockPos crate = object(round, "crate");
 					round.onUseBlock(a, crate);

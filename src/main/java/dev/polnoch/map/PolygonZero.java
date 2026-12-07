@@ -63,8 +63,11 @@ public final class PolygonZero {
 	public static final int GLASS_X = 30;
 	public static final int PUDDLE_X = 32;
 	public static final int GRATE_X = 34;
-	/** The locked side door from the loading bay into the control room (stage 5): in the wall at x 11, at this z. */
+	/** The side door between the control room and the loading bay (stage 5), bolted on the control room's side: in the wall at x 11, at this z. */
 	public static final int SIDE_DOOR_Z = 22;
+	/** The strongbox of the loading bay (stage 6 playtest): against the north wall, its lid to the south. */
+	public static final int STRONGBOX_X = 22;
+	public static final int STRONGBOX_Z = 18;
 
 	private static final BlockState FLOOR = Blocks.POLISHED_ANDESITE.defaultBlockState();
 	private static final BlockState CORRIDOR_FLOOR = Blocks.CONCRETE.gray().defaultBlockState();
@@ -247,8 +250,11 @@ public final class PolygonZero {
 	 *     <li>supply boxes: two in the storage, one by the north wall of the loading bay;</li>
 	 *     <li>a nightstand by the beds of the spawn room, another in the control room;</li>
 	 *     <li>a medicine cabinet on the north wall of the spawn room;</li>
-	 *     <li>a locked side door from the loading bay into the control room (object {@code door_side}): with a lock pick
-	 *     the control room opens without the key card.</li>
+	 *     <li>a strongbox with a padlock by the north wall of the loading bay: a lock pick opens it, then it is searched
+	 *     like any box;</li>
+	 *     <li>a side door between the control room and the loading bay (object {@code door_side}), bolted on the control
+	 *     room's side: a lock pick opens it from there only — a short cut back to the bay, never a way round the card
+	 *     reader (the first playtest of v0.1.0: lock picks open short cuts back and some boxes, not the way forward).</li>
 	 * </ul>
 	 * The radio room fills with gas from a broken pipe (the trial's script clouds whoever enters it).
 	 */
@@ -259,14 +265,15 @@ public final class PolygonZero {
 		container(map, PolnochBlocks.NIGHTSTAND.defaultBlockState(), 5, 1, COT_Z, Direction.NORTH);
 		container(map, PolnochBlocks.NIGHTSTAND.defaultBlockState(), 10, 1, 19, Direction.WEST);
 		container(map, PolnochBlocks.MEDICINE_CABINET.defaultBlockState(), 3, 2, 1, Direction.SOUTH);
+		container(map, PolnochBlocks.STRONGBOX.defaultBlockState(), STRONGBOX_X, 1, STRONGBOX_Z, Direction.SOUTH);
 
 		BlockState lower = PolnochBlocks.DOOR.defaultBlockState()
-				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST)
 				.setValue(BlockStateProperties.DOOR_HINGE, DoorHingeSide.LEFT)
 				.setValue(BlockStateProperties.OPEN, false)
 				.setValue(BlockStateProperties.POWERED, false)
 				.setValue(InstituteDoorBlock.AJAR, false)
-				.setValue(InstituteDoorBlock.LOCK, DoorLock.LOCKED)
+				.setValue(InstituteDoorBlock.LOCK, DoorLock.BOLTED)
 				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
 		map.object("door_side", 11, 1, SIDE_DOOR_Z, lower);
 		map.set(11, 2, SIDE_DOOR_Z, lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));

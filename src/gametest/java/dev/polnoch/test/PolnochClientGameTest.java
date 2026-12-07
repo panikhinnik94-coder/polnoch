@@ -782,9 +782,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> count(client, PolnochItems.BANDAGE) == 0, TIMEOUT_TICKS);
 		context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
 
-		// The lock pick on the locked side door: every press in its zone («Ловкач» makes them wide).
+		// The lock pick on the side door, from the control room (its lock hangs on that side only): every press in its zone
+		// («Ловкач» makes them wide).
 		BlockPos door = server.computeOnServer(GearClientChecks::sideDoor);
-		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 12, 22)), 90.0F, 0.0F);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 10, 22)), -90.0F, 0.0F);
 		context.waitTicks(10);
 		lookAt(context, Vec3.atCenterOf(door.above()));
 		context.waitTicks(2);

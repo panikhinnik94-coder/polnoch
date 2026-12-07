@@ -55,7 +55,6 @@
 					"id": "keycard",
 					"type": "collect",
 					"title": "trial.polnoch.white_wing.task.keycard",
-					"optional": true,
 					"slots": "keycard",
 					"count": 1,
 					"item": "polnoch:keycard",
@@ -265,7 +264,8 @@
 		"tables": {
 			"supply_box": "polnoch:white/supply_box",
 			"nightstand": "polnoch:white/nightstand",
-			"medicine_cabinet": "polnoch:white/medicine_cabinet"
+			"medicine_cabinet": "polnoch:white/medicine_cabinet",
+			"strongbox": "polnoch:white/strongbox"
 		}
 	}
 }

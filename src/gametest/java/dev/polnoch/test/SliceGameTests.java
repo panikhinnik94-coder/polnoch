@@ -434,7 +434,8 @@ public class SliceGameTests {
 						helper.assertTrue(!lit(round, lamp), "the wing is dark until the switchboard works: " + lamp);
 					}
 
-					helper.assertValueEqual(Doors.lock(level, object(round, "door_storage")), Optional.of(DoorLock.LOCKED), "the storage room is locked");
+					helper.assertValueEqual(Doors.lock(level, object(round, "door_storage")), Optional.of(DoorLock.BOLTED),
+							"the storage room is bolted from inside: a way out of the archive, not into it");
 					helper.assertValueEqual(Doors.lock(level, object(round, "door_archive")), Optional.of(DoorLock.KEYCARD), "the archive has a card reader");
 					helper.assertValueEqual(Doors.lock(level, object(round, "door_isolation")), Optional.of(DoorLock.BOARDED), "the isolation ward is boarded up");
 					helper.assertValueEqual(Doors.lock(level, object(round, "exit_door_left")), Optional.of(DoorLock.SEALED), "the way out is sealed");

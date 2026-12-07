@@ -653,7 +653,8 @@ public final class Enemies {
 
 	/** Ticks of the respite from grabs the player has left (0 — none): tests and the debug overlay. */
 	public int grabRespite(UUID player) {
-		return Math.max(0, this.noGrabBefore.getOrDefault(player, Integer.MIN_VALUE) - now());
+		Integer until = this.noGrabBefore.get(player);
+		return until == null ? 0 : Math.max(0, until - now());
 	}
 
 	private void respite(Map<UUID, Integer> until, UUID player, double seconds) {

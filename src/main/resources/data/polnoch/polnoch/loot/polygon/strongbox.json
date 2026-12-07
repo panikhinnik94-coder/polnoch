@@ -1,0 +1,96 @@
+{
+	"search_seconds": 2.5,
+	"noise": 5,
+	"pools": {
+		"easy": {
+			"rolls": {
+				"min": 2,
+				"max": 3
+			},
+			"empty_weight": 0,
+			"entries": [
+				{
+					"item": "polnoch:syringe",
+					"weight": 4
+				},
+				{
+					"item": "polnoch:shocker",
+					"weight": 3
+				},
+				{
+					"item": "polnoch:bandage",
+					"weight": 3,
+					"count": 2
+				},
+				{
+					"item": "polnoch:antidote",
+					"weight": 2
+				},
+				{
+					"item": "polnoch:battery",
+					"weight": 2
+				}
+			]
+		},
+		"normal": {
+			"rolls": {
+				"min": 2,
+				"max": 2
+			},
+			"empty_weight": 0,
+			"entries": [
+				{
+					"item": "polnoch:syringe",
+					"weight": 4
+				},
+				{
+					"item": "polnoch:shocker",
+					"weight": 3
+				},
+				{
+					"item": "polnoch:bandage",
+					"weight": 3,
+					"count": 2
+				},
+				{
+					"item": "polnoch:antidote",
+					"weight": 2
+				},
+				{
+					"item": "polnoch:battery",
+					"weight": 2
+				}
+			]
+		},
+		"hard": {
+			"rolls": {
+				"min": 1,
+				"max": 2
+			},
+			"empty_weight": 1,
+			"entries": [
+				{
+					"item": "polnoch:syringe",
+					"weight": 4
+				},
+				{
+					"item": "polnoch:shocker",
+					"weight": 3
+				},
+				{
+					"item": "polnoch:bandage",
+					"weight": 3,
+					"count": 2
+				},
+				{
+					"item": "polnoch:antidote",
+					"weight": 2
+				},
+				{
+					"item": "polnoch:battery",
+					"weight": 2
+				}
+			]
+		}
+	}
+}

@@ -15,6 +15,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,6 +54,7 @@ import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.gear.LootTable;
 import dev.polnoch.gear.ModuleDefinition;
 import dev.polnoch.gear.Modules;
+import dev.polnoch.gear.StrongboxBlock;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.map.PolygonZero;
@@ -70,6 +73,7 @@ import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundGear;
 import dev.polnoch.trial.RoundOptions;
 import dev.polnoch.trial.RoundOutcome;
 import dev.polnoch.trial.RoundState;
@@ -102,6 +106,9 @@ public class GearGameTests {
 	private static final Identifier BATTERY = Polnoch.id("battery");
 	private static final Identifier LOCKPICK = Polnoch.id("lockpick");
 	private static final Identifier SHOCKER = Polnoch.id("shocker");
+	private static final Identifier BOTTLE = Polnoch.id("bottle");
+	private static final Identifier BRICK = Polnoch.id("brick");
+	private static final Identifier CRACKED_BRICK = Polnoch.id("cracked_brick");
 
 	/**
 	 * The numbers of gear match the Bible: the night vision device (120 s, +40 %, flicker at 10 %), 3 consumable slots,
@@ -136,13 +143,20 @@ public class GearGameTests {
 		assertClose(helper, two.get(Stat.STEP_NOISE) * two.get(Stat.SEARCH_TIME), 0.7 * 0.6, "habits work together");
 
 		// Consumables: the Bible's list, with the times of stage 5.
-		helper.assertValueEqual(ContentManager.CONSUMABLE.entries().size(), 8, "consumables");
+		helper.assertValueEqual(ContentManager.CONSUMABLE.entries().size(), 9, "consumables (the cracked brick is the ninth)");
 		assertConsumable(helper, BANDAGE, ConsumableDefinition.Effect.HEAL, 3.0, 1);
 		assertConsumable(helper, SYRINGE, ConsumableDefinition.Effect.HEAL, 1.5, 3);
 		assertConsumable(helper, ANTIDOTE, ConsumableDefinition.Effect.CURE, 1.0, 0);
 		assertConsumable(helper, BATTERY, ConsumableDefinition.Effect.BATTERY, 1.0, 0);
-		assertConsumable(helper, Polnoch.id("bottle"), ConsumableDefinition.Effect.THROW, 0.0, 0);
-		assertConsumable(helper, Polnoch.id("brick"), ConsumableDefinition.Effect.THROW, 0.0, 0);
+		ConsumableDefinition bottle = assertConsumable(helper, BOTTLE, ConsumableDefinition.Effect.THROW, 0.0, 0);
+		assertClose(helper, bottle.stunSeconds(), 0.0, "a bottle stuns nobody");
+		// The first playtest of v0.1.0: a brick thrown at an enemy stuns it for 3 s; the cracked one is what is left of it.
+		ConsumableDefinition brick = assertConsumable(helper, BRICK, ConsumableDefinition.Effect.THROW, 0.0, 0);
+		assertClose(helper, brick.stunSeconds(), 3.0, "a brick stuns for 3 s");
+		helper.assertTrue(brick.loadout(), "a brick can be brought along");
+		ConsumableDefinition cracked = assertConsumable(helper, CRACKED_BRICK, ConsumableDefinition.Effect.THROW, 0.0, 0);
+		assertClose(helper, cracked.stunSeconds(), 3.0, "a cracked brick stuns as well");
+		helper.assertTrue(!cracked.loadout(), "a cracked brick is not in the loadout");
 		assertConsumable(helper, LOCKPICK, ConsumableDefinition.Effect.LOCKPICK, 0.0, 0);
 		ConsumableDefinition shocker = assertConsumable(helper, SHOCKER, ConsumableDefinition.Effect.STUN, 0.0, 0);
 		assertClose(helper, shocker.stunSeconds(), 5.0, "the shocker stuns for 5 s");
@@ -194,7 +208,7 @@ public class GearGameTests {
 		helper.assertValueEqual(snare.level(3).charges(), 2, "snare: two of them");
 
 		// Loot tables of Полигон-0 and of the wing of Корпус «Белый» (stage 6).
-		helper.assertValueEqual(ContentManager.LOOT.entries().size(), 6, "loot tables");
+		helper.assertValueEqual(ContentManager.LOOT.entries().size(), 8, "loot tables");
 
 		for (ContainerKind kind : ContainerKind.values()) {
 			helper.assertTrue(ContentManager.LOOT.get(Polnoch.id("polygon/" + kind.id())).isPresent(), "a loot table for " + kind.id());
@@ -269,7 +283,8 @@ public class GearGameTests {
 				.diagnostics(() -> first + " / " + second.get())
 				.then("playing", () -> first.state() == RoundState.PLAYING, () -> {
 					Map<BlockPos, Loot.Container> containers = first.gear().loot().containers();
-					helper.assertValueEqual(containers.size(), 6, "containers of Полигон-0");
+					helper.assertValueEqual(containers.size(), 7, "containers of Полигон-0");
+					helper.assertValueEqual(containers.values().stream().filter(c -> c.kind() == ContainerKind.STRONGBOX).count(), 1L, "strongboxes");
 					helper.assertValueEqual(containers.values().stream().filter(c -> c.kind() == ContainerKind.SUPPLY_BOX).count(), 3L, "supply boxes");
 					helper.assertValueEqual(containers.values().stream().filter(c -> c.kind() == ContainerKind.NIGHTSTAND).count(), 2L, "nightstands");
 					helper.assertValueEqual(containers.values().stream().filter(c -> c.kind() == ContainerKind.MEDICINE_CABINET).count(), 1L,
@@ -772,14 +787,28 @@ public class GearGameTests {
 					TestPlayers.acceptTeleport(player);
 					ServerLevel level = round.level();
 					BlockPos door = round.object("door_side").orElseThrow().pos();
-					helper.assertValueEqual(Doors.lock(level, door).orElseThrow(), DoorLock.LOCKED, "the side door is locked");
-					place(player, at(round, 12, 22), WEST);
+					helper.assertValueEqual(Doors.lock(level, door).orElseThrow(), DoorLock.BOLTED, "the side door is bolted");
 					Participant participant = participant(round, player);
 					Lockpicking game = participant.gear().lockpicking();
 
+					// From the loading bay there is no lock to pick: the door is no way round the card reader.
+					place(player, at(round, 12, 22), WEST);
+					helper.assertTrue(!Doors.inFront(level, door, player.position()), "the bay is behind the door");
+					helper.assertTrue(!RoundGear.pickable(player, door), "nothing to pick from the bay");
+					helper.assertValueEqual(SliceGameTests.key(interactions.find(player, new InteractionTarget.OfBlock(door)).orElseThrow().hint()),
+							"hud.polnoch.hint.door.bolted", "the hint says the lock is on the other side");
 					interactions.use(player, new InteractionTarget.OfBlock(door));
 					interactions.release(player);
-					helper.assertTrue(game.active(), "a click on the locked door starts the lock pick");
+					helper.assertTrue(!game.active(), "a click from the bay starts nothing");
+					helper.assertValueEqual(Doors.lock(level, door).orElseThrow(), DoorLock.BOLTED, "and the door stays bolted");
+
+					// From the control room it is a short cut back.
+					place(player, at(round, 10, 22), EAST);
+					helper.assertTrue(Doors.inFront(level, door, player.position()), "the control room is in front of the door");
+					helper.assertTrue(RoundGear.pickable(player, door), "the lock hangs on this side");
+					interactions.use(player, new InteractionTarget.OfBlock(door));
+					interactions.release(player);
+					helper.assertTrue(game.active(), "a click on the bolted door starts the lock pick");
 					helper.assertValueEqual(game.pins(), 3, "three pins");
 					assertClose(helper, game.width(), 0.2, "zones of 0.2");
 					long mark = round.noiseCount();
@@ -791,7 +820,7 @@ public class GearGameTests {
 					helper.assertValueEqual(Doors.lock(level, door).orElseThrow(), DoorLock.NONE, "the lock is open");
 					helper.assertValueEqual(count(player, PolnochItems.LOCKPICK), 1, "the pick is kept");
 
-					Doors.setLock(level, door, DoorLock.LOCKED);
+					Doors.setLock(level, door, DoorLock.BOLTED);
 					interactions.use(player, new InteractionTarget.OfBlock(door));
 					interactions.release(player);
 					helper.assertTrue(game.active(), "again");
@@ -800,7 +829,7 @@ public class GearGameTests {
 					helper.assertValueEqual(round.gear().lockpickPress(player, participant, wrong(game), false), Lockpicking.Result.BROKEN,
 							"three mistakes break the pick");
 					helper.assertValueEqual(count(player, PolnochItems.LOCKPICK), 0, "the pick is gone");
-					helper.assertValueEqual(Doors.lock(level, door).orElseThrow(), DoorLock.LOCKED, "the door stays locked");
+					helper.assertValueEqual(Doors.lock(level, door).orElseThrow(), DoorLock.BOLTED, "the door stays bolted");
 					helper.assertTrue(interactions.find(player, new InteractionTarget.OfBlock(door)).map(found -> String.valueOf(found.key()).startsWith("lockpick"))
 							.orElse(false) == false, "without a pick the door cannot be picked");
 
@@ -985,7 +1014,10 @@ public class GearGameTests {
 							"every habit, in the Bible's order");
 					helper.assertValueEqual(screen.habits().stream().filter(option -> option.extraSlots() == 1).map(LoadoutScreenPayload.HabitOption::id).toList(),
 							List.of(Habit.HOARDER), "«Запасливый» adds a slot");
-					helper.assertValueEqual(screen.consumables().size(), 8, "every consumable is offered");
+					helper.assertValueEqual(screen.consumables().size(), 8, "every consumable to bring is offered");
+					helper.assertTrue(!screen.consumables().contains(CRACKED_BRICK), "a cracked brick is found, not brought");
+					helper.assertValueEqual(new Loadout(Optional.of(SPARK), 0, List.of(), List.of(CRACKED_BRICK, BANDAGE)).sanitized(balance(helper)).consumables(),
+							List.of(BANDAGE), "nor does a loadout keep it");
 					helper.assertValueEqual(screen.baseSlots(), 3, "three slots without habits");
 					helper.assertValueEqual(screen.maxHabits(), 3, "three habits at most");
 					round.finish(RoundOutcome.ABORTED);
@@ -1038,6 +1070,237 @@ public class GearGameTests {
 					PolnochItems.ANTIDOTE.finishUsingItem(player.getUseItem(), level, player);
 					player.stopUsingItem();
 					helper.assertTrue(!gear.clouded(), "the antidote helps against the gas");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * The brick (the first playtest of v0.1.0): thrown at an enemy it stuns it for 3 s and cracks — «надколотый кирпич»
+	 * falls at the enemy's feet; picked up and thrown again it stuns once more and crumbles to nothing.
+	 */
+	@GameTest(maxTicks = 600)
+	public void brickStunsAndCracks(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "gear_brick_a");
+		Round round = start(helper, List.of(player), 5013L);
+		AtomicReference<EnemyBrain> enemy = new AtomicReference<>();
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " inventory " + items(inventory(player)) + " cracked " + lying(round, player, PolnochItems.CRACKED_BRICK)
+						+ " whole " + lying(round, player, PolnochItems.BRICK))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					place(player, at(round, 6, 15), EAST);
+					// Its back to the thrower, four blocks down the corridor.
+					enemy.set(spawn(round, 10, 15, EAST));
+					select(player, PolnochItems.BRICK);
+					PolnochItems.BRICK.use(round.level(), player, InteractionHand.MAIN_HAND);
+					helper.assertValueEqual(count(player, PolnochItems.BRICK), 0, "the brick has left the pocket");
+					since.set(round.playTicks());
+				})
+				.then("stunned", () -> enemy.get().stunned(), () -> {
+					helper.assertTrue(round.playTicks() - since.get() <= 12, "the brick flies four blocks in a moment: " + (round.playTicks() - since.get()));
+					List<ItemEntity> cracked = lying(round, player, PolnochItems.CRACKED_BRICK);
+					helper.assertValueEqual(cracked.size(), 1, "a cracked brick lies where it hit");
+					helper.assertValueEqual(cracked.getFirst().getItem().getCount(), 1, "one of them");
+					helper.assertTrue(cracked.getFirst().position().distanceTo(enemy.get().mob().position()) < 2.5,
+							"at the enemy's feet: " + cracked.getFirst().position() + " / " + enemy.get().mob().position());
+					helper.assertTrue(lying(round, player, PolnochItems.BRICK).isEmpty(), "the whole brick is no more");
+					since.set(round.playTicks());
+				})
+				.then("comes to", () -> !enemy.get().stunned(), () -> {
+					int took = round.playTicks() - since.get();
+					helper.assertTrue(took >= 56 && took <= 62, "stunned for 3 s, took " + took);
+					round.enemies().removeAll();
+					// The player walks up to what is left of the brick: there is room for it where the brick was.
+					ItemEntity cracked = lying(round, player, PolnochItems.CRACKED_BRICK).getFirst();
+					place(player, new Vec3(cracked.getX(), player.getY(), cracked.getZ()), EAST);
+				})
+				.then("picked up", () -> count(player, PolnochItems.CRACKED_BRICK) == 1, () -> {
+					helper.assertTrue(lying(round, player, PolnochItems.CRACKED_BRICK).isEmpty(), "nothing is left on the floor");
+					place(player, at(round, 6, 15), EAST);
+					enemy.set(spawn(round, 10, 15, EAST));
+					select(player, PolnochItems.CRACKED_BRICK);
+					PolnochItems.CRACKED_BRICK.use(round.level(), player, InteractionHand.MAIN_HAND);
+					helper.assertValueEqual(count(player, PolnochItems.CRACKED_BRICK), 0, "thrown again");
+				})
+				.then("stunned again", () -> enemy.get().stunned(), () -> {
+					helper.assertTrue(lying(round, player, PolnochItems.CRACKED_BRICK).isEmpty() && lying(round, player, PolnochItems.BRICK).isEmpty(),
+							"the cracked brick crumbles: nothing is left of it");
+					helper.assertValueEqual(count(player, PolnochItems.CRACKED_BRICK) + count(player, PolnochItems.BRICK), 0, "nor in the pocket");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * The drop key (the first playtest of v0.1.0): one of the consumable in the hand is thrown a couple of blocks ahead
+	 * and lies there. The one who threw it does not pick it up again for 3 s, even standing on it; a teammate with room
+	 * in the pockets picks it up at once — that is how a bandage is handed over. With empty hands nothing is dropped.
+	 */
+	@GameTest(maxTicks = 600)
+	public void consumablesAreDropped(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "gear_drop_a");
+		ServerPlayer mate = TestPlayers.join(server, "gear_drop_b");
+		Round round = start(helper, List.of(player, mate), 5014L);
+		round.onLoadout(player, new Loadout(Optional.of(SPARK), 0, List.of(), List.of(BANDAGE, SYRINGE)));
+		round.onLoadout(mate, new Loadout(Optional.of(SPARK), 0, List.of(), List.of(BANDAGE)));
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " thrower " + items(inventory(player)) + " mate " + items(inventory(mate)) + " floor " + floor(round, player))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					TestPlayers.acceptTeleport(mate);
+					place(mate, at(round, 3, 27), SOUTH);
+					place(player, at(round, 8, 15), EAST);
+					helper.assertValueEqual(player.getInventory().getSelectedSlot(), Kit.HAND, "empty hands");
+					round.gear().tossSelected(player);
+					helper.assertTrue(floor(round, player).isEmpty(), "empty hands drop nothing");
+					helper.assertValueEqual(count(player, PolnochItems.BANDAGE) + count(player, PolnochItems.SYRINGE), 2, "everything is still in the pockets");
+
+					select(player, PolnochItems.BANDAGE);
+					round.onGearKey(player, GearKeyPayload.Key.DROP);
+					helper.assertValueEqual(count(player, PolnochItems.BANDAGE), 0, "the bandage has left the pocket");
+					List<ItemEntity> dropped = floor(round, player);
+					helper.assertValueEqual(dropped.size(), 1, "and flies ahead");
+					helper.assertTrue(dropped.getFirst().getItem().is(PolnochItems.BANDAGE) && dropped.getFirst().getItem().getCount() == 1, "one bandage");
+					since.set(round.playTicks());
+				})
+				.then("it lies ahead", () -> round.playTicks() >= since.get() + 25, () -> {
+					ItemEntity bandage = lying(round, player, PolnochItems.BANDAGE).getFirst();
+					helper.assertTrue(bandage.getX() > player.getX() + 1.0 && Math.abs(bandage.getZ() - player.getZ()) < 0.5,
+							"a couple of blocks ahead: " + bandage.position() + " from " + player.position());
+					helper.assertValueEqual(count(player, PolnochItems.BANDAGE), 0, "out of reach it stays there");
+					// The thrower steps onto it.
+					place(player, new Vec3(bandage.getX(), player.getY(), bandage.getZ()), EAST);
+				})
+				.then("not picked up at once", () -> round.playTicks() >= since.get() + 45, () -> {
+					helper.assertValueEqual(count(player, PolnochItems.BANDAGE), 0, "the thrower does not take it back at once");
+					helper.assertValueEqual(lying(round, player, PolnochItems.BANDAGE).size(), 1, "it lies under their feet");
+				})
+				.then("picked up again", () -> count(player, PolnochItems.BANDAGE) == 1, () -> {
+					int took = round.playTicks() - since.get();
+					helper.assertTrue(took >= RoundGear.TOSS_REPICK_AGE - 3 && took <= RoundGear.TOSS_REPICK_AGE + 6, "after 3 s it is theirs again: " + took);
+					helper.assertTrue(lying(round, player, PolnochItems.BANDAGE).isEmpty(), "nothing is left on the floor");
+
+					place(player, at(round, 8, 15), EAST);
+					select(player, PolnochItems.SYRINGE);
+					round.gear().tossSelected(player);
+					helper.assertValueEqual(count(player, PolnochItems.SYRINGE), 0, "the syringe is thrown to a teammate");
+					since.set(round.playTicks());
+				})
+				.then("the teammate comes", () -> round.playTicks() >= since.get() + 25, () -> {
+					ItemEntity syringe = lying(round, player, PolnochItems.SYRINGE).getFirst();
+					place(mate, new Vec3(syringe.getX(), mate.getY(), syringe.getZ()), WEST);
+				})
+				.then("the teammate has it", () -> count(mate, PolnochItems.SYRINGE) == 1, () -> {
+					int took = round.playTicks() - since.get();
+					helper.assertTrue(took < RoundGear.TOSS_REPICK_AGE - 10, "a teammate takes it at once: " + took);
+					helper.assertValueEqual(count(player, PolnochItems.SYRINGE), 0, "it is the teammate's now");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TestPlayers.leave(server, player);
+					TestPlayers.leave(server, mate);
+				})
+				.start();
+	}
+
+	/**
+	 * «Железный ящик» (the first playtest of v0.1.0: lock picks are for short cuts back and for some boxes of supplies):
+	 * padlocked, it cannot be searched — a click only rattles it; a lock pick opens the padlock with its little game and
+	 * is kept; then the box is searched like any other. What does not fit the pockets stays inside, and the hint names
+	 * it, item by item.
+	 */
+	@GameTest(maxTicks = 400)
+	public void strongboxNeedsLockpick(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "gear_box_a");
+		Round round = start(helper, List.of(player), 5015L);
+		// Full pockets of things no strongbox holds: whatever is inside stays inside.
+		round.onLoadout(player, new Loadout(Optional.of(SPARK), 0, List.of(), List.of(BOTTLE, BRICK)));
+		InteractionManager interactions = interactions(helper);
+		AtomicReference<InteractionTarget> holding = new AtomicReference<>();
+		AtomicReference<BlockPos> box = new AtomicReference<>();
+		AtomicReference<List<String>> inside = new AtomicReference<>();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " inventory " + items(inventory(player)) + " holding " + interactions.holding(player))
+				.everyTick(() -> {
+					if (holding.get() != null) {
+						interactions.use(player, holding.get());
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					ServerLevel level = round.level();
+					BlockPos pos = round.toWorld(new BlockPos(PolygonZero.STRONGBOX_X, 1, PolygonZero.STRONGBOX_Z));
+					box.set(pos);
+					InteractionTarget target = new InteractionTarget.OfBlock(pos);
+					helper.assertTrue(level.getBlockState(pos).is(PolnochBlocks.STRONGBOX), "the strongbox of the loading bay");
+					helper.assertTrue(StrongboxBlock.locked(level, pos), "with its padlock on");
+					helper.assertValueEqual(round.gear().loot().containers().get(pos).kind(), ContainerKind.STRONGBOX, "a container of its own kind");
+					inside.set(describe(round.gear().loot().contents(pos)));
+					helper.assertTrue(!inside.get().isEmpty(), "a strongbox is worth its lock: " + inside.get());
+
+					Vec3 spot = at(round, PolygonZero.STRONGBOX_X, PolygonZero.STRONGBOX_Z + 1);
+					player.snapTo(spot.x, spot.y, spot.z, 180.0F, 30.0F);
+					helper.assertValueEqual(SliceGameTests.key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.loot.locked",
+							"without a lock pick: locked");
+					interactions.use(player, target);
+					interactions.release(player);
+					helper.assertTrue(StrongboxBlock.locked(level, pos), "a click without a lock pick opens nothing");
+					helper.assertTrue(!round.gear().loot().containers().get(pos).searched(), "and searches nothing");
+
+					helper.assertTrue(round.gear().give(player, new ItemStack(PolnochItems.LOCKPICK)).isEmpty(), "a lock pick into the third slot");
+					helper.assertValueEqual(SliceGameTests.key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.loot.pick",
+							"with a lock pick: pick the padlock");
+					Participant participant = participant(round, player);
+					Lockpicking game = participant.gear().lockpicking();
+					interactions.use(player, target);
+					interactions.release(player);
+					helper.assertTrue(game.active(), "a click starts the lock pick");
+					helper.assertValueEqual(round.gear().lockpickPress(player, participant, game.center(), false), Lockpicking.Result.PIN, "the first pin");
+					helper.assertValueEqual(round.gear().lockpickPress(player, participant, game.center(), false), Lockpicking.Result.PIN, "the second pin");
+					helper.assertValueEqual(round.gear().lockpickPress(player, participant, game.center(), false), Lockpicking.Result.OPEN, "the third opens");
+					helper.assertTrue(!StrongboxBlock.locked(level, pos), "the padlock is off");
+					helper.assertTrue(!level.getBlockState(pos).getValue(LootContainerBlock.OPEN), "the lid is still down");
+					helper.assertValueEqual(count(player, PolnochItems.LOCKPICK), 1, "the lock pick is kept");
+					helper.assertValueEqual(SliceGameTests.key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.loot.search",
+							"now it is searched like any box");
+					holding.set(target);
+				})
+				.then("searched", () -> round.gear().loot().containers().get(box.get()).searched(), () -> {
+					holding.set(null);
+					interactions.release(player);
+					InteractionTarget target = new InteractionTarget.OfBlock(box.get());
+					Loot.Container container = round.gear().loot().containers().get(box.get());
+					helper.assertTrue(round.level().getBlockState(box.get()).getValue(LootContainerBlock.OPEN), "the lid is up");
+					helper.assertValueEqual(describe(container.items()), inside.get(), "nothing fits the full pockets: everything stays inside");
+
+					// The hint names what is left, item by item.
+					Component hint = interactions.find(player, target).orElseThrow().hint();
+					helper.assertValueEqual(SliceGameTests.key(hint), "hud.polnoch.hint.loot.take", "the hint offers what is left");
+					Object[] arguments = ((TranslatableContents) hint.getContents()).getArgs();
+					helper.assertValueEqual(arguments.length, 2, "the box and its things");
+					helper.assertValueEqual(arguments[1], Loot.named(container.items()), "the things by their names");
+					long named = ((Component) arguments[1]).getSiblings().stream().filter(part -> SliceGameTests.key(part).equals("message.polnoch.loot.item")).count();
+					helper.assertValueEqual(named, (long) container.items().size(), "one name for each stack left");
+
+					// A slot is freed: a click takes the first thing.
+					int before = container.items().stream().mapToInt(ItemStack::getCount).sum();
+					select(player, PolnochItems.BOTTLE);
+					round.gear().tossSelected(player);
+					interactions.use(player, target);
+					interactions.release(player);
+					int after = round.gear().loot().containers().get(box.get()).items().stream().mapToInt(ItemStack::getCount).sum();
+					helper.assertTrue(after < before, "with a free slot a click takes something: " + before + " -> " + after);
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
@@ -1120,6 +1383,11 @@ public class GearGameTests {
 		}
 
 		return stacks;
+	}
+
+	/** Items of one kind lying anywhere around the player. */
+	private static List<ItemEntity> lying(Round round, ServerPlayer player, Item item) {
+		return round.level().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(24.0), entity -> entity.isAlive() && entity.getItem().is(item));
 	}
 
 	/** Consumables lying on the floor near the player. */

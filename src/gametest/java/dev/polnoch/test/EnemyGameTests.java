@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -663,6 +664,102 @@ public class EnemyGameTests {
 	}
 
 	/**
+	 * The respite (the first playtest of v0.1.0: several orderlies held a player in turns, and there was nothing to do
+	 * about it). Two orderlies come at one player from both sides: only one of them swings at a time, and one grab is
+	 * all they get — whoever was grabbed and got away is not grabbed again for 8 s and not hit for 1.5 s, whichever
+	 * orderly stands next to them.
+	 */
+	@GameTest(maxTicks = 2400)
+	public void respiteAfterGrab(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "ai_respite_a");
+		// A teammate on their feet far away keeps the round going whatever happens to the first.
+		ServerPlayer teammate = TestPlayers.join(server, "ai_respite_b");
+		Round round = start(helper, List.of(player, teammate), 4020L);
+		AtomicReference<EnemyBrain> east = new AtomicReference<>();
+		AtomicReference<EnemyBrain> west = new AtomicReference<>();
+		AtomicBoolean walking = new AtomicBoolean();
+		AtomicBoolean struggling = new AtomicBoolean();
+		AtomicInteger direction = new AtomicInteger(1);
+		AtomicInteger since = new AtomicInteger();
+		AtomicInteger pressedOn = new AtomicInteger(-1);
+		AtomicInteger together = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " east " + describe(east.get(), player) + " west " + describe(west.get(), player) + " respite "
+						+ round.enemies().grabRespite(player.getUUID()) + " health " + player.getHealth())
+				.everyTick(() -> {
+					wobble(player, walking, direction);
+
+					if (struggling.get() && round.enemies().grabbed(player.getUUID()) && pressedOn.get() != round.playTicks()) {
+						pressedOn.set(round.playTicks());
+						round.enemies().struggle(player);
+					}
+
+					if (east.get() != null && east.get().activity() == EnemyActivity.WINDUP && west.get().activity() == EnemyActivity.WINDUP) {
+						together.incrementAndGet();
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					TestPlayers.acceptTeleport(teammate);
+					place(teammate, at(round, 3, 27), NORTH);
+					place(player, at(round, 13, 15), EAST);
+					light(round, 13, 15);
+					walking.set(true);
+					helper.assertTrue(round.enemies().mayGrab(player.getUUID()), "no respite to start with");
+					helper.assertValueEqual(round.enemies().grabRespite(player.getUUID()), 0, "none at all");
+					east.set(spawn(round, 16, 15, WEST));
+					west.set(spawn(round, 10, 15, EAST));
+				})
+				.then("grabbed", () -> round.enemies().grabbed(player.getUUID()), () -> {
+					walking.set(false);
+					helper.assertValueEqual(east.get().grabsMade() + west.get().grabsMade(), 1, "one of them holds the player");
+					struggling.set(true);
+				})
+				.then("broke free", () -> !round.enemies().grabbed(player.getUUID()), () -> {
+					struggling.set(false);
+					UUID id = player.getUUID();
+					since.set(round.playTicks());
+					helper.assertValueEqual(body(round, player).stage(), HealthStage.INTACT, "broke free unhurt");
+					helper.assertTrue(!round.enemies().mayGrab(id), "nobody grabs them again at once");
+					int respite = round.enemies().grabRespite(id);
+					helper.assertTrue(respite >= 155 && respite <= 160, "8 s without a grab: " + respite);
+					helper.assertTrue(!round.enemies().mayAttack(east.get(), id) && !round.enemies().mayAttack(west.get(), id), "nor hits them at once");
+					helper.assertValueEqual(east.get().hits() + west.get().hits(), 0, "nobody has hit yet");
+					// They stay where they are, in plain sight of the orderly that is not stunned.
+					walking.set(true);
+				})
+				.then("still unhurt", () -> round.playTicks() >= since.get() + 26, () -> {
+					helper.assertValueEqual(east.get().hits() + west.get().hits(), 0, "1.5 s without a hit");
+					helper.assertTrue(!round.enemies().grabbed(player.getUUID()), "and without a grab");
+					helper.assertValueEqual(body(round, player).stage(), HealthStage.INTACT, "still unhurt");
+				})
+				.then("hit", () -> east.get().hits() + west.get().hits() >= 1, () -> {
+					int took = round.playTicks() - since.get();
+					helper.assertTrue(took >= 30, "the first hit comes after the respite: " + took);
+					helper.assertValueEqual(east.get().grabsMade() + west.get().grabsMade(), 1, "a hit, not a second grab");
+					helper.assertTrue(!round.enemies().grabbed(player.getUUID()), "not grabbed");
+					helper.assertValueEqual(body(round, player).stage(), HealthStage.WOUNDED, "one hit: wounded");
+					helper.assertValueEqual(together.get(), 0, "the two never swing at the player at once");
+					// Away, out of their sight.
+					walking.set(false);
+					place(player, at(round, 3, 27), NORTH);
+				})
+				.then("respite over", () -> round.enemies().mayGrab(player.getUUID()), () -> {
+					int took = round.playTicks() - since.get();
+					helper.assertTrue(took >= 156 && took <= 163, "the respite from grabs lasts 8 s: " + took);
+					helper.assertValueEqual(east.get().grabsMade() + west.get().grabsMade(), 1, "one grab in all");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TestPlayers.leave(server, player);
+					TestPlayers.leave(server, teammate);
+				})
+				.start();
+	}
+
+	/**
 	 * «Отвлечь бутылкой»: crouching in the dark, the player throws a bottle across the loading bay; the orderly near them
 	 * goes to where it broke and never notices the thrower.
 	 */
@@ -943,6 +1040,8 @@ public class EnemyGameTests {
 		helper.assertValueEqual(orderly.attacks().throwSpeed(), 0.9, "attacks.throw_speed");
 		helper.assertValueEqual(orderly.attacks().throwDamagePercent(), 35.0, "attacks.throw_damage_percent");
 		helper.assertValueEqual(orderly.attacks().stunSeconds(), 2.0, "attacks.stun_seconds");
+		helper.assertValueEqual(orderly.attacks().grabRespiteSeconds(), 8.0, "attacks.grab_respite_seconds");
+		helper.assertValueEqual(orderly.attacks().hitRespiteSeconds(), 1.5, "attacks.hit_respite_seconds");
 		helper.assertValueEqual(orderly.behavior(), EnemyDefinition.Behavior.ALL, "behavior: everything");
 		helper.assertValueEqual(orderly.shoutRadius(), 24.0, "shout_radius");
 		helper.assertValueEqual(orderly.patrolPauseSeconds(), 2.0, "patrol_pause_seconds");
