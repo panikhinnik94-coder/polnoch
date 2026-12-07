@@ -84,11 +84,11 @@ public final class TrialHud {
 
 			for (TrialHudPayload.Mate mate : hud.team()) {
 				PlayerRole role = PlayerRole.values()[Math.floorMod(mate.role(), PlayerRole.values().length)];
-				Component state = role == PlayerRole.DOWNED ? Component.translatable("hud.polnoch.team.downed", mate.seconds())
+				Component condition = role == PlayerRole.DOWNED ? Component.translatable("hud.polnoch.team.downed", mate.seconds())
 						: Component.translatable(role.langKey());
 				String mark = mate.self() ? "▸ " : "  ";
-				Component text = mate.place().isEmpty() ? Component.translatable("hud.polnoch.team.mate", mark, mate.name(), state)
-						: Component.translatable("hud.polnoch.team.mate.place", mark, mate.name(), state, Component.translatable(mate.place()));
+				Component text = mate.place().isEmpty() ? Component.translatable("hud.polnoch.team.mate", mark, mate.name(), condition)
+						: Component.translatable("hud.polnoch.team.mate.place", mark, mate.name(), condition, Component.translatable(mate.place()));
 				rows.add(new Row(text, role == PlayerRole.DOWNED && blink ? TEXT : roleColor(role)));
 			}
 		}
