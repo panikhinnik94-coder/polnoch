@@ -38,8 +38,8 @@ final class Bot {
 	/** Blocks a tick: a player's walk and a player's crouch. */
 	static final double WALK = 0.2158;
 	static final double CROUCH = 0.0647;
-	/** Ticks a job may take once the bot has set about it. */
-	static final int PATIENCE = 1500;
+	/** Ticks a job may take once the bot has set about it (the long way back across the large map is some 2000). */
+	static final int PATIENCE = 4000;
 	/** How near a closed door the bot comes before it opens it. */
 	private static final double DOOR_REACH = 1.45;
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -311,7 +311,9 @@ final class Bot {
 			return true;
 		}
 
-		for (double ahead = 0.3; ahead <= 0.9 && ahead <= distance + 0.3; ahead += 0.3) {
+		// Every spot of the way up to 0.9 ahead, finely: a wire whose corner the way only clips is a wire too, and the next
+		// step must not land the feet in it standing.
+		for (double ahead = 0.05; ahead <= 0.9 && ahead <= distance + 0.3; ahead += 0.05) {
 			Vec3 point = pos.add(delta.scale(ahead / distance));
 
 			if (this.round.traps().isWire(BlockPos.containing(point.x, point.y + 0.1, point.z))) {
@@ -319,6 +321,7 @@ final class Bot {
 			}
 		}
 
-		return false;
+		Vec3 step = pos.add(delta.scale(Math.min(WALK, distance) / distance));
+		return this.round.traps().isWire(BlockPos.containing(step.x, step.y + 0.1, step.z));
 	}
 }

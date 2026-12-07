@@ -15,7 +15,8 @@
 			"dev.polnoch.test.EnemyGameTests",
 			"dev.polnoch.test.GearGameTests",
 			"dev.polnoch.test.SliceGameTests",
-			"dev.polnoch.test.BotGameTests"
+			"dev.polnoch.test.BotGameTests",
+			"dev.polnoch.test.BlockGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

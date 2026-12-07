@@ -1,6 +1,7 @@
 {
 	"map": "polnoch:white_wing",
 	"name": "trial.polnoch.white_wing.name",
+	"debug": true,
 	"briefing": [
 		"trial.polnoch.white_wing.briefing.1",
 		"trial.polnoch.white_wing.briefing.2",

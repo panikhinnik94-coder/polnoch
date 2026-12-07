@@ -1207,7 +1207,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		int stagesTotal = this.definition.stages().size();
 		int stagesDone = this.objectives.stagesDone();
 		int detections = this.enemies.detections();
-		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, detections, stagesDone, stagesTotal, this.balance);
+		Rating rating = Rating.of(this.outcome.success(), this.playTicks / 1200.0, detections, stagesDone, stagesTotal, this.balance,
+				this.timings.ratingSMinutes().orElse(this.balance.ratingS().maxMinutes()),
+				this.timings.ratingAMinutes().orElse(this.balance.trialMinutes().targetMax()));
 		int revives = this.participants.values().stream().mapToInt(Participant::revives).sum();
 		return new TrialResults(this.trialId, this.seed, this.outcome, this.playTicks, stagesDone, stagesTotal, this.objectives.tasksDone(),
 				this.objectives.tasks().size(), detections, revives, this.objectives.cooperativeDone(), rating, List.copyOf(players));
