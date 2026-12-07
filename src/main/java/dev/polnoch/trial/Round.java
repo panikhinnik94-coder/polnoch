@@ -665,11 +665,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			followTeammates();
 		}
 
+		// Closed before the end is checked: an ending round prints the budget, its last tick counted.
+		this.budget.endTick(System.nanoTime() - started);
+
 		if (this.state == RoundState.PLAYING) {
 			checkEnd();
 		}
-
-		this.budget.endTick(System.nanoTime() - started);
 	}
 
 	/** Bodies of the players in play: health, stamina, moves, the unconscious timer, carrying a load. */

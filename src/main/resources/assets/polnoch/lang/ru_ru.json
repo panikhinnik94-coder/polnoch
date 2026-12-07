@@ -696,5 +696,5 @@
 	"commands.polnoch.light.kind.cone": "прожектор",
 	"commands.polnoch.light.cleared": "Убрано источников света: %1$s (раунд #%2$s)",
 	"message.polnoch.trial.results.record": "Запись раунда: %1$s",
-	"message.polnoch.trial.results.record.hover": "Нажмите, чтобы скопировать путь. Карту путей из записи строит tools/round_report.py"
+	"message.polnoch.trial.results.record.hover": "Нажмите, чтобы скопировать полный путь. Карту путей из записи строит tools/round_report.py"
 }

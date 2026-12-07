@@ -30,6 +30,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import dev.polnoch.Polnoch;
 import dev.polnoch.core.TickBudget;
 import dev.polnoch.enemy.EnemyBrain;
+import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.trial.instance.TrialInstance;
 import dev.polnoch.trial.script.EventKind;
@@ -46,8 +47,8 @@ import dev.polnoch.trial.script.TrialEvent;
  *     <li>{@code event} — every event of the round's bus ({@link TrialEvent}) but noises, as it comes: tick, kind, id,
  *     player number, place, enemy;</li>
  *     <li>{@code noise} — every noise with its radius and who made it;</li>
- *     <li>{@code pos} — four times a second the places of the players in play (with their role) and of the enemies (with
- *     their state and the leaf of their tree);</li>
+ *     <li>{@code pos} — four times a second the places of the players in play (with their role and their hiding spot,
+ *     empty when they are not hidden) and of the enemies (with their state and the leaf of their tree);</li>
  *     <li>{@code results} — how it ended, and what its ticks cost (the tick budget).</li>
  * </ul>
  *
@@ -217,7 +218,8 @@ final class RoundRecorder {
 			entry.add(index(player.getUUID()));
 			coordinates(entry, player.position());
 			entry.add(this.round.role(player.getUUID()).map(role -> role.id()).orElse(""));
-			entry.add(this.round.concealment(player.getUUID()).map(concealment -> concealment.hiding().id()).orElse(""));
+			entry.add(this.round.concealment(player.getUUID()).map(concealment -> concealment.hiding())
+					.filter(HidingKind::hidden).map(HidingKind::id).orElse(""));
 			players.add(entry);
 		}
 

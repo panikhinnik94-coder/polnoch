@@ -127,7 +127,8 @@ class Round:
         tracks: dict[int, list] = defaultdict(list)
         for sample in self.samples:
             for entry in sample.get("players", []):
-                tracks[entry[0]].append((sample["t"], self.local(entry[1:4]), entry[5] if len(entry) > 5 else ""))
+                hiding = entry[5] if len(entry) > 5 else ""
+                tracks[entry[0]].append((sample["t"], self.local(entry[1:4]), "" if hiding == "none" else hiding))
         return tracks
 
     def enemy_tracks(self) -> dict[int, list[tuple[int, tuple[float, float, float], str]]]:

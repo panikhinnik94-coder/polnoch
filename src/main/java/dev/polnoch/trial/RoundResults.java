@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.fabricmc.loader.api.FabricLoader;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.command.PolnochCommand;
@@ -75,10 +76,16 @@ final class RoundResults {
 				results.time(), results.stagesDone(), results.stagesTotal(), results.tasksDone(), results.tasksTotal(), results.seed());
 	}
 
-	/** Where the record of the round lies, for its host: a line of the results they can click to copy the path. */
+	/**
+	 * Where the record of the round lies, for its host: a line of the results with the path in the game folder
+	 * ({@code polnoch/records/...}); a click copies the full path.
+	 */
 	void tellRecord(Path file) {
-		String path = file.toString();
-		Component line = Component.translatable("message.polnoch.trial.results.record", Component.literal(path)
+		Path absolute = file.toAbsolutePath().normalize();
+		Path gameDir = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+		String path = absolute.toString();
+		String shown = absolute.startsWith(gameDir) ? gameDir.relativize(absolute).toString().replace('\\', '/') : path;
+		Component line = Component.translatable("message.polnoch.trial.results.record", Component.literal(shown)
 				.withStyle(style -> style.withColor(ChatFormatting.GRAY).withUnderlined(true)
 						.withClickEvent(new ClickEvent.CopyToClipboard(path))
 						.withHoverEvent(new HoverEvent.ShowText(Component.translatable("message.polnoch.trial.results.record.hover")))));

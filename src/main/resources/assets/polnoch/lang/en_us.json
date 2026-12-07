@@ -696,5 +696,5 @@
 	"commands.polnoch.light.kind.cone": "spotlight",
 	"commands.polnoch.light.cleared": "Light sources removed: %1$s (round #%2$s)",
 	"message.polnoch.trial.results.record": "Round record: %1$s",
-	"message.polnoch.trial.results.record.hover": "Click to copy the path. tools/round_report.py draws a map of the paths from the record"
+	"message.polnoch.trial.results.record.hover": "Click to copy the full path. tools/round_report.py draws a map of the paths from the record"
 }
