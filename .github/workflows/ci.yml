@@ -120,8 +120,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: Install Pillow (screenshots into the log)
-        run: pip install Pillow==13.0.0
+      - name: Install Pillow and numpy (screenshots: comparison with the references, printing into the log)
+        run: pip install Pillow==13.0.0 numpy==2.5.5
       - name: Install Xvfb and Mesa (software OpenGL and Vulkan)
         run: |
           sudo apt-get update
@@ -166,12 +166,17 @@ jobs:
           python tools/check_logs.py build/run/packClientGameTest/logs/latest.log
           --crash-dir build/run/packClientGameTest/crash-reports
           --require "Polnoch client gametest passed \(variant pack\)"
-      - name: Print screenshots into the log (readable through the GitHub API)
+      # Only the frames that differ from their reference (tools/ci/screenshots), the new ones and those on the review
+      # list are printed into the log (readable through the GitHub API); the table of all frames goes there too.
+      - name: Compare screenshots with the references
         if: ${{ !cancelled() }}
         run: >
-          python tools/ci/print_images.py
+          python tools/ci/compare_screenshots.py
           build/run/prodClientGameTest/screenshots build/run/packClientGameTest/screenshots
-          build/run/prodClientGameTest/diagnostics build/run/packClientGameTest/diagnostics
+          --print --report build/reports/screenshots.txt
+      - name: Print the diagnostics of a hung client into the log
+        if: ${{ !cancelled() }}
+        run: python tools/ci/print_images.py build/run/prodClientGameTest/diagnostics build/run/packClientGameTest/diagnostics
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -180,6 +185,7 @@ jobs:
           path: |
             build/run/prodClientGameTest/screenshots/
             build/run/packClientGameTest/screenshots/
+            build/reports/screenshots.txt
           if-no-files-found: warn
       - name: Upload client logs
         if: ${{ !cancelled() }}

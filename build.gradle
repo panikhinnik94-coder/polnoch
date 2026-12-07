@@ -129,6 +129,11 @@ abstract class PrepareTestRunDirectory extends DefaultTask {
 	}
 }
 
+// A fixed name gives a fixed offline UUID, so the default skin (the hand in every frame) is the same in each run and the
+// screenshots can be compared with their references (tools/ci/compare_screenshots.py). Without it the client is
+// "Player" and a number from the clock.
+def clientTestProgramArgs = ["--username", "Subject"]
+
 def clientTestJvmArgs = [
 	"-Dfabric.client.gametest",
 	// We accept the Minecraft EULA (https://aka.ms/MinecraftEULA) for the dedicated server started by the tests.
@@ -156,6 +161,7 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
 	mods.from(gametestJar)
 	jvmArgs.addAll(clientTestJvmArgs)
 	jvmArgs.add("-Dpolnoch.test.variant=prod")
+	programArgs.addAll(clientTestProgramArgs)
 	useXVFB = false
 	runDir.set(layout.buildDirectory.dir("run/prodClientGameTest"))
 }
@@ -186,6 +192,7 @@ tasks.register("runPackClientGameTest", net.fabricmc.loom.task.prod.ClientProduc
 	mods.setFrom(tasks.named("jar"), gametestJar, configurations.packGameTestMods, fileTree("build/pack/client-mods") { include "*.jar" })
 	jvmArgs.addAll(clientTestJvmArgs)
 	jvmArgs.add("-Dpolnoch.test.variant=pack")
+	programArgs.addAll(clientTestProgramArgs)
 	// No dedicated server here: it would run with the client-only mods loaded (e4mc crashes such a server).
 	jvmArgs.add("-Dpolnoch.test.dedicatedServer=false")
 	useXVFB = false
