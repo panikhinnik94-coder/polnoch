@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.gear.Loadout;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.HoldBreathPayload;
@@ -58,6 +59,8 @@ public final class TrialManager {
 	private final InstancePool instances;
 	private final Map<Integer, Round> rounds = new LinkedHashMap<>();
 	private final Map<UUID, Round> byPlayer = new HashMap<>();
+	/** What each player chose on the loadout screen last: the next room starts with it (until the server stops). */
+	private final Map<UUID, Loadout> loadouts = new HashMap<>();
 	private int nextId = 1;
 
 	private TrialManager(MinecraftServer server) {
@@ -351,6 +354,15 @@ public final class TrialManager {
 	private boolean allowDeath(ServerPlayer player) {
 		Round round = this.byPlayer.get(player.getUUID());
 		return round == null || round.onFatalDamage(player);
+	}
+
+	/** The loadout a player chose last, if any. */
+	Optional<Loadout> lastLoadout(UUID player) {
+		return Optional.ofNullable(this.loadouts.get(player));
+	}
+
+	void rememberLoadout(UUID player, Loadout loadout) {
+		this.loadouts.put(player, loadout);
 	}
 
 	void unbind(UUID player, Round round) {

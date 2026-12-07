@@ -366,6 +366,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		Participant participant = new Participant(player.getUUID(), player.getName().getString(), role, new Body(this), new Concealment(this), new Gear(this));
+		// What they took last time is chosen already (stage 6: a second round with friends starts in two clicks).
+		this.manager.lastLoadout(player.getUUID()).ifPresent(loadout -> participant.setLoadout(loadout.sanitized(this.balance)));
 		this.participants.put(player.getUUID(), participant);
 
 		if (this.state.playersInside()) {
@@ -1529,6 +1531,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** The player chose a loadout on the loadout screen (stage 5). Tests choose it here. */
 	public void onLoadout(ServerPlayer player, Loadout loadout) {
 		this.gear.chooseLoadout(player, loadout);
+	}
+
+	/** Keeps a chosen loadout for the player's next rounds. */
+	void rememberLoadout(UUID player, Loadout loadout) {
+		this.manager.rememberLoadout(player, loadout);
 	}
 
 	/** Smoke of «Туман» between two points: nothing is seen through it (stage 5). */

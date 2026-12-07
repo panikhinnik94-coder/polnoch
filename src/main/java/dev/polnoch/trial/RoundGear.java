@@ -488,6 +488,7 @@ public final class RoundGear {
 
 		Loadout checked = loadout.sanitized(balance());
 		participant.get().setLoadout(checked);
+		this.round.rememberLoadout(player.getUUID(), checked);
 		player.sendOverlayMessage(Component.translatable("message.polnoch.loadout.saved"));
 		Polnoch.LOGGER.info("Round #{}: {} chose module {} level {}, habits {}, consumables {}", this.round.id(), player.getName().getString(),
 				checked.module().map(Identifier::toString).orElse("none"), checked.level(), checked.habits(), checked.consumables());

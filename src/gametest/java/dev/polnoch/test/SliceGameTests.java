@@ -315,6 +315,9 @@ public class SliceGameTests {
 		helper.assertTrue(manager.roundOf(a.getUUID()).isEmpty(), "the host left the room");
 		helper.assertValueEqual(round.host(), Optional.of(b.getUUID()), "the player who has been in the room longest leads now");
 		helper.assertValueEqual(Lobby.handle(manager, a, LobbyRequestPayload.Action.JOIN, id, false), Optional.empty(), "the first host comes back as a guest");
+		LobbyStatePayload.Member back = Lobby.state(manager, a, false, Component.empty()).room().orElseThrow(() -> helper.assertionException("no room"))
+				.members().stream().filter(LobbyStatePayload.Member::self).findFirst().orElseThrow(() -> helper.assertionException("not in the room"));
+		helper.assertTrue(back.level() == 2 && back.module().equals(host.module()) && !back.host(), "the gear chosen last is chosen already: " + back);
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " history " + round.history())

@@ -259,6 +259,11 @@ public final class EnemyBrain {
 		return this.route;
 	}
 
+	/** Where it is on its round, in words: the point of the route it goes to and how the walk goes (tests, messages). */
+	public String walk() {
+		return "point " + this.routeIndex + " " + this.nav.status() + (this.pauseTicks > 0 ? " pause" : "");
+	}
+
 	/** Gives it a new patrol route (world points; empty: stands where it is). */
 	public void setRoute(List<BlockPos> points) {
 		this.route = List.copyOf(points);

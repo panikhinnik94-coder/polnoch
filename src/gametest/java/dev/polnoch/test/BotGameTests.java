@@ -192,13 +192,16 @@ public class BotGameTests {
 		List<List<Vec3>> routes = new ArrayList<>();
 		List<boolean[]> visited = new ArrayList<>();
 		List<String> strayed = new ArrayList<>();
+		// How each walk went, step by step: what a failure is read from.
+		List<List<String>> walks = new ArrayList<>();
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> wing.enemies().get(i).route()
 						+ " " + brains.get(i).state() + " at " + shown(brains.get(i).mob().position().subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))
 						+ " missed " + IntStream.range(0, visited.get(i).length).filter(j -> !visited.get(i)[j]).boxed().toList() + " path "
-						+ brains.get(i).path().stream().limit(4).map(point -> shown(point.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))).toList())
-						.collect(Collectors.joining("; ")))
+						+ brains.get(i).path().stream().limit(4).map(point -> shown(point.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))).toList()
+						+ (all(visited.get(i)) ? "" : " walk " + walks.get(i).stream().limit(90).toList()))
+						.collect(Collectors.joining("; ")) + " strayed " + strayed)
 				.everyTick(() -> {
 					for (int i = 0; i < brains.size(); i++) {
 						EnemyBrain brain = brains.get(i);
@@ -208,6 +211,13 @@ public class BotGameTests {
 							if (at.distanceTo(routes.get(i).get(j)) < 1.6) {
 								visited.get(i)[j] = true;
 							}
+						}
+
+						String walk = brain.walk();
+						List<String> steps = walks.get(i);
+
+						if (steps.isEmpty() || !steps.getLast().endsWith(" " + walk)) {
+							steps.add(round.playTicks() + " " + shown(at.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO)))) + " " + walk);
 						}
 
 						if (brain.state() != EnemyState.PATROL && brain.state() != EnemyState.IDLE && strayed.isEmpty()) {
@@ -225,6 +235,7 @@ public class BotGameTests {
 								.orElseThrow(() -> helper.assertionException("no orderly for the route " + spawn.route())));
 						routes.add(points.stream().map(Vec3::atBottomCenterOf).toList());
 						visited.add(new boolean[points.size()]);
+						walks.add(new ArrayList<>());
 					}
 				})
 				.then("every point of every route is reached", () -> !visited.isEmpty() && visited.stream().allMatch(BotGameTests::all), () -> {
