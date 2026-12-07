@@ -373,24 +373,25 @@ public class TrialGameTests {
 		Vec3 homeC = c.position();
 		Vec3 homeD = d.position();
 		Round round = start(helper, manager, List.of(c, d), RoundOptions.instant(777L));
+		AtomicReference<Vec3> where = new AtomicReference<>();
 
 		new Scenario(helper)
-				.diagnostics(() -> describe(round))
+				.diagnostics(() -> describe(round) + (where.get() == null ? "" : " fuses on the floor: " + fusesAt(round.level(), where.get())))
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
-					ServerLevel instance = round.level();
 					round.onUseBlock(c, round.objectives().pickupPositions("fuses").getFirst());
 					helper.assertValueEqual(count(c, PolnochItems.FUSE), 1, "a fuse in hand");
-					Vec3 where = c.position();
+					where.set(c.position());
 
 					TestPlayers.leave(server, c);
 					helper.assertValueEqual(round.state(), RoundState.PLAYING, "the round goes on without the player");
 					Participant away = round.participant(c.getUUID()).orElseThrow();
 					helper.assertTrue(!away.connected() && away.inside(), "the player is away but still in the round");
 					helper.assertTrue(round.participant(d.getUUID()).orElseThrow().activeAndConnected(), "the other player plays on");
-					List<ItemEntity> dropped = instance.getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(where)).inflate(3),
-							item -> item.getItem().is(PolnochItems.FUSE));
-					helper.assertValueEqual(dropped.size(), 1, "the fuse of the player who left lies on the floor");
-
+				})
+				// The fuse of the player who left lies on the floor. In the first ticks after the map is placed the chunk may not
+				// have its entities yet, and the level does not show the item at once (twice the test failed here on tick 3).
+				.then("the fuse lies on the floor", () -> fusesAt(round.level(), where.get()) == 1, () -> {
+					ServerLevel instance = round.level();
 					ServerPlayer back = TestPlayers.join(server, "leave_c");
 					helper.assertTrue(back.level() == instance, "a player who comes back is back in the instance");
 					helper.assertTrue(round.participant(c.getUUID()).orElseThrow().connected(), "the player is connected again");
@@ -412,6 +413,11 @@ public class TrialGameTests {
 					TestPlayers.leave(server, d);
 				})
 				.start();
+	}
+
+	/** Fuses lying on the floor within three blocks of {@code where}. */
+	private static int fusesAt(ServerLevel level, Vec3 where) {
+		return level.getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(where)).inflate(3), item -> item.getItem().is(PolnochItems.FUSE)).size();
 	}
 
 	/** Two groups play at once, each in its own instance; ending one does not touch the other. */

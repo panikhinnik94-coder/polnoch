@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -49,6 +50,7 @@ import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
+import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.lobby.LobbyScreen;
@@ -67,6 +69,7 @@ import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.gear.Loadout;
 import dev.polnoch.gear.Loot;
 import dev.polnoch.gear.LootContainerBlock;
+import dev.polnoch.gear.StrongboxBlock;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteBlock;
@@ -785,6 +788,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// The lock pick on the side door, from the control room (its lock hangs on that side only): every press in its zone
 		// («Ловкач» makes them wide).
 		BlockPos door = server.computeOnServer(GearClientChecks::sideDoor);
+
+		// The door from both sides through the night vision device (both rooms are dark): a plain door from the bay, a bolt
+		// with a padlock from the control room.
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 13, 22)), 90.0F, 10.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-gear-bolt-back");
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 22)), -90.0F, 10.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-gear-bolt");
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		server.runCommand("polnoch gear battery " + me + " 100");
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 10, 22)), -90.0F, 0.0F);
 		context.waitTicks(10);
 		lookAt(context, Vec3.atCenterOf(door.above()));
@@ -882,6 +899,98 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-gear-shocker");
 		server.runOnServer(EnemyClientChecks::clear);
 
+		// The first playtest of v0.1.0, through the night vision device. The strongbox by the north wall of the bay: a
+		// padlock first (the lock pick's other use, the same little game as a door's), then it is searched like any box. The
+		// pockets are stuffed beforehand, so what it holds stays inside — and the hint names it.
+		server.runOnServer(s -> GearClientChecks.stuff(s, me));
+		BlockPos strongbox = server.computeOnServer(s -> EnemyClientChecks.cell(s, PolygonZero.STRONGBOX_X, 1, PolygonZero.STRONGBOX_Z));
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.STRONGBOX_X, PolygonZero.STRONGBOX_Z + 2)), 180.0F,
+				0.0F);
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		lookAt(context, Vec3.atCenterOf(strongbox));
+		server.waitFor(s -> "hud.polnoch.hint.loot.pick".equals(SliceClientChecks.hint(s, me)), TIMEOUT_TICKS);
+		context.waitTicks(3);
+		context.takeScreenshot("polnoch-" + variant + "-gear-strongbox");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitFor(client -> ClientGear.lockpick().active(), TIMEOUT_TICKS);
+
+		for (int attempt = 0; attempt < 6 && server.computeOnServer(s -> GearClientChecks.padlocked(s, strongbox)); attempt++) {
+			context.waitFor(client -> Math.abs(ClientGear.marker(0.0F) - ClientGear.lockpick().center()) < 0.04F, TIMEOUT_TICKS);
+			context.getInput().pressKey(options -> options.keyAttack);
+			context.waitTicks(4);
+		}
+
+		if (server.computeOnServer(s -> GearClientChecks.padlocked(s, strongbox))) {
+			throw new AssertionError("the lock pick did not take the padlock off the strongbox");
+		}
+
+		context.waitFor(client -> !ClientGear.lockpick().active() && !client.level.getBlockState(strongbox).getValue(StrongboxBlock.LOCKED), TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> GearClientChecks.searched(s, strongbox), TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitFor(client -> client.level.getBlockState(strongbox).getValue(LootContainerBlock.OPEN), TIMEOUT_TICKS);
+		String left = server.computeOnServer(s -> GearClientChecks.left(s, strongbox));
+
+		if (left.isEmpty()) {
+			throw new AssertionError("with the pockets full, what the strongbox holds must stay inside it");
+		}
+
+		server.waitFor(s -> "hud.polnoch.hint.loot.take".equals(SliceClientChecks.hint(s, me)), TIMEOUT_TICKS);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-gear-strongbox-open");
+
+		// A brick into an orderly three blocks away (its back to the player): the orderly is stunned, and the brick falls at
+		// its feet cracked, to be thrown once more. Lying on the floor, it is named.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 0.0F);
+		context.waitTicks(10);
+		server.runOnServer(s -> EnemyClientChecks.spawn(s, 11, 15, -90.0F));
+		context.waitFor(EnemyClientChecks::orderlySeen, TIMEOUT_TICKS);
+		int brick = context.computeOnClient(client -> slot(client, PolnochItems.BRICK));
+
+		if (brick < 0) {
+			throw new AssertionError("no brick in the pockets: " + context.computeOnClient(client -> GearClientChecks.hotbar(client.player)));
+		}
+
+		context.getInput().pressKey(options -> options.keyHotbarSlots[brick]);
+		context.waitFor(client -> client.player.getMainHandItem().is(PolnochItems.BRICK), TIMEOUT_TICKS);
+		Vec3 target = context.computeOnClient(client -> client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(8.0))
+				.getFirst().getBoundingBox().getCenter());
+		lookAt(context, target);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		server.waitFor(EnemyClientChecks::stunned, TIMEOUT_TICKS);
+		String cracked = context.computeOnClient(client -> new ItemStack(PolnochItems.CRACKED_BRICK).getHoverName().getString());
+		context.waitFor(client -> PingHud.itemLabels().contains(cracked), TIMEOUT_TICKS);
+		context.waitTicks(8);
+		context.takeScreenshot("polnoch-" + variant + "-gear-brick");
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// The drop key: one of the consumable in the hand flies a couple of blocks ahead and lies there under its name.
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 26, 22)), -90.0F, 15.0F);
+		context.waitTicks(10);
+		int battery = context.computeOnClient(client -> slot(client, PolnochItems.BATTERY));
+
+		if (battery < 0) {
+			throw new AssertionError("no battery in the pockets: " + context.computeOnClient(client -> GearClientChecks.hotbar(client.player)));
+		}
+
+		context.getInput().pressKey(options -> options.keyHotbarSlots[battery]);
+		context.waitFor(client -> client.player.getMainHandItem().is(PolnochItems.BATTERY), TIMEOUT_TICKS);
+		int batteries = context.computeOnClient(client -> count(client, PolnochItems.BATTERY));
+		context.getInput().pressKey(options -> options.keyDrop);
+		context.waitFor(client -> count(client, PolnochItems.BATTERY) == batteries - 1, TIMEOUT_TICKS);
+		String dropped = context.computeOnClient(client -> new ItemStack(PolnochItems.BATTERY).getHoverName().getString());
+		context.waitFor(client -> PingHud.itemLabels().contains(dropped), TIMEOUT_TICKS);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-gear-dropped");
+		context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		server.runCommand("polnoch gear battery " + me + " 100");
+
 		// «Туман»: the canister thrown along the corridor, the smoke.
 		server.runCommand("polnoch gear module " + me + " polnoch:fog 0");
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 4, 15)), -90.0F, 15.0F);
@@ -896,8 +1005,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientGear.state(client.player).clouded() > 0, TIMEOUT_TICKS);
 		context.waitTicks(20);
 		context.takeScreenshot("polnoch-" + variant + "-gear-gas");
-		Polnoch.LOGGER.info("Gear ({}): loadout chosen on its screen, night vision, a bandage, the lock pick in {} presses, a box searched, modules, gas",
-				variant, presses);
+		Polnoch.LOGGER.info("Gear ({}): loadout chosen on its screen, night vision, a bandage, the lock pick in {} presses, a box searched, a strongbox "
+				+ "picked and searched ({} left inside), a brick thrown and a battery dropped (both named on the floor), modules, gas", variant, presses, left);
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
@@ -972,7 +1081,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		look(context, server, dimension, me, variant, "slice-hall", 7, WhiteBlock.GROUND_Y, 33, -90.0F, -8.0F);
 		look(context, server, dimension, me, variant, "slice-gallery", 23, WhiteBlock.UPPER_Y, 30, 60.0F, 25.0F);
 		look(context, server, dimension, me, variant, "slice-corridor", 27, WhiteBlock.GROUND_Y, 33, -90.0F, 3.0F);
-		look(context, server, dimension, me, variant, "slice-stairs", 28, WhiteBlock.GROUND_Y, 55, -60.0F, -12.0F);
+		look(context, server, dimension, me, variant, "slice-stairs", 33, WhiteBlock.GROUND_Y, 54, 8.0F, -12.0F);
+		look(context, server, dimension, me, variant, "slice-strongbox", 44, WhiteBlock.GROUND_Y, 39, 180.0F, 25.0F);
+		look(context, server, dimension, me, variant, "slice-shortcut", 30, WhiteBlock.UPPER_Y, 50, 0.0F, 8.0F);
 		look(context, server, dimension, me, variant, "slice-ward", 52, WhiteBlock.GROUND_Y, 15, -90.0F, 8.0F);
 		look(context, server, dimension, me, variant, "slice-canteen", 51, WhiteBlock.GROUND_Y, 38, -70.0F, 8.0F);
 		place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
@@ -1156,6 +1267,21 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		return client.level != null && client.player != null && InstancePool.isInstance(client.level.dimension());
 	}
 
+	/** The hotbar slot the local player carries {@code item} in, or −1. */
+	private static int slot(Minecraft client, Item item) {
+		if (client.player == null) {
+			return -1;
+		}
+
+		for (int slot = 0; slot < 9; slot++) {
+			if (client.player.getInventory().getItem(slot).is(item)) {
+				return slot;
+			}
+		}
+
+		return -1;
+	}
+
 	private static int count(Minecraft client, Item item) {
 		if (client.player == null) {
 			return -1;
@@ -1326,6 +1452,34 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static boolean searched(MinecraftServer server, BlockPos pos) {
 			Loot.Container container = StealthClientChecks.round(server).gear().loot().containers().get(pos);
 			return container != null && container.searched();
+		}
+
+		/** Whether the strongbox at {@code pos} still has its padlock on. */
+		static boolean padlocked(MinecraftServer server, BlockPos pos) {
+			return StrongboxBlock.locked(StealthClientChecks.round(server).level(), pos);
+		}
+
+		/** What is left in the container at {@code pos} («syringe×1, bandage×2»), or "" when nothing is. */
+		static String left(MinecraftServer server, BlockPos pos) {
+			Loot.Container container = StealthClientChecks.round(server).gear().loot().containers().get(pos);
+			return container == null ? "" : container.items().stream()
+					.map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "×" + stack.getCount()).collect(Collectors.joining(", "));
+		}
+
+		/**
+		 * Stuffs the player's pockets: bricks into every free slot (a stack in each), the batteries topped up. After it
+		 * nothing a strongbox holds fits.
+		 */
+		static void stuff(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+
+			if (player == null) {
+				throw new AssertionError("no player " + name);
+			}
+
+			Round round = StealthClientChecks.round(server);
+			round.gear().give(player, new ItemStack(PolnochItems.BRICK, 8));
+			round.gear().give(player, new ItemStack(PolnochItems.BATTERY, 2));
 		}
 
 		static int decoys(MinecraftServer server) {

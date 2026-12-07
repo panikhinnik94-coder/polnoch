@@ -881,7 +881,9 @@ public class GearGameTests {
 					player.getInventory().setItem(Kit.HAND, new ItemStack(PolnochItems.BATTERY));
 					since.set(round.playTicks());
 				})
-				.then("put in order", () -> round.playTicks() >= since.get() + 2, () -> {
+				// What fell to the floor is waited for: in the first ticks after the map is placed the level may not show a new
+				// item at once.
+				.then("put in order", () -> round.playTicks() >= since.get() + 2 && floor(round, player).size() >= 2, () -> {
 					helper.assertTrue(player.getMainHandItem().isEmpty(), "nothing stays in the hand");
 					helper.assertValueEqual(count(player, PolnochItems.SYRINGE) + count(player, PolnochItems.BATTERY), 0, "no room for them");
 					helper.assertValueEqual(floor(round, player).size(), 2, "they fall to the floor");
@@ -1167,10 +1169,13 @@ public class GearGameTests {
 					select(player, PolnochItems.BANDAGE);
 					round.onGearKey(player, GearKeyPayload.Key.DROP);
 					helper.assertValueEqual(count(player, PolnochItems.BANDAGE), 0, "the bandage has left the pocket");
-					List<ItemEntity> dropped = floor(round, player);
-					helper.assertValueEqual(dropped.size(), 1, "and flies ahead");
-					helper.assertTrue(dropped.getFirst().getItem().is(PolnochItems.BANDAGE) && dropped.getFirst().getItem().getCount() == 1, "one bandage");
 					since.set(round.playTicks());
+				})
+				// Waited for: in the first ticks after the map is placed the level may not show a new item at once.
+				.then("it flies ahead", () -> !floor(round, player).isEmpty(), () -> {
+					List<ItemEntity> dropped = floor(round, player);
+					helper.assertValueEqual(dropped.size(), 1, "one thing flies ahead");
+					helper.assertTrue(dropped.getFirst().getItem().is(PolnochItems.BANDAGE) && dropped.getFirst().getItem().getCount() == 1, "one bandage");
 				})
 				.then("it lies ahead", () -> round.playTicks() >= since.get() + 25, () -> {
 					ItemEntity bandage = lying(round, player, PolnochItems.BANDAGE).getFirst();
