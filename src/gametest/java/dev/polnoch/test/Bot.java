@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
+import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
@@ -31,22 +32,58 @@ import dev.polnoch.trial.Round;
  * <li>what it has to use (a fuse on a table, the fuse box, a card reader) it uses from the cell next to it, with the same
  *     interactions a client sends: a click or a hold.</li>
  * </ul>
- * It knows nothing of stealth, so bot runs go without enemies: they show that the trial can be played to its end with
- * every layout a seed gives, not that it is easy.
+ * Its ways are found over the room graph of the map first, as the enemies' are (stage 12). It knows nothing of stealth
+ * but its manner ({@link Style}): the bot runs of the tests go without enemies and show that the trial can be played to
+ * its end with every layout a seed gives, not that it is easy; the night runs ({@link NightlyGameTests}) put the three
+ * manners against the orderlies and count how often each gets through.
  */
 final class Bot {
-	/** Blocks a tick: a player's walk and a player's crouch. */
+	/** Blocks a tick: a player's walk, sprint and crouch. */
 	static final double WALK = 0.2158;
+	static final double SPRINT = 0.2806;
 	static final double CROUCH = 0.0647;
+	/** An orderly this near makes a quiet bot crouch. */
+	static final double QUIET_RANGE = 12.0;
 	/** Ticks a job may take once the bot has set about it (the long way back across the large map is some 2000). */
 	static final int PATIENCE = 4000;
 	/** How near a closed door the bot comes before it opens it. */
 	private static final double DOOR_REACH = 1.45;
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
+	/**
+	 * How a bot plays (stage 12, «три манеры игры»): what it trades between time and noise.
+	 */
+	enum Style {
+		/** «Тихий»: walks, crouches over tripwires and whenever an orderly is near, opens doors quietly by holding the button. */
+		QUIET("quiet", true, false, false),
+		/** «Бегун»: sprints everywhere, crouches over tripwires only, pushes doors open with a bang. */
+		RUNNER("runner", true, true, true),
+		/** «Шумный»: walks upright everywhere — over tripwires too, and they go off —, pushes doors open with a bang. */
+		NOISY("noisy", false, false, true);
+
+		private final String id;
+		private final boolean mindsWires;
+		private final boolean sprints;
+		private final boolean pushesDoors;
+
+		Style(String id, boolean mindsWires, boolean sprints, boolean pushesDoors) {
+			this.id = id;
+			this.mindsWires = mindsWires;
+			this.sprints = sprints;
+			this.pushesDoors = pushesDoors;
+		}
+
+		String id() {
+			return this.id;
+		}
+	}
+
 	private final ServerPlayer player;
 	private final Round round;
 	private final InteractionManager interactions;
+	private final Style style;
+	/** A night run: a bot out of play (caught) stops instead of failing its test. */
+	private final boolean tolerant;
 	private final Deque<Job> jobs = new ArrayDeque<>();
 	private final List<String> done = new ArrayList<>();
 	/** The block or cell of the job in hand, found when the bot sets about it. */
@@ -59,12 +96,24 @@ final class Bot {
 	private String failure;
 	private double walked;
 	private int crouchedTicks;
+	private int lowTicks;
 	private int doorsOpened;
+	private boolean doorPressed;
+	private int waitingTicks;
+	private int heldTicks;
+	private int ways;
+	private int waysOverRooms;
 
 	Bot(ServerPlayer player, Round round, InteractionManager interactions) {
+		this(player, round, interactions, Style.QUIET, false);
+	}
+
+	Bot(ServerPlayer player, Round round, InteractionManager interactions, Style style, boolean tolerant) {
 		this.player = player;
 		this.round = round;
 		this.interactions = interactions;
+		this.style = style;
+		this.tolerant = tolerant;
 	}
 
 	/**
@@ -117,6 +166,39 @@ final class Bot {
 		return this.doorsOpened;
 	}
 
+	Style style() {
+		return this.style;
+	}
+
+	/** Ticks crouched near an orderly (a quiet bot). */
+	int lowTicks() {
+		return this.lowTicks;
+	}
+
+	/** Ticks in a row the job in hand has waited for its turn (another bot's task, a door the script opens). */
+	int waitingTicks() {
+		return this.waitingTicks;
+	}
+
+	/** Ticks held by an orderly or lying downed. */
+	int heldTicks() {
+		return this.heldTicks;
+	}
+
+	/** Ways found, and how many of them over the room graph. */
+	int ways() {
+		return this.ways;
+	}
+
+	int waysOverRooms() {
+		return this.waysOverRooms;
+	}
+
+	/** Out of play: caught, or out of the building. */
+	boolean out() {
+		return !inPlay();
+	}
+
 	String describe() {
 		Job job = this.jobs.peek();
 		return this.player.getName().getString() + " at " + this.player.blockPosition().toShortString() + (this.failure != null ? " FAILED: " + this.failure
@@ -141,16 +223,32 @@ final class Bot {
 		}
 
 		if (!inPlay()) {
+			if (this.tolerant) {
+				// Caught: the bot is out, as a person would be; its jobs stay undone.
+				this.interactions.release(this.player);
+				return;
+			}
+
 			fail("out of play in the middle of '" + job.name() + "'");
 			return;
 		}
 
-		if (!job.ready().getAsBoolean()) {
+		if (held()) {
+			// An orderly holds it, or it lies downed: nothing to do but wait (a bot does not struggle).
+			this.heldTicks++;
+			this.player.setSprinting(false);
 			return;
 		}
 
-		if (++this.jobTicks > PATIENCE) {
-			fail("'" + job.name() + "' took more than " + PATIENCE + " ticks");
+		if (!job.ready().getAsBoolean()) {
+			this.waitingTicks++;
+			return;
+		}
+
+		this.waitingTicks = 0;
+
+		if (++this.jobTicks > PATIENCE * (this.tolerant ? 3 : 1)) {
+			fail("'" + job.name() + "' took more than " + PATIENCE * (this.tolerant ? 3 : 1) + " ticks");
 			return;
 		}
 
@@ -160,7 +258,18 @@ final class Bot {
 			if (Doors.opening(level, this.door).orElse(DoorOpening.OPEN) == DoorOpening.OPEN) {
 				this.interactions.release(this.player);
 				this.door = null;
+				this.doorPressed = false;
 				this.doorsOpened++;
+			} else if (this.style.pushesDoors) {
+				// A short click: pressed this tick, let go the next — the door is pushed open with a bang.
+				if (this.doorPressed) {
+					this.interactions.release(this.player);
+				} else {
+					this.interactions.use(this.player, new InteractionTarget.OfBlock(this.door));
+				}
+
+				this.doorPressed = !this.doorPressed;
+				return;
 			} else {
 				this.interactions.use(this.player, new InteractionTarget.OfBlock(this.door));
 				return;
@@ -195,11 +304,14 @@ final class Bot {
 
 		this.using = false;
 		this.door = null;
+		this.doorPressed = false;
 		this.path = null;
 		this.target = null;
 		this.jobTicks = 0;
+		this.waitingTicks = 0;
 		// Whoever stands in a wire stays down until they are out of it.
-		this.player.setShiftKeyDown(inWire(this.player.position()));
+		this.player.setShiftKeyDown(this.style.mindsWires && inWire(this.player.position()));
+		this.player.setSprinting(false);
 		this.done.add(job.name());
 		this.jobs.poll();
 	}
@@ -216,13 +328,22 @@ final class Bot {
 		List<EnemyPaths.Waypoint> best = null;
 		double bestLength = Double.POSITIVE_INFINITY;
 
+		boolean overRooms = false;
+
 		for (BlockPos goal : goals) {
-			Optional<List<EnemyPaths.Waypoint>> found = this.round.enemies().paths(false).find(from, goal, 0.0, false);
+			EnemyPaths paths = this.round.enemies().paths(false);
+			Optional<List<EnemyPaths.Waypoint>> found = paths.find(from, goal, 0.0, false);
 
 			if (found.isPresent() && length(found.get()) < bestLength) {
 				best = found.get();
 				bestLength = length(best);
+				overRooms = paths.corridorUsed();
 			}
+		}
+
+		if (best != null) {
+			this.ways++;
+			this.waysOverRooms += overRooms ? 1 : 0;
 		}
 
 		if (best == null) {
@@ -273,7 +394,8 @@ final class Bot {
 		if (to.door() != null && Doors.opening(level, to.door()).orElse(DoorOpening.OPEN) != DoorOpening.OPEN
 				&& Math.hypot(delta.x, delta.z) <= DOOR_REACH) {
 			this.door = to.door();
-			this.player.setShiftKeyDown(inWire(pos));
+			this.player.setShiftKeyDown(this.style.mindsWires && inWire(pos));
+			this.player.setSprinting(false);
 			return;
 		}
 
@@ -282,12 +404,20 @@ final class Bot {
 			return;
 		}
 
-		boolean wire = wireAhead(pos, delta, distance);
-		this.player.setShiftKeyDown(wire);
-		double speed = wire ? CROUCH : WALK;
+		boolean wire = this.style.mindsWires && wireAhead(pos, delta, distance);
+		boolean wary = !wire && this.style == Style.QUIET && orderlyNear(pos);
+		boolean low = wire || wary;
+		boolean sprint = !low && this.style.sprints;
+		this.player.setShiftKeyDown(low);
+		this.player.setSprinting(sprint);
+		double speed = low ? CROUCH : sprint ? SPRINT : WALK;
 
 		if (wire) {
 			this.crouchedTicks++;
+		}
+
+		if (wary) {
+			this.lowTicks++;
 		}
 
 		Vec3 moved = distance <= speed ? to.pos() : pos.add(delta.scale(speed / distance));
@@ -299,6 +429,21 @@ final class Bot {
 		if (distance <= speed) {
 			this.next++;
 		}
+	}
+
+	/** Held by an orderly or lying downed. */
+	private boolean held() {
+		return this.round.body(this.player.getUUID()).map(body -> body.state().grabbed() || body.state().downed()).orElse(false);
+	}
+
+	private boolean orderlyNear(Vec3 pos) {
+		for (EnemyBrain brain : this.round.enemies().brains()) {
+			if (brain.mob().position().distanceTo(pos) < QUIET_RANGE) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private boolean inWire(Vec3 pos) {

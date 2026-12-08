@@ -1,0 +1,81 @@
+# The night runs of the bots (stage 12, «ночная симуляция»): pairs of bots of three manners — quiet, runner, noisy — play
+# every map against its orderlies on a set of seeds (NightlyGameTests); the summary of the job holds the share of rounds
+# won, the detections, the time of a round and the tick budget (tools/nightly_report.py). The rest of the server GameTests
+# run along. A lost round is a number of the report, not a failure; the job fails when a round never ends or a test fails.
+
+name: Nightly
+
+on:
+  schedule:
+    # 02:47 UTC, off the full hour.
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Seeds of each map and manner
+        default: '8'
+      maps:
+        description: Maps, comma separated
+        default: 'white_wing,white_block,white_annex'
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '25'
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  night:
+    name: Bots against the orderlies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-home-cache-excludes: caches/fabric-loom
+          cache-read-only: true
+      - name: Cache Minecraft files
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/fabric-loom
+          key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
+          restore-keys: loom-${{ runner.os }}-
+      - name: Play the nights
+        run: >
+          ./gradlew runGameTest --stacktrace
+          -Ppolnoch.nightly.seeds=${{ inputs.seeds || '8' }}
+          -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex' }}
+      - name: Sum up the nights
+        if: ${{ !cancelled() }}
+        run: python tools/nightly_report.py build/nightly/results.jsonl --out build/nightly/report.md
+      - name: Check the server log
+        if: ${{ !cancelled() }}
+        run: >
+          python tools/check_logs.py build/run/gameTest/logs/latest.log
+          --crash-dir build/run/gameTest/crash-reports
+          --require "Polnoch .* initialized"
+          --require "The night of polnoch:[a-z_]+: [0-9]+ rounds"
+      - name: Upload the night report and the log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-report
+          path: |
+            build/nightly/
+            build/run/gameTest/logs/
+            build/run/gameTest/crash-reports/
+          if-no-files-found: warn

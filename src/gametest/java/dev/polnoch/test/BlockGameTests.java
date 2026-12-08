@@ -57,7 +57,7 @@ public class BlockGameTests {
 	static final Identifier BLOCK = Polnoch.id("white_block");
 	private static final String ROOM = "map.polnoch.white_block.room.";
 	/** The block as the bots play it: the key card opens stairwell B, the exit is the vestibule of the reception hall. */
-	private static final BotGameTests.Course COURSE = new BotGameTests.Course(BLOCK, ROOM, "door_stairs", List.of("lamp_gate", "lamp_1", "fuse_box"), 4,
+	static final BotGameTests.Course COURSE = new BotGameTests.Course(BLOCK, ROOM, "door_stairs", List.of("lamp_gate", "lamp_1", "fuse_box"), 4,
 			count -> 6 + 2 * count, bot -> new BlockPos(2, WhiteBlock.GROUND_Y, 31 + bot));
 	private static final float EAST = -90.0F;
 

@@ -52,7 +52,7 @@ public class BotGameTests {
 	static final String ENVIRONMENT = "polnoch-test:bots";
 	private static final String ROOM = "map.polnoch.white_wing.room.";
 	/** The wing as the bots play it. */
-	private static final Course WING = new Course(SliceGameTests.WING, ROOM, "door_archive", List.of("lamp_lower_1", "lamp_upper_4", "fuse_box"), 3,
+	static final Course WING = new Course(SliceGameTests.WING, ROOM, "door_archive", List.of("lamp_lower_1", "lamp_upper_4", "fuse_box"), 3,
 			count -> 3 + count, bot -> new BlockPos(2, WhiteWing.GROUND_Y, 10 + bot % 3));
 	/**
 	 * Stage 12: the annex the generator made, as the bots play it — the key card opens the stairwell, the record lies in
@@ -178,7 +178,7 @@ public class BotGameTests {
 	 * Who does what. The first bot leads: it throws the switch and takes the record. The last one keeps the key card and
 	 * opens the door it is for. The fuses are shared out; everyone leaves by the exit.
 	 */
-	private static void plan(Round round, List<Bot> bots, Course course) {
+	static void plan(Round round, List<Bot> bots, Course course) {
 		ServerLevel level = round.level();
 		int count = bots.size();
 		Bot leader = bots.getFirst();
