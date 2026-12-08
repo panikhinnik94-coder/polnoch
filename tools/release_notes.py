@@ -18,7 +18,8 @@ from polnoch_tools import ROOT  # noqa: E402
 
 def changelog_section(version: str) -> str:
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    match = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+    # The section ends at the next heading of the second level: the next version, or the history of the stages.
+    match = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     if not match:
         raise SystemExit(f"CHANGELOG.md has no section for {version}")
     return match.group(1).strip()

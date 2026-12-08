@@ -25,9 +25,10 @@ Frames a stage changes on purpose are listed in tools/ci/screenshots/review.txt:
 difference, until the stage is accepted, the references are updated and the list is emptied. A line "*" prints every
 frame (to look through all of them before updating the references).
 
-The script never fails the job: it reports. Updating references: download the screenshots of a green run (or extract
-them from its log with tools/ci/print_images.py --extract, which names them build__run__<variant>ClientGameTest__...),
-look at them, then run --update with their directory.
+The script never fails the job: it reports. Updating references: extract the printed frames of a green run from its
+log (tools/ci/print_images.py --extract LOG DIR: the pictures are named ...compared__polnoch-<variant>-<name>.jpg), look
+at them, then run --update DIR: each picture gives the reference of its frame (the screenshot is its left part), the
+frames that were not printed keep theirs. Downloaded screenshots of a run (the artifact) work as well.
 """
 
 from __future__ import annotations
@@ -52,6 +53,8 @@ SHARP = 40
 DEFAULT_MEAN = 3.0
 DEFAULT_SHARE = 2.0
 SUFFIXES = {".png", ".jpg", ".jpeg"}
+# The pictures --print writes into the log are named so: "compared__polnoch-prod-gear-kit.png".
+COMPARED = "compared__"
 # "0012_polnoch-prod-gear-kit.png", or as print_images.py --extract names it:
 # "build__run__prodClientGameTest__screenshots__0012_polnoch-prod-gear-kit.jpg".
 NAME = re.compile(r"(?:^|__)(?:\d+_)?polnoch-(?P<variant>[a-z]+)-(?P<name>[a-z0-9-]+)\.(?:png|jpe?g)$")
@@ -104,14 +107,25 @@ def reference_copy(image):
     return Image.open(buffer)
 
 
+def load_frame(path: Path):
+    """A screenshot as RGB; of a picture printed by --print, its left part: the screenshot at full size."""
+    from PIL import Image
+
+    with Image.open(path) as image:
+        frame = image.convert("RGB")
+    if COMPARED in path.name:
+        frame = frame.crop((0, 0, round(frame.width / 1.5), frame.height))
+    return frame
+
+
 def small(path: Path):
     """The frame as it is compared: through the same steps as a reference (shrunk, a JPEG), then shrunk to 160x90."""
     import numpy as np
     from PIL import Image
 
-    with Image.open(path) as image:
-        frame = image.convert("RGB") if image.size == REFERENCE_SIZE else reference_copy(image).convert("RGB")
-        return np.asarray(frame.resize(COMPARE_SIZE, Image.Resampling.BOX), dtype=np.float32)
+    frame = load_frame(path)
+    frame = frame if frame.size == REFERENCE_SIZE else reference_copy(frame).convert("RGB")
+    return np.asarray(frame.resize(COMPARE_SIZE, Image.Resampling.BOX), dtype=np.float32)
 
 
 def difference(a, b) -> tuple[float, float, object]:
@@ -126,8 +140,7 @@ def composite(current: Path, reference: Path | None, diff) -> object:
     import numpy as np
     from PIL import Image, ImageDraw
 
-    with Image.open(current) as image:
-        shot = image.convert("RGB")
+    shot = load_frame(current)
     width, height = shot.size
     half = (width // 2, height // 2)
     canvas = Image.new("RGB", (width + half[0], height), (24, 24, 24))
@@ -152,9 +165,7 @@ def update(directories: list[Path]) -> int:
     for key, path in frames.items():
         target = REFERENCES / f"{key}.jpg"
         target.parent.mkdir(parents=True, exist_ok=True)
-        with Image.open(path) as image:
-            image.convert("RGB").resize(REFERENCE_SIZE, Image.Resampling.BOX).save(target, "JPEG", quality=85, optimize=True)
-        del image
+        load_frame(path).resize(REFERENCE_SIZE, Image.Resampling.BOX).save(target, "JPEG", quality=85, optimize=True)
     print(f"wrote {len(frames)} reference(s) into {REFERENCES.relative_to(ROOT)}")
     return 0 if frames else 1
 
@@ -249,7 +260,8 @@ def compare(directories: list[Path], print_frames: bool, report: Path | None) ->
         with tempfile.TemporaryDirectory() as temp:
             for key, path, reference, diff in to_print:
                 picture = composite(path, reference, diff)
-                out = Path(temp) / f"{key.replace('/', '-')}.png"
+                variant, name = key.split("/")
+                out = Path(temp) / f"{COMPARED}polnoch-{variant}-{name}.png"
                 picture.save(out)
                 print_image(out)
     return 0

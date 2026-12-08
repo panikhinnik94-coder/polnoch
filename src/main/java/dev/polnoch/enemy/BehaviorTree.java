@@ -36,8 +36,8 @@ public final class BehaviorTree {
 	).apply(instance, BehaviorTree::new)));
 
 	/**
-	 * The tree of the orderly as it is in its file: used when an enemy names a tree that is not loaded (a broken data
-	 * pack), so it still behaves.
+	 * The tree of the orderly as it is in its file. An enemy file whose tree is not loaded is not loaded either
+	 * ({@code ContentManager}); this one is for an enemy of a running round whose tree went with a reload.
 	 */
 	public static final BehaviorTree FALLBACK = new BehaviorTree(BehaviorNode.of(BehaviorNode.Type.SELECTOR, List.of(
 			BehaviorNode.of(BehaviorNode.Type.STUNNED),

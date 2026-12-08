@@ -269,7 +269,7 @@ NPC: Завхоз (одежда и мебель), медсестра Вера (�
 | Двери | `doors.open_seconds`, `close_seconds`, `ajar_percent`, `unlock_seconds`, `unboard_seconds` |
 | Метки команды | `pings.lifetime_seconds`, `pings.range` |
 | Обыск укрытия | `hiding_search.base_find_chance`, `seen_entering_bonus`, `hold_breath_find_chance` |
-| Числа врагов | файл врага `data/polnoch/polnoch/enemy/orderly.json`: поля — в [ARCHITECTURE.md](ARCHITECTURE.md#тип-enemy) |
+| Числа врагов | файл врага `data/polnoch/polnoch/enemy/orderly.json`: поля — в [architecture/content.md](architecture/content.md#тип-enemy); числа поведения (упреждение, кровь, сколько смотрит) — в его дереве поведения `behavior_tree/orderly.json`, поля — в [architecture/enemies.md](architecture/enemies.md#дерево-поведения) |
 | Числа скрытности | `stealth.still_multiplier`, `sprint_multiplier`, `step_blocks`, `carpet_multiplier`, `metal_multiplier`, `glass_multiplier`, `water_multiplier`, `wall_cost`, `door_cost`, `hide_seconds`, `hold_breath_seconds`, `breath_recovery_seconds`, `heartbeat_range`, `throw_speed` |
 | Числа среза | `stealth.tripwire_disarm_seconds`; остальное — в файле испытания `data/polnoch/polnoch/trial/white_wing.json`: `enemy_count`, `tripwires`, `timings`, `hold_seconds` задач, действие `noise` (`amount`), таймер `hint`; лут — `loot/white/*.json` |
 | Числа корпуса | файл испытания `data/polnoch/polnoch/trial/white_block.json`: `enemy_count`, `tripwires`, `timings` (`time_limit_minutes`, `rating_s_minutes`, `rating_a_minutes`), таймеры `hint` и `hint_card`, действие `noise`; карта — `tools/map_white_block.py`; лут — `loot/white/*.json` |
@@ -300,7 +300,7 @@ NPC: Завхоз (одежда и мебель), медсестра Вера (�
   (`Habit.SLOTS`; слоты по разряду — этап 14). Выдаёт привычку экран выбора снаряжения или отладочная команда
   `/polnoch trial habit <игрок> <привычка> [on|off]`; серверный тест `GearGameTests.gearMatchesBible` сверяет их
   с «Числами снаряжения».
-- **Снаряжение** (этап 5) — пакет `dev.polnoch.gear`, устройство — в [ARCHITECTURE.md](ARCHITECTURE.md#снаряжение).
+- **Снаряжение** (этап 5) — пакет `dev.polnoch.gear`, устройство — в [architecture/gear.md](architecture/gear.md#снаряжение).
   Расходники — тип `consumable` (id файла = id предмета), модули — тип `module` (4 уровня в файле), лут — тип `loot`
   (`loot/<зона>/<контейнер>.json`), ПНВ и отмычка — поля `night_vision` и `gear` баланса. Числа без поля в JSON —
   константы: эффект ночного зрения при мерцании живёт 8 с и обновляется раз в 2 с (`Gear.FLICKER_TICKS`); таймеры
@@ -317,21 +317,29 @@ NPC: Завхоз (одежда и мебель), медсестра Вера (�
   «стоит» после 10 тиков без движения и удержание в укрытии с отступом 0,35 бл. (`Concealment`), снова задержать дыхание
   с 30 % (`Concealment.BREATH_AGAIN_PERCENT`), битое стекло присев ×0,5 (`Concealment.GLASS_CROUCH_SHARE`), отскоки кирпича
   (`ThrownDistraction`), пауза между бросками (`DistractionItem.COOLDOWN_TICKS`), привычки этапа 3 (`Habit`).
-- **Враги** (этап 4) — пакет `dev.polnoch.enemy`, устройство — в [ARCHITECTURE.md](ARCHITECTURE.md#ии-врагов). Числа врага —
+- **Враги** (этап 4) — пакет `dev.polnoch.enemy`, устройство — в [architecture/enemies.md](architecture/enemies.md#ии-врагов). Числа врага —
   в его JSON (тип контента `enemy`), серверный тест `EnemyGameTests.enemiesFromJson` сверяет санитара с таблицей «Числа
   врагов». Число врагов — `enemies.base` и `enemies.per_player` из баланса, а если в файле испытания есть `enemy_count`
   (этап 6) — оттуда. Числа без поля в JSON — константы:
   `EnemyBrain` — ±25° сквозь жалюзи (`LOUVRE_HALF_ANGLE`), «видел, как залез» за 1,5 с и до 16 бл. (`ENTER_MEMORY`,
-  `ENTER_RANGE`), интерес живёт 5 с, оглядывается 2 с, заглядывает в укрытие 1,3 с (бросок на 0,7 с), упреждение до 1 с
-  и 4 бл., ближе 2,5 бл. — прямо на цель, промах — пауза 0,5 с, кровь в 10 бл.; `Enemies` — 4 поиска пути за тик на раунд и в среднем
+  `ENTER_RANGE`), интерес живёт 5 с; с этапа 22 числа листьев дерева поведения — в его файле
+  (`behavior_tree/orderly.json`): на точке поиска оглядывается 2 с (`search.look_seconds`), заглядывает в укрытие 1,3 с
+  с броском на 0,7 с (`hiding_search.look_seconds`, `find_at_seconds`), упреждение до 1 с и 4 бл. (`chase.lead_seconds`,
+  `lead_blocks`), ближе 2,5 бл. — прямо на цель (`direct_range`), промах — пауза 0,5 с (`miss_pause_seconds`), кровь
+  в 10 бл. (`lost.blood_range`); те же числа — значения по умолчанию в коде (`BehaviorNode`); `Enemies` — 4 поиска пути за тик на раунд и в среднем
   не больше 8000 клеток поиска за тик (долгий поиск «отрабатывается» следующими тиками, с v0.2.0), точка или укрытие закреплены за врагом 30 с, обысканное укрытие 20 с «свежее», держит в 0,8 бл. перед собой, борьба
   убывает 0,4 % за тик; `EnemyPaths` — ступень 0,6 бл., спуск до 3 бл., сдаётся после 24 000 клеток (с v0.2.0: на большой карте
   путь к шуму этажом выше идёт в обход через дальнюю лестницу);
   `EnemyNavigator` — меньше 0,25 бл. за секунду — застрял и ищет путь заново, трижды подряд — цель недостижима.
+- **Технологическое ядро** (этап 22) — общие системы без своих чисел баланса: поле света (`stealth.LightField`; свет
+  точечного источника падает на 1 за блок; тестовый прожектор `/polnoch light spot` — свет 15, 24 бл., конус 30°,
+  точечный — 15 бл., `command.LightCommand`), запись раунда (`trial.RoundRecorder`: места 4 раза в секунду, 100 последних
+  записей), бюджет тика (`core.TickBudget`; лимиты теста — `CoreGameTests`: 3 луча зрения на пару «враг — игрок»,
+  клеток пути 8000 в среднем и 32 000 в худшем тике, клеток звука 10 000 и 60 000).
 - **Лимит времени испытания** — `trial_minutes.limit` (30 мин), если в файле испытания не задан свой `time_limit_minutes`.
   Число игроков в раунде ограничено `players.max` (4).
 - **Испытания** — файлы типа контента `trial` (`data/polnoch/polnoch/trial/*.json`), формат — в
-  [ARCHITECTURE.md](ARCHITECTURE.md#формат-файла-испытания). Первое — `polygon_0.json`, учебный «Полигон-0»:
+  [architecture/trial.md](architecture/trial.md#формат-файла-испытания). Первое — `polygon_0.json`, учебный «Полигон-0»:
   3 этапа (питание, погрузка, выход) и 8 задач всех типов (с этапа 2 — ещё ключ-карта от пультовой); с этапа 3 на карте
   есть укрытия и громкие полы, а в карманах на старте — бутылка и кирпич; с этапа 4 по двум маршрутам ходят два санитара;
   с этапа 5 — три ящика снабжения, две тумбочки и аптечка с лутом, запертая боковая дверь пультовой (для отмычки), газ

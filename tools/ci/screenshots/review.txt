@@ -1,13 +1,7 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line;
 # "*" prints every frame). Emptied once the stage is accepted and the references are updated from its run.
 #
-# Stage 22: the AI overlay names the leaf of the behavior tree; the network protocol is 10; the host reads the path of
-# the round's record among the results in the chat.
-prod/dedicated-server
-prod/enemy-overlay
-prod/enemy-chase
-prod/enemy-free
-prod/enemy-grabbed
-prod/trial-results
-prod/trial-returned
-pack/trial-returned
+# Stage 22: every frame, once — the client plays as "Subject" now (the name in the panels, the hand of its skin), the
+# AI overlay names the leaf of the behavior tree, the debug badge says 0.2.1 and protocol 10, the host reads the path of
+# the round's record among the results. The references are written anew from this run.
+*

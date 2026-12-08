@@ -1,0 +1,74 @@
+# Загрузчик JSON-контента
+
+*Часть описания [архитектуры](../ARCHITECTURE.md).*
+
+Каждый вид контента — это `ContentType<T>` с именем, Codec и валидатором. Файлы лежат в
+`data/<namespace>/polnoch/<тип>/<путь>.json` мода или любого набора данных. Например, файл
+`data/polnoch/polnoch/balance/default.json` даёт запись `polnoch:default` типа `balance`.
+Двойное `polnoch` — это пространство имён плюс папка мода: так чужой набор данных может добавить
+`data/mypack/polnoch/enemies/x.json`, и папки разных модов не пересекаются.
+
+Загрузка идёт при старте сервера и при каждой перезагрузке данных (`/reload` или `/polnoch reload`)
+через `SimpleReloadListener` Fabric API: чтение и разбор в фоне, подмена данных на главном потоке.
+
+Проверки и ошибки:
+
+1. Разбор JSON строгий (`StrictJsonParser`). Ошибка синтаксиса → `invalid JSON: ... line N column M`.
+2. Структура: `PolnochCodecs.strict` отклоняет неизвестные поля и подсказывает похожее (`unknown field 'rnu' (did you mean 'run'?)`),
+   отсутствующие поля называются по имени (`missing field 'sprint_seconds'`), к ошибке добавляется путь (`stamina: ...`).
+3. Правила, которых нет в Codec (диапазоны, связи полей), — валидатор типа, сообщения вида
+   `noise_radius.run: must be between 0 and 128, got -3`.
+
+Сломанный файл пропускается, остальные загружаются. В лог — по строке ERROR на каждую проблему:
+`Content error [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'`,
+затем итог `Content loaded: balance=1, trial=3, enemy=1, behavior_tree=1, habit=12, consumable=9, module=6, loot=8 (0 errors)`
+(у сервера GameTest с тестовым набором данных — `enemy=2, behavior_tree=2`). `ContentManager.lastReport()` хранит итог для команды и тестов.
+
+Новый тип контента: запись-record с Codec на `PolnochCodecs.field/strict`, метод валидации на `Checks`,
+одна строка `register(new ContentType<>(...))` в `ContentManager`, серверный GameTest.
+
+## Тип `balance`
+
+Стартовые числа баланса из Библии; соответствие таблицы и полей — в [BIBLE.md](../BIBLE.md#где-это-в-коде).
+Числа читаются как `double` (кроме счётчиков и процентов), чтобы их можно было подстраивать дробно.
+
+## Тип `enemy`
+
+Этап 4. Враг описан файлом `data/<ns>/polnoch/enemy/<id>.json`; первый — `polnoch:orderly` (санитар). Числа санитара —
+в [BIBLE.md](../BIBLE.md) (таблица «Числа врагов»); поля:
+
+| Группа | Поля | Смысл |
+| --- | --- | --- |
+| — | `name` | Ключ имени для игрока (`entity.polnoch.orderly`) |
+| `senses` | `sight_multiplier`, `field_of_view`, `touch_range`, `hearing_multiplier`, `hearing_threshold` | × дальности, с которой видна заметность игрока; полный угол конуса, °; «чует» вплотную в любую сторону, бл.; × силы шума; тише порога — не слышит |
+| `speeds` | `patrol`, `search`, `chase` | Скорость, бл./с: патруль, проверка и поиск, погоня (и тревога) |
+| `suspicion` | `alert`, `investigate`, `alert_seconds`, `forget_seconds` | Интерес, с которого останавливается и смотрит; с которого идёт проверить; сколько смотрит; за сколько гаснет полоса обнаружения без новых сведений |
+| `memory` | `chase_seconds`, `lose_seconds`, `search_seconds`, `search_radius`, `hiding_spots` | Сколько гонится вслепую до «потери цели»; через сколько без сведений теряет цель; сколько ищет; радиус поиска; сколько укрытий обыскивает |
+| `doors` | `open_seconds`, `break_seconds` | Открыть дверь руками; выбить доски |
+| `attacks` | `reach`, `windup_seconds`, `hit_damage_percent`, `hit_cooldown_seconds`, `grab_cooldown_seconds`, `grab_seconds`, `struggle_per_press`, `throw_speed`, `throw_damage_percent`, `stun_seconds`; необязательные `grab_respite_seconds`, `hit_respite_seconds` (v0.2.0, по умолчанию 0) | Удар и захват: досягаемость, замах, урон удара в % полного здоровья, пауза между ударами и захватами, время вырваться, доля за нажатие, скорость и урон броска, оглушение; передышка игрока после захвата и после удара — от всех врагов сразу |
+| `behavior` (необязательно) | `opens_doors`, `breaks_boards`, `searches_hiding_spots`, `shouts`, `follows_blood`, `grabs` | Что враг делает вообще; всё по умолчанию `true` |
+| — | `shout_radius`, `patrol_pause_seconds` | Радиус крика тревоги; остановка на точке маршрута |
+| — | `tree` (необязательно, этап 22) | Дерево поведения врага — запись типа `behavior_tree`; по умолчанию `polnoch:orderly`. Дерева с таким id не загружено — файл врага сломан и пропускается: `tree: behavior tree 'polnoch:x' is not loaded (trees: [...])` |
+
+Валидатор проверяет диапазоны и связи (`suspicion.alert` ≤ `investigate`, `memory.chase_seconds` ≤ `lose_seconds`);
+ошибки, как у других типов: `memory.chase_seconds: must not be greater than memory.lose_seconds`.
+
+## Тип `behavior_tree`
+
+Этап 22. Дерево поведения врага: `data/<ns>/polnoch/behavior_tree/<имя>.json`, `{"root": {...}}`; первое —
+`polnoch:orderly`, дерево санитара. Узлы, их поля и правила дерева — в [enemies.md](enemies.md#дерево-поведения).
+Ошибки называют путь узла: `root.children[3].lead_seconds: must be between 0 and 5, got 9`,
+`root.children[9].blood_range: is not used by node 'patrol'`, `root: a tree needs the node 'patrol'`.
+
+## Типы `habit`, `consumable`, `module`, `loot`
+
+Этап 5; числа — в [BIBLE.md](../BIBLE.md) (таблица «Числа снаряжения»), устройство — в разделе [«Снаряжение»](gear.md#снаряжение).
+
+| Тип | Файл | Поля |
+| --- | --- | --- |
+| `habit` | `habit/<id>.json` | `name`, `description` (ключи lang), `modifiers`: `[{"stat": "search_time", "multiply": 0.6}]` или `{"stat": "consumable_slots", "add": 1}`. Числа (`player.Stat`): множители `sprint_time`, `step_noise`, `breath_time`, `revive_time`, `vault_time`, `dark_visibility`, `night_vision_drain`, `lockpick_zone`, `search_time`, `search_noise`, `clouding_time`; счётчики `consumable_slots`, `self_revives` |
+| `consumable` | `consumable/<id>.json`, id = id предмета | `effect` (`heal`, `cure`, `battery`, `throw`, `stun`, `lockpick`), `use_seconds`, `stack` (сколько в ячейке), `noise`; у `heal` — `heal_stages`, у `stun` — `stun_seconds` и `reach`, у `throw` — необязательное `stun_seconds` (v0.2.0: оглушение врага, в которого попали); `loadout` (v0.2.0, по умолчанию `true`) — можно ли взять предмет с собой при выборе снаряжения. Лишнее для эффекта поле — ошибка |
+| `module` | `module/<id>.json` | `name`, `description`, `effect` (`spark`, `vigor`, `echo`, `fog`, `cricket`, `snare`) и ровно 4 `levels` — база и три улучшения, каждое целиком: `cooldown_seconds`, `charges` (по умолчанию 1) и поля эффекта (`range`, `angle`, `radius`, `seconds`, `noise`, `heal_stages`, `speed_percent`, `slow_percent`, `throw_speed`, `interval_seconds`), `perks` — что открывает улучшение (`revive`, `cure_clouding`, `show_traps`, `team`, `silent`, `voice`, `hidden`; у каждого эффекта свои). Валидатор требует поля своего эффекта и запрещает чужие |
+| `loot` | `loot/<зона>/<контейнер>.json` | `search_seconds`, `noise`, `pools` — по пулу на каждую сложность (`easy`, `normal`, `hard`): `rolls {min, max}`, `empty_weight` и `entries [{item, weight, count}]`; предмет должен быть в реестре |
+
+Испытание называет свои таблицы в поле `loot` (см. формат файла испытания).

@@ -136,6 +136,39 @@ public final class ContentManager {
 		return new Loaded<>(type, entries);
 	}
 
+	/**
+	 * Links between the loaded types (stage 22): the behavior tree an enemy names must be loaded. An enemy whose tree is
+	 * not is a broken file, skipped like one, and its problem names the field.
+	 */
+	private static void link(List<Loaded<?>> loaded, List<ContentProblem> problems) {
+		Map<Identifier, BehaviorTree> trees = entries(loaded, BEHAVIOR_TREE);
+		Map<Identifier, EnemyDefinition> enemies = entries(loaded, ENEMY);
+		FileToIdConverter lister = ENEMY.lister();
+
+		enemies.entrySet().removeIf(entry -> {
+			Identifier tree = entry.getValue().tree();
+
+			if (trees.containsKey(tree)) {
+				return false;
+			}
+
+			problems.add(new ContentProblem(ENEMY.name(), entry.getKey(), lister.idToFile(entry.getKey()),
+					"tree: behavior tree '" + tree + "' is not loaded (trees: " + trees.keySet() + ")"));
+			return true;
+		});
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> Map<Identifier, T> entries(List<Loaded<?>> loaded, ContentType<T> type) {
+		for (Loaded<?> entry : loaded) {
+			if (entry.type() == type) {
+				return (Map<Identifier, T>) entry.entries();
+			}
+		}
+
+		throw new IllegalStateException("content type " + type.name() + " was not loaded");
+	}
+
 	private record Prepared(List<Loaded<?>> loaded, List<ContentProblem> problems) {
 	}
 
@@ -156,6 +189,7 @@ public final class ContentManager {
 				loaded.add(load(type, manager, problems));
 			}
 
+			link(loaded, problems);
 			return new Prepared(loaded, problems);
 		}
 

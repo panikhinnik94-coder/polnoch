@@ -29,4 +29,4 @@ python tools/gen_maps.py --preview-only  # только превью
 
 Превью проверяются глазами. Ручная правка файла карты без правки генератора запрещена
 (см. [docs/CONVENTIONS.md](../docs/CONVENTIONS.md)): CI её отклонит. Что именно проверяет скрипт — в
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#карты).
+[docs/architecture/maps.md](../docs/architecture/maps.md#карты).
