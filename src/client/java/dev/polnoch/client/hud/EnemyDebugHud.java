@@ -234,7 +234,7 @@ public final class EnemyDebugHud {
 
 	/** Where a point of the world is on the screen, or null when it is behind the camera or off the screen. */
 	private static int[] onScreen(Minecraft minecraft, GuiGraphicsExtractor graphics, Vec3 world) {
-		Vec3 ndc = minecraft.gameRenderer.projectPointToScreen(world);
+		Vec3 ndc = HudProjection.project(minecraft, world);
 
 		if (ndc.z > 1.0 || Math.abs(ndc.x) > 1.0 || Math.abs(ndc.y) > 1.0) {
 			return null;

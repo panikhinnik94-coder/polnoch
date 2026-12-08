@@ -319,7 +319,7 @@ public final class GearHud {
 
 		for (int corner = 0; corner < 8; corner++) {
 			Vec3 point = new Vec3((corner & 1) == 0 ? box.minX : box.maxX, (corner & 2) == 0 ? box.minY : box.maxY, (corner & 4) == 0 ? box.minZ : box.maxZ);
-			Vec3 ndc = minecraft.gameRenderer.projectPointToScreen(point);
+			Vec3 ndc = HudProjection.project(minecraft, point);
 
 			if (ndc.z > 1.0) {
 				return null;

@@ -74,22 +74,14 @@ public class NightlyGameTests {
 		night(helper, BotGameTests.ANNEX);
 	}
 
-	/** Every manner on every seed of the map, one round after another; nothing when the map is not on the list. */
+	/** Every manner on every seed of the map: the manners side by side, the seeds one after another; nothing when the map is not on the list. */
 	private static void night(GameTestHelper helper, BotGameTests.Course course) {
 		if (!maps().contains(course.trial().getPath())) {
 			helper.succeed();
 			return;
 		}
 
-		List<Run> runs = new ArrayList<>();
-
-		for (int i = 0; i < seeds(); i++) {
-			for (Bot.Style style : Bot.Style.values()) {
-				runs.add(new Run(style, FIRST_SEED + i));
-			}
-		}
-
-		new Night(helper, course, runs).start();
+		new Night(helper, course, seeds()).start();
 	}
 
 	static int seeds() {
@@ -98,10 +90,6 @@ public class NightlyGameTests {
 
 	static List<String> maps() {
 		return Arrays.stream(System.getProperty(MAPS, "white_annex").split(",")).map(String::trim).filter(map -> !map.isEmpty()).toList();
-	}
-
-	/** One round: a manner and a seed (every manner plays the same layouts). */
-	private record Run(Bot.Style style, long seed) {
 	}
 
 	/** Writes a line of the report; the first line of a run of the game starts the file anew. */
@@ -127,52 +115,48 @@ public class NightlyGameTests {
 		return Math.round(value * 1000.0) / 1000.0;
 	}
 
-	/** The rounds of one map, one after another, a step a tick. */
+	/**
+	 * The rounds of one map, a step a tick: a lane for each manner, side by side (each round takes a pavilion; a round
+	 * that finds none waits in its briefing), each lane plays its seeds one after another, so every manner plays the same
+	 * layouts.
+	 */
 	private static final class Night {
-		private enum Phase {
-			START,
-			BRIEFING,
-			PLAYING,
-			ENDING
-		}
-
 		private final GameTestHelper helper;
 		private final MinecraftServer server;
 		private final InteractionManager interactions;
 		private final BotGameTests.Course course;
-		private final List<Run> runs;
-		private int index;
-		private Phase phase = Phase.START;
-		private Round round;
-		private List<ServerPlayer> players = List.of();
-		private List<Bot> bots = List.of();
-		private String cut = "";
+		private final int seeds;
+		private final List<Lane> lanes = new ArrayList<>();
 		private long lastTick = -1;
 		private boolean over;
 		private boolean failed;
 		private int won;
+		private int played;
 
-		Night(GameTestHelper helper, BotGameTests.Course course, List<Run> runs) {
+		Night(GameTestHelper helper, BotGameTests.Course course, int seeds) {
 			this.helper = helper;
 			this.server = helper.getLevel().getServer();
 			this.interactions = SliceGameTests.interactions(helper);
 			this.course = course;
-			this.runs = runs;
+			this.seeds = seeds;
+
+			for (Bot.Style style : Bot.Style.values()) {
+				this.lanes.add(new Lane(style));
+			}
 		}
 
 		void start() {
 			this.helper.onEachTick(this::tick);
 			this.helper.runBeforeTestEnd(() -> {
 				if (!this.over && !this.failed) {
-					cleanUp();
+					this.lanes.forEach(Lane::cleanUp);
 					throw this.helper.assertionException("the night of " + this.course.trial() + " did not end: " + describe());
 				}
 			});
 		}
 
 		private String describe() {
-			return "round " + (this.index + 1) + " of " + this.runs.size() + " " + (this.index < this.runs.size() ? this.runs.get(this.index) : "") + " "
-					+ this.phase + " " + this.round + " bots: " + this.bots.stream().map(Bot::describe).collect(Collectors.joining("; "));
+			return this.lanes.stream().map(Lane::describe).collect(Collectors.joining(" | "));
 		}
 
 		private void tick() {
@@ -185,144 +169,183 @@ public class NightlyGameTests {
 			this.lastTick = tick;
 
 			try {
-				step();
+				for (Lane lane : this.lanes) {
+					lane.step();
+				}
 			} catch (RuntimeException | Error e) {
 				this.failed = true;
 				Polnoch.LOGGER.info("The night of {} failed: {} | {}", this.course.trial(), e.getMessage(), describe());
-				cleanUp();
+				this.lanes.forEach(Lane::cleanUp);
 				throw e;
 			}
-		}
 
-		private void step() {
-			Run run = this.runs.get(this.index);
-
-			switch (this.phase) {
-				case START -> {
-					// Short names (a player name has 16 letters at most): the map's and the manner's first letters.
-					String prefix = "nt" + this.course.trial().getPath().replace("white_", "").charAt(0) + run.style().id().charAt(0);
-					this.players = IntStream.range(0, BOTS).mapToObj(i -> TestPlayers.join(this.server, prefix + i)).toList();
-					this.round = SliceGameTests.start(this.helper, this.course.trial(), this.players, RoundOptions.instant(run.seed()).withEnemies(true));
-					this.bots = List.of();
-					this.cut = "";
-					this.phase = Phase.BRIEFING;
-				}
-				case BRIEFING -> {
-					if (this.round.state() == RoundState.PLAYING) {
-						this.bots = this.players.stream().map(player -> new Bot(player, this.round, this.interactions, run.style(), true)).toList();
-						BotGameTests.plan(this.round, this.bots, this.course);
-						this.phase = Phase.PLAYING;
-					} else if (this.round.state() == RoundState.CLOSED) {
-						throw this.helper.assertionException("the round closed before the play: " + this.round);
-					}
-				}
-				case PLAYING -> {
-					if (this.round.outcome() != RoundOutcome.NONE) {
-						this.phase = Phase.ENDING;
-						return;
-					}
-
-					for (Bot bot : this.bots) {
-						bot.tick();
-					}
-
-					String stuck = stuck();
-
-					if (stuck != null) {
-						this.cut = stuck;
-						this.round.finish(RoundOutcome.ABORTED);
-						this.phase = Phase.ENDING;
-					}
-				}
-				case ENDING -> {
-					if (this.round.state() != RoundState.CLOSED) {
-						return;
-					}
-
-					write(run);
-					this.players.forEach(player -> TestPlayers.leave(this.server, player));
-					this.players = List.of();
-					this.index++;
-
-					if (this.index < this.runs.size()) {
-						this.phase = Phase.START;
-						return;
-					}
-
-					this.over = true;
-					Polnoch.LOGGER.info("The night of {}: {} rounds, {} won", this.course.trial(), this.runs.size(), this.won);
-					this.helper.succeed();
-				}
+			if (this.lanes.stream().allMatch(Lane::done)) {
+				this.over = true;
+				Polnoch.LOGGER.info("The night of {}: {} rounds, {} won", this.course.trial(), this.played, this.won);
+				this.helper.succeed();
 			}
 		}
 
-		/** Why the round cannot go on, or null: every bot still in play has given up, or waits for what does not come. */
-		private String stuck() {
-			List<Bot> playing = this.bots.stream().filter(bot -> !bot.out()).toList();
+		/** The rounds of one manner, seed after seed. */
+		private final class Lane {
+			private final Bot.Style style;
+			private int index;
+			private Phase phase = Phase.START;
+			private Round round;
+			private List<ServerPlayer> players = List.of();
+			private List<Bot> bots = List.of();
+			private String cut = "";
 
-			if (playing.isEmpty()) {
-				// Everyone is out: the round ends by itself.
+			Lane(Bot.Style style) {
+				this.style = style;
+			}
+
+			boolean done() {
+				return this.index >= Night.this.seeds;
+			}
+
+			long seed() {
+				return FIRST_SEED + this.index;
+			}
+
+			String describe() {
+				return this.style.id() + (done() ? " done" : " seed " + seed() + " " + this.phase + " " + this.round + " bots: "
+						+ this.bots.stream().map(Bot::describe).collect(Collectors.joining("; ")));
+			}
+
+			void step() {
+				if (done()) {
+					return;
+				}
+
+				switch (this.phase) {
+					case START -> {
+						// Short names (a player name has 16 letters at most): the map's and the manner's first letters.
+						String prefix = "nt" + Night.this.course.trial().getPath().replace("white_", "").charAt(0) + this.style.id().charAt(0);
+						this.players = IntStream.range(0, BOTS).mapToObj(i -> TestPlayers.join(Night.this.server, prefix + i)).toList();
+						this.round = SliceGameTests.start(Night.this.helper, Night.this.course.trial(), this.players,
+								RoundOptions.instant(seed()).withEnemies(true));
+						this.bots = List.of();
+						this.cut = "";
+						this.phase = Phase.BRIEFING;
+					}
+					case BRIEFING -> {
+						if (this.round.state() == RoundState.PLAYING) {
+							this.bots = this.players.stream().map(player -> new Bot(player, this.round, Night.this.interactions, this.style, true)).toList();
+							BotGameTests.plan(this.round, this.bots, Night.this.course);
+							this.phase = Phase.PLAYING;
+						} else if (this.round.state() == RoundState.CLOSED) {
+							throw Night.this.helper.assertionException("the round closed before the play: " + this.round);
+						}
+					}
+					case PLAYING -> {
+						if (this.round.outcome() != RoundOutcome.NONE) {
+							this.phase = Phase.ENDING;
+							return;
+						}
+
+						for (Bot bot : this.bots) {
+							bot.tick();
+						}
+
+						String stuck = stuck();
+
+						if (stuck != null) {
+							this.cut = stuck;
+							this.round.finish(RoundOutcome.ABORTED);
+							this.phase = Phase.ENDING;
+						}
+					}
+					case ENDING -> {
+						if (this.round.state() != RoundState.CLOSED) {
+							return;
+						}
+
+						write();
+						this.players.forEach(player -> TestPlayers.leave(Night.this.server, player));
+						this.players = List.of();
+						this.index++;
+						this.phase = Phase.START;
+					}
+				}
+			}
+
+			/** Why the round cannot go on, or null: every bot still in play has given up, or waits for what does not come. */
+			private String stuck() {
+				List<Bot> playing = this.bots.stream().filter(bot -> !bot.out()).toList();
+
+				if (playing.isEmpty()) {
+					// Everyone is out: the round ends by itself.
+					return null;
+				}
+
+				if (playing.stream().allMatch(bot -> bot.failure() != null || bot.idle() || bot.waitingTicks() > STUCK_TICKS)) {
+					return playing.stream().map(bot -> bot.failure() != null ? "gave up: " + bot.failure() : bot.idle() ? "nothing left to do"
+							: "waited " + bot.waitingTicks() + " ticks").collect(Collectors.joining("; "));
+				}
+
 				return null;
 			}
 
-			if (playing.stream().allMatch(bot -> bot.failure() != null || bot.idle() || bot.waitingTicks() > STUCK_TICKS)) {
-				return playing.stream().map(bot -> bot.failure() != null ? "gave up: " + bot.failure() : bot.idle() ? "nothing left to do"
-						: "waited " + bot.waitingTicks() + " ticks").collect(Collectors.joining("; "));
+			private void write() {
+				TrialResults results = this.round.results().orElseThrow(() -> Night.this.helper.assertionException("no results of " + this.round));
+				TickBudget budget = this.round.budget();
+				int escaped = (int) results.players().stream().filter(player -> player.role() == PlayerRole.ESCAPED).count();
+				JsonObject line = new JsonObject();
+				line.addProperty("map", Night.this.course.trial().toString());
+				line.addProperty("style", this.style.id());
+				line.addProperty("seed", seed());
+				line.addProperty("bots", BOTS);
+				line.addProperty("outcome", results.outcome().id());
+				line.addProperty("cut", this.cut);
+				line.addProperty("ticks", results.durationTicks());
+				line.addProperty("rating", results.rating().name());
+				line.addProperty("stages", results.stagesDone());
+				line.addProperty("stages_total", results.stagesTotal());
+				line.addProperty("detections", results.detections());
+				line.addProperty("escaped", escaped);
+				line.addProperty("tripwires", this.round.traps().triggered());
+				line.addProperty("doors", this.bots.stream().mapToInt(Bot::doorsOpened).sum());
+				line.addProperty("walked", Math.round(this.bots.stream().mapToDouble(Bot::walked).sum()));
+				line.addProperty("held_ticks", this.bots.stream().mapToInt(Bot::heldTicks).sum());
+				line.addProperty("ways", this.bots.stream().mapToInt(Bot::ways).sum());
+				line.addProperty("ways_over_rooms", this.bots.stream().mapToInt(Bot::waysOverRooms).sum());
+				line.addProperty("tick_ms", rounded(budget.averageMillis()));
+				line.addProperty("tick_ms_p95", rounded(budget.percentileMillis(0.95)));
+				line.addProperty("tick_ms_worst", rounded(budget.worstMillis()));
+
+				for (TickBudget.Work work : TickBudget.Work.values()) {
+					String key = work.name().toLowerCase(Locale.ROOT);
+					line.addProperty(key, rounded(budget.average(work)));
+					line.addProperty(key + "_worst", budget.worst(work));
+				}
+
+				append(line.toString());
+				Night.this.played++;
+				Night.this.won += results.outcome().success() ? 1 : 0;
+				Polnoch.LOGGER.info("Night run of {}: {} seed {}, {} bots: {}{} in {}, {} of {} stages, {} escaped, {} detections, {} tripwires set off, "
+						+ "{} of {} ways over the room graph; a tick {} ms on average, {} ms for 95 %, {} ms at worst", Night.this.course.trial(),
+						this.style.id(), seed(), BOTS, results.outcome().id(), this.cut.isEmpty() ? "" : " (" + this.cut + ")", results.time(),
+						results.stagesDone(), results.stagesTotal(), escaped, results.detections(), this.round.traps().triggered(),
+						line.get("ways_over_rooms").getAsInt(), line.get("ways").getAsInt(), line.get("tick_ms").getAsDouble(),
+						line.get("tick_ms_p95").getAsDouble(), line.get("tick_ms_worst").getAsDouble());
 			}
 
-			return null;
-		}
+			void cleanUp() {
+				if (this.round != null && this.round.outcome() == RoundOutcome.NONE) {
+					this.round.finish(RoundOutcome.ABORTED);
+				}
 
-		private void write(Run run) {
-			TrialResults results = this.round.results().orElseThrow(() -> this.helper.assertionException("no results of " + this.round));
-			TickBudget budget = this.round.budget();
-			int escaped = (int) results.players().stream().filter(player -> player.role() == PlayerRole.ESCAPED).count();
-			JsonObject line = new JsonObject();
-			line.addProperty("map", this.course.trial().toString());
-			line.addProperty("style", run.style().id());
-			line.addProperty("seed", run.seed());
-			line.addProperty("bots", BOTS);
-			line.addProperty("outcome", results.outcome().id());
-			line.addProperty("cut", this.cut);
-			line.addProperty("ticks", results.durationTicks());
-			line.addProperty("rating", results.rating().name());
-			line.addProperty("stages", results.stagesDone());
-			line.addProperty("stages_total", results.stagesTotal());
-			line.addProperty("detections", results.detections());
-			line.addProperty("escaped", escaped);
-			line.addProperty("tripwires", this.round.traps().triggered());
-			line.addProperty("doors", this.bots.stream().mapToInt(Bot::doorsOpened).sum());
-			line.addProperty("walked", Math.round(this.bots.stream().mapToDouble(Bot::walked).sum()));
-			line.addProperty("held_ticks", this.bots.stream().mapToInt(Bot::heldTicks).sum());
-			line.addProperty("ways", this.bots.stream().mapToInt(Bot::ways).sum());
-			line.addProperty("ways_over_rooms", this.bots.stream().mapToInt(Bot::waysOverRooms).sum());
-			line.addProperty("tick_ms", rounded(budget.averageMillis()));
-			line.addProperty("tick_ms_p95", rounded(budget.percentileMillis(0.95)));
-			line.addProperty("tick_ms_worst", rounded(budget.worstMillis()));
-
-			for (TickBudget.Work work : TickBudget.Work.values()) {
-				String key = work.name().toLowerCase(Locale.ROOT);
-				line.addProperty(key, rounded(budget.average(work)));
-				line.addProperty(key + "_worst", budget.worst(work));
+				this.players.forEach(player -> TestPlayers.leave(Night.this.server, player));
+				this.players = List.of();
 			}
-
-			append(line.toString());
-			this.won += results.outcome().success() ? 1 : 0;
-			Polnoch.LOGGER.info("Night run of {}: {} seed {}, {} bots: {}{} in {}, {} of {} stages, {} escaped, {} detections, {} tripwires set off, "
-					+ "{} of {} ways over the room graph; a tick {} ms on average, {} ms for 95 %, {} ms at worst", this.course.trial(), run.style().id(),
-					run.seed(), BOTS, results.outcome().id(), this.cut.isEmpty() ? "" : " (" + this.cut + ")", results.time(), results.stagesDone(),
-					results.stagesTotal(), escaped, results.detections(), this.round.traps().triggered(), line.get("ways_over_rooms").getAsInt(),
-					line.get("ways").getAsInt(), line.get("tick_ms").getAsDouble(), line.get("tick_ms_p95").getAsDouble(),
-					line.get("tick_ms_worst").getAsDouble());
 		}
+	}
 
-		private void cleanUp() {
-			if (this.round != null && this.round.outcome() == RoundOutcome.NONE) {
-				this.round.finish(RoundOutcome.ABORTED);
-			}
-
-			this.players.forEach(player -> TestPlayers.leave(this.server, player));
-			this.players = List.of();
-		}
+	private enum Phase {
+		START,
+		BRIEFING,
+		PLAYING,
+		ENDING
 	}
 }

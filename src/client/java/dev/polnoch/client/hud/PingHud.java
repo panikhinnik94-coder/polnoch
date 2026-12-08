@@ -150,7 +150,7 @@ public final class PingHud {
 	 * (and {@code z > 1} for a point behind the camera); points off the screen are pulled to its edge.
 	 */
 	private static Spot spot(Minecraft minecraft, GuiGraphicsExtractor graphics, Vec3 world) {
-		Vec3 ndc = minecraft.gameRenderer.projectPointToScreen(world);
+		Vec3 ndc = HudProjection.project(minecraft, world);
 		double x = ndc.x;
 		double y = ndc.y;
 		boolean behind = ndc.z > 1.0;

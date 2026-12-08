@@ -304,7 +304,7 @@ public final class MapEditorHud {
 
 		/** Where a point of the world is on the screen, or null when it is behind the camera or off the screen. */
 		int[] onScreen(Vec3 world) {
-			Vec3 ndc = this.minecraft.gameRenderer.projectPointToScreen(world);
+			Vec3 ndc = HudProjection.project(this.minecraft, world);
 
 			if (ndc.z > 1.0 || Math.abs(ndc.x) > 1.0 || Math.abs(ndc.y) > 1.0) {
 				return null;
