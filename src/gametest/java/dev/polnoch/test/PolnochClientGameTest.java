@@ -2219,8 +2219,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static void build(MinecraftServer server) {
 			Round round = StealthClientChecks.round(server);
 			ServerLevel level = round.level();
-			BlockState wall = net.minecraft.world.level.block.Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-			BlockState floor = net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState();
+			BlockState wall = block("minecraft:light_gray_concrete");
+			BlockState floor = block("minecraft:polished_andesite");
 
 			for (int x = X0; x <= X1; x++) {
 				for (int z = Z0; z <= Z1; z++) {
@@ -2230,6 +2230,14 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 						level.setBlock(round.toWorld(new BlockPos(x, y, z)), state, 2);
 					}
 				}
+			}
+		}
+
+		private static BlockState block(String text) {
+			try {
+				return net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
+			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+				throw new AssertionError(text + ": " + e.getMessage(), e);
 			}
 		}
 
