@@ -54,7 +54,12 @@ public enum EventKind {
 	/** An unconscious player got up (stage 22); id = {@code "teammate"} who helped, or {@code "self"} («Стальной хребет»); at the player. */
 	REVIVED,
 	/** A player used their module (stage 22); id = the module ({@code "polnoch:spark"}); at the player. */
-	MODULE_USED;
+	MODULE_USED,
+	/** A power section got its light (stage 15): its fuse went in, or its breaker was pushed up; id = the section. */
+	POWER_ON,
+	/** A power section went dark (stage 15): its breaker was pulled — by a player or by Доктор Шелест (then the event
+	 * has his entity) — or the script cut it; id = the section. */
+	POWER_OFF;
 
 	public static final Codec<EventKind> CODEC = PolnochCodecs.enumCodec(EventKind.class, EventKind::id);
 

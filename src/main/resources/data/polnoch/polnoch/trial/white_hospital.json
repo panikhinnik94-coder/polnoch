@@ -1,0 +1,458 @@
+{
+	"map": "polnoch:white_hospital",
+	"name": "trial.polnoch.white_hospital.name",
+	"briefing": [
+		"trial.polnoch.white_hospital.briefing.1",
+		"trial.polnoch.white_hospital.briefing.2",
+		"trial.polnoch.white_hospital.briefing.3",
+		"trial.polnoch.white_hospital.briefing.4",
+		"trial.polnoch.white_hospital.briefing.5",
+		"trial.polnoch.white_hospital.briefing.6"
+	],
+	"timings": {
+		"waiting_seconds": 20,
+		"briefing_seconds": 12,
+		"finale_seconds": 6,
+		"results_seconds": 25,
+		"time_limit_minutes": 60,
+		"rating_s_minutes": 25,
+		"rating_a_minutes": 40
+	},
+	"power": [
+		{"id": "ground", "breaker": "breaker_ground", "lamps": "lamp_g_*", "name": "trial.polnoch.white_hospital.power.ground"},
+		{"id": "upper", "breaker": "breaker_upper", "lamps": "lamp_u_*", "name": "trial.polnoch.white_hospital.power.upper"},
+		{"id": "lab", "breaker": "breaker_lab", "lamps": "lamp_t_*", "name": "trial.polnoch.white_hospital.power.lab"}
+	],
+	"stages": [
+		{
+			"id": "rounds",
+			"title": "trial.polnoch.white_hospital.stage.rounds",
+			"tasks": [
+				{
+					"id": "fuses",
+					"type": "collect",
+					"title": "trial.polnoch.white_hospital.task.fuses",
+					"slots": "fuse",
+					"count": 3,
+					"item": "polnoch:fuse"
+				},
+				{
+					"id": "fuse_box_1",
+					"type": "deliver",
+					"title": "trial.polnoch.white_hospital.task.fuse_box_1",
+					"object": "fuse_box_1",
+					"item": "polnoch:fuse",
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "fuse_box_2",
+					"type": "deliver",
+					"title": "trial.polnoch.white_hospital.task.fuse_box_2",
+					"object": "fuse_box_2",
+					"item": "polnoch:fuse",
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "fuse_box_3",
+					"type": "deliver",
+					"title": "trial.polnoch.white_hospital.task.fuse_box_3",
+					"object": "fuse_box_3",
+					"item": "polnoch:fuse",
+					"hold_seconds": 1.5
+				}
+			]
+		},
+		{
+			"id": "files",
+			"title": "trial.polnoch.white_hospital.stage.files",
+			"tasks": [
+				{
+					"id": "keycard",
+					"type": "collect",
+					"title": "trial.polnoch.white_hospital.task.keycard",
+					"slots": "keycard",
+					"count": 1,
+					"item": "polnoch:keycard",
+					"block": "minecraft:heavy_weighted_pressure_plate"
+				},
+				{
+					"id": "records",
+					"type": "collect",
+					"title": "trial.polnoch.white_hospital.task.records",
+					"slots": "record",
+					"count": 2,
+					"item": "polnoch:medical_record",
+					"block": "minecraft:birch_pressure_plate",
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "office_code",
+					"type": "puzzle",
+					"title": "trial.polnoch.white_hospital.task.office_code",
+					"objects": ["office_button_red", "office_button_green", "office_button_blue", "office_button_yellow"],
+					"hint": "duty_log"
+				},
+				{
+					"id": "office_record",
+					"type": "collect",
+					"title": "trial.polnoch.white_hospital.task.office_record",
+					"requires": ["office_code"],
+					"slots": "office_record",
+					"count": 1,
+					"item": "polnoch:medical_record",
+					"block": "minecraft:birch_pressure_plate",
+					"hold_seconds": 1.5
+				}
+			]
+		},
+		{
+			"id": "procedure",
+			"title": "trial.polnoch.white_hospital.stage.procedure",
+			"tasks": [
+				{
+					"id": "samples",
+					"type": "collect",
+					"title": "trial.polnoch.white_hospital.task.samples",
+					"slots": "samples",
+					"count": 1,
+					"item": "polnoch:sample_case",
+					"block": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_1=true,has_bottle_2=true]",
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "analyzer",
+					"type": "deliver",
+					"title": "trial.polnoch.white_hospital.task.analyzer",
+					"object": "analyzer",
+					"item": "polnoch:sample_case",
+					"hold_seconds": 3
+				}
+			]
+		},
+		{
+			"id": "discharge",
+			"title": "trial.polnoch.white_hospital.stage.discharge",
+			"tasks": [
+				{
+					"id": "winch",
+					"type": "crank",
+					"title": "trial.polnoch.white_hospital.task.winch",
+					"object": "winch",
+					"zone": "lift_top",
+					"seconds": 20,
+					"players": 2
+				},
+				{
+					"id": "escape",
+					"type": "escape",
+					"title": "trial.polnoch.white_hospital.task.escape",
+					"requires": ["winch"],
+					"zone": "exit"
+				}
+			]
+		}
+	],
+	"timers": [
+		{"id": "hint", "seconds": 180, "autostart": true},
+		{"id": "hint_card", "seconds": 240},
+		{"id": "hint_code", "seconds": 300},
+		{"id": "ward_round", "seconds": 75, "repeat": true},
+		{"id": "blackout", "seconds": 25},
+		{"id": "hint_lift", "seconds": 120}
+	],
+	"triggers": [
+		{"event": "state_changed", "id": "playing", "actions": [{"type": "play_scene", "scene": "intro"}]},
+		{
+			"event": "timer_fired", "id": "hint",
+			"conditions": [{"type": "stage_completed", "stage": "rounds", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint"}]
+		},
+		{"event": "task_completed", "id": "fuses", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.fuses"}]},
+		{
+			"event": "task_completed", "id": "fuse_box_1",
+			"actions": [
+				{"type": "set_block", "object": "fuse_box_1", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "power", "section": "ground"}
+			]
+		},
+		{
+			"event": "task_completed", "id": "fuse_box_2",
+			"actions": [
+				{"type": "set_block", "object": "fuse_box_2", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "power", "section": "upper"}
+			]
+		},
+		{
+			"event": "task_completed", "id": "fuse_box_3",
+			"actions": [
+				{"type": "set_block", "object": "fuse_box_3", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "power", "section": "lab"}
+			]
+		},
+		{"event": "power_on", "id": "ground", "once": false, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_on.ground", "display": "actionbar"}]},
+		{"event": "power_on", "id": "upper", "once": false, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_on.upper", "display": "actionbar"}]},
+		{"event": "power_on", "id": "lab", "once": false, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_on.lab", "display": "actionbar"}]},
+		{
+			"event": "power_off", "id": "ground", "once": false,
+			"conditions": [{"type": "flag", "flag": "blackout", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_off.ground", "display": "actionbar"}]
+		},
+		{
+			"event": "power_off", "id": "upper", "once": false,
+			"conditions": [{"type": "flag", "flag": "blackout", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_off.upper", "display": "actionbar"}]
+		},
+		{
+			"event": "power_off", "id": "lab", "once": false,
+			"conditions": [{"type": "flag", "flag": "blackout", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_off.lab", "display": "actionbar"}]
+		},
+		{
+			"event": "stage_completed", "id": "rounds",
+			"actions": [
+				{"type": "play_scene", "scene": "power_on"},
+				{"type": "start_timer", "timer": "hint_card"}
+			]
+		},
+		{
+			"event": "stage_started", "id": "files",
+			"actions": [
+				{"type": "start_timer", "timer": "ward_round"},
+				{"type": "start_timer", "timer": "hint_code"}
+			]
+		},
+		{
+			"event": "timer_fired", "id": "hint_card",
+			"conditions": [{"type": "task_completed", "task": "keycard", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_card"}]
+		},
+		{
+			"event": "timer_fired", "id": "hint_code",
+			"conditions": [{"type": "task_completed", "task": "office_code", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_code"}]
+		},
+		{
+			"event": "timer_fired", "id": "ward_round", "once": false,
+			"conditions": [{"type": "flag", "flag": "upstairs", "value": false}],
+			"actions": [{"type": "play_scene", "scene": "ward_round"}]
+		},
+		{"event": "task_completed", "id": "keycard", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.keycard"}]},
+		{
+			"event": "zone_entered", "id": "room_stairs_b_upper",
+			"conditions": [{"type": "stage_completed", "stage": "rounds"}],
+			"actions": [
+				{"type": "stop_timer", "timer": "ward_round"},
+				{"type": "set_flag", "flag": "upstairs"},
+				{"type": "enemy_route", "enemy": "polnoch:shelest", "route": "shelest_upper"},
+				{"type": "message", "text": "trial.polnoch.white_hospital.msg.shelest_upstairs", "display": "actionbar"}
+			]
+		},
+		{
+			"event": "task_completed", "id": "office_code",
+			"actions": [
+				{"type": "door", "object": "door_office"},
+				{"type": "sound", "sound": "minecraft:block.iron_door.open", "volume": 0.8, "pitch": 1.2},
+				{"type": "message", "text": "trial.polnoch.white_hospital.msg.office_open", "display": "actionbar"}
+			]
+		},
+		{"event": "task_completed", "id": "records", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.records"}]},
+		{"event": "stage_completed", "id": "files", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.files"}]},
+		{
+			"event": "task_completed", "id": "samples",
+			"actions": [
+				{"type": "door", "object": "door_wing_upper"},
+				{"type": "message", "text": "trial.polnoch.white_hospital.msg.samples"},
+				{"type": "start_timer", "timer": "blackout"}
+			]
+		},
+		{"event": "timer_fired", "id": "blackout", "actions": [{"type": "play_scene", "scene": "blackout"}]},
+		{
+			"event": "stage_started", "id": "discharge",
+			"actions": [
+				{"type": "door", "object": "lift_top_door"},
+				{"type": "message", "text": "trial.polnoch.white_hospital.msg.lift"},
+				{"type": "start_timer", "timer": "hint_lift"}
+			]
+		},
+		{
+			"event": "timer_fired", "id": "hint_lift",
+			"conditions": [{"type": "task_completed", "task": "winch", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_lift"}]
+		},
+		{"event": "task_completed", "id": "winch", "actions": [{"type": "play_scene", "scene": "lift"}]},
+		{
+			"event": "object_used", "id": "note_1", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.note.1"}]
+		},
+		{
+			"event": "object_used", "id": "note_2", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.note.2"}]
+		},
+		{
+			"event": "object_used", "id": "note_3", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.note.3"}]
+		},
+		{
+			"event": "object_used", "id": "note_4", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.note.4"}]
+		},
+		{"event": "role_changed", "id": "downed", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.downed"}]},
+		{"event": "noise", "id": "tripwire", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.tripwire"}]},
+		{"event": "noise", "id": "clatter", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.clatter"}]}
+	],
+	"scenes": {
+		"intro": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.intro.subtitle"},
+						{"type": "sound", "sound": "minecraft:block.note_block.bell", "pitch": 0.6}
+					]
+				},
+				{"at": 4, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.intro.speaker1"}]},
+				{"at": 10, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.intro.speaker2"}]}
+			]
+		},
+		"power_on": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "door", "object": "gate_*"},
+						{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.9, "pitch": 0.6},
+						{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_on", "display": "title", "subtitle": "trial.polnoch.white_hospital.msg.power_on.subtitle"}
+					]
+				},
+				{"at": 4, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.gate"}]},
+				{"at": 8, "actions": [{"type": "play_scene", "scene": "announcement"}]}
+			]
+		},
+		"announcement": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "sound", "sound": "minecraft:block.note_block.chime", "volume": 1.2, "pitch": 0.7},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.announcement.1"}
+					]
+				},
+				{
+					"at": 2,
+					"actions": [
+						{"type": "sound", "sound": "minecraft:block.note_block.chime", "volume": 1.2, "pitch": 0.55}
+					]
+				},
+				{"at": 5, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.announcement.2"}]},
+				{
+					"at": 9,
+					"actions": [
+						{"type": "spawn_enemy", "enemy": "polnoch:shelest", "route": "shelest_wards"},
+						{"type": "sound", "sound": "minecraft:block.iron_door.close", "volume": 1.0, "pitch": 0.6},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.announcement.3", "display": "actionbar"}
+					]
+				}
+			]
+		},
+		"ward_round": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "sound", "sound": "minecraft:block.note_block.chime", "volume": 1.0, "pitch": 0.6},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.ward_round.1"}
+					]
+				},
+				{"at": 2, "actions": [{"type": "enemy_round", "enemy": "polnoch:shelest", "zone": "room_ward"}]}
+			]
+		},
+		"blackout": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "set_flag", "flag": "blackout"},
+						{"type": "power", "section": "*", "value": false},
+						{"type": "sound", "sound": "minecraft:block.beacon.deactivate", "volume": 1.2, "pitch": 0.5},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.blackout.subtitle"}
+					]
+				},
+				{
+					"at": 3,
+					"actions": [
+						{"type": "set_flag", "flag": "blackout", "value": false},
+						{"type": "enemy_route", "enemy": "polnoch:shelest", "route": "shelest_lab"},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.shelest"}
+					]
+				}
+			]
+		},
+		"lift": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "door", "object": "lift_top_door", "value": false},
+						{"type": "sound", "sound": "minecraft:block.chain.break", "volume": 1.0, "pitch": 0.5},
+						{"type": "sound", "sound": "minecraft:block.anvil.land", "volume": 0.5, "pitch": 0.5}
+					]
+				},
+				{
+					"at": 2,
+					"actions": [
+						{"type": "move_players", "zone": "lift_top", "to": "lift_bottom"},
+						{"type": "sound", "sound": "minecraft:block.anvil.land", "volume": 0.8, "pitch": 0.6}
+					]
+				},
+				{
+					"at": 3,
+					"actions": [
+						{"type": "door", "object": "lift_bottom_door"},
+						{"type": "door", "object": "door_wing_lower"},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.lift.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.lift.subtitle"}
+					]
+				},
+				{"at": 6, "actions": [{"type": "play_scene", "scene": "morgue_chase"}]}
+			]
+		},
+		"morgue_chase": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "sound", "sound": "minecraft:block.iron_door.open", "volume": 1.2, "pitch": 0.5},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.morgue_chase.1"}
+					]
+				},
+				{
+					"at": 2,
+					"actions": [
+						{"type": "enemy_hunt", "enemy": "polnoch:shelest", "object": "shelest_morgue"},
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.morgue_chase.2", "display": "actionbar"}
+					]
+				}
+			]
+		}
+	},
+	"enemies": [
+		{"type": "polnoch:orderly", "route": "a_north"},
+		{"type": "polnoch:orderly", "route": "b_ward"},
+		{"type": "polnoch:orderly", "route": "c_west"},
+		{"type": "polnoch:orderly", "route": "d_lab"},
+		{"type": "polnoch:orderly", "route": "e_morgue"},
+		{"type": "polnoch:orderly", "route": "a_south"},
+		{"type": "polnoch:orderly", "route": "b_east"},
+		{"type": "polnoch:orderly", "route": "c_east"}
+	],
+	"enemy_count": {"base": 2, "per_player": 1, "max": 6},
+	"tripwires": {"base": 8, "per_player": 2},
+	"loot": {
+		"difficulty": "normal",
+		"tables": {
+			"supply_box": "polnoch:white/supply_box",
+			"nightstand": "polnoch:white/nightstand",
+			"medicine_cabinet": "polnoch:white/medicine_cabinet",
+			"strongbox": "polnoch:white/strongbox"
+		}
+	}
+}

@@ -74,6 +74,12 @@ public class NightlyGameTests {
 		night(helper, BotGameTests.ANNEX);
 	}
 
+	/** Stage 15: the whole hospital, against its orderlies and Доктор Шелест. */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 2_000_000)
+	public void nightHospital(GameTestHelper helper) {
+		night(helper, HospitalGameTests.COURSE);
+	}
+
 	/** Every manner on every seed of the map: the manners side by side, the seeds one after another; nothing when the map is not on the list. */
 	private static void night(GameTestHelper helper, BotGameTests.Course course) {
 		if (!maps().contains(course.trial().getPath())) {
@@ -232,7 +238,7 @@ public class NightlyGameTests {
 					case BRIEFING -> {
 						if (this.round.state() == RoundState.PLAYING) {
 							this.bots = this.players.stream().map(player -> new Bot(player, this.round, Night.this.interactions, this.style, true)).toList();
-							BotGameTests.plan(this.round, this.bots, Night.this.course);
+							Night.this.course.planner().plan(this.round, this.bots, Night.this.course);
 							this.phase = Phase.PLAYING;
 						} else if (this.round.state() == RoundState.CLOSED) {
 							throw Night.this.helper.assertionException("the round closed before the play: " + this.round);

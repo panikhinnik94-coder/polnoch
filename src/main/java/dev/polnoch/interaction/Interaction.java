@@ -29,6 +29,7 @@ public final class Interaction {
 	private final BiConsumer<ServerPlayer, Double> progress;
 	private final BiConsumer<ServerPlayer, Double> cancel;
 	private final Predicate<ServerPlayer> valid;
+	private final Predicate<ServerPlayer> finished;
 	private final double range;
 	private final Object key;
 
@@ -42,6 +43,7 @@ public final class Interaction {
 		this.progress = builder.progress;
 		this.cancel = builder.cancel;
 		this.valid = builder.valid;
+		this.finished = builder.finished;
 		this.range = builder.range;
 		this.key = builder.key;
 	}
@@ -125,6 +127,11 @@ public final class Interaction {
 		return this.valid == null || this.valid.test(player);
 	}
 
+	/** Whether the hold is over before its time, done (stage 15: a winch turned by two is turned). */
+	boolean finished(ServerPlayer player) {
+		return this.finished != null && this.finished.test(player);
+	}
+
 	public static final class Builder {
 		private final Object key;
 		private final Component hint;
@@ -136,6 +143,7 @@ public final class Interaction {
 		private BiConsumer<ServerPlayer, Double> progress;
 		private BiConsumer<ServerPlayer, Double> cancel;
 		private Predicate<ServerPlayer> valid;
+		private Predicate<ServerPlayer> finished;
 		private double range = 6.0;
 
 		private Builder(Object key, Component hint) {
@@ -164,6 +172,15 @@ public final class Interaction {
 		/** Checked every tick of the hold; when it fails, the hold is interrupted. */
 		public Builder valid(Predicate<ServerPlayer> check) {
 			this.valid = check;
+			return this;
+		}
+
+		/**
+		 * Checked every tick of the hold; when it holds, the hold ends as done (its action runs) — for a hold whose end
+		 * is not its own (stage 15: the lift's winch is done when the team has turned it, whoever held longer).
+		 */
+		public Builder finishWhen(Predicate<ServerPlayer> check) {
+			this.finished = check;
 			return this;
 		}
 

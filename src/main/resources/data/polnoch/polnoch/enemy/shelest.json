@@ -1,0 +1,57 @@
+{
+	"name": "entity.polnoch.shelest",
+	"senses": {
+		"sight_multiplier": 0.9,
+		"field_of_view": 100,
+		"touch_range": 1.5,
+		"hearing_multiplier": 1.0,
+		"hearing_threshold": 0.1,
+		"dark_hearing_multiplier": 1.8
+	},
+	"speeds": {
+		"patrol": 1.9,
+		"search": 3.0,
+		"chase": 4.7
+	},
+	"suspicion": {
+		"alert": 0.25,
+		"investigate": 0.45,
+		"alert_seconds": 2,
+		"forget_seconds": 8
+	},
+	"memory": {
+		"chase_seconds": 3,
+		"lose_seconds": 12,
+		"search_seconds": 25,
+		"search_radius": 14,
+		"hiding_spots": 4
+	},
+	"doors": {
+		"open_seconds": 0.9,
+		"break_seconds": 2.5
+	},
+	"attacks": {
+		"reach": 1.7,
+		"windup_seconds": 0.45,
+		"hit_damage_percent": 40,
+		"hit_cooldown_seconds": 1.8,
+		"grab_cooldown_seconds": 12,
+		"grab_seconds": 3.5,
+		"struggle_per_press": 0.13,
+		"throw_speed": 0.8,
+		"throw_damage_percent": 30,
+		"stun_seconds": 1.6,
+		"grab_respite_seconds": 10,
+		"hit_respite_seconds": 2
+	},
+	"shout_radius": 32,
+	"patrol_pause_seconds": 3,
+	"tree": "polnoch:shelest",
+	"body": "polnoch:shelest",
+	"lamp": {
+		"level": 15,
+		"range": 10,
+		"half_angle": 25,
+		"block_light": 12
+	}
+}

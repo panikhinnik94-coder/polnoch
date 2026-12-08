@@ -1,6 +1,7 @@
 {
 	"map": "polnoch:white_block",
 	"name": "trial.polnoch.white_block.name",
+	"debug": true,
 	"briefing": [
 		"trial.polnoch.white_block.briefing.1",
 		"trial.polnoch.white_block.briefing.2",

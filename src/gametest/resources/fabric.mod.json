@@ -19,6 +19,7 @@
 			"dev.polnoch.test.SliceGameTests",
 			"dev.polnoch.test.BotGameTests",
 			"dev.polnoch.test.BlockGameTests",
+			"dev.polnoch.test.HospitalGameTests",
 			"dev.polnoch.test.RoomGraphGameTests",
 			"dev.polnoch.test.MapEditorGameTests",
 			"dev.polnoch.test.NightlyGameTests"

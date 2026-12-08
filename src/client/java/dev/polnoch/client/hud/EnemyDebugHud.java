@@ -64,6 +64,8 @@ public final class EnemyDebugHud {
 			case CHASE -> 0xFFFF4A3D;
 			case LOST -> 0xFFC77DFF;
 			case HIDING_SEARCH -> 0xFF5FB3FF;
+			case BREAKER -> 0xFF4FE0C8;
+			case ROUND -> 0xFFE8E4FF;
 		};
 	}
 

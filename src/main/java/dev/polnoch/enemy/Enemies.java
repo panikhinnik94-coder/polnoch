@@ -21,6 +21,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -38,8 +40,10 @@ import dev.polnoch.map.MapZone;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.registry.PolnochEntities;
+import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.HidingKind;
+import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.Senses;
@@ -168,6 +172,29 @@ public final class Enemies {
 
 		/** What the round's tick costs (stage 22): the cells the way finders expand count into it. */
 		TickBudget budget();
+
+		/** The round's field of light (stage 15: a host's lamp is a source of it). */
+		LightField light();
+
+		/** The breakers of the round's power sections (stage 15), as they stand now; empty for a trial without power. */
+		default List<Breaker> breakers() {
+			return List.of();
+		}
+
+		/** An enemy (its entity id) pulled the breaker of this power section (stage 15): its floor goes dark. */
+		default void pullBreaker(String section, int enemy) {
+		}
+	}
+
+	/**
+	 * The breaker of a power section of the round (stage 15), in the world.
+	 *
+	 * @param section the section of the trial's {@code power}
+	 * @param pos     the lever, on a wall
+	 * @param facing  where the lever faces: the cell in front of it, a block lower, is where one stands to pull it
+	 * @param lit     whether its floor has light now (the section has its fuse and the breaker is up)
+	 */
+	public record Breaker(String section, BlockPos pos, Direction facing, boolean lit) {
 	}
 
 	/**
@@ -298,8 +325,14 @@ public final class Enemies {
 		}
 
 		ServerLevel level = this.host.level();
-		EnemyEntity mob = new EnemyEntity(PolnochEntities.ORDERLY, level);
+		EnemyEntity mob = new EnemyEntity(PolnochEntities.enemyBody(definition.get().body()), level);
 		mob.setKind(type);
+
+		if (definition.get().lamp().isPresent()) {
+			// Stage 15: the host's lamp on its pole, in his hands for everyone to see.
+			mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(PolnochItems.SURGICAL_LAMP));
+		}
+
 		mob.snapTo(at.x, at.y, at.z, yaw, 0.0F);
 		mob.face(yaw);
 
@@ -321,6 +354,7 @@ public final class Enemies {
 		}
 
 		for (EnemyBrain brain : this.brains) {
+			brain.dispose();
 			brain.mob().discard();
 		}
 
@@ -340,6 +374,44 @@ public final class Enemies {
 
 	public List<HidingSpot> hidingSpots() {
 		return List.copyOf(this.spots);
+	}
+
+	/** The first enemy of this kind in the round (stage 15: the script's orders to a host). */
+	public Optional<EnemyBrain> first(Identifier kind) {
+		return this.brains.stream().filter(brain -> brain.kind().equals(kind)).findFirst();
+	}
+
+	/**
+	 * The beds of a part of the map, in the order a round goes (stage 15, «обход палат»): from the one nearest to
+	 * {@code from}, each time to the nearest one not yet visited.
+	 */
+	public List<HidingSpot> bedsIn(AABB box, Vec3 from) {
+		List<HidingSpot> left = new ArrayList<>();
+
+		for (HidingSpot spot : this.spots) {
+			if (spot.kind() == HidingKind.UNDER_BED && box.contains(Vec3.atCenterOf(spot.spot()))) {
+				left.add(spot);
+			}
+		}
+
+		List<HidingSpot> order = new ArrayList<>();
+		Vec3 at = from;
+
+		while (!left.isEmpty()) {
+			HidingSpot next = left.getFirst();
+
+			for (HidingSpot spot : left) {
+				if (Vec3.atCenterOf(spot.spot()).distanceToSqr(at) < Vec3.atCenterOf(next.spot()).distanceToSqr(at)) {
+					next = spot;
+				}
+			}
+
+			left.remove(next);
+			order.add(next);
+			at = Vec3.atCenterOf(next.spot());
+		}
+
+		return order;
 	}
 
 	public List<BlockPos> searchPoints() {
@@ -362,6 +434,7 @@ public final class Enemies {
 			EnemyBrain brain = iterator.next();
 
 			if (brain.mob().isRemoved() || !brain.mob().isAlive() || brain.mob().level() != this.host.level()) {
+				brain.dispose();
 				iterator.remove();
 				this.grabs.values().removeIf(grab -> grab.brain == brain);
 			}
@@ -405,6 +478,45 @@ public final class Enemies {
 	/** A way finder over this round's map, as an enemy sees it (for tests and the overlay). */
 	public EnemyPaths paths(boolean hunting) {
 		return new EnemyPaths(this.host.level(), rules(hunting));
+	}
+
+	/**
+	 * A way finder as a careful player walks (stage 15, the test bots): an enemy's that is not hunting, but round the
+	 * gurneys instead of through them.
+	 */
+	public EnemyPaths walkerPaths() {
+		EnemyPaths.Rules rules = rules(false);
+		return new EnemyPaths(this.host.level(), new EnemyPaths.Rules() {
+			@Override
+			public boolean opensDoors() {
+				return rules.opensDoors();
+			}
+
+			@Override
+			public boolean breaksBoards() {
+				return rules.breaksBoards();
+			}
+
+			@Override
+			public boolean forbidden(BlockPos pos) {
+				return rules.forbidden(pos);
+			}
+
+			@Override
+			public boolean inside(BlockPos pos) {
+				return rules.inside(pos);
+			}
+
+			@Override
+			public RoomGraph.Placed rooms() {
+				return rules.rooms();
+			}
+
+			@Override
+			public boolean shovesGurneys() {
+				return false;
+			}
+		});
 	}
 
 	/**

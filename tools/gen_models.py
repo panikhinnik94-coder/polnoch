@@ -506,6 +506,82 @@ def open_blockstate(model: str) -> Json:
     return {"variants": variants}
 
 
+# --- Stage 15: the hospital ----------------------------------------------------------------------
+
+def gurney() -> Json:
+    """A gurney on four wheels (the facing is its length): legs, a frame, the sheet, rails on the long sides, a push
+    bar at the head end."""
+    wheels, legs = [], []
+    for x, z in ((1, 1), (13, 1), (1, 13), (13, 13)):
+        wheels.append({"from": [x, 0, z], "to": [x + 2, 2, z + 2], "faces": faces({
+            side: ("#wheel", [0, 0, 2, 2]) for side in ("north", "south", "east", "west", "up", "down")})})
+        legs.append({"from": [x + 0.5, 2, z + 0.5], "to": [x + 1.5, 10, z + 1.5], "faces": faces({
+            side: ("#frame", [0, 6, 1, 14]) for side in ("north", "south", "east", "west")})})
+    return {
+        "textures": {"particle": "polnoch:block/gurney_sheet", "frame": "polnoch:block/cot_frame", "sheet": "polnoch:block/gurney_sheet",
+                     "wheel": "minecraft:block/black_concrete"},
+        "elements": [
+            *wheels,
+            *legs,
+            {"from": [0, 10, 0], "to": [16, 11, 16], "faces": faces({
+                "north": ("#frame", [0, 0, 16, 1]), "south": ("#frame", [0, 0, 16, 1]), "east": ("#frame", [0, 0, 16, 1]),
+                "west": ("#frame", [0, 0, 16, 1]), "down": ("#frame", FULL)})},
+            {"from": [1, 11, 0.5], "to": [15, 13, 15.5], "faces": faces({
+                "up": ("#sheet", FULL), "north": ("#sheet", [1, 14, 15, 16]), "south": ("#sheet", [1, 14, 15, 16]),
+                "east": ("#sheet", [0, 14, 15, 16]), "west": ("#sheet", [0, 14, 15, 16])})},
+            {"from": [0, 11, 1], "to": [1, 14, 15], "faces": faces({
+                side: ("#frame", [0, 0, 14 if side in ("east", "west", "up", "down") else 1, 3]) for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [15, 11, 1], "to": [16, 14, 15], "faces": faces({
+                side: ("#frame", [0, 0, 14 if side in ("east", "west", "up", "down") else 1, 3]) for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [1, 13, 15], "to": [15, 15, 16], "faces": faces({
+                side: ("#frame", [0, 0, 14 if side in ("north", "south", "up", "down") else 1, 2]) for side in ("north", "south", "east", "west", "up", "down")})},
+        ],
+    }
+
+
+def iv_stand(fallen: bool) -> Json:
+    """An IV stand: a chrome pole on a cross of feet, a bag of saline on its hook. Fallen: the pole lies along the floor
+    the way it fell (its facing: north at y 0), a foot sticks up at its south end, the bag lies beside it."""
+    pole = ("#sheet", [0, 0, 1, 16])
+    base = ("#sheet", [2, 13, 14, 14])
+    if not fallen:
+        elements = [
+            {"from": [7.5, 0, 2], "to": [8.5, 1, 14], "faces": faces({side: base for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [2, 0, 7.5], "to": [14, 1, 8.5], "faces": faces({side: base for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [7.5, 1, 7.5], "to": [8.5, 16, 8.5], "faces": faces({side: pole for side in ("north", "south", "east", "west", "up")})},
+            {"from": [8.5, 15, 7.5], "to": [11, 16, 8.5], "faces": faces({side: ("#sheet", [12, 0, 15, 1]) for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [9, 9, 7.25], "to": [12, 15, 8.75], "faces": faces({
+                "north": ("#sheet", [4, 0, 9, 8]), "south": ("#sheet", [4, 0, 9, 8]), "east": ("#sheet", [4, 0, 6, 8]),
+                "west": ("#sheet", [4, 0, 6, 8]), "up": ("#sheet", [4, 0, 9, 1]), "down": ("#sheet", [4, 7, 9, 8])})},
+            {"from": [10.25, 4, 7.75], "to": [10.75, 9, 8.25], "faces": faces({side: ("#sheet", [7, 8, 8, 12]) for side in ("north", "south", "east", "west")})},
+        ]
+    else:
+        elements = [
+            {"from": [2, 0, 14], "to": [14, 1, 15], "faces": faces({side: base for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [7.5, 0, 15], "to": [8.5, 7, 16], "faces": faces({side: base for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [7.5, 0, 0], "to": [8.5, 1, 14], "faces": faces({side: pole for side in ("north", "south", "east", "west", "up", "down")})},
+            {"from": [9, 0, 2], "to": [13, 1.5, 7], "faces": faces({
+                "up": ("#sheet", [4, 0, 9, 8]), "north": ("#sheet", [4, 6, 9, 8]), "south": ("#sheet", [4, 6, 9, 8]),
+                "east": ("#sheet", [4, 6, 9, 8]), "west": ("#sheet", [4, 6, 9, 8])})},
+        ]
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/iv_stand", "sheet": "polnoch:block/iv_stand"},
+        "elements": elements,
+    }
+
+
+def iv_stand_blockstate() -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for fallen in ("false", "true"):
+            entry: Json = {"model": "polnoch:block/iv_stand" + ("_fallen" if fallen == "true" else "")}
+            if y:
+                entry["y"] = y
+            variants[f"facing={facing},fallen={fallen}"] = entry
+    return {"variants": variants}
+
+
 # --- Items ------------------------------------------------------------------------------------------
 
 def item_definition(model: str) -> Json:
@@ -587,6 +663,18 @@ def files() -> dict[str, Json]:
     result["blockstates/tripwire.json"] = axis_blockstate("polnoch:block/tripwire")
     result["models/block/tripwire.json"] = tripwire()
     for name in ("tripwire", "medical_record"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
+        result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
+
+    # Stage 15.
+    result["blockstates/gurney.json"] = facing_blockstate("polnoch:block/gurney")
+    result["models/block/gurney.json"] = gurney()
+    result["items/gurney.json"] = item_definition("polnoch:block/gurney")
+    result["blockstates/iv_stand.json"] = iv_stand_blockstate()
+    result["models/block/iv_stand.json"] = iv_stand(fallen=False)
+    result["models/block/iv_stand_fallen.json"] = iv_stand(fallen=True)
+    result["items/iv_stand.json"] = item_definition("polnoch:block/iv_stand")
+    for name in ("sample_case", "surgical_lamp"):
         result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
         result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
     return result

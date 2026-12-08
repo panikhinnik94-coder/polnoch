@@ -226,7 +226,13 @@ public record BalanceDefinition(
 
 	/** How far each sound carries, in blocks. Voice scales between voice_min and voice_max with loudness. */
 	public record NoiseRadius(double crouchStep, double walk, double run, double landing, double door, double doorSlam,
-			double glassUnderfoot, double thrownItem, double voiceMin, double voiceMax) {
+			double glassUnderfoot, double thrownItem, double voiceMin, double voiceMax, double ivStand, double gurney, double winch, double breaker) {
+		/** Stage 15: the noises of the hospital's things, when a balance file does not give its own. */
+		public static final double IV_STAND = 16;
+		public static final double GURNEY = 8;
+		public static final double WINCH = 14;
+		public static final double BREAKER = 8;
+
 		public static final Codec<NoiseRadius> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<NoiseRadius>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("crouch_step", Codec.DOUBLE).forGetter(NoiseRadius::crouchStep),
 				PolnochCodecs.field("walk", Codec.DOUBLE).forGetter(NoiseRadius::walk),
@@ -237,7 +243,11 @@ public record BalanceDefinition(
 				PolnochCodecs.field("glass_underfoot", Codec.DOUBLE).forGetter(NoiseRadius::glassUnderfoot),
 				PolnochCodecs.field("thrown_item", Codec.DOUBLE).forGetter(NoiseRadius::thrownItem),
 				PolnochCodecs.field("voice_min", Codec.DOUBLE).forGetter(NoiseRadius::voiceMin),
-				PolnochCodecs.field("voice_max", Codec.DOUBLE).forGetter(NoiseRadius::voiceMax)
+				PolnochCodecs.field("voice_max", Codec.DOUBLE).forGetter(NoiseRadius::voiceMax),
+				PolnochCodecs.optional("iv_stand", Codec.DOUBLE, IV_STAND).forGetter(NoiseRadius::ivStand),
+				PolnochCodecs.optional("gurney", Codec.DOUBLE, GURNEY).forGetter(NoiseRadius::gurney),
+				PolnochCodecs.optional("winch", Codec.DOUBLE, WINCH).forGetter(NoiseRadius::winch),
+				PolnochCodecs.optional("breaker", Codec.DOUBLE, BREAKER).forGetter(NoiseRadius::breaker)
 		).apply(instance, NoiseRadius::new)));
 	}
 

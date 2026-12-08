@@ -26,7 +26,7 @@ import dev.polnoch.trial.Round;
  *
  * <ul>
  * <li>it walks, cell by cell, the ways the enemies' own way finder gives — so it only goes where a body two blocks tall
- *     fits, by the stairs, never through a duct or over a barricade;</li>
+ *     fits, by the stairs, never through a duct or over a barricade, and round a gurney (stage 15);</li>
  * <li>a closed door in its way it opens the quiet way, by holding the use button in front of it;</li>
  * <li>over a tripwire it crouches;</li>
  * <li>what it has to use (a fuse on a table, the fuse box, a card reader) it uses from the cell next to it, with the same
@@ -331,7 +331,7 @@ final class Bot {
 		boolean overRooms = false;
 
 		for (BlockPos goal : goals) {
-			EnemyPaths paths = this.round.enemies().paths(false);
+			EnemyPaths paths = this.round.enemies().walkerPaths();
 			Optional<List<EnemyPaths.Waypoint>> found = paths.find(from, goal, 0.0, false);
 
 			if (found.isPresent() && length(found.get()) < bestLength) {
@@ -358,7 +358,7 @@ final class Bot {
 	 * lower (something on a table, a switch on the wall), where a body can stand.
 	 */
 	private List<BlockPos> besides(BlockPos target) {
-		EnemyPaths paths = this.round.enemies().paths(false);
+		EnemyPaths paths = this.round.enemies().walkerPaths();
 		List<BlockPos> cells = new ArrayList<>();
 
 		for (int down = 0; down <= 1; down++) {

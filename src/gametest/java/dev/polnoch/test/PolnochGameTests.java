@@ -63,6 +63,11 @@ public class PolnochGameTests {
 		helper.assertValueEqual(balance.noiseRadius().thrownItem(), 20.0, "noise_radius.thrown_item");
 		helper.assertValueEqual(balance.noiseRadius().voiceMin(), 4.0, "noise_radius.voice_min");
 		helper.assertValueEqual(balance.noiseRadius().voiceMax(), 24.0, "noise_radius.voice_max");
+		// Stage 15: the hospital's things (BIBLE, «Числа корпуса» of stage 15).
+		helper.assertValueEqual(balance.noiseRadius().ivStand(), 16.0, "noise_radius.iv_stand");
+		helper.assertValueEqual(balance.noiseRadius().gurney(), 8.0, "noise_radius.gurney");
+		helper.assertValueEqual(balance.noiseRadius().winch(), 14.0, "noise_radius.winch");
+		helper.assertValueEqual(balance.noiseRadius().breaker(), 8.0, "noise_radius.breaker");
 		helper.assertValueEqual(balance.visibility().rangeFullLight(), 24.0, "visibility.range_full_light");
 		helper.assertValueEqual(balance.visibility().fullLightLevel(), 15, "visibility.full_light_level");
 		helper.assertValueEqual(balance.visibility().darkMultiplier(), 0.35, "visibility.dark_multiplier");

@@ -16,7 +16,7 @@ on:
         default: '8'
       maps:
         description: Maps, comma separated
-        default: 'white_wing,white_block,white_annex'
+        default: 'white_wing,white_block,white_annex,white_hospital'
 
 concurrency:
   group: nightly-${{ github.ref }}
@@ -58,7 +58,7 @@ jobs:
         run: >
           ./gradlew runGameTest --stacktrace
           -Ppolnoch.nightly.seeds=${{ inputs.seeds || '8' }}
-          -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex' }}
+          -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex,white_hospital' }}
       - name: Sum up the nights
         if: ${{ !cancelled() }}
         run: python tools/nightly_report.py build/nightly/results.jsonl --out build/nightly/report.md

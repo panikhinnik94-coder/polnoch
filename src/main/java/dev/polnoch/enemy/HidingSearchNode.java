@@ -67,7 +67,10 @@ final class HidingSearchNode {
 			Optional<ServerPlayer> inside = brain.enemies.occupant(spot);
 			boolean sure = brain.certain != null && brain.certain.spot().equals(spot.spot());
 
-			if (inside.isPresent() && brain.enemies.roll() < senses.findChance(inside.get(), sure)) {
+			// Stage 15: a spot its lamp shone into hides nobody.
+			double chance = inside.isPresent() && brain.revealedSpot(spot.spot()) ? 1.0 : inside.map(player -> senses.findChance(player, sure)).orElse(0.0);
+
+			if (inside.isPresent() && brain.enemies.roll() < chance) {
 				found(brain, inside.get(), spot, now);
 				return;
 			}
@@ -87,7 +90,7 @@ final class HidingSearchNode {
 	}
 
 	/** It found someone in a hiding spot: pulls them out and holds them. */
-	private static void found(EnemyBrain brain, ServerPlayer player, HidingSpot spot, int now) {
+	static void found(EnemyBrain brain, ServerPlayer player, HidingSpot spot, int now) {
 		Senses senses = brain.enemies.host().senses();
 		brain.opened = false;
 		brain.enemies.markChecked(spot);
@@ -101,6 +104,7 @@ final class HidingSearchNode {
 
 		Polnoch.LOGGER.info("Enemy {} found {} in a {}", brain.kind, player.getName().getString(), spot.kind().id());
 		brain.plan = List.of();
+		brain.revealed = null;
 		brain.startChase(player, now);
 
 		if (brain.grabs() && brain.enemies.grab(brain, player)) {

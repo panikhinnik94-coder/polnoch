@@ -93,6 +93,16 @@ public final class PolnochItems {
 
 	public static final Item TRIPWIRE = registerBlock(PolnochBlocks.TRIPWIRE, BlockItem::new);
 
+	/** «Каталка» and «Стойка капельницы» of the hospital (stage 15). */
+	public static final Item GURNEY = registerBlock(PolnochBlocks.GURNEY, BlockItem::new);
+	public static final Item IV_STAND = registerBlock(PolnochBlocks.IV_STAND, BlockItem::new);
+
+	/** «Контейнер с образцами»: the key item of «Процедура» in the hospital (stage 15). */
+	public static final Item SAMPLE_CASE = register("sample_case", properties -> new Item(properties.stacksTo(1)));
+
+	/** The operating lamp on a pole Доктор Шелест pushes before him (stage 15): only he carries it. */
+	public static final Item SURGICAL_LAMP = register("surgical_lamp", properties -> new Item(properties.stacksTo(1)));
+
 	private PolnochItems() {
 	}
 

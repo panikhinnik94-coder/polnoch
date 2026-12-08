@@ -21,6 +21,8 @@ import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.gear.SnareBlock;
 import dev.polnoch.gear.StrongboxBlock;
+import dev.polnoch.prop.GurneyBlock;
+import dev.polnoch.prop.IvStandBlock;
 import dev.polnoch.stealth.block.CotBlock;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.LayerBlock;
@@ -133,6 +135,22 @@ public final class PolnochBlocks {
 			.noCollision()
 			.noOcclusion()
 			.sound(SoundType.GLASS)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Каталка»: a gurney on wheels; players push it and vault over it, enemies shove it aside (stage 15). */
+	public static final Block GURNEY = register("gurney", GurneyBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(2.0F)
+			.sound(SoundType.METAL)
+			.noOcclusion());
+
+	/** «Стойка капельницы»: a drip stand that clatters down when somebody walks into it upright (stage 15). */
+	public static final Block IV_STAND = register("iv_stand", IvStandBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CHAIN)
 			.pushReaction(PushReaction.POPPED));
 
 	private PolnochBlocks() {

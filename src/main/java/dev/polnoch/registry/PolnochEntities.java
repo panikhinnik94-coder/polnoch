@@ -3,6 +3,7 @@ package dev.polnoch.registry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -37,6 +38,18 @@ public final class PolnochEntities {
 					.noLootTable());
 
 	/**
+	 * Доктор Шелест, the host of «Корпус «Белый» (stage 15): the body of an enemy like the orderly's, a dummy in a surgeon's
+	 * gown pushing an operating lamp until his own model (stage 8). Never saved.
+	 */
+	public static final EntityType<EnemyEntity> SHELEST = register("shelest",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.6F, 1.95F)
+					.eyeHeight(1.74F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/**
 	 * A thrown gadget of a module (stage 5): the smoke canister of «Туман», the decoy of «Сверчок»; drawn as its item.
 	 * Never saved — the round removes it.
 	 */
@@ -51,6 +64,11 @@ public final class PolnochEntities {
 	private PolnochEntities() {
 	}
 
+	/** The body of an enemy by the {@code body} of its file: Доктор Шелест has his own, everyone else the orderly's. */
+	public static EntityType<EnemyEntity> enemyBody(Identifier body) {
+		return body.equals(Polnoch.id("shelest")) ? SHELEST : ORDERLY;
+	}
+
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Polnoch.id(name));
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
@@ -59,6 +77,7 @@ public final class PolnochEntities {
 	/** Loads the class (which registers the entity types), gives the enemy its attributes, returns how many types there are. */
 	static int init() {
 		FabricDefaultAttributeRegistry.register(ORDERLY, EnemyEntity.createAttributes());
-		return 3;
+		FabricDefaultAttributeRegistry.register(SHELEST, EnemyEntity.createAttributes());
+		return 4;
 	}
 }

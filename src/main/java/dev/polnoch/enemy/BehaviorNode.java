@@ -35,6 +35,10 @@ import dev.polnoch.data.PolnochCodecs;
  * {"type": "investigate"}                    «проверка»: goes to see what it was
  * {"type": "search", "look_seconds": 2}      «поиск»: looks around the search points of the area
  * {"type": "patrol"}                         «патруль»: walks its route, stops at its points
+ * {"type": "breaker", "cooldown_seconds": 60} stage 15, «гасит свет»: from its patrol, now and then, goes to the breaker
+ *                                            of a lit floor where the players are and pulls it
+ * {"type": "ward_round", "look_seconds": 1.5} stage 15, «обход палат»: ordered by the script, checks the beds of a ward
+ *                                            one by one, looking under each (whoever lies there is found)
  * </pre>
  *
  * Every leaf after {@code spot} does one state of the enemy ({@link EnemyState}): it runs (and moves the body) when the
@@ -46,7 +50,7 @@ import dev.polnoch.data.PolnochCodecs;
  */
 public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Double> leadSeconds, Optional<Double> leadBlocks,
 		Optional<Double> directRange, Optional<Double> missPauseSeconds, Optional<Double> bloodRange, Optional<Double> lookSeconds,
-		Optional<Double> findAtSeconds) {
+		Optional<Double> findAtSeconds, Optional<Double> cooldownSeconds) {
 	/** The lead on a running target, at most: seconds of its motion and blocks. */
 	public static final double LEAD_SECONDS = 1.0;
 	public static final double LEAD_BLOCKS = 4.0;
@@ -61,6 +65,9 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 	/** Looking into a hiding spot, and the moment of it when the enemy finds (or not) whoever is inside. */
 	public static final double SPOT_LOOK_SECONDS = 1.3;
 	public static final double SPOT_FIND_AT_SECONDS = 0.7;
+	/** Stage 15: a breaker pulled, the next one not before this; a bed of a ward round is looked under this long. */
+	public static final double BREAKER_COOLDOWN_SECONDS = 60.0;
+	public static final double BED_LOOK_SECONDS = 1.5;
 
 	/** The node itself, looked up when used: the codec of a node refers to the codec of its children. */
 	private static final Codec<BehaviorNode> SELF = new Codec<>() {
@@ -89,7 +96,8 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 			PolnochCodecs.optional("miss_pause_seconds", Codec.DOUBLE).forGetter(BehaviorNode::missPauseSeconds),
 			PolnochCodecs.optional("blood_range", Codec.DOUBLE).forGetter(BehaviorNode::bloodRange),
 			PolnochCodecs.optional("look_seconds", Codec.DOUBLE).forGetter(BehaviorNode::lookSeconds),
-			PolnochCodecs.optional("find_at_seconds", Codec.DOUBLE).forGetter(BehaviorNode::findAtSeconds)
+			PolnochCodecs.optional("find_at_seconds", Codec.DOUBLE).forGetter(BehaviorNode::findAtSeconds),
+			PolnochCodecs.optional("cooldown_seconds", Codec.DOUBLE).forGetter(BehaviorNode::cooldownSeconds)
 	).apply(instance, BehaviorNode::new)));
 
 	public BehaviorNode {
@@ -99,13 +107,13 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 	/** A leaf with the default numbers. */
 	public static BehaviorNode of(Type type) {
 		return new BehaviorNode(type, List.of(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-				Optional.empty(), Optional.empty());
+				Optional.empty(), Optional.empty(), Optional.empty());
 	}
 
 	/** A composite. */
 	public static BehaviorNode of(Type type, List<BehaviorNode> children) {
 		return new BehaviorNode(type, children, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-				Optional.empty(), Optional.empty());
+				Optional.empty(), Optional.empty(), Optional.empty());
 	}
 
 	/** What a node says after its tick. */
@@ -153,6 +161,15 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 				SpotNode.tick(brain, now);
 				return Status.FAILURE;
 			}
+			case BREAKER -> {
+				// It may set out from its patrol: the leaf decides, then does the walk and the pull.
+				if (!BreakerNode.tick(brain, this, now)) {
+					return Status.FAILURE;
+				}
+
+				brain.move(now);
+				return ran(brain);
+			}
 			default -> {
 				// A leaf of a state: it runs when the enemy is in its state, then the body moves.
 				if (!this.type.serves(brain.state())) {
@@ -167,6 +184,7 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 					case INVESTIGATE -> InvestigateNode.tick(brain, now);
 					case SEARCH -> SearchNode.tick(brain, this, now);
 					case PATROL -> PatrolNode.tick(brain, now);
+					case WARD_ROUND -> WardRoundNode.tick(brain, this, now);
 					default -> throw new IllegalStateException("not a leaf of a state: " + this.type);
 				}
 
@@ -210,6 +228,16 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 
 	int findAtTicks() {
 		return ticks(this.findAtSeconds.orElse(SPOT_FIND_AT_SECONDS));
+	}
+
+	/** Breaker: ticks between two pulls. */
+	int cooldownTicks() {
+		return ticks(this.cooldownSeconds.orElse(BREAKER_COOLDOWN_SECONDS));
+	}
+
+	/** Ward round: ticks it looks under a bed. */
+	int bedLookTicks() {
+		return ticks(this.lookSeconds.orElse(BED_LOOK_SECONDS));
 	}
 
 	private static int ticks(double seconds) {
@@ -269,6 +297,14 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 				used.add("look_seconds");
 				this.lookSeconds.ifPresent(value -> checks.range(path + ".look_seconds", value, 0.05, 30));
 			}
+			case BREAKER -> {
+				used.add("cooldown_seconds");
+				this.cooldownSeconds.ifPresent(value -> checks.range(path + ".cooldown_seconds", value, 5, 600));
+			}
+			case WARD_ROUND -> {
+				used.add("look_seconds");
+				this.lookSeconds.ifPresent(value -> checks.range(path + ".look_seconds", value, 0.25, 10));
+			}
 			default -> {
 			}
 		}
@@ -281,6 +317,7 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 		unused(path, "blood_range", this.bloodRange.isPresent(), used, checks);
 		unused(path, "look_seconds", this.lookSeconds.isPresent(), used, checks);
 		unused(path, "find_at_seconds", this.findAtSeconds.isPresent(), used, checks);
+		unused(path, "cooldown_seconds", this.cooldownSeconds.isPresent(), used, checks);
 	}
 
 	private void unused(String path, String field, boolean present, List<String> used, Checks checks) {
@@ -302,7 +339,9 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 		ALERT(EnemyState.ALERT),
 		INVESTIGATE(EnemyState.INVESTIGATE),
 		SEARCH(EnemyState.SEARCH),
-		PATROL(EnemyState.PATROL);
+		PATROL(EnemyState.PATROL),
+		BREAKER(EnemyState.BREAKER),
+		WARD_ROUND(EnemyState.ROUND);
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

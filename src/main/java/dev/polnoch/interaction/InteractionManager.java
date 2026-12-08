@@ -298,6 +298,14 @@ public final class InteractionManager {
 			return;
 		}
 
+		if (active.interaction.finished(player)) {
+			session.active = null;
+			session.blocked = true;
+			active.interaction.runComplete(player);
+			sendHud(player, session, true);
+			return;
+		}
+
 		if (player.isSpectator() || !active.interaction.stillValid(player) || tooFar(player, active)) {
 			interrupt(player, "message.polnoch.interaction.lost");
 			return;

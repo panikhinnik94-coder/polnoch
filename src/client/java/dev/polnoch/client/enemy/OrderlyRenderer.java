@@ -11,15 +11,29 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.enemy.EnemyEntity;
 
 /**
- * «Санитар» as a dummy («модель-манекен», stage 4): the plain humanoid body of the game with our own texture — a
- * faceless grey head with dark eye slits, a white coat, dark trousers ({@code tools/gen_textures.py}). Its own model
- * and animations come at stage 8.
+ * The enemies as dummies («модель-манекен», stage 4): the plain humanoid body of the game with our own texture
+ * ({@code tools/gen_textures.py}). «Санитар»: a faceless grey head with dark eye slits, a white coat, dark trousers.
+ * Доктор Шелест (stage 15): the same head with a surgeon's cap, a mask and a head mirror, a sea-green gown, latex gloves;
+ * he holds his operating lamp (the item in his hand). Their own models and animations come at stage 8.
  */
 public final class OrderlyRenderer extends HumanoidMobRenderer<EnemyEntity, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
 	public static final Identifier TEXTURE = Polnoch.id("textures/entity/orderly.png");
+	public static final Identifier SHELEST_TEXTURE = Polnoch.id("textures/entity/shelest.png");
+
+	private final Identifier texture;
 
 	public OrderlyRenderer(EntityRendererProvider.Context context) {
+		this(context, TEXTURE);
+	}
+
+	private OrderlyRenderer(EntityRendererProvider.Context context, Identifier texture) {
 		super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5F);
+		this.texture = texture;
+	}
+
+	/** Доктор Шелест: the dummy in his gown. */
+	public static OrderlyRenderer shelest(EntityRendererProvider.Context context) {
+		return new OrderlyRenderer(context, SHELEST_TEXTURE);
 	}
 
 	@Override
@@ -29,6 +43,6 @@ public final class OrderlyRenderer extends HumanoidMobRenderer<EnemyEntity, Huma
 
 	@Override
 	public Identifier getTextureLocation(HumanoidRenderState state) {
-		return TEXTURE;
+		return this.texture;
 	}
 }

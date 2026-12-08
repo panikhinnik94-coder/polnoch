@@ -45,6 +45,8 @@ VANILLA = {
     # Полигон-0 (stage 12: moved from the mod's code to a plan).
     "white_terracotta": "full", "orange_concrete": "full", "yellow_concrete": "full", "blue_concrete": "full", "spruce_log": "full",
     "jukebox": "full", "sea_lantern": "full", "spruce_stairs": "part", "lectern": "part", "spruce_trapdoor": 3 / 16,
+    # Stage 15: the winch of the lift, the colour plates of a code lock, the bands of the wing.
+    "grindstone": "part",
 }
 # Light a block gives when it is lit (a copper bulb or a lamp with lit=true; lanterns always).
 LIGHT = {
@@ -58,6 +60,9 @@ SCRIPTED = {"waxed_copper_bulb", "waxed_exposed_copper_bulb", "waxed_weathered_c
 MOD = {
     "door": "door", "locker": "hiding", "crate": "hiding", "cot": "hiding", "supply_box": "part", "nightstand": "part",
     "medicine_cabinet": "part", "strongbox": "part", "broken_glass": "none", "puddle": "none", "floor_grate": "full", "tripwire": "none",
+    # Stage 15: a gurney blocks its cell (players vault it, enemies shove it away); an IV stand is only in the way of a
+    # careless body (it clatters, nobody stops).
+    "gurney": "part", "iv_stand": "none",
 }
 HIDING = {"locker", "crate", "cot"}
 CONTAINERS = {"supply_box", "nightstand", "medicine_cabinet", "strongbox"}

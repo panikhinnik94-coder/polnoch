@@ -75,8 +75,10 @@ jobs:
           python tools/check_logs.py build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=4, enemy=2, behavior_tree=2, habit=12, consumable=9, module=6, loot=8 \(0 errors\)"
+          --require "Content loaded: balance=1, trial=5, enemy=4, behavior_tree=4, habit=12, consumable=9, module=6, loot=8 \(0 errors\)"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_block"
+          --require "Tick budget with 4 players and 10 enemies on polnoch:white_hospital"
+          --require "Bot run of polnoch:white_hospital: seed 15101, 1 bot"
           --require "The night of polnoch:white_annex: 3 rounds"
       # Stage 12: the night runs of the bots, as the build plays them (one seed of the annex in each manner); the night
       # workflow (nightly.yml) plays every map on many seeds. The summary goes into the report of the job.
@@ -240,8 +242,8 @@ jobs:
           python tools/check_logs.py build/smoke-server/*/logs/latest.log
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=4, enemy=1, behavior_tree=1, habit=12, consumable=9, module=6, loot=8 \(0 errors\)"
-          --require "network protocol 11"
+          --require "Content loaded: balance=1, trial=5, enemy=2, behavior_tree=2, habit=12, consumable=9, module=6, loot=8 \(0 errors\)"
+          --require "network protocol 12"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:
