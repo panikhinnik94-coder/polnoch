@@ -1443,8 +1443,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch gear battery " + me + " 100");
 		int fov = context.computeOnClient(client -> client.options.fov().get());
 		context.runOnClient(client -> client.options.fov().set(TurntableClientChecks.FOV));
-		// The models alone: no panels, no hand (the night vision frame shows the device's filter, a part of the HUD).
-		context.runOnClient(client -> client.options.hideGui = true);
+		// The models alone: no panels, no hand — the key of F1 (the night vision frame shows the device's filter, a part of
+		// the HUD, so the HUD comes back for it).
+		context.getInput().pressKey(options -> options.keyToggleGui);
 		context.waitTicks(40);
 
 		for (int group = 0; group < TurntableClientChecks.GROUPS.size(); group++) {
@@ -1471,10 +1472,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-dark");
 			context.getInput().pressKey(ClientGear.nightVisionKey());
 			context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
-			context.runOnClient(client -> client.options.hideGui = false);
+			context.getInput().pressKey(options -> options.keyToggleGui);
 			context.waitTicks(15);
 			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-nv");
-			context.runOnClient(client -> client.options.hideGui = true);
+			context.getInput().pressKey(options -> options.keyToggleGui);
 			context.getInput().pressKey(ClientGear.nightVisionKey());
 			context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 			server.runOnServer(s -> TurntableClientChecks.lights(s, true));
@@ -1495,10 +1496,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		server.runCommand("effect clear " + me + " minecraft:night_vision");
-		context.runOnClient(client -> {
-			client.options.fov().set(fov);
-			client.options.hideGui = false;
-		});
+		context.runOnClient(client -> client.options.fov().set(fov));
+		context.getInput().pressKey(options -> options.keyToggleGui);
 
 		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them.
 		server.runCommand("polnoch trial role " + me + " out");
