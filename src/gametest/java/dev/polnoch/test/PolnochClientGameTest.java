@@ -1360,9 +1360,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(MenagerieClientChecks::closet);
 		server.runCommand("polnoch trial role " + me + " out");
 		context.waitFor(client -> client.player != null && client.player.isSpectator(), TIMEOUT_TICKS);
+		// The round puts a player who dropped out behind a teammate's eyes (it looks every 10 ticks); the first teleport
+		// below takes them out of it to a free camera for good. Teleported before that, they were put back behind the
+		// teammate, and the parade was shot from the closet (run 48139975681). The words «watching through the eyes of…»
+		// fade before the first frame.
+		context.waitFor(client -> client.getCameraEntity() != null && client.getCameraEntity() != client.player, TIMEOUT_TICKS);
 		server.runOnServer(MenagerieClientChecks::enemies);
 		server.runOnServer(s -> MenagerieClientChecks.nightVision(s, me));
 		context.waitFor(client -> ClientBroadcast.broadcast().active(), TIMEOUT_TICKS);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 57, 1, 19)), 0.0F, 8.0F);
+		context.waitTicks(80);
+		context.waitFor(client -> client.getCameraEntity() == client.player, TIMEOUT_TICKS);
 
 		watch(context, server, dimension, variant, "menagerie-parade", 57, 19, 0.0F, 8.0F, PolnochEntities.ORDERLY);
 		watch(context, server, dimension, variant, "menagerie-brute", 8, 3, 0.0F, 8.0F, PolnochEntities.BRUTE);

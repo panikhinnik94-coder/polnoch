@@ -1,3 +1,16 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line;
 # "*" prints every frame). Emptied once the stage is accepted and the references are updated from its run.
-*
+prod/menagerie-parade
+prod/menagerie-brute
+prod/menagerie-listener
+prod/menagerie-crawler
+prod/menagerie-whisperer
+prod/menagerie-traps
+prod/menagerie-camera
+pack/menagerie-parade
+pack/menagerie-brute
+pack/menagerie-listener
+pack/menagerie-crawler
+pack/menagerie-whisperer
+pack/menagerie-traps
+pack/menagerie-camera

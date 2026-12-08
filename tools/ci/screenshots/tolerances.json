@@ -308,6 +308,22 @@
     0.03
    ]
   },
+  "pack/menagerie-brute": {
+   "mean": 3.4,
+   "share": 2.0,
+   "seen": [
+    1.92,
+    0.03
+   ]
+  },
+  "pack/menagerie-whisperer": {
+   "mean": 3.6,
+   "share": 2.0,
+   "seen": [
+    2.09,
+    0.06
+   ]
+  },
   "pack/slice-alarm": {
    "mean": 4.4,
    "share": 2.0,
@@ -802,6 +818,22 @@
    "seen": [
     3.75,
     0.0
+   ]
+  },
+  "prod/menagerie-brute": {
+   "mean": 4.1,
+   "share": 2.0,
+   "seen": [
+    2.38,
+    0.03
+   ]
+  },
+  "prod/menagerie-traps": {
+   "mean": 3.8,
+   "share": 2.0,
+   "seen": [
+    2.18,
+    0.03
    ]
   },
   "prod/slice-alarm": {
