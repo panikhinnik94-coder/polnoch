@@ -10,7 +10,8 @@ import java.util.Map;
  * expanded, cells the sound of noises filled, and how long each part of the round worked. The parts count into it as they
  * work; the round closes each playing tick. Kept since the play began: the total and the worst tick of each count, the
  * time of the whole tick and of each part. The tick budget test reads it and fails above its limits; the round prints it
- * into the log when the play ends.
+ * into the log when the play ends. Since stage 12 the times of the ticks are kept in steps of a quarter of a millisecond as
+ * well, for the share of ticks under a limit (the roadmap: a tick of 15 ms at most with 4 players and 10 enemies).
  */
 public final class TickBudget {
 	/** What is counted. */
@@ -21,7 +22,7 @@ public final class TickBudget {
 		LIGHT_RAYS("light rays"),
 		/** A cell expanded by an enemy's way finder ({@code EnemyPaths}). */
 		PATH_CELLS("path cells"),
-		/** A block the sound of a noise reached ({@code SoundField}). */
+		/** A block the sound of a noise reached ({@code SoundField}); since stage 12 also a portal or a block of a ray ({@code RoomSound}). */
 		SOUND_CELLS("sound cells");
 
 		private final String label;
@@ -42,6 +43,10 @@ public final class TickBudget {
 	private long ticks;
 	private long totalNanos;
 	private long worstNanos;
+	/** Ticks by their time: step {@value #STEP_NANOS} ns, the last step holds everything longer. */
+	private final long[] histogram = new long[STEPS];
+	private static final long STEP_NANOS = 250_000L;
+	private static final int STEPS = 401;
 
 	/** Counts {@code amount} of work in the current tick. */
 	public void add(Work work, long amount) {
@@ -60,6 +65,7 @@ public final class TickBudget {
 		this.ticks++;
 		this.totalNanos += nanos;
 		this.worstNanos = Math.max(this.worstNanos, nanos);
+		this.histogram[(int) Math.min(STEPS - 1, Math.max(0, nanos / STEP_NANOS))]++;
 
 		for (Work work : Work.values()) {
 			int i = work.ordinal();
@@ -101,10 +107,33 @@ public final class TickBudget {
 		return this.worstNanos / 1.0e6;
 	}
 
+	/**
+	 * The time no more than {@code share} of the ticks took (0.95: the 95th percentile), ms, to a quarter of a millisecond
+	 * (the upper edge of its step).
+	 */
+	public double percentileMillis(double share) {
+		if (this.ticks == 0) {
+			return 0.0;
+		}
+
+		long wanted = (long) Math.ceil(share * this.ticks);
+		long seen = 0;
+
+		for (int step = 0; step < STEPS; step++) {
+			seen += this.histogram[step];
+
+			if (seen >= wanted) {
+				return step == STEPS - 1 ? worstMillis() : (step + 1) * STEP_NANOS / 1.0e6;
+			}
+		}
+
+		return worstMillis();
+	}
+
 	/** One line for the log: the tick, each count and each part, average and worst. */
 	public String report() {
-		StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%d ticks: %.3f ms a tick on average, %.3f ms at worst", this.ticks,
-				averageMillis(), worstMillis()));
+		StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%d ticks: %.3f ms a tick on average, %.2f ms for 95 %% of ticks, %.3f ms at worst",
+				this.ticks, averageMillis(), percentileMillis(0.95), worstMillis()));
 
 		for (Work work : Work.values()) {
 			line.append(String.format(Locale.ROOT, "; %s %.1f / %d", work.label(), average(work), worst(work)));

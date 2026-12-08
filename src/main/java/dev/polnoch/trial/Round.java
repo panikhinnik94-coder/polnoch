@@ -55,6 +55,7 @@ import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
+import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.net.MoveRejectedPayload;
 import dev.polnoch.net.PolnochNetwork;
@@ -122,6 +123,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final TickBudget budget = new TickBudget();
 	private final LightField light;
 	private final Senses senses;
+	/** The room graph where the instance put the map (stage 12), made when first asked. */
+	private RoomGraph.Placed placedRooms;
 	private final Enemies enemies;
 	private final RoundGear gear;
 	private final Traps traps;
@@ -1406,6 +1409,20 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public BoundingBox mapBounds() {
 		return this.instance.mapBounds();
+	}
+
+	/** The rooms of the map where the instance put it (stage 12): noises spread over them; empty for a map without rooms. */
+	@Override
+	public Optional<RoomGraph.Placed> rooms() {
+		if (this.instance == null || this.map.rooms().isEmpty()) {
+			return Optional.empty();
+		}
+
+		if (this.placedRooms == null) {
+			this.placedRooms = new RoomGraph.Placed(this.map.rooms(), this.instance.origin());
+		}
+
+		return Optional.of(this.placedRooms);
 	}
 
 	/** An enemy hurt the player by a share of their full health (the body follows through the damage event). */

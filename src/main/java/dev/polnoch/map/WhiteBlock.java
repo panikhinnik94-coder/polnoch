@@ -7,7 +7,7 @@ import dev.polnoch.Polnoch;
 /**
  * «Корпус «Белый»» — the large map, made after the first playtest of v0.1.0: a hospital block of 106 x 68 blocks and two
  * floors, about sixty rooms. It is planned and checked by {@code tools/gen_maps.py} (the plan and its rules are in
- * {@code tools/map_white_block.py}) and read from the file that script writes ({@link MapFile}).
+ * {@code tools/map_white_block.py}) and read from the map package that script writes ({@link MapPackage}).
  *
  * <p>The block is three zones a team goes through in a chain; the way forward is opened by the scenario only:
  * <pre>
@@ -37,6 +37,6 @@ public final class WhiteBlock {
 	}
 
 	public static MapTemplate build() {
-		return MapFile.load(ID);
+		return MapPackage.load(ID);
 	}
 }

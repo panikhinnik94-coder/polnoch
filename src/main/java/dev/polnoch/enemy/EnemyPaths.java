@@ -1,10 +1,13 @@
 package dev.polnoch.enemy;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
 
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
@@ -20,6 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.map.RoomGraph;
 import dev.polnoch.stealth.block.HidingBlock;
 
 /**
@@ -39,6 +43,12 @@ import dev.polnoch.stealth.block.HidingBlock;
  *
  * The result is smoothed: straight stretches over flat floor become one segment, doors stay points of their own (the
  * enemy stops in front of them). One instance is one search: the floor heights it reads are cached for its duration.
+ *
+ * <p>Stage 12: on a map with rooms ({@link RoomGraph}) the way is first found over the rooms — from portal to portal,
+ * through the doors this enemy may pass as they stand now — and the search over blocks then goes through the rooms and
+ * portals of that way only. When the rooms have no way at all, there is none (unless a partial way or a way to near the
+ * goal is asked for); when the search over the way's rooms fails (furniture blocks the portal it chose), the whole map
+ * is searched, as before stage 12. A map without rooms (Полигон-0) is always searched whole.
  */
 public final class EnemyPaths {
 	/**
@@ -64,6 +74,7 @@ public final class EnemyPaths {
 	private final Rules rules;
 	private final Long2DoubleOpenHashMap heights = new Long2DoubleOpenHashMap();
 	private int expanded;
+	private boolean corridorUsed;
 
 	public EnemyPaths(Level level, Rules rules) {
 		this.level = level;
@@ -84,6 +95,11 @@ public final class EnemyPaths {
 
 		/** Inside the area the enemy may walk (the map). */
 		boolean inside(BlockPos pos);
+
+		/** The rooms of the map where it stands (stage 12), or null: the search goes over the whole map. */
+		default RoomGraph.Placed rooms() {
+			return null;
+		}
 	}
 
 	/**
@@ -116,6 +132,7 @@ public final class EnemyPaths {
 	 */
 	public Optional<List<Waypoint>> find(BlockPos from, BlockPos to, double tolerance, boolean partial) {
 		this.expanded = 0;
+		this.corridorUsed = false;
 		BlockPos start = nearestStandable(from, 1);
 
 		if (start == null) {
@@ -123,6 +140,7 @@ public final class EnemyPaths {
 		}
 
 		BlockPos goal = nearestStandable(to, 2);
+		boolean standable = goal != null;
 
 		if (goal == null) {
 			if (!partial) {
@@ -132,6 +150,37 @@ public final class EnemyPaths {
 			goal = to;
 		}
 
+		RoomGraph.Placed rooms = this.rules.rooms();
+
+		if (standable && rooms != null && !rooms.graph().isEmpty()) {
+			Corridor corridor = corridor(rooms, start, goal);
+
+			if (corridor == Corridor.NONE) {
+				// The rooms have no way: none over the blocks either, unless the caller takes a way to near the goal.
+				if (!partial && tolerance <= 0) {
+					return Optional.empty();
+				}
+			} else if (corridor != null) {
+				this.corridorUsed = true;
+				Optional<List<Waypoint>> found = search(start, goal, tolerance, false, corridor);
+
+				if (found.isPresent()) {
+					return found;
+				}
+
+				this.corridorUsed = false;
+			}
+		}
+
+		return search(start, goal, tolerance, partial, null);
+	}
+
+	/** Whether the last search went through the rooms of a way found over the room graph (for tests). */
+	public boolean corridorUsed() {
+		return this.corridorUsed;
+	}
+
+	private Optional<List<Waypoint>> search(BlockPos start, BlockPos goal, double tolerance, boolean partial, Corridor corridor) {
 		long startKey = start.asLong();
 		Long2DoubleOpenHashMap costs = new Long2DoubleOpenHashMap();
 		costs.defaultReturnValue(Double.POSITIVE_INFINITY);
@@ -178,7 +227,7 @@ public final class EnemyPaths {
 				double step = diagonal ? Math.sqrt(2.0) : 1.0;
 				BlockPos next = step(cell, here, dx, dz);
 
-				if (next == null) {
+				if (next == null || corridor != null && !corridor.allows(next)) {
 					continue;
 				}
 
@@ -534,6 +583,193 @@ public final class EnemyPaths {
 		}
 
 		return true;
+	}
+
+	// --- The way over the rooms (stage 12) -----------------------------------------------------------------------
+
+	/**
+	 * The rooms and portals a search may go through: the areas of a way over the room graph and its portals.
+	 * {@link #NONE}: the rooms have no way.
+	 */
+	record Corridor(RoomGraph.Placed rooms, Set<Integer> areas, Set<Integer> portals) {
+		static final Corridor NONE = new Corridor(null, Set.of(), Set.of());
+
+		boolean allows(BlockPos cell) {
+			int portal = this.rooms.portal(cell);
+
+			if (portal >= 0 && this.portals.contains(portal)) {
+				return true;
+			}
+
+			int area = this.rooms.area(cell);
+			return area >= 0 && this.areas.contains(area);
+		}
+	}
+
+	/**
+	 * The way from {@code start} to {@code goal} over the rooms: Dijkstra over the portals, a portal costing the way to
+	 * it (straight across the room) and the door in it as it stands — open, to open, boards to break, or no way. Null when
+	 * either cell is off the graph.
+	 */
+	private Corridor corridor(RoomGraph.Placed rooms, BlockPos start, BlockPos goal) {
+		RoomGraph graph = rooms.graph();
+		int startPortal = rooms.portal(start);
+		int startArea = startPortal >= 0 ? -1 : rooms.area(start);
+		int goalPortal = rooms.portal(goal);
+		int goalArea = goalPortal >= 0 ? -1 : rooms.area(goal);
+
+		if (startPortal < 0 && startArea < 0 || goalPortal < 0 && goalArea < 0) {
+			return null;
+		}
+
+		List<Integer> startAreas = startPortal >= 0 ? graph.portals().get(startPortal).areas() : List.of(startArea);
+		List<Integer> goalAreas = goalPortal >= 0 ? graph.portals().get(goalPortal).areas() : List.of(goalArea);
+		Set<Integer> ends = new HashSet<>();
+
+		if (startPortal >= 0) {
+			ends.add(startPortal);
+		}
+
+		if (goalPortal >= 0) {
+			ends.add(goalPortal);
+		}
+
+		for (int area : startAreas) {
+			if (goalAreas.contains(area)) {
+				return new Corridor(rooms, Set.of(area), ends);
+			}
+		}
+
+		int count = graph.portals().size();
+		double[] dist = new double[count];
+		int[] previous = new int[count];
+		int[] via = new int[count];
+		double[] costs = new double[count];
+		Arrays.fill(dist, Double.POSITIVE_INFINITY);
+		Arrays.fill(previous, -1);
+		Arrays.fill(via, -1);
+		Arrays.fill(costs, Double.NaN);
+		PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+		Vec3 from = Vec3.atBottomCenterOf(start);
+		Vec3 to = Vec3.atBottomCenterOf(goal);
+
+		if (startPortal >= 0) {
+			dist[startPortal] = 0.0;
+			open.add(new double[] {0.0, startPortal});
+		} else {
+			for (RoomGraph.Portal portal : graph.portalsOf(startArea)) {
+				double cost = portalCost(rooms, portal, costs);
+
+				if (Double.isFinite(cost)) {
+					double d = from.distanceTo(rooms.center(portal)) + cost;
+
+					if (d < dist[portal.index()]) {
+						dist[portal.index()] = d;
+						via[portal.index()] = startArea;
+						open.add(new double[] {d, portal.index()});
+					}
+				}
+			}
+		}
+
+		while (!open.isEmpty()) {
+			double[] entry = open.poll();
+			int index = (int) entry[1];
+
+			if (entry[0] > dist[index]) {
+				continue;
+			}
+
+			RoomGraph.Portal portal = graph.portals().get(index);
+			Vec3 at = rooms.center(portal);
+
+			for (int area : portal.areas()) {
+				for (RoomGraph.Portal next : graph.portalsOf(area)) {
+					if (next.index() == index) {
+						continue;
+					}
+
+					double cost = portalCost(rooms, next, costs);
+
+					if (!Double.isFinite(cost)) {
+						continue;
+					}
+
+					double d = dist[index] + at.distanceTo(rooms.center(next)) + cost;
+
+					if (d < dist[next.index()]) {
+						dist[next.index()] = d;
+						previous[next.index()] = index;
+						via[next.index()] = area;
+						open.add(new double[] {d, next.index()});
+					}
+				}
+			}
+		}
+
+		int best = -1;
+		double bestDistance = Double.POSITIVE_INFINITY;
+
+		if (goalPortal >= 0) {
+			if (Double.isFinite(dist[goalPortal])) {
+				best = goalPortal;
+			}
+		} else {
+			for (RoomGraph.Portal portal : graph.portalsOf(goalArea)) {
+				double d = dist[portal.index()] + rooms.center(portal).distanceTo(to);
+
+				if (d < bestDistance) {
+					best = portal.index();
+					bestDistance = d;
+				}
+			}
+		}
+
+		if (best < 0) {
+			return Corridor.NONE;
+		}
+
+		Set<Integer> areas = new HashSet<>(goalAreas);
+		Set<Integer> portals = new HashSet<>(ends);
+		areas.addAll(startAreas);
+
+		for (int portal = best; portal >= 0; portal = previous[portal]) {
+			portals.add(portal);
+
+			if (via[portal] >= 0) {
+				areas.add(via[portal]);
+			}
+		}
+
+		return new Corridor(rooms, areas, portals);
+	}
+
+	/** What passing a portal costs now: its doors as they stand (the cheapest of a double door); infinity when closed to this enemy. */
+	private double portalCost(RoomGraph.Placed rooms, RoomGraph.Portal portal, double[] cache) {
+		double cached = cache[portal.index()];
+
+		if (!Double.isNaN(cached)) {
+			return cached;
+		}
+
+		double cost = 0.0;
+
+		if (!portal.doors().isEmpty()) {
+			cost = Double.POSITIVE_INFINITY;
+
+			for (BlockPos door : rooms.doors(portal)) {
+				double through = switch (pass(this.level.getBlockState(door), door, true)) {
+					case OPEN -> 0.0;
+					case DOOR -> DOOR_COST;
+					case BOARDED -> BOARDED_COST;
+					case BLOCKED -> Double.POSITIVE_INFINITY;
+				};
+				cost = Math.min(cost, through);
+			}
+		}
+
+		cache[portal.index()] = cost;
+		return cost;
 	}
 
 	private record Node(long pos, double cost, double estimate) implements Comparable<Node> {

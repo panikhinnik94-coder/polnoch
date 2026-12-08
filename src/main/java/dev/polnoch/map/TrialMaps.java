@@ -12,9 +12,9 @@ import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 
 /**
- * Maps known to the mod. At stage 1 every map is built by code (Полигон-0); stage 6 adds a map read from a file that
- * a script writes ({@link WhiteWing}, {@link WhiteBlock}, {@link MapFile}); stage 12 adds map packages. Templates are built once, on first
- * use, and shared by all rounds.
+ * Maps known to the mod. Since stage 12 every map is a map package that {@code tools/gen_maps.py} writes ({@link
+ * MapPackage}): Полигон-0, the wing, the block and the annex the generator makes. Templates are built once, on first use,
+ * and shared by all rounds.
  */
 public final class TrialMaps {
 	private static final Map<Identifier, Supplier<MapTemplate>> SOURCES = new LinkedHashMap<>();

@@ -27,3 +27,6 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# javac crash dumps of local syntax checks
+javac.*.args

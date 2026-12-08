@@ -30,6 +30,7 @@ import dev.polnoch.body.Body;
 import dev.polnoch.core.TickBudget;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.interaction.Interaction;
+import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.stealth.block.CrateBlock;
@@ -43,7 +44,8 @@ import dev.polnoch.stealth.block.LockerBlock;
  * <ul>
  *     <li>{@link #visibleFrom} — which players in play an eye at a point sees: their visibility ({@link Exposure}) gives
  *     the range at which they are seen, a ray gives the line of sight;</li>
- *     <li>{@link #audibleAt} — which recent noises reach a point and how strongly ({@link SoundField});</li>
+ *     <li>{@link #audibleAt} — which recent noises reach a point and how strongly ({@link SoundField}; since stage 12
+ *     over the rooms of the map, {@link RoomSound});</li>
  *     <li>{@link #findChance} — how likely a search of a hiding spot finds the player in it.</li>
  * </ul>
  *
@@ -100,6 +102,11 @@ public final class Senses {
 
 		/** What the round's tick costs (stage 22): rays of sight and cells of sound count into it. */
 		TickBudget budget();
+
+		/** The rooms of the map where it stands (stage 12): noises spread over them. Empty: over the blocks. */
+		default Optional<RoomGraph.Placed> rooms() {
+			return Optional.empty();
+		}
 	}
 
 	/** A player an eye sees, or could see. */
@@ -428,7 +435,9 @@ public final class Senses {
 				continue;
 			}
 
-			double strength = field(noise).strength(ear);
+			SoundField field = field(noise);
+			double strength = field.strength(ear);
+			this.host.budget().add(TickBudget.Work.SOUND_CELLS, field.takeWork());
 
 			if (strength > 0.0) {
 				heard.add(new Hearing(noise, strength));
@@ -439,14 +448,19 @@ public final class Senses {
 		return heard;
 	}
 
-	/** How a noise spreads through the blocks (made once, kept while the noise is fresh). */
+	/**
+	 * How a noise spreads (made once, kept while the noise is fresh): over the rooms of the map (stage 12, {@link
+	 * RoomSound}), or through the blocks on a map without rooms and off them ({@link SoundField#flood}).
+	 */
 	public SoundField field(Noise noise) {
 		SoundField field = this.fields.get(noise.serial());
 
 		if (field == null) {
-			field = SoundField.flood(this.host.level(), noise.pos(), noise.radius(), this.host.balance().stealth());
+			BalanceDefinition.Stealth rules = this.host.balance().stealth();
+			field = this.host.rooms().flatMap(rooms -> RoomSound.spread(this.host.level(), rooms, noise.pos(), noise.radius(), rules))
+					.orElseGet(() -> SoundField.flood(this.host.level(), noise.pos(), noise.radius(), rules));
 			this.fields.put(noise.serial(), field);
-			this.host.budget().add(TickBudget.Work.SOUND_CELLS, field.size());
+			this.host.budget().add(TickBudget.Work.SOUND_CELLS, field.takeWork());
 		}
 
 		return field;

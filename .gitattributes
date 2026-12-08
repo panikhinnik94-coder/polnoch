@@ -5,3 +5,4 @@
 *.ogg binary
 *.nbt binary
 *.mrpack binary
+*.bin binary

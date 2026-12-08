@@ -14,7 +14,7 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
 - keys in enemy JSON (data/*/polnoch/enemy/*.json): "name";
 - keys in habit and module JSON (data/*/polnoch/habit|module/*.json): "name", "description";
-- the name of every room of every map (polnoch/maps/*.json): a zone "room_<name>" of the map <namespace>:<path> is
+- the name of every room of every map (the map packages polnoch/maps/*/map.json): a zone "room_<name>" of the map <namespace>:<path> is
   shown in the team panel as map.<namespace>.<path>.room.<name>;
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
 """
@@ -155,7 +155,7 @@ def keys_in_trials() -> dict[str, str]:
 def keys_in_maps() -> dict[str, str]:
     """Room names: MapTemplate.roomKey builds them from the zones "room_<name>" of a map."""
     used: dict[str, str] = {}
-    for map_file in sorted((RESOURCES / "polnoch" / "maps").glob("*.json")):
+    for map_file in sorted((RESOURCES / "polnoch" / "maps").glob("*/map.json")):
         source = str(map_file.relative_to(ROOT))
         data = json.loads(map_file.read_text(encoding="utf-8"))
         namespace, _, path = str(data.get("id", "")).partition(":")

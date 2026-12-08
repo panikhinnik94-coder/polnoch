@@ -69,6 +69,11 @@ public class CoreGameTests {
 	private static final int PATH_CELLS_WORST = 8_000 + 24_000;
 	/** How long the budget is measured. */
 	private static final int BUDGET_TICKS = 600;
+	/** The roadmap's target (stage 12): a tick of the server takes at most 15 ms with 4 players and 10 enemies. */
+	private static final double TICK_MILLIS = 15.0;
+	/** Halfway through, the alarm of the archive rings, 48 blocks loud (before stage 12 a flood of tens of thousands of blocks). */
+	private static final int ALARM_AT = 300;
+	private static final double ALARM_RADIUS = 48.0;
 
 	/** The parts of a round tick in the order of stage 6, with the record last; noises have their own log. */
 	@GameTest(maxTicks = 600)
@@ -237,8 +242,9 @@ public class CoreGameTests {
 
 	/**
 	 * «Бюджет работы за тик»: four test players and ten orderlies on «Корпус «Белый»» for {@value #BUDGET_TICKS} ticks —
-	 * the players stand on the routes and make loud noises, two spotlights shine. The rays of sight, the cells of the way
-	 * finders and of sound stay within their limits; the time of a tick (and of each part of the round) goes into the
+	 * the players stand on the routes and make loud noises, two spotlights shine, and halfway through the alarm of the
+	 * archive rings. The rays of sight, the cells of the way finders and of sound stay within their limits, and (stage
+	 * 12) a tick takes at most {@value #TICK_MILLIS} ms; the time of a tick (and of each part of the round) goes into the
 	 * log.
 	 */
 	@GameTest(environment = BlockGameTests.ENVIRONMENT, maxTicks = 4000)
@@ -263,6 +269,11 @@ public class CoreGameTests {
 					}
 
 					direction.set(-direction.get());
+
+					if (round.playTicks() == since.get() + ALARM_AT) {
+						round.noise(Vec3.atCenterOf(SliceGameTests.object(round, "alarm")), NoiseKind.ALARM, ALARM_RADIUS,
+								Optional.of(players.getFirst().getUUID()));
+					}
 
 					for (ServerPlayer player : players) {
 						player.setOnGround(true);
@@ -319,6 +330,10 @@ public class CoreGameTests {
 					helper.assertTrue(budget.worst(TickBudget.Work.SOUND_CELLS) <= SOUND_CELLS_WORST, "sound cells of the worst tick; " + report);
 					helper.assertTrue(budget.total(TickBudget.Work.SOUND_CELLS) > 0, "the noises spread; " + report);
 					helper.assertTrue(budget.total(TickBudget.Work.LIGHT_RAYS) > 0, "the spotlights lit; " + report);
+					helper.assertTrue(round.noisesSince(0).stream().anyMatch(noise -> noise.kind() == NoiseKind.ALARM), "the alarm rang");
+					// Stage 12: the server keeps its tick. On average and for 95 ticks of 100 (the runners of CI stall now and then).
+					helper.assertTrue(budget.averageMillis() <= TICK_MILLIS, "a tick takes at most " + TICK_MILLIS + " ms on average; " + report);
+					helper.assertTrue(budget.percentileMillis(0.95) <= TICK_MILLIS, "95 % of ticks take at most " + TICK_MILLIS + " ms; " + report);
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> players.forEach(player -> TestPlayers.leave(server, player)))

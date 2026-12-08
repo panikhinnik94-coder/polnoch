@@ -8,11 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.google.gson.JsonObject;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A trial map: blocks in a box plus the markup the trial engine needs (spawn points, objects,
@@ -20,8 +23,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * enter (ducts). Since stage 6 a map also names its rooms (zones {@code room_*}, shown to the team) and the places
  * where a tripwire may hang. Coordinates are relative to the map's minimum corner.
  *
- * <p>Stage 1 maps are built by code ({@link TrialMaps}); stage 6 adds maps made by {@code tools/gen_maps.py} and read
- * from a file ({@link MapFile}); the map package format and an in-game editor come at stage 12.
+ * <p>Stage 1 maps were built by code; stage 6 added maps made by {@code tools/gen_maps.py} and read from a file. Since
+ * stage 12 every map is a map package ({@link MapPackage}) and has a room graph ({@link RoomGraph}, empty for a map
+ * without rooms); the template keeps the markup of its package as read ({@link #meta}) and the names of its block states
+ * as written, so that the editor exports what it did not touch unchanged.
  */
 public final class MapTemplate {
 	private final Identifier id;
@@ -40,6 +45,11 @@ public final class MapTemplate {
 	private final List<List<BlockPos>> tripwires;
 	private final int nonAir;
 	private final Optional<BoundingBox> nonAirBounds;
+	private final RoomGraph rooms;
+	private final JsonObject meta;
+	private final Map<BlockState, String> names;
+	private final Optional<String> start;
+	private final Optional<String> exit;
 
 	private MapTemplate(Builder builder) {
 		this.id = builder.id;
@@ -86,6 +96,36 @@ public final class MapTemplate {
 
 		this.nonAir = count;
 		this.nonAirBounds = count == 0 ? Optional.empty() : Optional.of(new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ));
+		this.rooms = builder.areas.isEmpty() ? RoomGraph.EMPTY : new RoomGraph(this.sizeX, this.sizeY, this.sizeZ, builder.areas, builder.portals);
+		this.meta = builder.meta == null ? new JsonObject() : builder.meta.deepCopy();
+		this.names = Collections.unmodifiableMap(new HashMap<>(builder.names));
+		this.start = Optional.ofNullable(builder.start);
+		this.exit = Optional.ofNullable(builder.exit);
+	}
+
+	/** The room graph of the map (stage 12): empty for a map without rooms. */
+	public RoomGraph rooms() {
+		return this.rooms;
+	}
+
+	/** The markup of the package the map was read from, as it was read (stage 12); empty for a map built by code. */
+	public JsonObject meta() {
+		return this.meta.deepCopy();
+	}
+
+	/** How the package wrote a block state, or empty for a state it did not have (the editor writes those in full). */
+	public Optional<String> nameOf(BlockState state) {
+		return Optional.ofNullable(this.names.get(state));
+	}
+
+	/** The zone the team starts in (stage 12). */
+	public Optional<String> start() {
+		return this.start;
+	}
+
+	/** The zone of the way out (stage 12). */
+	public Optional<String> exit() {
+		return this.exit;
 	}
 
 	/** Relative box around every block that is not air; empty for an all-air map. */
@@ -263,6 +303,12 @@ public final class MapTemplate {
 		private final List<BlockPos> searchPoints = new ArrayList<>();
 		private final Map<String, MapZone> forbidden = new LinkedHashMap<>();
 		private final List<List<BlockPos>> tripwires = new ArrayList<>();
+		private final List<RoomGraph.Area> areas = new ArrayList<>();
+		private final List<RoomGraph.Portal> portals = new ArrayList<>();
+		private final Map<BlockState, String> names = new HashMap<>();
+		private JsonObject meta;
+		private String start;
+		private String exit;
 
 		private Builder(Identifier id, int sizeX, int sizeY, int sizeZ) {
 			if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) {
@@ -424,6 +470,67 @@ public final class MapTemplate {
 			}
 
 			this.tripwires.add(line);
+			return this;
+		}
+
+		/** An area of the room graph (stage 12): the cells of a room joined without a door, by the box around them. */
+		public Builder area(String room, int x1, int y1, int z1, int x2, int y2, int z2) {
+			this.areas.add(new RoomGraph.Area(this.areas.size(), room, new BlockPos(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2)),
+					new BlockPos(Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2))));
+			return this;
+		}
+
+		/** A portal of the room graph between areas already added. */
+		public Builder portal(List<Integer> joined, String kind, List<BlockPos> cells, List<BlockPos> doors) {
+			if (cells.isEmpty()) {
+				throw new IllegalArgumentException("portal " + this.portals.size() + " of map " + this.id + " has no cells");
+			}
+
+			for (int area : joined) {
+				if (area < 0 || area >= this.areas.size()) {
+					throw new IllegalArgumentException("portal " + this.portals.size() + " of map " + this.id + " joins area " + area + ", the map has "
+							+ this.areas.size());
+				}
+			}
+
+			for (BlockPos cell : cells) {
+				checkInside(cell.getX(), cell.getY(), cell.getZ());
+			}
+
+			double x = 0;
+			double y = 0;
+			double z = 0;
+
+			for (BlockPos cell : cells) {
+				x += cell.getX() + 0.5;
+				y += cell.getY();
+				z += cell.getZ() + 0.5;
+			}
+
+			this.portals.add(new RoomGraph.Portal(this.portals.size(), List.copyOf(joined), kind, List.copyOf(cells), List.copyOf(doors),
+					new Vec3(x / cells.size(), y / cells.size(), z / cells.size())));
+			return this;
+		}
+
+		/** The markup the map was read from, kept for the editor's export. */
+		public Builder meta(JsonObject meta) {
+			this.meta = meta;
+			return this;
+		}
+
+		/** How the package writes a block state. */
+		public Builder name(BlockState state, String name) {
+			this.names.putIfAbsent(state, name);
+			return this;
+		}
+
+		public Builder start(String zone) {
+			this.start = zone;
+			return this;
+		}
+
+		public Builder exit(String zone) {
+			this.exit = zone;
 			return this;
 		}
 

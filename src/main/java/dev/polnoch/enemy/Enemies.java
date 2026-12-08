@@ -35,6 +35,7 @@ import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.MapZone;
+import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.stealth.Concealment;
@@ -108,6 +109,8 @@ public final class Enemies {
 	private RandomSource random = RandomSource.create(0L);
 	private Double forcedRoll;
 	private BoundingBox bounds;
+	/** The rooms of the map where it stands (stage 12), or null on a map without rooms: ways go over the whole map. */
+	private RoomGraph.Placed rooms;
 	private int detections;
 	private int pathsLeft = PATHS_PER_TICK;
 	private int nodesLeft = NODES_PER_TICK;
@@ -243,6 +246,8 @@ public final class Enemies {
 		for (MapZone zone : map.forbidden().values()) {
 			this.forbidden.add(zone.boxAt(origin));
 		}
+
+		this.rooms = map.rooms().isEmpty() ? null : new RoomGraph.Placed(map.rooms(), origin);
 	}
 
 	/** A dark niche: an enemy looks into it from its open side. */
@@ -402,6 +407,35 @@ public final class Enemies {
 		return new EnemyPaths(this.host.level(), rules(hunting));
 	}
 
+	/**
+	 * A way finder that leaves the rooms of the map out and searches the whole map, as before stage 12 (for tests that
+	 * compare the two).
+	 */
+	public EnemyPaths pathsOverBlocks(boolean hunting) {
+		EnemyPaths.Rules rules = rules(hunting);
+		return new EnemyPaths(this.host.level(), new EnemyPaths.Rules() {
+			@Override
+			public boolean opensDoors() {
+				return rules.opensDoors();
+			}
+
+			@Override
+			public boolean breaksBoards() {
+				return rules.breaksBoards();
+			}
+
+			@Override
+			public boolean forbidden(BlockPos pos) {
+				return rules.forbidden(pos);
+			}
+
+			@Override
+			public boolean inside(BlockPos pos) {
+				return rules.inside(pos);
+			}
+		});
+	}
+
 	EnemyPaths.Rules rules(boolean hunting) {
 		return rules(hunting, hunting);
 	}
@@ -427,6 +461,11 @@ public final class Enemies {
 			@Override
 			public boolean inside(BlockPos pos) {
 				return Enemies.this.inside(pos);
+			}
+
+			@Override
+			public RoomGraph.Placed rooms() {
+				return Enemies.this.rooms;
 			}
 		};
 	}

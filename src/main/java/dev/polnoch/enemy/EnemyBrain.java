@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.Noise;
@@ -388,6 +389,11 @@ public final class EnemyBrain {
 			@Override
 			public boolean inside(BlockPos pos) {
 				return base.inside(pos);
+			}
+
+			@Override
+			public RoomGraph.Placed rooms() {
+				return base.rooms();
 			}
 		});
 	}

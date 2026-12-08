@@ -7,7 +7,7 @@ import dev.polnoch.Polnoch;
 /**
  * «Корпус «Белый» — малое крыло» — the map of the vertical slice (stage 6): a small hospital wing of two floors.
  * It is planned and checked by {@code tools/gen_maps.py} (the plan, its picture and the rules are there) and read from
- * the file that script writes ({@link MapFile}).
+ * the map package that script writes ({@link MapPackage}).
  *
  * <pre>
  * Ground floor                                    Upper floor
@@ -32,6 +32,6 @@ public final class WhiteWing {
 	}
 
 	public static MapTemplate build() {
-		return MapFile.load(ID);
+		return MapPackage.load(ID);
 	}
 }

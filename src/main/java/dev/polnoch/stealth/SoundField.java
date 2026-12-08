@@ -25,8 +25,12 @@ import dev.polnoch.stealth.block.HidingBlock;
  * <p>So a noise in a corridor carries its whole radius along the corridor, round a corner the way is longer, and
  * behind a wall it is weaker by the cost of the wall, or reaches only through a door. Unloaded chunks count as walls.
  * A field is made once per noise and kept by the round's {@link Senses} while the noise is fresh.
+ *
+ * <p>Stage 12: on a map with rooms a noise spreads over the rooms and their portals instead ({@link RoomSound}), with
+ * the same costs; the flood over blocks is what a map without rooms (Полигон-0) and a noise off the rooms (in a duct)
+ * get.
  */
-public final class SoundField {
+public abstract class SoundField {
 	private static final int[][] NEIGHBOURS;
 	private static final double[] STEP;
 
@@ -52,12 +56,10 @@ public final class SoundField {
 
 	private final Vec3 source;
 	private final double radius;
-	private final Long2DoubleOpenHashMap costs;
 
-	private SoundField(Vec3 source, double radius, Long2DoubleOpenHashMap costs) {
+	protected SoundField(Vec3 source, double radius) {
 		this.source = source;
 		this.radius = radius;
-		this.costs = costs;
 	}
 
 	/** What a block does to sound passing through it. */
@@ -73,7 +75,7 @@ public final class SoundField {
 		costs.defaultReturnValue(Double.POSITIVE_INFINITY);
 
 		if (radius <= 0) {
-			return new SoundField(source, radius, costs);
+			return new Flood(source, radius, costs);
 		}
 
 		BlockPos start = BlockPos.containing(source);
@@ -82,7 +84,7 @@ public final class SoundField {
 		double first = passage(level, start) == Passage.DOOR ? rules.doorCost() : 0.0;
 
 		if (first > radius) {
-			return new SoundField(source, radius, costs);
+			return new Flood(source, radius, costs);
 		}
 
 		costs.put(start.asLong(), first);
@@ -123,7 +125,7 @@ public final class SoundField {
 			}
 		}
 
-		return new SoundField(source, radius, costs);
+		return new Flood(source, radius, costs);
 	}
 
 	/** What sound passing through the block at {@code pos} meets. */
@@ -158,20 +160,50 @@ public final class SoundField {
 		return this.radius;
 	}
 
-	/** Cost of the cheapest way from the noise to the block at {@code pos}, or infinity where it does not reach. */
-	public double cost(BlockPos pos) {
-		return this.costs.get(pos.asLong());
-	}
+	/** Cost of the cheapest way from the noise to the point {@code at}, or infinity where it does not reach. */
+	public abstract double cost(Vec3 at);
 
 	/** How strongly the noise is heard at {@code at}: 1 at the noise, 0 where it does not reach. */
 	public double strength(Vec3 at) {
-		double cost = cost(BlockPos.containing(at));
+		double cost = cost(at);
 		return Double.isInfinite(cost) || this.radius <= 0 ? 0.0 : Math.max(0.0, 1.0 - cost / this.radius);
 	}
 
-	/** Blocks the noise reached. */
-	public int size() {
-		return this.costs.size();
+	/** The work the field has done: blocks the flood reached, or portals and blocks of rays (for the tick budget). */
+	public abstract int size();
+
+	/** Work done since the last call (the round's tick budget counts it as cells of sound). */
+	public abstract int takeWork();
+
+	/** The flood over blocks. */
+	private static final class Flood extends SoundField {
+		private final Long2DoubleOpenHashMap costs;
+		private boolean counted;
+
+		Flood(Vec3 source, double radius, Long2DoubleOpenHashMap costs) {
+			super(source, radius);
+			this.costs = costs;
+		}
+
+		@Override
+		public double cost(Vec3 at) {
+			return this.costs.get(BlockPos.containing(at).asLong());
+		}
+
+		@Override
+		public int size() {
+			return this.costs.size();
+		}
+
+		@Override
+		public int takeWork() {
+			if (this.counted) {
+				return 0;
+			}
+
+			this.counted = true;
+			return this.costs.size();
+		}
 	}
 
 	private record Node(long pos, double cost) implements Comparable<Node> {

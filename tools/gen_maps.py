@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Builds the trial maps that are made by code and checks them before the game ever sees them.
+"""Builds the trial maps, checks them before the game ever sees them and writes their map packages (stage 12).
 
-    python tools/gen_maps.py            write the map files into src/main/resources and the previews
-    python tools/gen_maps.py --check    fail if a committed map differs from what this script builds
-    python tools/gen_maps.py --preview-only
+    python tools/gen_maps.py                      write the packages into src/main/resources and the previews
+    python tools/gen_maps.py --check              fail if a committed package differs from what this script builds
+    python tools/gen_maps.py --preview-only       only the previews and the reports
+    python tools/gen_maps.py --import DIR         take the hand edits of a package exported by the editor in the game
+                                                  (/polnoch map export): writes maps/<name>.edits.json and the package
 
-The first map made here is «Корпус «Белый» — малое крыло» (polnoch:white_wing, stage 6): a small hospital wing of two
-floors. Until the map editor of stage 12 this script is the editor: the plan lives in build_white_wing() below, the
-game reads the result (src/main/resources/polnoch/maps/white_wing.json, see dev.polnoch.map.MapFile).
+Every map is a plan in a file of its own (tools/map_<name>.py; the plans made by the generator library tools/mapgen
+start from a seed). A plan may have hand edits, made in the game's editor: maps/<name>.edits.json in the repository is
+applied on top of the plan before anything is checked (see tools/mappack.py: blocks, spawns, search points, slots,
+routes, zones, forbidden zones, tripwire places, objects). The game reads the package
+src/main/resources/polnoch/maps/<name>/ (map.json and blocks.bin, see dev.polnoch.map.MapPackage).
 
-Because the Claude sandbox cannot run Minecraft, the script also plays the game's rules on the plan:
+Because the Claude sandbox cannot run Minecraft, the script plays the game's rules on the plan:
 
-* the way finding of the enemies (dev.polnoch.enemy.EnemyPaths: a body two blocks high, steps of at most 0.6, doors)
-  is repeated here, and every patrol point, search point, spawn point, objective and hiding spot must be reachable;
-* block light is flooded from the lamps, so dark niches are known to be dark and the previews show where it is light
-  before and after the power comes on;
-* the counts the roadmap asks for (rooms, hiding spots, vents) are checked.
+* the way finding of the enemies (dev.polnoch.enemy.EnemyPaths) is repeated (maplib.Walker), and every patrol point,
+  search point, spawn point, objective and hiding spot must be reachable;
+* the room graph the game finds its ways and spreads its noises over is built here and written into the package: every
+  cell a team walks belongs to a room or a portal, no room is cut off (maplib.room_graph);
+* block light is flooded from the lamps, so dark niches are known to be dark;
+* the counts the roadmap asks for (rooms, hiding spots, vents) and the length of the ways are checked.
 
-The previews (build/previews/map_<name>_<floor>.png) are what a person looks at instead of the game.
+The previews (build/previews/map_<name>_<floor>_<dark|power|iso>.png) are what a person looks at instead of the game,
+the reports (build/reports/maps/<name>.json) are the numbers of each map: sight lines, chase loops, hiding density.
 """
 
 from __future__ import annotations
@@ -28,55 +34,115 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from maplib import BUILD, MAPS, ROOT, annotate, dump, encode, preview, stats, validate  # noqa: E402
+import mappack  # noqa: E402
+from maplib import BUILD, MAPS, ROOT, annotate, metrics, package, preview, preview_iso, room_graph, stats, validate  # noqa: E402
+from map_polygon_0 import build_polygon_0  # noqa: E402
+
 from map_white_block import build_white_block  # noqa: E402
 from map_white_wing import build_white_wing  # noqa: E402
 
-# --- Entry point -------------------------------------------------------------------------------------------------
+PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_block": build_white_block}
+EDITS = ROOT / "maps"
 
-PLANS = {"white_wing": build_white_wing, "white_block": build_white_block}
+
+def edits_file(name: str) -> Path:
+    return EDITS / f"{name}.edits.json"
+
+
+def build(name: str):
+    """The plan of a map with its hand edits applied."""
+    plan = PLANS[name]()
+    edits = edits_file(name)
+    if edits.exists():
+        mappack.apply(plan, json.loads(edits.read_text(encoding="utf-8")))
+    return plan
+
+
+def import_edits(folder: Path) -> int:
+    """Turns a package exported from the game into maps/<name>.edits.json: what differs from the plan without edits."""
+    meta, size, palette, cells = mappack.read(folder)
+    name = meta["id"].partition(":")[2]
+    if name not in PLANS:
+        annotate("error", f"no plan for the map {meta['id']} (plans: {', '.join(PLANS)})", str(folder))
+        return 1
+    plan = PLANS[name]()
+    base_meta, base_raw = package(plan)
+    base_size, base_palette, base_cells = mappack.decode_blocks(base_raw)
+    edits = mappack.diff(base_meta, mappack.Blocks(base_size, base_palette, base_cells), meta, mappack.Blocks(size, palette, cells))
+    target = edits_file(name)
+    if len(edits) == 1:
+        if target.exists():
+            target.unlink()
+        print(f"{meta['id']}: the exported package is the plan itself, no edits")
+        return 0
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(edits, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")
+    print(f"wrote {target.relative_to(ROOT)}: " + ", ".join(f"{key} {len(value)}" for key, value in edits.items() if key != "map"))
+    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="only compare the committed files with the generator")
+    parser.add_argument("--check", action="store_true", help="only compare the committed packages with the generator")
     parser.add_argument("--preview-only", action="store_true")
+    parser.add_argument("--import", dest="imported", type=Path, help="a package folder exported by the editor in the game")
+    parser.add_argument("--only", help="build this map only")
     args = parser.parse_args()
-    failures = 0
 
-    for name, builder in PLANS.items():
-        plan = builder()
-        problems = validate(plan)
+    if args.imported:
+        failed = import_edits(args.imported)
+        if failed:
+            return failed
+
+    failures = 0
+    names = [args.only] if args.only else list(PLANS)
+    for name in names:
+        plan = build(name)
+        graph = room_graph(plan)
+        problems = validate(plan, graph)
         for problem in problems:
             annotate("error", f"map {name}: {problem}", "tools/gen_maps.py")
         failures += len(problems)
-        text = dump(encode(plan))
-        target = MAPS / f"{name}.json"
+        meta, raw = package(plan, graph)
+        target = MAPS / name
         relative = str(target.relative_to(ROOT))
 
         if args.check:
-            if not target.exists():
-                annotate("error", "map file is missing; run python tools/gen_maps.py", relative)
+            if not (target / mappack.META).exists() or not (target / mappack.BLOCKS).exists():
+                annotate("error", "map package is missing; run python tools/gen_maps.py", relative)
                 failures += 1
-            elif json.loads(target.read_text(encoding="utf-8")) != json.loads(text):
-                annotate("error", "map file differs from tools/gen_maps.py output; run the generator and commit the result", relative)
+            elif json.loads((target / mappack.META).read_text(encoding="utf-8")) != json.loads(mappack.dump_meta(meta)):
+                annotate("error", "map.json differs from tools/gen_maps.py output; run the generator and commit the result", relative)
+                failures += 1
+            elif mappack.raw_blocks(target) != raw:
+                annotate("error", "blocks.bin differs from tools/gen_maps.py output; run the generator and commit the result", relative)
                 failures += 1
         elif not args.preview_only:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            mappack.write(target, meta, raw)
             print(f"wrote {relative}")
 
+        report = metrics(plan, graph)
+        reports = BUILD / "reports" / "maps"
+        reports.mkdir(parents=True, exist_ok=True)
+        (reports / f"{name}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         try:
             for label, base in plan.floors:
                 for power in (False, True):
                     preview(plan, base, power, BUILD / "previews" / f"map_{name}_{label}_{'power' if power else 'dark'}.png")
+                preview_iso(plan, base, BUILD / "previews" / f"map_{name}_{label}_iso.png")
         except ImportError:
             print("Pillow is not installed: no previews")
 
         print(f"map {name}: " + ", ".join(f"{key} {value}" for key, value in stats(plan).items()))
+        summary = [f"ways {', '.join(f'{group} {way['nearest']}–{way['farthest']}' for group, way in report['ways'].items())}"]
+        if "loops" in report:
+            summary.append(f"areas {report['areas']}, portals {report['portals']}, loops {report['loops']}, dead ends {len(report['dead_ends'])}")
+            summary.append(f"sight lines {report['sight_lines']['average']} on average (longest {report['sight_lines']['longest'][0]})")
+            summary.append(f"hiding {report['hiding']['per_100_cells']} per 100 cells")
+        print(f"  {'; '.join(summary)}")
 
     if failures == 0:
-        print(f"all {len(PLANS)} map(s) pass their checks")
+        print(f"all {len(names)} map(s) pass their checks")
     return 1 if failures else 0
 
 

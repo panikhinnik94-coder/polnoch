@@ -42,13 +42,16 @@ VANILLA = {
     "red_carpet": 1 / 16, "gray_carpet": 1 / 16, "green_carpet": 1 / 16, "white_carpet": 1 / 16,
     "lever": "none", "stone_button": "none", "birch_pressure_plate": "none", "heavy_weighted_pressure_plate": "none",
     "ladder": "part", "lantern": "part", "soul_lantern": "part", "cauldron": "part", "iron_bars": "part", "flower_pot": "part",
+    # Полигон-0 (stage 12: moved from the mod's code to a plan).
+    "white_terracotta": "full", "orange_concrete": "full", "yellow_concrete": "full", "blue_concrete": "full", "spruce_log": "full",
+    "jukebox": "full", "sea_lantern": "full", "spruce_stairs": "part", "lectern": "part", "spruce_trapdoor": 3 / 16,
 }
 # Light a block gives when it is lit (a copper bulb or a lamp with lit=true; lanterns always).
 LIGHT = {
     "waxed_copper_bulb": 15, "waxed_exposed_copper_bulb": 12, "waxed_weathered_copper_bulb": 8, "waxed_oxidized_copper_bulb": 4,
-    "redstone_lamp": 15, "lantern": 15, "soul_lantern": 10,
+    "redstone_lamp": 15, "lantern": 15, "soul_lantern": 10, "sea_lantern": 15,
 }
-ALWAYS_LIT = {"lantern", "soul_lantern"}
+ALWAYS_LIT = {"lantern", "soul_lantern", "sea_lantern"}
 # Blocks of objects only the script touches (lamps it lights, the bell of an alarm).
 SCRIPTED = {"waxed_copper_bulb", "waxed_exposed_copper_bulb", "waxed_weathered_copper_bulb", "waxed_oxidized_copper_bulb", "redstone_lamp",
             "note_block"}
@@ -126,6 +129,13 @@ class MapPlan:
     zoned: bool = False
     # More checks of this plan's own: functions of the plan that return a list of problems.
     checks: list = field(default_factory=list)
+    # Stage 12, written to the package: cameras ({"id", "pos", "yaw", "pitch", "fov", "range"}, stage 7), fog zones
+    # (name -> {"box", "density"}, stage 9) and the zone the team starts in (by default the room of the first spawn).
+    cameras: list[dict] = field(default_factory=list)
+    fog_zones: dict[str, dict] = field(default_factory=dict)
+    start: str | None = None
+    # The longest walk (cells) from the start to an objective or the exit that the validator lets through.
+    max_path: int = 400
 
     def inside(self, x: int, y: int, z: int) -> bool:
         return 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz
@@ -391,7 +401,217 @@ def reaches_block(cells, pos: tuple[int, int, int], reach: float = 3.2) -> bool:
     return False
 
 
-def validate(plan: MapPlan) -> list[str]:
+# --- The room graph (stage 12) ----------------------------------------------------------------------------------
+
+@dataclass
+class Area:
+    """A node of the room graph: the cells of one room (zone room_*) that are joined without a door."""
+    room: str
+    cells: set[tuple[int, int, int]]
+    box: list[int]
+
+
+@dataclass
+class Portal:
+    """
+    A way between areas: a doorway, an arch, the steps of a stairwell (cells outside every room, or doors), or the cells
+    where two rooms meet without a wall. `areas` are the areas it joins (one for an alcove of a room).
+    """
+    areas: list[int]
+    cells: list[tuple[int, int, int]]
+    doors: list[tuple[int, int, int]]
+    kind: str
+    center: tuple[float, float, float]
+
+
+@dataclass
+class RoomGraph:
+    areas: list[Area]
+    portals: list[Portal]
+    standable: dict[tuple[int, int, int], float]
+    edges: dict[tuple[int, int, int], list[tuple[int, int, int]]]
+    area_of: dict[tuple[int, int, int], int]
+    portal_of: dict[tuple[int, int, int], int]
+    problems: list[str]
+
+    def area_by_box(self, cell: tuple[int, int, int]) -> int:
+        """How the game finds the area of a cell (dev.polnoch.map.RoomGraph): the smallest area box around it."""
+        best, volume = -1, None
+        x, y, z = cell
+        for index, area in enumerate(self.areas):
+            b = area.box
+            if b[0] <= x <= b[3] and b[1] <= y <= b[4] and b[2] <= z <= b[5]:
+                size = (b[3] - b[0] + 1) * (b[4] - b[1] + 1) * (b[5] - b[2] + 1)
+                if volume is None or size < volume:
+                    best, volume = index, size
+        return best
+
+    def links(self) -> dict[int, set[int]]:
+        """Areas next to each area through a portal."""
+        out: dict[int, set[int]] = {index: set() for index in range(len(self.areas))}
+        for portal in self.portals:
+            for a in portal.areas:
+                for b in portal.areas:
+                    if a != b:
+                        out[a].add(b)
+        return out
+
+
+def is_door(state: str) -> bool:
+    namespace, path, props = split(state)
+    return namespace == "polnoch" and path == "door"
+
+
+def room_graph(plan: MapPlan) -> RoomGraph | None:
+    """
+    The rooms of a plan as a graph, the way dev.polnoch.map.RoomGraph reads it from the package: areas (the cells of a
+    room an enemy stands in, split where a door stands inside the room) and portals between them. None for a map without
+    rooms (Полигон-0 keeps the way finding and the sound of stage 4 over blocks).
+    """
+    rooms = {name: box for name, box in plan.zones.items() if name.startswith("room_")}
+    if not rooms:
+        return None
+    walker = Walker(plan, ANY_LOCK)
+    # The cells a body walks to from the start once every lock is open: not the tops of tables and shelves.
+    standable = {cell: walker.height(cell) for cell in walker.reach(tuple(plan.spawns[0][:3]))}
+    edges: dict[tuple[int, int, int], list[tuple[int, int, int]]] = {cell: [] for cell in standable}
+    for cell in standable:
+        for dx, dz in NEIGHBOURS[:4]:
+            nxt = walker.walk(cell, dx, dz)
+            if nxt is not None and nxt in standable:
+                edges[cell].append(nxt)
+                if cell not in edges[nxt]:
+                    edges[nxt].append(cell)
+    # The room of a cell: the smallest room around it (MapTemplate.roomAt). Door cells belong to no area.
+    room_of: dict[tuple[int, int, int], str] = {}
+    by_volume = sorted(rooms.items(), key=lambda item: -(item[1][3] - item[1][0] + 1) * (item[1][4] - item[1][1] + 1) * (item[1][5] - item[1][2] + 1))
+    for name, b in by_volume:
+        for cell in standable:
+            if b[0] <= cell[0] <= b[3] and b[1] <= cell[1] <= b[4] and b[2] <= cell[2] <= b[5]:
+                room_of[cell] = name
+    doors = {cell for cell in standable if is_door(plan.get(*cell))}
+    areas: list[Area] = []
+    area_of: dict[tuple[int, int, int], int] = {}
+    for name in rooms:
+        cells = sorted(cell for cell, room in room_of.items() if room == name and cell not in doors)
+        for seed in cells:
+            if seed in area_of:
+                continue
+            index = len(areas)
+            members = {seed}
+            area_of[seed] = index
+            queue = deque([seed])
+            while queue:
+                cell = queue.popleft()
+                for nxt in edges[cell]:
+                    if nxt not in area_of and room_of.get(nxt) == name and nxt not in doors:
+                        area_of[nxt] = index
+                        members.add(nxt)
+                        queue.append(nxt)
+            xs = [c[0] for c in members]
+            ys = [c[1] for c in members]
+            zs = [c[2] for c in members]
+            areas.append(Area(name, members, [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]))
+    problems: list[str] = []
+    portals: list[Portal] = []
+    portal_of: dict[tuple[int, int, int], int] = {}
+
+    def add_portal(cells: set[tuple[int, int, int]], joined: set[int], kind_hint: str) -> None:
+        ordered = sorted(cells)
+        door_cells = [cell for cell in ordered if is_door(plan.get(*cell)) and split(plan.get(*cell))[2].get("half") == "lower"]
+        if door_cells:
+            sort = "door"
+        elif len({cell[1] for cell in ordered}) > 1:
+            sort = "stairs"
+        else:
+            sort = kind_hint
+        n = len(ordered)
+        center = (round(sum(c[0] + 0.5 for c in ordered) / n, 2), round(sum(standable[c] for c in ordered) / n, 2),
+                  round(sum(c[2] + 0.5 for c in ordered) / n, 2))
+        index = len(portals)
+        portals.append(Portal(sorted(joined), ordered, door_cells, sort, center))
+        for cell in ordered:
+            portal_of.setdefault(cell, index)
+
+    # Cells outside every area (doorways, arches, steps between floors), joined into pieces.
+    connectors = {cell for cell in standable if cell not in area_of}
+    seen: set[tuple[int, int, int]] = set()
+    for seed in sorted(connectors):
+        if seed in seen:
+            continue
+        piece = {seed}
+        seen.add(seed)
+        queue = deque([seed])
+        while queue:
+            cell = queue.popleft()
+            for nxt in edges[cell]:
+                if nxt in connectors and nxt not in seen:
+                    seen.add(nxt)
+                    piece.add(nxt)
+                    queue.append(nxt)
+        joined = {area_of[nxt] for cell in piece for nxt in edges[cell] if nxt in area_of}
+        if not joined:
+            problems.append(f"dead zone: {len(piece)} cells around {list(min(piece))} belong to no room")
+            continue
+        add_portal(piece, joined, "open" if len(joined) > 1 else "alcove")
+    # Areas of different rooms that meet without a wall (a hall under a gallery, an arch inside both rooms).
+    boundary: dict[tuple[int, int], set[tuple[int, int, int]]] = {}
+    for cell, area in area_of.items():
+        for nxt in edges[cell]:
+            other = area_of.get(nxt)
+            if other is not None and other != area:
+                boundary.setdefault((min(area, other), max(area, other)), set()).update((cell, nxt))
+    for pair, cells in sorted(boundary.items()):
+        left = set(cells)
+        while left:
+            seed = min(left)
+            piece = {seed}
+            left.discard(seed)
+            queue = deque([seed])
+            while queue:
+                cell = queue.popleft()
+                x, y, z = cell
+                near = set(edges[cell]) | {(x + dx, y + dy, z + dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)}
+                for nxt in near:
+                    if nxt in left:
+                        left.discard(nxt)
+                        piece.add(nxt)
+                        queue.append(nxt)
+            add_portal(piece, set(pair), "open")
+    # The game finds the area of a cell by its box: boxes must not claim the cells of another area.
+    graph = RoomGraph(areas, portals, standable, edges, area_of, portal_of, problems)
+    for cell, area in sorted(area_of.items()):
+        found = graph.area_by_box(cell)
+        if found != area:
+            problems.append(f"the box of area {found} ({areas[found].room}) covers {list(cell)} of area {area} ({areas[area].room}): "
+                            "split the room or move the door")
+            break
+    without = [index for index in range(len(areas)) if not any(index in portal.areas for portal in portals)]
+    if len(areas) > 1:
+        for index in without:
+            problems.append(f"room {areas[index].room} (area {index}) has no way in or out")
+    return graph
+
+
+def walk_lengths(plan: MapPlan, start: tuple[int, int, int]) -> dict[tuple[int, int, int], int]:
+    """Steps from the start to every cell, every lock open (the way a team goes once the scenario has opened it)."""
+    return Walker(plan, ANY_LOCK).reach(start)
+
+
+def nearest_steps(lengths: dict[tuple[int, int, int], int], pos: tuple[int, int, int]) -> int | None:
+    """Steps to the nearest cell from which `pos` (a block to use) is in reach."""
+    x, y, z = pos
+    best = None
+    for cx in range(x - 3, x + 4):
+        for cz in range(z - 3, z + 4):
+            for cy in range(y - 3, y + 2):
+                steps = lengths.get((cx, cy, cz))
+                if steps is not None and ((cx - x) ** 2 + (cz - z) ** 2 + (cy + 1.6 - y - 0.5) ** 2) ** 0.5 <= 3.2:
+                    best = steps if best is None else min(best, steps)
+    return best
+
+
+def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
     start = tuple(plan.spawns[0][:3])
     enemy = Walker(plan, {"none", "boarded"}).reach(start)
@@ -507,9 +727,130 @@ def validate(plan: MapPlan) -> list[str]:
     for what, least in plan.minimum.items():
         if counts[what] < least:
             problems.append(f"only {counts[what]} {what.replace('_', ' ')}, the map needs {least}")
+
+    # Stage 12: the room graph, dead zones and the length of the ways.
+    graph = graph if graph is not None else room_graph(plan)
+    if graph is not None:
+        problems.extend(graph.problems)
+        reached = {area.room for area in graph.areas}
+        for name in plan.zones:
+            if name.startswith("room_") and name not in reached:
+                problems.append(f"dead zone: nobody gets into {name}")
+    for group, slots in plan.slots.items():
+        for slot in slots:
+            steps = nearest_steps(anyone, tuple(slot))
+            if steps is not None and steps > plan.max_path:
+                problems.append(f"slot {group} {slot} is {steps} steps from the start, more than {plan.max_path}")
+    if zone:
+        exit_steps = min((steps for (x, y, z), steps in anyone.items() if zone[0] <= x <= zone[3] and zone[2] <= z <= zone[5] and y == zone[1]),
+                         default=None)
+        if exit_steps is not None and exit_steps > plan.max_path:
+            problems.append(f"the exit is {exit_steps} steps from the start, more than {plan.max_path}")
     for check in plan.checks:
         problems.extend(check(plan))
     return problems
+
+
+def metrics(plan: MapPlan, graph: RoomGraph | None = None) -> dict:
+    """
+    Numbers that tell how a map plays, for the report of gen_maps.py (stage 12): the longest straight sight lines of
+    each room, the loops a chase can run round (cycles of the room graph), how densely each room hides, the length of
+    the way to each objective and to the exit, and the rooms that are dead ends.
+    """
+    graph = graph if graph is not None else room_graph(plan)
+    start = tuple(plan.spawns[0][:3])
+    lengths = walk_lengths(plan, start)
+    out: dict = {"map": plan.id, "cells": len(lengths)}
+    ways: dict = {}
+    for group, slots in sorted(plan.slots.items()):
+        steps = [s for s in (nearest_steps(lengths, tuple(slot)) for slot in slots) if s is not None]
+        if steps:
+            ways[group] = {"nearest": min(steps), "farthest": max(steps)}
+    zone = plan.zones.get("exit")
+    if zone:
+        exit_steps = [steps for (x, y, z), steps in lengths.items() if zone[0] <= x <= zone[3] and zone[2] <= z <= zone[5] and y == zone[1]]
+        if exit_steps:
+            ways["exit"] = {"nearest": min(exit_steps), "farthest": max(exit_steps)}
+    out["ways"] = ways
+    spots = hiding_spots(plan)
+    if graph is None:
+        out["hiding_spots"] = len(spots)
+        return out
+    rooms: dict[str, dict] = {}
+    for index, area in enumerate(graph.areas):
+        room = rooms.setdefault(area.room, {"cells": 0, "hiding": 0, "sight": 0, "portals": 0})
+        room["cells"] += len(area.cells)
+        # The longest run of cells in a straight line along x or z: how far an enemy sees down the room.
+        for cell in area.cells:
+            for dx, dz in ((1, 0), (0, 1)):
+                if (cell[0] - dx, cell[1], cell[2] - dz) in area.cells:
+                    continue
+                run = 1
+                while (cell[0] + dx * run, cell[1], cell[2] + dz * run) in area.cells:
+                    run += 1
+                room["sight"] = max(room["sight"], run)
+        room["portals"] += sum(1 for portal in graph.portals if index in portal.areas and len(portal.areas) > 1)
+    for what, spot, stand in spots:
+        cell = stand if stand is not None else spot
+        area = graph.area_of.get(cell)
+        if area is None:
+            area = graph.area_of.get(spot)
+        if area is not None:
+            rooms[graph.areas[area].room]["hiding"] += 1
+    for room in rooms.values():
+        room["hiding_per_100"] = round(room["hiding"] * 100.0 / max(1, room["cells"]), 1)
+    # Loops: an edge of the room graph is on a loop when it is not a bridge (Tarjan).
+    links = graph.links()
+    order: dict[int, int] = {}
+    low: dict[int, int] = {}
+    bridges: set[tuple[int, int]] = set()
+    counter = [0]
+
+    def visit(node: int, parent: int) -> None:
+        order[node] = low[node] = counter[0]
+        counter[0] += 1
+        stack = [(node, parent, iter(sorted(links[node])))]
+        while stack:
+            current, came_from, children = stack[-1]
+            advanced = False
+            for child in children:
+                if child == came_from:
+                    continue
+                if child in order:
+                    low[current] = min(low[current], order[child])
+                else:
+                    order[child] = low[child] = counter[0]
+                    counter[0] += 1
+                    stack.append((child, current, iter(sorted(links[child]))))
+                    advanced = True
+                    break
+            if not advanced:
+                stack.pop()
+                if stack:
+                    upper = stack[-1][0]
+                    low[upper] = min(low[upper], low[current])
+                    if low[current] > order[upper]:
+                        bridges.add((min(upper, current), max(upper, current)))
+
+    components = 0
+    for node in links:
+        if node not in order:
+            components += 1
+            visit(node, -1)
+    edge_count = sum(len(near) for near in links.values()) // 2
+    on_loops = {a for a, near in links.items() for b in near if (min(a, b), max(a, b)) not in bridges}
+    out["rooms"] = len(rooms)
+    out["areas"] = len(graph.areas)
+    out["portals"] = len(graph.portals)
+    out["loops"] = edge_count - len(links) + components
+    out["rooms_on_loops"] = sorted({graph.areas[a].room for a in on_loops})
+    out["dead_ends"] = sorted({graph.areas[a].room for a, near in links.items() if len(near) == 1})
+    sights = sorted(((room["sight"], name) for name, room in rooms.items()), reverse=True)
+    out["sight_lines"] = {"average": round(sum(s for s, _ in sights) / max(1, len(sights)), 1), "longest": [[name, s] for s, name in sights[:5]]}
+    out["hiding"] = {"spots": len(spots), "per_100_cells": round(len(spots) * 100.0 / max(1, len(lengths)), 1),
+                     "rooms_without": sorted(name for name, room in rooms.items() if room["hiding"] == 0 and room["cells"] >= 20 and "corridor" not in name)}
+    out["by_room"] = {name: rooms[name] for name in sorted(rooms)}
+    return out
 
 
 def stats(plan: MapPlan) -> dict[str, int]:
@@ -534,36 +875,49 @@ def stats(plan: MapPlan) -> dict[str, int]:
 
 # --- The file the game reads ---------------------------------------------------------------------------------
 
-def encode(plan: MapPlan) -> dict:
-    palette = [AIR]
-    index = {AIR: 0}
-    runs: list[str] = []
-    previous = None
-    count = 0
+def reverb_of(name: str, box: list[int]) -> str:
+    """How a room sounds (stage 10 gives it its reverb): by its volume; a corridor is a corridor."""
+    volume = (box[3] - box[0] + 1) * (box[4] - box[1] + 1) * (box[5] - box[2] + 1)
+    if "corridor" in name:
+        return "corridor"
+    if "stair" in name:
+        return "stairwell"
+    return "small" if volume < 120 else "room" if volume < 500 else "large" if volume < 1500 else "hall"
 
-    def flush() -> None:
-        if previous is not None:
-            runs.append(str(previous) if count == 1 else f"{previous}*{count}")
 
-    for y in range(plan.sy):
-        for z in range(plan.sz):
-            for x in range(plan.sx):
-                state = plan.get(x, y, z)
-                if state not in index:
-                    index[state] = len(palette)
-                    palette.append(state)
-                value = index[state]
-                if value == previous:
-                    count += 1
-                else:
-                    flush()
-                    previous, count = value, 1
-    flush()
-    return {
+def package(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, bytes]:
+    """The markup (map.json) and the raw blocks (blocks.bin before gzip) of the plan's map package."""
+    from mappack import FORMAT, encode_blocks
+
+    graph = graph if graph is not None else room_graph(plan)
+    rooms = {name: box for name, box in plan.zones.items() if name.startswith("room_")}
+    start = plan.start
+    if start is None and plan.spawns:
+        x, y, z = plan.spawns[0][:3]
+        inside = [name for name, b in rooms.items() if b[0] <= x <= b[3] and b[1] <= y <= b[4] and b[2] <= z <= b[5]]
+        start = min(inside, key=lambda n: (rooms[n][3] - rooms[n][0]) * (rooms[n][4] - rooms[n][1]) * (rooms[n][5] - rooms[n][2])) if inside else None
+    containers = []
+    for (x, y, z), state in sorted(plan.cells.items(), key=lambda item: (item[0][1], item[0][2], item[0][0])):
+        namespace, path, props = split(state)
+        if namespace == "polnoch" and path in CONTAINERS:
+            containers.append([x, y, z, path])
+    vents: dict[str, dict] = {}
+    for name, box in plan.forbidden.items():
+        if name.startswith("duct"):
+            holes = [list(hole) for hole in plan.vents
+                     if box[0] - 1 <= hole[0] <= box[3] + 1 and box[1] <= hole[1] <= box[4] and box[2] - 1 <= hole[2] <= box[5] + 1]
+            vents[name] = {"box": box, "holes": holes}
+    lamps: dict[str, dict] = {}
+    for name, b in rooms.items():
+        inside = [pos for pos in plan.powered if b[0] <= pos[0] <= b[3] and b[1] <= pos[1] <= b[4] + 1 and b[2] <= pos[2] <= b[5]]
+        if inside:
+            lamps[name] = {"box": b, "lamps": len(inside)}
+    meta = {
+        "format": FORMAT,
         "id": plan.id,
         "size": [plan.sx, plan.sy, plan.sz],
-        "palette": palette,
-        "blocks": " ".join(runs),
+        "start": start,
+        "exit": "exit" if "exit" in plan.zones else None,
         "spawns": plan.spawns,
         "objects": list(plan.objects.values()),
         "slots": plan.slots,
@@ -572,32 +926,19 @@ def encode(plan: MapPlan) -> dict:
         "search_points": plan.search_points,
         "forbidden": plan.forbidden,
         "tripwires": plan.tripwires,
+        "hiding_spots": [[*spot, what] for what, spot, _ in hiding_spots(plan)],
+        "containers": containers,
+        "vents": vents,
+        "cameras": plan.cameras,
+        "light_zones": lamps,
+        "reverb_zones": {name: {"box": b, "reverb": reverb_of(name, b)} for name, b in rooms.items()},
+        "fog_zones": plan.fog_zones,
+        "areas": [] if graph is None else [{"room": area.room, "box": area.box} for area in graph.areas],
+        "portals": [] if graph is None else [{"areas": portal.areas, "kind": portal.kind, "center": list(portal.center),
+                                              "cells": [list(cell) for cell in portal.cells], "doors": [list(cell) for cell in portal.doors]}
+                                             for portal in graph.portals],
     }
-
-
-def dump(data: dict) -> str:
-    lines = ["{"]
-    keys = list(data)
-    for position, key in enumerate(keys):
-        value = data[key]
-        comma = "," if position < len(keys) - 1 else ""
-        if key == "palette":
-            lines.append(f'\t"{key}": [')
-            lines.extend(f"\t\t{json.dumps(entry)}{',' if i < len(value) - 1 else ''}" for i, entry in enumerate(value))
-            lines.append(f"\t]{comma}")
-        elif isinstance(value, dict) and key != "id":
-            lines.append(f'\t"{key}": {{')
-            names = list(value)
-            lines.extend(f"\t\t{json.dumps(name)}: {json.dumps(value[name])}{',' if i < len(names) - 1 else ''}" for i, name in enumerate(names))
-            lines.append(f"\t}}{comma}")
-        elif key in ("objects", "tripwires", "spawns"):
-            lines.append(f'\t"{key}": [')
-            lines.extend(f"\t\t{json.dumps(entry, ensure_ascii=False)}{',' if i < len(value) - 1 else ''}" for i, entry in enumerate(value))
-            lines.append(f"\t]{comma}")
-        else:
-            lines.append(f'\t"{key}": {json.dumps(value, ensure_ascii=False)}{comma}')
-    lines.append("}")
-    return "\n".join(lines) + "\n"
+    return meta, encode_blocks((plan.sx, plan.sy, plan.sz), plan.get)
 
 
 # --- Previews --------------------------------------------------------------------------------------------------
@@ -686,5 +1027,70 @@ def preview(plan: MapPlan, base: int, power: bool, path: Path) -> None:
         draw.text((x * scale + 2, 2), str(x), fill=(255, 255, 0))
     for z in range(0, plan.sz, 5):
         draw.text((2, z * scale + 2), str(z), fill=(255, 255, 0))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+
+
+# Colours of the isometric preview by block name (the first word that matches); the top face is the lightest.
+ISO_COLOURS = [
+    ("door", (150, 104, 60)), ("locker", (70, 150, 160)), ("crate", (60, 130, 140)), ("cot", (110, 160, 170)),
+    ("supply_box", (190, 150, 50)), ("nightstand", (190, 150, 50)), ("medicine_cabinet", (220, 220, 230)), ("strongbox", (120, 120, 130)),
+    ("tripwire", (255, 60, 60)), ("broken_glass", (200, 220, 230)), ("puddle", (60, 90, 160)), ("floor_grate", (90, 90, 100)),
+    ("copper_bulb", (255, 220, 120)), ("lantern", (255, 220, 120)), ("sea_lantern", (200, 240, 240)), ("redstone_lamp", (255, 200, 120)),
+    ("cyan_terracotta", (70, 120, 125)), ("yellow_terracotta", (190, 150, 60)), ("light_gray_terracotta", (140, 120, 115)),
+    ("white_terracotta", (210, 180, 165)), ("calcite", (225, 225, 222)), ("carpet", (160, 50, 50)), ("concrete", (120, 120, 125)),
+    ("andesite", (135, 135, 135)), ("diorite", (200, 200, 200)), ("smooth_stone", (165, 165, 165)), ("planks", (140, 105, 65)),
+    ("log", (120, 90, 55)), ("bookshelf", (120, 80, 50)), ("barrel", (130, 95, 55)), ("iron", (200, 200, 205)), ("quartz", (235, 232, 226)),
+    ("wool", (235, 235, 235)), ("deepslate", (70, 70, 75)), ("slab", (165, 165, 165)), ("stairs", (140, 105, 65)),
+]
+
+
+def iso_colour(state: str) -> tuple[int, int, int]:
+    path = split(state)[1]
+    for word, colour in ISO_COLOURS:
+        if word in path:
+            return colour
+    return (150, 150, 150)
+
+
+def preview_iso(plan: MapPlan, base: int, path: Path, cut: int = 2) -> None:
+    """
+    An isometric picture of one floor, the walls cut `cut` blocks above the floor (a doll's house seen from the south
+    east): the floor, the furniture, the doors, where the rooms are — what a person checks a generated map by.
+    """
+    from PIL import Image, ImageDraw
+
+    half_w, half_h, rise = 6, 3, 7
+    top = base + cut
+    width = (plan.sx + plan.sz) * half_w + 4
+    height = (plan.sx + plan.sz) * half_h + (cut + 2) * rise + 8
+    image = Image.new("RGB", (width, height), (12, 12, 16))
+    draw = ImageDraw.Draw(image)
+    origin_x = plan.sz * half_w + 2
+    origin_y = (cut + 1) * rise + 4
+
+    def corner(x: float, y: float, z: float) -> tuple[float, float]:
+        return origin_x + (x - z) * half_w, origin_y + (x + z) * half_h - (y - base) * rise
+
+    def shade(colour: tuple[int, int, int], factor: float) -> tuple[int, int, int]:
+        return tuple(max(0, min(255, int(channel * factor))) for channel in colour)
+
+    cells = [(pos, state) for pos, state in plan.cells.items() if base <= pos[1] <= top]
+    cells.sort(key=lambda item: (item[0][0] + item[0][2], item[0][1], item[0][0]))
+    for (x, y, z), state in cells:
+        colour = iso_colour(state)
+        what = kind(state)
+        thick = 1.0 if what in ("full", "door", "hiding", "part") else (what if isinstance(what, float) else 0.1)
+        h = y + thick
+        if y == top and what == "full":
+            # The cut through a wall: darker, so rooms stand out.
+            colour = shade(colour, 0.55)
+        draw.polygon([corner(x, h, z), corner(x + 1, h, z), corner(x + 1, h, z + 1), corner(x, h, z + 1)], fill=shade(colour, 1.1))
+        draw.polygon([corner(x, y, z + 1), corner(x + 1, y, z + 1), corner(x + 1, h, z + 1), corner(x, h, z + 1)], fill=shade(colour, 0.8))
+        draw.polygon([corner(x + 1, y, z), corner(x + 1, y, z + 1), corner(x + 1, h, z + 1), corner(x + 1, h, z)], fill=shade(colour, 0.65))
+    for name, (room_base, x1, z1, x2, z2) in plan.rooms.items():
+        if room_base == base:
+            cx, cy = corner((x1 + x2 + 1) / 2, base + 1, (z1 + z2 + 1) / 2)
+            draw.text((cx - 3 * len(name), cy - 5), name, fill=(255, 255, 255))
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)

@@ -1,0 +1,103 @@
+{
+	"format": 1,
+	"id": "polnoch:polygon_0",
+	"size": [45, 6, 31],
+	"start": null,
+	"exit": "exit",
+	"spawns": [
+		[3, 1, 5, 0.0],
+		[8, 1, 5, 0.0],
+		[3, 1, 9, 0.0],
+		[8, 1, 9, 0.0]
+	],
+	"objects": [
+		{"id": "fuse_box", "pos": [26, 2, 1]},
+		{"id": "switch", "pos": [29, 2, 1]},
+		{"id": "shock_panel", "pos": [32, 2, 6], "label": "trial.polnoch.polygon_0.object.shock_panel"},
+		{"id": "button_red", "pos": [3, 2, 29], "label": "trial.polnoch.color.red"},
+		{"id": "button_green", "pos": [5, 2, 29], "label": "trial.polnoch.color.green"},
+		{"id": "button_blue", "pos": [7, 2, 29], "label": "trial.polnoch.color.blue"},
+		{"id": "button_yellow", "pos": [9, 2, 29], "label": "trial.polnoch.color.yellow"},
+		{"id": "note", "pos": [5, 1, 23]},
+		{"id": "crate", "pos": [14, 1, 26]},
+		{"id": "exit_door_left", "pos": [38, 1, 17]},
+		{"id": "exit_door_right", "pos": [39, 1, 17]},
+		{"id": "door_spawn", "pos": [5, 1, 13]},
+		{"id": "door_storage", "pos": [16, 1, 13]},
+		{"id": "door_switchboard", "pos": [27, 1, 13]},
+		{"id": "door_radio", "pos": [38, 1, 13]},
+		{"id": "door_control", "pos": [5, 1, 17]},
+		{"id": "door_bay", "pos": [27, 1, 17]},
+		{"id": "door_side", "pos": [11, 1, 22]}
+	],
+	"slots": {
+		"fuse": [[13, 2, 2], [16, 2, 2], [19, 2, 2], [14, 2, 9], [17, 2, 9], [20, 2, 9], [20, 3, 11], [24, 2, 10], [42, 2, 11]],
+		"keycard": [[21, 3, 12], [25, 2, 10], [35, 2, 11]]
+	},
+	"zones": {
+		"storage": [12, 1, 1, 21, 4, 12],
+		"radio": [36, 1, 4, 41, 4, 9],
+		"dock": [28, 1, 20, 31, 4, 27],
+		"exit": [35, 1, 25, 42, 4, 29],
+		"barrier": [23, 1, 14, 25, 4, 16],
+		"niche": [32, 1, 29, 32, 2, 29]
+	},
+	"routes": {
+		"west": [[20, 1, 15], [16, 1, 6], [8, 1, 15], [16, 1, 22]],
+		"east": [[40, 1, 15], [28, 1, 7], [30, 1, 15], [27, 1, 23]]
+	},
+	"search_points": [
+		[5, 1, 5],
+		[9, 1, 10],
+		[2, 1, 11],
+		[14, 1, 5],
+		[19, 1, 6],
+		[17, 1, 11],
+		[25, 1, 6],
+		[30, 1, 10],
+		[39, 1, 6],
+		[3, 1, 15],
+		[12, 1, 15],
+		[21, 1, 15],
+		[27, 1, 15],
+		[36, 1, 15],
+		[42, 1, 15],
+		[5, 1, 24],
+		[14, 1, 20],
+		[21, 1, 27],
+		[28, 1, 22],
+		[31, 1, 27],
+		[26, 1, 28],
+		[38, 1, 23]
+	],
+	"forbidden": {
+		"duct": [24, 1, 16, 24, 1, 16]
+	},
+	"tripwires": [],
+	"hiding_spots": [
+		[3, 1, 11, "cot"],
+		[4, 1, 11, "cot"],
+		[6, 1, 1, "locker"],
+		[7, 1, 1, "locker"],
+		[15, 1, 11, "crate"],
+		[32, 1, 29, "niche"]
+	],
+	"containers": [
+		[20, 1, 5, "supply_box"],
+		[13, 1, 6, "supply_box"],
+		[5, 1, 11, "nightstand"],
+		[22, 1, 18, "strongbox"],
+		[25, 1, 18, "supply_box"],
+		[10, 1, 19, "nightstand"],
+		[3, 2, 1, "medicine_cabinet"]
+	],
+	"vents": {
+		"duct": {"box": [24, 1, 16, 24, 1, 16], "holes": []}
+	},
+	"cameras": [],
+	"light_zones": {},
+	"reverb_zones": {},
+	"fog_zones": {},
+	"areas": [],
+	"portals": []
+}

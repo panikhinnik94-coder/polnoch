@@ -13,8 +13,8 @@ For each record the script writes into DIR (default build/reports/rounds):
                 of the detections (red crosses), grabs (purple rings) and hits (orange dots);
   <record>.txt  the summary: how the round ended, its time, what each player did (way walked, time hidden, noises),
                 what the enemies did (time in each state), detections, grabs, hits, and the tick budget of the round.
-The summary is printed too. The map is drawn from the map file of the mod (src/main/resources/polnoch/maps/<map>.json);
-a map built by code (Полигон-0) has no file, and its plan is the paths alone.
+The summary is printed too. The map is drawn from the map package of the mod (src/main/resources/polnoch/maps/<map>/, stage 12);
+since stage 12 every map has one (Полигон-0 too).
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mappack  # noqa: E402
 from polnoch_tools import BUILD, RESOURCES  # noqa: E402
 
 MAPS = RESOURCES / "polnoch" / "maps"
@@ -57,24 +58,17 @@ def read_record(path: Path) -> list[dict]:
 
 
 def read_map(map_id: str, maps: Path) -> dict | None:
+    """The map package of the mod (stage 12): its markup with the palette and the blocks unpacked."""
     namespace, _, name = map_id.partition(":")
-    path = maps / f"{name}.json"
-    if not path.exists():
+    folder = maps / name
+    if not (folder / mappack.META).exists():
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return data if data.get("id") == map_id else None
-
-
-def unpack_blocks(data: dict) -> list[int]:
-    """Palette indices in the order y, z, x ("i*n" is a run of n)."""
-    out: list[int] = []
-    for token in data["blocks"].split():
-        if "*" in token:
-            index, count = token.split("*")
-            out.extend([int(index)] * int(count))
-        else:
-            out.append(int(token))
-    return out
+    meta, size, palette, cells = mappack.read(folder)
+    if meta.get("id") != map_id:
+        return None
+    meta["palette"] = palette
+    meta["cells"] = cells
+    return meta
 
 
 def classify(entry: str) -> str:
@@ -94,7 +88,7 @@ class Plan:
     def __init__(self, data: dict):
         self.size_x, self.size_y, self.size_z = data["size"]
         kinds = [classify(entry) for entry in data["palette"]]
-        self.kinds = [kinds[index] for index in unpack_blocks(data)]
+        self.kinds = [kinds[index] for index in data["cells"]]
         floors = sorted({zone[1] for name, zone in data.get("zones", {}).items() if name.startswith("room_")})
         self.floors = floors or [1]
 
