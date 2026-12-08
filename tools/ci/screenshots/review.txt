@@ -1,3 +1,2 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line;
 # "*" prints every frame). Emptied once the stage is accepted and the references are updated from its run.
-*
