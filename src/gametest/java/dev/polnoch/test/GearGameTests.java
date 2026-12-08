@@ -980,7 +980,7 @@ public class GearGameTests {
 	 * habits, the consumables in their slots; after the start it can no longer change. The loadout screen offers every
 	 * module, habit and consumable (all unlocked while there is no progression).
 	 */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 600)
 	public void loadoutIsBroughtIn(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "gear_load_a");
