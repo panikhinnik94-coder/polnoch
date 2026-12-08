@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -439,7 +439,7 @@ public class MenagerieGameTests {
 				})
 				.then("grabbed", () -> round.enemies().grabbed(player.getUUID()), () -> {
 					brute.get().stun(100);
-					helper.assertTrue(brute.get().state() != EnemyState.STUNNED, "a stun does not stop it");
+					helper.assertTrue(!brute.get().stunned(), "a stun does not stop it");
 					helper.assertTrue(brute.get().slowed(), "a stun slows it");
 					helper.assertTrue(!round.enemies().grabbed(player.getUUID()), "and it lets go");
 					round.finish(RoundOutcome.ABORTED);
