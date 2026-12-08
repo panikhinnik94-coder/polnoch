@@ -13,6 +13,7 @@ import dev.polnoch.config.ConfigManager;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.debug.DebugMode;
 import dev.polnoch.door.DoorInteractions;
+import dev.polnoch.editor.MapEditor;
 import dev.polnoch.gear.GearInteractions;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.PolnochNetwork;
@@ -45,6 +46,7 @@ public final class Polnoch implements ModInitializer {
 		TrialManager.init();
 		InteractionManager.register(new GearInteractions());
 		InteractionManager.register(new DoorInteractions());
+		MapEditor.init();
 		PolnochCommand.init();
 
 		initialized = true;

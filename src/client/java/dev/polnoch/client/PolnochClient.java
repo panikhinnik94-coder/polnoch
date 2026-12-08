@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.atmosphere.ClientAtmosphere;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.enemy.OrderlyRenderer;
 import dev.polnoch.client.gear.ClientGear;
@@ -18,6 +19,7 @@ import dev.polnoch.client.hud.DebugHud;
 import dev.polnoch.client.hud.EnemyDebugHud;
 import dev.polnoch.client.hud.GearHud;
 import dev.polnoch.client.hud.InteractionHud;
+import dev.polnoch.client.hud.MapEditorHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
 import dev.polnoch.client.hud.StealthDebugHud;
@@ -50,6 +52,7 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientGear.init();
 		ClientLobby.init();
 		ClientAtmosphere.init();
+		ClientMapEditor.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.GADGET, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.ORDERLY, OrderlyRenderer::new);
@@ -63,6 +66,7 @@ public final class PolnochClient implements ClientModInitializer {
 		InteractionHud.register();
 		StealthDebugHud.register();
 		EnemyDebugHud.register();
+		MapEditorHud.register();
 		ResultsHud.register();
 
 		Polnoch.LOGGER.info("Polnoch client initialized");

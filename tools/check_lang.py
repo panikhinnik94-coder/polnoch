@@ -16,6 +16,8 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 - keys in habit and module JSON (data/*/polnoch/habit|module/*.json): "name", "description";
 - the name of every room of every map (the map packages polnoch/maps/*/map.json): a zone "room_<name>" of the map <namespace>:<path> is
   shown in the team panel as map.<namespace>.<path>.room.<name>;
+- keys built from string literals (LITERALS below: what the map validator finds, what the marker takes away) and the
+  portal kinds of the map editor's overlay;
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
 """
 
@@ -61,12 +63,24 @@ DYNAMIC = [
     # Stage 5: what applying a consumable shows (the ring's label, the action bar when it is done).
     ("src/main/java/dev/polnoch/gear/ConsumableDefinition.java", "Effect",
      ["hud.polnoch.applying.{id}", "message.polnoch.gear.applied.{id}"], {"throw", "stun", "lockpick"}),
+    # Stage 12: the map editor names the marker's tool (/polnoch map tool, the editor's panel).
+    ("src/main/java/dev/polnoch/editor/EditSession.java", "Tool", ["commands.polnoch.map.tool.{id}"], set()),
+]
+
+# Keys built at run time from string literals of a Java file: (file, regex whose group 1 is the id, key pattern).
+LITERALS = [
+    # Stage 12: what the map validator finds (new Problem("<kind>", ...)) and what the marker takes away.
+    ("src/main/java/dev/polnoch/editor/MapValidator.java", r'new Problem\(\s*"([a-z_]+)"', "commands.polnoch.map.problem.{id}"),
+    ("src/main/java/dev/polnoch/editor/MapMarkup.java", r'new Removed\(\s*"([a-z_]+)"', "commands.polnoch.map.kind.{id}"),
 ]
 
 # Keys the game builds from our ids (key mapping categories).
 FIXED = {
     "key.category.polnoch.polnoch": "src/client/java/dev/polnoch/client/ping/ClientPings.java (KeyMapping.Category)",
 }
+# The editor's overlay names the kind of a portal of the room graph (tools/maplib.py room_graph: door, stairs, open, alcove).
+for _kind in ("door", "stairs", "open", "alcove"):
+    FIXED[f"hud.polnoch.editor.portal.{_kind}"] = "src/client/java/dev/polnoch/client/hud/MapEditorHud.java (portal kinds)"
 # The level buttons of the loadout screen (LoadoutScreen builds "screen.polnoch.loadout.level.<n>" for n 0..3).
 for _level in range(4):
     FIXED[f"screen.polnoch.loadout.level.{_level}"] = "src/client/java/dev/polnoch/client/gear/LoadoutScreen.java (levels 0-3)"
@@ -182,6 +196,22 @@ def dynamic_keys(problems: list[tuple[str, str]]) -> dict[str, str]:
     return used
 
 
+def literal_keys(problems: list[tuple[str, str]]) -> dict[str, str]:
+    used: dict[str, str] = {}
+    for file, pattern, key in LITERALS:
+        try:
+            text = (ROOT / file).read_text(encoding="utf-8")
+        except OSError as error:
+            problems.append((file, f"cannot read: {error}"))
+            continue
+        found = sorted(set(re.findall(pattern, text)))
+        if not found:
+            problems.append((file, f"no ids found by {pattern}"))
+        for identifier in found:
+            used.setdefault(key.format(id=identifier), file)
+    return used
+
+
 def main() -> int:
     problems: list[tuple[str, str]] = []
     langs: dict[str, dict[str, str]] = {}
@@ -216,6 +246,8 @@ def main() -> int:
         for key, source in keys_in_maps().items():
             used.setdefault(key, source)
         for key, source in dynamic_keys(problems).items():
+            used.setdefault(key, source)
+        for key, source in literal_keys(problems).items():
             used.setdefault(key, source)
         for key, source in FIXED.items():
             used.setdefault(key, source)

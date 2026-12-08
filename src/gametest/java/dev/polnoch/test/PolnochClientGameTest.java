@@ -47,6 +47,7 @@ import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.atmosphere.ClientAtmosphere;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
@@ -61,6 +62,8 @@ import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.editor.EditSession;
+import dev.polnoch.editor.MapEditor;
 import dev.polnoch.enemy.EnemyActivity;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
@@ -71,7 +74,10 @@ import dev.polnoch.gear.Loot;
 import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.gear.StrongboxBlock;
 import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.map.MapPackage;
+import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.PolygonZero;
+import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteBlock;
 import dev.polnoch.net.LobbyStatePayload;
 import dev.polnoch.net.ResultsPayload;
@@ -140,6 +146,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playEnemies(context, world.getServer(), world.getConnection(), variant);
 			playGear(context, world.getServer(), world.getConnection(), variant);
 			playSlice(context, world.getServer(), world.getConnection(), variant);
+			playEditor(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -1173,6 +1180,82 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 				+ "the alarm, the exit, results rated {} in {}", variant, results.rating(), results.time());
 	}
 
+	/**
+	 * Stage 12: the map editor. The generated annex opens in a pavilion; the overlay draws its markup over the world (the
+	 * route of the corridor, its doors, the rooms on both sides); the marker puts the points of a route of one's own with
+	 * real right clicks; the validator finds a search point put into a wall and the overlay shows where; the export writes
+	 * a package that reads back with both; leaving brings the player home with what they had.
+	 */
+	private static void playEditor(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		server.runCommand("clear @a");
+		server.runCommand("give @a minecraft:emerald 2");
+		context.waitFor(client -> count(client, Items.EMERALD) == 2, TIMEOUT_TICKS);
+		boolean creative = context.computeOnClient(client -> client.player.isCreative());
+
+		// The commands of the editor are the person's own: run as the player.
+		server.runCommand("execute as @a run polnoch map edit white_annex");
+		context.waitFor(client -> ClientMapEditor.editing() && inInstance(client), TIMEOUT_TICKS);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> client.player.isCreative() && client.player.getMainHandItem().is(PolnochItems.DEBUG_MARKER), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		String dimension = server.computeOnServer(EditorClientChecks::dimension);
+
+		// The markup over the world: the corridor of the ground floor with its patrol route and the doors on both sides.
+		teleport(server, dimension, server.computeOnServer(s -> EditorClientChecks.feet(s, 17, WhiteAnnex.GROUND_Y, 10)), -90.0F, 10.0F);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-editor-overlay");
+
+		// A route of one's own, put with the marker: right clicks on the floor of the hall, two blocks away each.
+		server.runCommand("execute as @a run polnoch map tool route test");
+		context.waitFor(client -> "route".equals(ClientMapEditor.markup().tool()) && "test".equals(ClientMapEditor.markup().toolName()), TIMEOUT_TICKS);
+		int[][] clicks = {{12, 7}, {8, 10}, {12, 13}};
+
+		for (int i = 0; i < clicks.length; i++) {
+			int x = clicks[i][0];
+			int z = clicks[i][1];
+			int points = i + 1;
+			teleport(server, dimension, server.computeOnServer(s -> EditorClientChecks.feet(s, x + 2, WhiteAnnex.GROUND_Y, z)), 90.0F, 30.0F);
+			context.waitTicks(5);
+			lookAt(context, server.computeOnServer(s -> EditorClientChecks.feet(s, x, WhiteAnnex.GROUND_Y, z)));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			server.waitFor(s -> EditorClientChecks.route(s, "test") == points, TIMEOUT_TICKS);
+		}
+
+		context.waitFor(client -> ClientMapEditor.markup().routes().stream().anyMatch(route -> route.name().equals("test") && route.points().size() == 3),
+				TIMEOUT_TICKS);
+		teleport(server, dimension, server.computeOnServer(s -> EditorClientChecks.feet(s, 16, WhiteAnnex.GROUND_Y, 10)), 90.0F, 25.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-editor-route");
+
+		// A search point put into the wall between the hall and the switchboard: the validator shows it there.
+		server.runCommand("execute as @a run polnoch map point add 15 1 4");
+		server.runCommand("execute as @a run polnoch map validate");
+		context.waitFor(client -> ClientMapEditor.markup().problems().stream().anyMatch(problem -> problem.key().endsWith(".search_point_unreachable")),
+				TIMEOUT_TICKS);
+		teleport(server, dimension, server.computeOnServer(s -> EditorClientChecks.feet(s, 12, WhiteAnnex.GROUND_Y, 4)), -90.0F, 5.0F);
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-editor-problem");
+
+		// The export: a package in the game folder (what tools/gen_maps.py --import takes back), read back with both changes.
+		server.runCommand("execute as @a run polnoch map export annex_test");
+		server.waitFor(s -> EditorClientChecks.exported("annex_test"), TIMEOUT_TICKS);
+
+		server.runCommand("execute as @a run polnoch map leave");
+		context.waitFor(client -> !ClientMapEditor.editing() && client.level != null && client.level.dimension() == Level.OVERWORLD, TIMEOUT_TICKS);
+		context.waitFor(client -> count(client, Items.EMERALD) == 2 && count(client, PolnochItems.DEBUG_MARKER) == 0 && client.player.isCreative() == creative,
+				TIMEOUT_TICKS);
+		waitForWorld(context, connection, variant);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+
+		if (server.computeOnServer(s -> MapEditor.sessions().size()) != 0) {
+			throw new AssertionError("the editor must close when the player leaves it");
+		}
+
+		Polnoch.LOGGER.info("Map editor ({}): the annex opened, a route of three points marked with real clicks, a point in a wall found by the validator, "
+				+ "the export read back, home again", variant);
+	}
+
 	/** Puts the player at a cell of the map, looking along yaw and pitch, and takes a screenshot of what they see. */
 	private static void look(ClientGameTestContext context, TestServerContext server, String dimension, String me, String variant, String name, int x, int y,
 			int z, float yaw, float pitch) {
@@ -1708,6 +1791,45 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		private static boolean free(ServerLevel level, BlockPos feet) {
 			return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir() && !level.getBlockState(feet.below()).isAir();
+		}
+	}
+
+	/** Server-side checks of the map editor part (stage 12). */
+	static final class EditorClientChecks {
+		private EditorClientChecks() {
+		}
+
+		static EditSession session() {
+			return MapEditor.sessions().stream().filter(EditSession::ready).findFirst().orElseThrow(() -> new AssertionError("nobody edits a map"));
+		}
+
+		static String dimension(MinecraftServer server) {
+			return session().level().dimension().identifier().toString();
+		}
+
+		/** The middle of the floor of the map's cell (x, y, z). */
+		static Vec3 feet(MinecraftServer server, int x, int y, int z) {
+			return Vec3.atBottomCenterOf(session().origin().offset(x, y, z));
+		}
+
+		static int route(MinecraftServer server, String name) {
+			return session().markup().routes().getOrDefault(name, List.of()).size();
+		}
+
+		/** The package exported as {@code name} reads back with the route «test» and the search point in the wall. */
+		static boolean exported(String name) {
+			Path folder = MapEditor.exportFolder(name);
+
+			if (!Files.exists(folder.resolve(MapPackage.META)) || !Files.exists(folder.resolve(MapPackage.BLOCKS))) {
+				return false;
+			}
+
+			try {
+				MapTemplate read = MapPackage.load(folder);
+				return read.routes().getOrDefault("test", List.of()).size() == 3 && read.searchPoints().contains(new BlockPos(15, 1, 4));
+			} catch (IOException e) {
+				throw new AssertionError("the exported package does not read back: " + e.getMessage(), e);
+			}
 		}
 	}
 

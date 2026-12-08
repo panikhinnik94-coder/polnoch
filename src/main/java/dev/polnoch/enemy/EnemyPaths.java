@@ -1,5 +1,6 @@
 package dev.polnoch.enemy;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -11,6 +12,7 @@ import java.util.Set;
 
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -99,6 +101,14 @@ public final class EnemyPaths {
 		/** The rooms of the map where it stands (stage 12), or null: the search goes over the whole map. */
 		default RoomGraph.Placed rooms() {
 			return null;
+		}
+
+		/**
+		 * Every door is a way, whatever its lock (stage 12: the map validator asks what a team reaches once the scenario has
+		 * opened everything). Enemies never walk so.
+		 */
+		default boolean anyLock() {
+			return false;
 		}
 	}
 
@@ -249,6 +259,47 @@ public final class EnemyPaths {
 		return Optional.empty();
 	}
 
+	/**
+	 * Every cell walked to from the cell nearest to {@code from}, as this way finder walks (stage 12: the map validator),
+	 * at most {@code limit} of them; keys of {@link BlockPos#asLong}. Empty when nobody stands near {@code from}.
+	 */
+	public LongOpenHashSet reach(BlockPos from, int limit) {
+		LongOpenHashSet seen = new LongOpenHashSet();
+		BlockPos start = nearestStandable(from, 1);
+
+		if (start == null) {
+			return seen;
+		}
+
+		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+		seen.add(start.asLong());
+		queue.add(start);
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+		while (!queue.isEmpty() && seen.size() < limit) {
+			BlockPos cell = queue.poll();
+			double here = height(cell);
+
+			for (int[] direction : DIRECTIONS) {
+				int dx = direction[0];
+				int dz = direction[1];
+
+				if (dx != 0 && dz != 0 && (!clear(cursor.set(cell.getX() + dx, cell.getY(), cell.getZ())) || !clear(cursor.set(cell.getX(), cell.getY(),
+						cell.getZ() + dz)))) {
+					continue;
+				}
+
+				BlockPos next = step(cell, here, dx, dz);
+
+				if (next != null && seen.add(next.asLong())) {
+					queue.add(next);
+				}
+			}
+		}
+
+		return seen;
+	}
+
 	/** Where the feet stand in the cell {@code pos}, or NaN when an enemy cannot stand there. */
 	public double height(BlockPos pos) {
 		long key = pos.asLong();
@@ -362,6 +413,10 @@ public final class EnemyPaths {
 		if (block instanceof InstituteDoorBlock) {
 			if (state.getValue(DoorBlock.OPEN)) {
 				return Pass.OPEN;
+			}
+
+			if (this.rules.anyLock()) {
+				return Pass.DOOR;
 			}
 
 			return switch (state.getValue(InstituteDoorBlock.LOCK)) {

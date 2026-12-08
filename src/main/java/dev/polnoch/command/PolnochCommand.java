@@ -32,6 +32,7 @@ import dev.polnoch.net.PolnochNetwork;
  * /polnoch enemy ...      enemies of a round (stage 4), see {@link EnemyCommand}
  * /polnoch gear ...       gear of a player in a round (stage 5), see {@link GearCommand}
  * /polnoch light ...      light sources of a round: the test spotlight (stage 22), see {@link LightCommand}
+ * /polnoch map ...        the map editor: open a map, mark it up, validate, export (stage 12), see {@link MapCommand}
  * </pre>
  *
  * <p>Later stages add spawning and item giving here.
@@ -66,7 +67,8 @@ public final class PolnochCommand {
 				.then(LobbyCommand.build())
 				.then(EnemyCommand.build())
 				.then(GearCommand.build())
-				.then(LightCommand.build()));
+				.then(LightCommand.build())
+				.then(MapCommand.build()));
 	}
 
 	private static int version(CommandContext<CommandSourceStack> context) {
