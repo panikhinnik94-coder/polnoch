@@ -88,9 +88,7 @@ public final class HeldPlayer {
 		float x = pose.rotation[body * 3] * held.weight;
 		float y = pose.rotation[body * 3 + 1] * held.weight;
 		float z = pose.rotation[body * 3 + 2] * held.weight;
-		poseStack.translate(0.0F, HIPS, 0.0F);
-		poseStack.mulPose(new Quaternionf().rotationZYX(z * Mth.DEG_TO_RAD, -y * Mth.DEG_TO_RAD, -x * Mth.DEG_TO_RAD));
-		poseStack.translate(0.0F, -HIPS, 0.0F);
+		poseStack.rotateAround(new Quaternionf().rotationZYX(z * Mth.DEG_TO_RAD, -y * Mth.DEG_TO_RAD, -x * Mth.DEG_TO_RAD), 0.0F, HIPS, 0.0F);
 	}
 
 	private static void limb(ModelPart part, String bone, float weight) {
