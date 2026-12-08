@@ -574,7 +574,7 @@ polnoch/
 
 **Промпт:** шаблон, N = 7.
 
-**Статус (9 декабря 2026):** сделан — CI зелёный (прогон ветки [RUN_FINAL](https://github.com/panikhinnik94-coder/polnoch/actions/runs/RUN_FINAL)),
+**Статус (9 декабря 2026):** сделан — CI зелёный (прогон ветки [48145505118](https://github.com/panikhinnik94-coder/polnoch/actions/runs/48145505118)),
 релиз v0.4.0 подготовлен (`mod_version=0.4.0`, раздел `[0.4.0]` в `CHANGELOG.md`). Ветка `stage-7-enemies` ждёт
 слияния в `main` ([PR #3](https://github.com/panikhinnik94-coder/polnoch/pull/3)); в неё влито
 исправление v0.3.1 (PR #2), так что оба PR сливаются в любом порядке; после слияния —
