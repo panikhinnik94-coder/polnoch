@@ -24,6 +24,7 @@ public final class TrialMaps {
 		register(PolygonZero.ID, PolygonZero::build);
 		register(WhiteWing.ID, WhiteWing::build);
 		register(WhiteBlock.ID, WhiteBlock::build);
+		register(WhiteAnnex.ID, WhiteAnnex::build);
 	}
 
 	private TrialMaps() {

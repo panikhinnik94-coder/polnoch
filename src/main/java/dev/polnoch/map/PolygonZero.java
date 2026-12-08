@@ -6,7 +6,8 @@ import dev.polnoch.Polnoch;
 
 /**
  * «Полигон-0» — the test map of stages 1 and 2. Until stage 12 it was built by this class; since then its plan is
- * {@code tools/map_polygon_0.py} and the game reads its map package, like every other map ({@link MapPackage}). A low
+ * {@code tools/map_polygon_0.py} (a server test compared the package with the old code block for block before the code
+ * went) and the game reads its map package, like every other map ({@link MapPackage}). A low
  * concrete block of the Institute with a corridor and eight rooms; every kind of objective object is here, and since
  * stage 2 everything the body can do:
  *

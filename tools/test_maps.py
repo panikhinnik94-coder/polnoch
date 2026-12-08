@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Tests of the map tools (stage 12): the package format, hand edits, the validator and the generator.
+
+    python tools/test_maps.py
+
+CI runs them with the other checks of the generated files. The game's own side of the same things (reading a package,
+the editor's export and import, its validator) is tested by the server GameTests (MapEditorGameTests).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mappack  # noqa: E402
+from maplib import AIR, package, room_graph, validate  # noqa: E402
+from map_polygon_0 import build_polygon_0  # noqa: E402
+from map_white_annex import SPEC, build_white_annex  # noqa: E402
+from map_white_block import build_white_block  # noqa: E402
+from map_white_wing import build_white_wing  # noqa: E402
+from mapgen import Spec, generate  # noqa: E402
+
+PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_block": build_white_block, "white_annex": build_white_annex}
+
+
+class PackageFormat(unittest.TestCase):
+    def test_blocks_round_trip(self) -> None:
+        for name, build in PLANS.items():
+            plan = build()
+            meta, raw = package(plan)
+            size, palette, cells = mappack.decode_blocks(raw)
+            self.assertEqual(list(size), meta["size"], name)
+            blocks = mappack.Blocks(size, palette, cells)
+            for y in range(plan.sy):
+                for z in range(plan.sz):
+                    for x in range(plan.sx):
+                        self.assertEqual(blocks.get(x, y, z), plan.get(x, y, z), f"{name} {x} {y} {z}")
+
+    def test_written_package_reads_back(self) -> None:
+        plan = build_white_wing()
+        meta, raw = package(plan)
+        with tempfile.TemporaryDirectory() as folder:
+            mappack.write(Path(folder) / "white_wing", meta, raw)
+            read, size, palette, cells = mappack.read(Path(folder) / "white_wing")
+        self.assertEqual(read, json.loads(mappack.dump_meta(meta)))
+        self.assertEqual(mappack.decode_blocks(raw)[2], cells)
+
+    def test_sections_of_one_state_are_short(self) -> None:
+        # A map of a single block is one section of kind 1 per 16 x 16 x 16.
+        raw = mappack.encode_blocks((32, 16, 16), lambda x, y, z: "minecraft:stone")
+        size, palette, cells = mappack.decode_blocks(raw)
+        self.assertEqual(palette, [AIR, "minecraft:stone"])
+        self.assertTrue(all(cell == 1 for cell in cells))
+        self.assertLess(len(raw), 64)
+
+    def test_broken_blocks_are_refused(self) -> None:
+        raw = bytearray(mappack.encode_blocks((4, 4, 4), lambda x, y, z: AIR))
+        raw[0:4] = b"XXXX"
+        with self.assertRaises(ValueError):
+            mappack.decode_blocks(bytes(raw))
+
+
+class HandEdits(unittest.TestCase):
+    def test_diff_and_apply(self) -> None:
+        base = build_white_block()
+        base_meta, base_raw = package(base)
+        edited = build_white_block()
+        edited.set(10, 1, 33, "minecraft:white_wool")
+        edited.search_points.append([12, 1, 30])
+        edited.search_points.remove(edited.search_points[0])
+        edited.routes["a_north"] = edited.routes["a_north"][:-1] + [[20, 1, 15]]
+        edited.slot("fuse", 30, 2, 44)
+        meta, raw = package(edited)
+        edits = mappack.diff(base_meta, mappack.Blocks(*mappack.decode_blocks(base_raw)), meta, mappack.Blocks(*mappack.decode_blocks(raw)))
+        self.assertEqual(edits["blocks"], [[10, 1, 33, "minecraft:white_wool"]])
+        self.assertEqual(edits["search_points"]["add"], [[12, 1, 30]])
+        self.assertEqual(len(edits["search_points"]["remove"]), 1)
+        self.assertIn("a_north", edits["routes"])
+        self.assertEqual(edits["slots"]["fuse"]["add"], [[30, 2, 44]])
+        again = build_white_block()
+        mappack.apply(again, json.loads(json.dumps(edits)))
+        self.assertEqual(package(again), (meta, raw))
+
+    def test_stale_edit_is_an_error(self) -> None:
+        plan = build_white_wing()
+        with self.assertRaises(ValueError):
+            mappack.apply(plan, {"map": plan.id, "search_points": {"remove": [[0, 0, 0]], "add": []}})
+        with self.assertRaises(ValueError):
+            mappack.apply(plan, {"map": "polnoch:other"})
+
+
+class Validator(unittest.TestCase):
+    """«Валидатор ловит ошибки разметки»: each mistake a person can make in the editor is named."""
+
+    def test_shipped_maps_pass(self) -> None:
+        for name, build in PLANS.items():
+            plan = build()
+            self.assertEqual(validate(plan), [], name)
+
+    def test_markup_mistakes_are_caught(self) -> None:
+        plan = build_white_wing()
+        wall = [0, 1, 0]
+        plan.routes["ground"] = plan.routes["ground"] + [wall]
+        plan.search_points.append([0, 1, 5])
+        plan.slots["fuse"].append(list(plan.spawns[0][:3])[:1] + [0, 0])
+        plan.tripwires.append([[0, 1, 1]])
+        problems = validate(plan)
+        self.assertTrue(any("route ground: nobody walks to [0, 1, 0]" in problem for problem in problems), problems)
+        self.assertTrue(any("search point [0, 1, 5] cannot be reached" in problem for problem in problems), problems)
+        self.assertTrue(any("slot fuse" in problem and "is not empty" in problem for problem in problems), problems)
+        self.assertTrue(any("tripwire cell [0, 1, 1]" in problem for problem in problems), problems)
+
+    def test_dead_room_is_caught(self) -> None:
+        plan = build_white_annex()
+        # Brick up the door of the first room: its area is cut off.
+        room = next(name for name in plan.zones if name.startswith("room_storage"))
+        box = plan.zones[room]
+        for (x, y, z), state in list(plan.cells.items()):
+            if "polnoch:door" in state and box[0] <= x <= box[3] and (z == box[2] - 1 or z == box[5] + 1) and box[1] <= y <= box[1] + 1:
+                plan.set(x, y, z, "minecraft:calcite")
+        problems = validate(plan)
+        self.assertTrue(any(f"nobody gets into {room}" in problem for problem in problems), problems)
+
+    def test_way_too_long_is_caught(self) -> None:
+        plan = build_white_block()
+        plan.max_path = 50
+        problems = validate(plan)
+        self.assertTrue(any("steps from the start, more than 50" in problem for problem in problems), problems)
+
+
+class RoomGraph(unittest.TestCase):
+    def test_every_cell_is_a_room_or_a_portal(self) -> None:
+        for name in ("white_wing", "white_block", "white_annex"):
+            plan = PLANS[name]()
+            graph = room_graph(plan)
+            self.assertEqual(graph.problems, [], name)
+            for cell in graph.standable:
+                self.assertTrue(cell in graph.area_of or cell in graph.portal_of, f"{name} {cell}")
+                if cell in graph.area_of:
+                    self.assertEqual(graph.area_by_box(cell), graph.area_of[cell], f"{name} {cell}")
+
+    def test_polygon_has_no_rooms(self) -> None:
+        self.assertIsNone(room_graph(build_polygon_0()))
+
+
+class Generator(unittest.TestCase):
+    def test_same_seed_same_map(self) -> None:
+        self.assertEqual(package(build_white_annex()), package(build_white_annex()))
+
+    def test_other_seed_other_map_that_passes(self) -> None:
+        spec = copy.deepcopy(SPEC)
+        spec.seed = 4242
+        plan, names = generate(spec)
+        self.assertNotEqual(package(plan)[1], package(build_white_annex())[1])
+        self.assertEqual(validate(plan), [])
+        self.assertEqual(set(names), {name[len("room_"):] for name in plan.zones if name.startswith("room_")})
+
+    def test_every_style_builds(self) -> None:
+        for style in ("white", "rust", "silence", "depth", "pines"):
+            spec = Spec(id=f"polnoch:test_{style}", seed=7, style=style, width=60, ground=(["switchboard:switchboard", "duty", "storage"],
+                        ["depot", "ward", "kitchen"]), upper=(["ward", "archive:archive", "office", "exam"], ["ward", "office", "lounge", "storage"]),
+                        stairs_lock="keycard")
+            plan, _ = generate(spec)
+            self.assertEqual(validate(plan), [], style)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

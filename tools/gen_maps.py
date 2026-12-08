@@ -6,6 +6,7 @@
     python tools/gen_maps.py --preview-only       only the previews and the reports
     python tools/gen_maps.py --import DIR         take the hand edits of a package exported by the editor in the game
                                                   (/polnoch map export): writes maps/<name>.edits.json and the package
+    python tools/gen_maps.py --lang               add the names of the rooms of generated maps to the lang files
 
 Every map is a plan in a file of its own (tools/map_<name>.py; the plans made by the generator library tools/mapgen
 start from a seed). A plan may have hand edits, made in the game's editor: maps/<name>.edits.json in the repository is
@@ -34,14 +35,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import map_white_annex  # noqa: E402
 import mappack  # noqa: E402
 from maplib import BUILD, MAPS, ROOT, annotate, metrics, package, preview, preview_iso, room_graph, stats, validate  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
-
+from map_white_annex import build_white_annex  # noqa: E402
 from map_white_block import build_white_block  # noqa: E402
 from map_white_wing import build_white_wing  # noqa: E402
 
-PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_block": build_white_block}
+PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_block": build_white_block, "white_annex": build_white_annex}
+# Maps whose room names the generator makes (gen_maps.py --lang writes the missing ones into the lang files).
+NAMES = {"white_annex": map_white_annex.room_names}
+LANG = ROOT / "src" / "main" / "resources" / "assets" / "polnoch" / "lang"
 EDITS = ROOT / "maps"
 
 
@@ -81,13 +86,49 @@ def import_edits(folder: Path) -> int:
     return 0
 
 
+def write_room_names() -> int:
+    """Adds the missing names of the rooms of generated maps (NAMES) to ru_ru and en_us, after the last key of their map."""
+    added = 0
+    for name, names in NAMES.items():
+        namespace, _, path = PLANS[name]().id.partition(":")
+        prefix = f"map.{namespace}.{path}.room."
+        rooms = names()
+        for language, index in (("ru_ru", 0), ("en_us", 1)):
+            file = LANG / f"{language}.json"
+            lines = file.read_text(encoding="utf-8").split("\n")
+            have = json.loads("\n".join(lines))
+            missing = [(prefix + room, both[index]) for room, both in rooms.items() if prefix + room not in have]
+            if not missing:
+                continue
+            # After the last key of this map, or at the end of the file after a blank line.
+            at = max((i for i, line in enumerate(lines) if line.strip().startswith(f'"{prefix}')), default=None)
+            entries = [f"\t{json.dumps(key, ensure_ascii=False)}: {json.dumps(text, ensure_ascii=False)}," for key, text in missing]
+            if at is None:
+                end = max(i for i, line in enumerate(lines) if line.strip() == "}")
+                last = max(i for i in range(end) if lines[i].strip())
+                lines[last] = lines[last].rstrip().rstrip(",") + ","
+                entries[-1] = entries[-1].rstrip(",")
+                lines[last + 1:last + 1] = [""] + entries
+            else:
+                lines[at + 1:at + 1] = entries
+            file.write_text("\n".join(lines), encoding="utf-8")
+            json.loads(file.read_text(encoding="utf-8"))
+            added += len(missing)
+            print(f"{language}: {len(missing)} room name(s) of {name}")
+    return added
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="only compare the committed packages with the generator")
     parser.add_argument("--preview-only", action="store_true")
     parser.add_argument("--import", dest="imported", type=Path, help="a package folder exported by the editor in the game")
     parser.add_argument("--only", help="build this map only")
+    parser.add_argument("--lang", action="store_true", help="add the room names of generated maps to the lang files")
     args = parser.parse_args()
+
+    if args.lang:
+        write_room_names()
 
     if args.imported:
         failed = import_edits(args.imported)

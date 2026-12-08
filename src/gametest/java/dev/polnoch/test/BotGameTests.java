@@ -27,6 +27,7 @@ import dev.polnoch.door.Doors;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteWing;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.registry.PolnochItems;
@@ -53,6 +54,12 @@ public class BotGameTests {
 	/** The wing as the bots play it. */
 	private static final Course WING = new Course(SliceGameTests.WING, ROOM, "door_archive", List.of("lamp_lower_1", "lamp_upper_4", "fuse_box"), 3,
 			count -> 3 + count, bot -> new BlockPos(2, WhiteWing.GROUND_Y, 10 + bot % 3));
+	/**
+	 * Stage 12: the annex the generator made, as the bots play it — the key card opens the stairwell, the record lies in
+	 * the archive upstairs, the exit is the vestibule west of the hall.
+	 */
+	static final Course ANNEX = new Course(Polnoch.id("white_annex"), "map.polnoch.white_annex.room.", "door_stairs", List.of("lamp_1", "lamp_2",
+			"fuse_box"), 4, count -> 2 + count, bot -> new BlockPos(2, WhiteAnnex.GROUND_Y, 8 + bot % 4));
 
 	/**
 	 * What a bot run has to know about a trial with the scenario «питание — ключ-карта — история болезни — выход».
@@ -92,6 +99,12 @@ public class BotGameTests {
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
 	public void botRunSoloOtherSeed(GameTestHelper helper) {
 		run(helper, WING, 1, 6105L);
+	}
+
+	/** «Карту можно сгенерировать скриптом»: two bots play the annex the generator made, from the start to the results. */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
+	public void botRunGeneratedAnnex(GameTestHelper helper) {
+		run(helper, ANNEX, 2, 1207L);
 	}
 
 	/** One round of a trial played to its end by {@code count} bots. */

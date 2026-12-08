@@ -136,6 +136,9 @@ class MapPlan:
     start: str | None = None
     # The longest walk (cells) from the start to an objective or the exit that the validator lets through.
     max_path: int = 400
+    # Enemies do not start next to the players (CONVENTIONS): the first point of a route on the floor of the spawns is
+    # farther than this from each of them, blocks across.
+    start_distance: float = 24.0
 
     def inside(self, x: int, y: int, z: int) -> bool:
         return 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz
@@ -746,6 +749,13 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
                          default=None)
         if exit_steps is not None and exit_steps > plan.max_path:
             problems.append(f"the exit is {exit_steps} steps from the start, more than {plan.max_path}")
+    for name, points in plan.routes.items():
+        first = points[0]
+        for spawn in plan.spawns:
+            across = ((first[0] - spawn[0]) ** 2 + (first[2] - spawn[2]) ** 2) ** 0.5
+            if abs(first[1] - spawn[1]) <= 2.5 and across <= plan.start_distance:
+                problems.append(f"route {name} starts {across:.1f} blocks from the spawn {spawn[:3]}, at most {plan.start_distance} away is too near")
+                break
     for check in plan.checks:
         problems.extend(check(plan))
     return problems

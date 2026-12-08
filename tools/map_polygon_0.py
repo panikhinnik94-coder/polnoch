@@ -1,6 +1,6 @@
 """«Полигон-0» (polnoch:polygon_0): the test map of stages 1–5, until stage 12 built by the mod's own code
 (dev.polnoch.map.PolygonZero). Stage 12 moved it to a map package like every other map; this plan builds exactly what
-the code built, block for block (the server test PolygonZeroGameTests compared the two before the code was removed).
+the code built, block for block (a server test compared the two in CI before the code was removed: run 48032671348).
 
 A low concrete block of the Institute with a corridor and eight rooms; every kind of objective object is here, and
 everything the body can do:
@@ -56,8 +56,10 @@ class PolygonZero:
         m = MapPlan("polnoch:polygon_0", SIZE_X, SIZE_Y, SIZE_Z)
         m.floors = [("ground", 0)]
         m.height = 4
-        # A test map: no rooms, no zones to chain; the counts of the roadmap are the playable maps' business.
+        # A test map: no rooms, no zones to chain; the counts of the roadmap and the distance of the patrols from the
+        # spawns are the playable maps' business (its west patrol passes the spawn room on purpose).
         m.minimum = {}
+        m.start_distance = 0.0
         self.m = m
 
     def build(self) -> MapPlan:

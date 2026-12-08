@@ -19,7 +19,6 @@
 			"dev.polnoch.test.SliceGameTests",
 			"dev.polnoch.test.BotGameTests",
 			"dev.polnoch.test.BlockGameTests",
-			"dev.polnoch.test.PolygonZeroGameTests",
 			"dev.polnoch.test.RoomGraphGameTests"
 		],
 		"fabric-client-gametest": [
