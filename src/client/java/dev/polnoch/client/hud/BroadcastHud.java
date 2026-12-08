@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
@@ -27,11 +28,13 @@ import dev.polnoch.net.OperatorPayload;
  *     of the broadcast (an arrow up or down as it moves; it flashes when it changes) and the reward multiplier the risk
  *     has earned;</li>
  *     <li><b>the operator's view</b>: a player who dropped out and watches a camera sees the picture framed like a
- *     monitor — corner marks, «REC», the camera's number and name, and the keys to switch.</li>
+ *     monitor — corner marks, «REC», the camera's number and name, and the keys to switch. The corner marks are drawn
+ *     under the rest of the HUD (the trial's panel and «ЭФИР» cover the top ones), the words over it.</li>
  * </ul>
  */
 public final class BroadcastHud {
 	public static final Identifier ID = Polnoch.id("broadcast_hud");
+	public static final Identifier FRAME_ID = Polnoch.id("operator_frame");
 
 	private static final int BACK = 0xC0101010;
 	private static final int TEXT = 0xFFE6E6E6;
@@ -41,12 +44,41 @@ public final class BroadcastHud {
 	private static final int DOWN = 0xFFE08A5A;
 	private static final int FLASH = 0xFFFFE27A;
 	private static final int FRAME = 0xC0E6E6E6;
+	/** The operator's monitor: how far its corner marks are from the edges, and how long their arms are. */
+	private static final int MARGIN = 12;
+	private static final int ARM = 18;
 
 	private BroadcastHud() {
 	}
 
 	public static void register() {
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FRAME_ID, BroadcastHud::frame);
 		HudElementRegistry.addLast(ID, BroadcastHud::extract);
+	}
+
+	/** Whether the player watches a camera now (and the round's results are not up). */
+	private static boolean operating(Minecraft minecraft) {
+		return minecraft.player != null && ClientTrialState.inRound() && ResultsHud.results() == null && ClientBroadcast.operator().active();
+	}
+
+	/** The corner marks of the operator's monitor, under the rest of the HUD. */
+	private static void frame(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		if (!operating(Minecraft.getInstance())) {
+			return;
+		}
+
+		int width = graphics.guiWidth();
+		int height = graphics.guiHeight();
+
+		for (int[] corner : new int[][] {{MARGIN, MARGIN, 1, 1}, {width - MARGIN, MARGIN, -1, 1}, {MARGIN, height - MARGIN, 1, -1},
+				{width - MARGIN, height - MARGIN, -1, -1}}) {
+			int cx = corner[0];
+			int cy = corner[1];
+			graphics.fill(Math.min(cx, cx + corner[2] * ARM), Math.min(cy, cy + corner[3] * 2), Math.max(cx, cx + corner[2] * ARM),
+					Math.max(cy, cy + corner[3] * 2), FRAME);
+			graphics.fill(Math.min(cx, cx + corner[2] * 2), Math.min(cy, cy + corner[3] * ARM), Math.max(cx, cx + corner[2] * 2),
+					Math.max(cy, cy + corner[3] * ARM), FRAME);
+		}
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -56,10 +88,8 @@ public final class BroadcastHud {
 			return;
 		}
 
-		OperatorPayload operator = ClientBroadcast.operator();
-
-		if (operator.active()) {
-			operator(graphics, minecraft.font, operator);
+		if (operating(minecraft)) {
+			operator(graphics, minecraft.font, ClientBroadcast.operator());
 		}
 
 		BroadcastPayload broadcast = ClientBroadcast.broadcast();
@@ -97,22 +127,10 @@ public final class BroadcastHud {
 		graphics.text(font, multiplier, textX, textY, MUTED, true);
 	}
 
-	/** The monitor frame around the operator's picture. */
+	/** The words of the operator's monitor. */
 	private static void operator(GuiGraphicsExtractor graphics, Font font, OperatorPayload operator) {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		int margin = 12;
-		int arm = 18;
-
-		for (int[] corner : new int[][] {{margin, margin, 1, 1}, {width - margin, margin, -1, 1}, {margin, height - margin, 1, -1},
-				{width - margin, height - margin, -1, -1}}) {
-			int cx = corner[0];
-			int cy = corner[1];
-			graphics.fill(Math.min(cx, cx + corner[2] * arm), Math.min(cy, cy + corner[3] * 2), Math.max(cx, cx + corner[2] * arm),
-					Math.max(cy, cy + corner[3] * 2), FRAME);
-			graphics.fill(Math.min(cx, cx + corner[2] * 2), Math.min(cy, cy + corner[3] * arm), Math.max(cx, cx + corner[2] * 2),
-					Math.max(cy, cy + corner[3] * arm), FRAME);
-		}
 
 		// At the foot of the picture (the trial's panel and «ЭФИР» take the top): «● REC», the camera, the keys.
 		boolean blink = System.currentTimeMillis() / 500L % 2L == 0L;
@@ -121,7 +139,7 @@ public final class BroadcastHud {
 		Component rec = Component.translatable("hud.polnoch.operator.rec");
 		Component keys = Component.translatable("hud.polnoch.operator.keys", ClientGear.moduleKey().getTranslatedKeyMessage(),
 				ClientGear.nightVisionKey().getTranslatedKeyMessage(), ClientPings.key().getTranslatedKeyMessage());
-		int keysY = height - margin - 6 - font.lineHeight;
+		int keysY = height - MARGIN - 6 - font.lineHeight;
 		int titleY = keysY - font.lineHeight - 4;
 		int titleX = (width - font.width(title)) / 2;
 
