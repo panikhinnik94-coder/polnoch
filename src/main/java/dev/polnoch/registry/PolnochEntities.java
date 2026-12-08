@@ -11,7 +11,9 @@ import net.minecraft.world.entity.MobCategory;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyEntity;
+import dev.polnoch.entity.CameraEye;
 import dev.polnoch.entity.ThrownDistraction;
 import dev.polnoch.entity.ThrownGadget;
 
@@ -50,6 +52,61 @@ public final class PolnochEntities {
 					.noLootTable());
 
 	/**
+	 * «Громила» (stage 7): broad and heavy, as tall as a door — wider than an orderly, so a passage one block wide is not
+	 * his way (the way finder agrees, {@code behavior.wide}). Never saved.
+	 */
+	public static final EntityType<EnemyEntity> BRUTE = register("brute",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.9F, 1.95F)
+					.eyeHeight(1.74F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/** «Слухач» (stage 7): thin and blind, its head cocked to listen. Never saved. */
+	public static final EntityType<EnemyEntity> LISTENER = register("listener",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.6F, 1.95F)
+					.eyeHeight(1.74F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/**
+	 * «Ползун» (stage 7): a long body pressed flat, small enough for a duct; it has no gravity — its brain moves it over
+	 * floors, walls and ceilings. Never saved.
+	 */
+	public static final EntityType<EnemyEntity> CRAWLER = register("crawler",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.7F, 0.7F)
+					.eyeHeight(0.45F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/** «Шептун» (stage 7): slight and stooped; nobody sees it without a night vision device. Never saved. */
+	public static final EntityType<EnemyEntity> WHISPERER = register("whisperer",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.5F, 1.8F)
+					.eyeHeight(1.6F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/**
+	 * The eye of a surveillance camera (stage 7): nothing to see, only a place and a direction a player who dropped out
+	 * looks from when they watch the cameras. Never saved — the round puts its cameras up and takes them down.
+	 */
+	public static final EntityType<CameraEye> CAMERA_EYE = register("camera_eye",
+			EntityType.Builder.<CameraEye>of(CameraEye::new, MobCategory.MISC)
+					.sized(0.2F, 0.2F)
+					.eyeHeight(0.1F)
+					.clientTrackingRange(8)
+					.updateInterval(2)
+					.noSave()
+					.noLootTable());
+
+	/**
 	 * A thrown gadget of a module (stage 5): the smoke canister of «Туман», the decoy of «Сверчок»; drawn as its item.
 	 * Never saved — the round removes it.
 	 */
@@ -64,9 +121,25 @@ public final class PolnochEntities {
 	private PolnochEntities() {
 	}
 
-	/** The body of an enemy by the {@code body} of its file: Доктор Шелест has his own, everyone else the orderly's. */
+	/** The body of an enemy by the {@code body} of its file: Доктор Шелест and the enemies of stage 7 have their own. */
 	public static EntityType<EnemyEntity> enemyBody(Identifier body) {
-		return body.equals(Polnoch.id("shelest")) ? SHELEST : ORDERLY;
+		if (body.equals(EnemyDefinition.SHELEST)) {
+			return SHELEST;
+		}
+
+		if (body.equals(EnemyDefinition.BRUTE)) {
+			return BRUTE;
+		}
+
+		if (body.equals(EnemyDefinition.LISTENER)) {
+			return LISTENER;
+		}
+
+		if (body.equals(EnemyDefinition.CRAWLER)) {
+			return CRAWLER;
+		}
+
+		return body.equals(EnemyDefinition.WHISPERER) ? WHISPERER : ORDERLY;
 	}
 
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -78,6 +151,10 @@ public final class PolnochEntities {
 	static int init() {
 		FabricDefaultAttributeRegistry.register(ORDERLY, EnemyEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(SHELEST, EnemyEntity.createAttributes());
-		return 4;
+		FabricDefaultAttributeRegistry.register(BRUTE, EnemyEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(LISTENER, EnemyEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(CRAWLER, EnemyEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(WHISPERER, EnemyEntity.createAttributes());
+		return 9;
 	}
 }

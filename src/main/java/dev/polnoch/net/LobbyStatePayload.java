@@ -66,8 +66,10 @@ public record LobbyStatePayload(boolean open, List<Trial> trials, List<Room> roo
 	 * @param minPlayers the fewest players the round needs
 	 * @param maxPlayers the most it takes
 	 * @param members    who is in the room
+	 * @param difficulty lang key of the round's difficulty (stage 7: the host chooses it)
 	 */
-	public record Inside(int round, String trial, List<String> briefing, int state, boolean host, int minPlayers, int maxPlayers, List<Member> members) {
+	public record Inside(int round, String trial, List<String> briefing, int state, boolean host, int minPlayers, int maxPlayers, List<Member> members,
+			String difficulty) {
 	}
 
 	/**
@@ -138,6 +140,8 @@ public record LobbyStatePayload(boolean open, List<Trial> trials, List<Room> roo
 				ByteBufCodecs.VAR_INT.encode(buf, member.level());
 				ByteBufCodecs.BOOL.encode(buf, member.self());
 			}
+
+			ByteBufCodecs.STRING_UTF8.encode(buf, room.difficulty());
 		}
 
 		ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, payload.message);
@@ -185,7 +189,8 @@ public record LobbyStatePayload(boolean open, List<Trial> trials, List<Room> roo
 						ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf)));
 			}
 
-			room = Optional.of(new Inside(round, trial, List.copyOf(briefing), state, host, minPlayers, maxPlayers, List.copyOf(members)));
+			String difficulty = ByteBufCodecs.STRING_UTF8.decode(buf);
+			room = Optional.of(new Inside(round, trial, List.copyOf(briefing), state, host, minPlayers, maxPlayers, List.copyOf(members), difficulty));
 		}
 
 		Component message = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf);

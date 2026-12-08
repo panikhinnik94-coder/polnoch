@@ -458,6 +458,9 @@ public final class RoundGear {
 			}
 			case MODULE -> this.modules.activate(player, participant.get());
 			case DROP -> toss(player, participant.get());
+			case CAMERA_NEXT, CAMERA_PREVIOUS -> {
+				// Out of play only: the round sends these to the cameras.
+			}
 		}
 
 		this.round.flush();

@@ -215,7 +215,7 @@ public class SliceGameTests {
 					helper.assertTrue(!round.traps().isWire(wire.get()), "a cut wire is gone");
 					helper.assertValueEqual(round.traps().triggered(), 1, "cutting does not set it off");
 					helper.assertTrue(round.noisesSince(noises.get()).stream().noneMatch(noise -> noise.kind() == NoiseKind.TRIPWIRE), "cutting is silent");
-					helper.assertValueEqual(round.resultsFor(participant(round, player)).tripwiresHung(), 4, "the results count the wires");
+					helper.assertValueEqual(round.resultsFor(participant(round, player)).trapsHung(), 4, "the results count the wires");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
@@ -404,7 +404,7 @@ public class SliceGameTests {
 					helper.assertTrue(!results.success() && results.outcome().equals("trial.polnoch.finale.failed.subtitle"), "how it ended: " + results);
 					helper.assertValueEqual(results.rating(), "D", "a round lost at once is rated D");
 					helper.assertTrue(results.stagesTotal() == 3 && results.tasksTotal() == 6 && results.stagesDone() == 0, "the progress: " + results);
-					helper.assertValueEqual(results.tripwiresHung(), 5, "tripwires for two");
+					helper.assertValueEqual(results.trapsHung(), 5, "tripwires for two");
 					helper.assertValueEqual(results.players().stream().map(ResultsPayload.Player::name).toList(), List.of("team_a", "team_b"), "who played");
 					helper.assertTrue(results.players().get(0).self() && !results.players().get(1).self(), "the viewer is marked: " + results.players());
 					helper.assertTrue(TrialHudPayload.HIDDEN.team().isEmpty() && round.hud(participant(round, a)).team().isEmpty(), "no team outside the game");

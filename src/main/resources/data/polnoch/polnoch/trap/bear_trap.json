@@ -1,0 +1,7 @@
+{
+	"kind": "bear_trap",
+	"noise": 12,
+	"damage_percent": 15,
+	"hold_seconds": 3,
+	"lockpick_seconds": 5
+}

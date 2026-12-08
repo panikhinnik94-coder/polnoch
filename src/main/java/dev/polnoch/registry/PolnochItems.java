@@ -103,6 +103,15 @@ public final class PolnochItems {
 	/** The operating lamp on a pole Доктор Шелест pushes before him (stage 15): only he carries it. */
 	public static final Item SURGICAL_LAMP = register("surgical_lamp", properties -> new Item(properties.stacksTo(1)));
 
+	/** The traps, the camera and its panel of stage 7, for building maps. */
+	public static final Item BEAR_TRAP = registerBlock(PolnochBlocks.BEAR_TRAP, BlockItem::new);
+	public static final Item GAS_VALVE = registerBlock(PolnochBlocks.GAS_VALVE, BlockItem::new);
+	public static final Item SIGNAL_DOLL = registerBlock(PolnochBlocks.SIGNAL_DOLL, BlockItem::new);
+	public static final Item DOOR_BELL = registerBlock(PolnochBlocks.DOOR_BELL, BlockItem::new);
+	public static final Item FIRECRACKER = registerBlock(PolnochBlocks.FIRECRACKER, BlockItem::new);
+	public static final Item CAMERA = registerBlock(PolnochBlocks.CAMERA, BlockItem::new);
+	public static final Item CAMERA_PANEL = registerBlock(PolnochBlocks.CAMERA_PANEL, BlockItem::new);
+
 	private PolnochItems() {
 	}
 

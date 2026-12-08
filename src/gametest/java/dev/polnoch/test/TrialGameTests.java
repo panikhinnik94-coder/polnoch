@@ -177,27 +177,38 @@ public class TrialGameTests {
 	/**
 	 * Placing a map writes every block; the reset after a round writes back only what changed and clears items.
 	 * The item is dropped after the chunks are loaded and waits until the world sees it, as in a real round:
-	 * entities of a chunk that is still loading are hidden from searches by area.
+	 * entities of a chunk that is still loading are hidden from searches by area. The test waits for a free pavilion:
+	 * in the shared batch the rounds of other tests may hold all eight at first (stage 7: it once found none on tick 0).
 	 */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 600)
 	public void mapResetRestoresBlocks(GameTestHelper helper) {
 		TrialManager manager = manager(helper);
-		TrialInstance instance = manager.instances().acquire(0).orElseThrow(() -> helper.assertionException("no free instance"));
-		ServerLevel level = instance.level();
+		AtomicReference<TrialInstance> instance = new AtomicReference<>();
 		MapTemplate map = TrialMaps.get(PolygonZero.ID).orElseThrow();
-		BlockPos origin = instance.origin();
 		AtomicReference<ItemEntity> junk = new AtomicReference<>();
 
 		new Scenario(helper)
-				.diagnostics(() -> "(item " + junk.get() + ")")
-				.cleanup(() -> manager.instances().release(instance))
-				.then("map placed", () -> true, () -> {
-					BlockPlacer first = instance.startPlacing(map);
+				.diagnostics(() -> "(instance " + instance.get() + ", item " + junk.get() + ")")
+				.cleanup(() -> {
+					if (instance.get() != null) {
+						manager.instances().release(instance.get());
+					}
+				})
+				.then("a free instance", () -> {
+					if (instance.get() == null) {
+						manager.instances().acquire(0).ifPresent(instance::set);
+					}
+
+					return instance.get() != null;
+				}, () -> {
+					BlockPlacer first = instance.get().startPlacing(map);
 					first.runToCompletion();
-					instance.placementDone();
-					assertMapPlaced(helper, level, map, origin, "after placing");
+					instance.get().placementDone();
+					assertMapPlaced(helper, instance.get().level(), map, instance.get().origin(), "after placing");
 				})
 				.then("map damaged", () -> true, () -> {
+					ServerLevel level = instance.get().level();
+					BlockPos origin = instance.get().origin();
 					level.setBlock(origin.offset(0, 1, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 					level.setBlock(origin.offset(5, 2, 6), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 					level.setBlock(origin.offset(20, 3, 15), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
@@ -205,11 +216,12 @@ public class TrialGameTests {
 					helper.assertTrue(level.addFreshEntity(item), "the item must be added to the instance");
 					junk.set(item);
 				})
-				.then("item visible", () -> !level.getEntitiesOfClass(ItemEntity.class, junk.get().getBoundingBox().inflate(1.0), item -> item == junk.get()).isEmpty(), () -> {
-					BlockPlacer reset = instance.startPlacing(map);
+				.then("item visible", () -> !instance.get().level().getEntitiesOfClass(ItemEntity.class, junk.get().getBoundingBox().inflate(1.0),
+						item -> item == junk.get()).isEmpty(), () -> {
+					BlockPlacer reset = instance.get().startPlacing(map);
 					reset.runToCompletion();
-					instance.placementDone();
-					assertMapPlaced(helper, level, map, origin, "after reset");
+					instance.get().placementDone();
+					assertMapPlaced(helper, instance.get().level(), map, instance.get().origin(), "after reset");
 					helper.assertTrue(reset.checked() >= map.volume(), "reset must check the whole map, checked " + reset.checked());
 					helper.assertTrue(reset.changed() >= 3 && reset.changed() < 20, "reset must rewrite only the 3 changed blocks, wrote " + reset.changed());
 					helper.assertTrue(junk.get().isRemoved(), "an item lying in the instance must be cleared by the reset");

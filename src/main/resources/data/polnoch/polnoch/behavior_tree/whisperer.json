@@ -1,0 +1,12 @@
+{
+	"root": {
+		"type": "selector",
+		"children": [
+			{"type": "stunned"},
+			{"type": "cooldown", "cooldown_seconds": 20, "children": [
+				{"type": "steal", "range": 12, "seconds": 8}
+			]},
+			{"type": "patrol"}
+		]
+	}
+}

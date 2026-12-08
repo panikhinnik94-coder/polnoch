@@ -16,9 +16,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.ChatVisiblity;
@@ -47,6 +50,7 @@ import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.atmosphere.ClientAtmosphere;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.gear.ClientGear;
@@ -80,6 +84,7 @@ import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteBlock;
 import dev.polnoch.map.WhiteHospital;
+import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LobbyStatePayload;
 import dev.polnoch.net.ResultsPayload;
@@ -150,6 +155,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playGear(context, world.getServer(), world.getConnection(), variant);
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
+			playMenagerie(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
 		}
 
@@ -1174,7 +1180,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		ResultsPayload results = context.computeOnClient(client -> ResultsHud.results());
 
 		if (results == null || !results.success() || !"S".equals(results.rating()) || results.players().size() != 1 || !results.players().getFirst().self()
-				|| results.tripwiresTriggered() != 1 || results.tripwiresDisarmed() != 1 || results.tripwiresHung() != 8) {
+				|| results.trapsTriggered() != 1 || results.trapsDisarmed() != 1 || results.trapsHung() != 8) {
 			throw new AssertionError("the results screen must show a won round rated S with one tripwire set off and one cut: " + results);
 		}
 
@@ -1330,6 +1336,92 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		waitForWorld(context, connection, variant);
 		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, the ward, a gurney, a stand knocked over, the laboratory, the lift, "
 				+ "the morgue", variant);
+	}
+
+	/**
+	 * Stage 7 on «Зверинец»: the new enemies at posts in their pens — the brute, the listener, the crawler on the ceiling
+	 * of its pen, the whisperer (seen through night vision only) — the orderly of every zone in a row, the trap gallery and
+	 * the «ЭФИР» plate of the threat director; then, dropped out, the view of a camera through its operator's eyes. The
+	 * player watches out of play (the enemies leave them alone); the test teammate keeps the round going from the closet of
+	 * the gallery.
+	 */
+	private static void playMenagerie(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runOnServer(s -> TestPlayers.join(s, TEAMMATE));
+		server.runCommand("polnoch trial start menagerie @a 701 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		server.runOnServer(MenagerieClientChecks::closet);
+		server.runCommand("polnoch trial role " + me + " out");
+		context.waitFor(client -> client.player != null && client.player.isSpectator(), TIMEOUT_TICKS);
+		// The round puts a player who dropped out behind a teammate's eyes (it looks every 10 ticks); the first teleport
+		// below takes them out of it to a free camera for good. Teleported before that, they were put back behind the
+		// teammate, and the parade was shot from the closet (run 48139975681). The words «watching through the eyes of…»
+		// fade before the first frame.
+		context.waitFor(client -> client.getCameraEntity() != null && client.getCameraEntity() != client.player, TIMEOUT_TICKS);
+		server.runOnServer(MenagerieClientChecks::enemies);
+		server.runOnServer(s -> MenagerieClientChecks.nightVision(s, me));
+		context.waitFor(client -> ClientBroadcast.broadcast().active(), TIMEOUT_TICKS);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 57, 1, 19)), 0.0F, 8.0F);
+		context.waitTicks(80);
+		context.waitFor(client -> client.getCameraEntity() == client.player, TIMEOUT_TICKS);
+
+		watch(context, server, dimension, variant, "menagerie-parade", 57, 19, 0.0F, 8.0F, PolnochEntities.ORDERLY);
+		watch(context, server, dimension, variant, "menagerie-brute", 8, 3, 0.0F, 8.0F, PolnochEntities.BRUTE);
+		watch(context, server, dimension, variant, "menagerie-listener", 28, 10, 180.0F, 8.0F, PolnochEntities.LISTENER);
+		watch(context, server, dimension, variant, "menagerie-crawler", 43, 10, 180.0F, -40.0F, PolnochEntities.CRAWLER);
+		watch(context, server, dimension, variant, "menagerie-whisperer", 57, 10, 180.0F, 8.0F, PolnochEntities.WHISPERER);
+		watch(context, server, dimension, variant, "menagerie-traps", 30, 23, -90.0F, 25.0F, null);
+
+		// Out of play, the module key: the first camera of the map, framed like a monitor. The camera sweeps from side to
+		// side, so the frame is taken at one end of its turn, where it hardly moves (taken at any moment, it showed
+		// another part of the hall in every run).
+		server.runOnServer(s -> MenagerieClientChecks.operate(s, me));
+		context.waitFor(client -> ClientBroadcast.operator().active(), TIMEOUT_TICKS);
+		context.waitTicks(20);
+
+		for (int tick = 0; tick < 400 && !server.computeOnServer(s -> MenagerieClientChecks.cameraTurned(s, me)); tick++) {
+			context.waitTick();
+		}
+
+		if (!server.computeOnServer(s -> MenagerieClientChecks.cameraTurned(s, me))) {
+			throw new AssertionError("the operator's camera never came to the end of its turn");
+		}
+
+		context.waitTicks(4);
+		context.takeScreenshot("polnoch-" + variant + "-menagerie-camera");
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Menagerie ({}): the brute, the listener, the crawler, the whisperer, the orderly of every zone, the traps, a camera", variant);
+	}
+
+	/** Puts the player who watches at a cell of the menagerie's floor, waits for an enemy's entity if one is named, takes a screenshot. */
+	private static void watch(ClientGameTestContext context, TestServerContext server, String dimension, String variant, String name, int x, int z,
+			float yaw, float pitch, net.minecraft.world.entity.EntityType<?> enemy) {
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, x, 1, z)), yaw, pitch);
+
+		if (enemy != null) {
+			context.waitFor(client -> MenagerieClientChecks.seen(client, enemy), TIMEOUT_TICKS);
+		}
+
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-" + name);
 	}
 
 	/** Puts the player at a cell of the map, looking along yaw and pitch, and takes a screenshot of what they see. */
@@ -1895,6 +1987,82 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		static boolean lit(MinecraftServer server, String section) {
 			return StealthClientChecks.round(server).power().lit(section);
+		}
+	}
+
+	/** Server-side setup of the menagerie part (stage 7). */
+	static final class MenagerieClientChecks {
+		private MenagerieClientChecks() {
+		}
+
+		/** The teammate waits in the closet of the trap gallery, behind its door, out of every enemy's way. */
+		static void closet(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			ServerPlayer mate = server.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate == null) {
+				throw new AssertionError("the test teammate is not on the server");
+			}
+
+			Vec3 closet = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(47, 1, 28)));
+			mate.snapTo(closet.x, closet.y, closet.z, 0.0F, 0.0F);
+		}
+
+		/** The enemies of stage 7 at posts in their pens, the orderly of every zone in a row; the threat director on. */
+		static void enemies(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			post(round, EnemyDefinition.BRUTE, 8, 1, 8, 0.0F, Optional.empty());
+			post(round, EnemyDefinition.LISTENER, 28, 1, 5, 0.0F, Optional.empty());
+			post(round, EnemyDefinition.CRAWLER, 43, 4, 6, 0.0F, Optional.empty());
+			post(round, EnemyDefinition.WHISPERER, 57, 1, 6, 0.0F, Optional.empty());
+
+			for (int i = 0; i < EnemyDefinition.LOOKS.size(); i++) {
+				post(round, EnemyDefinition.ORDERLY, 53 + i * 2, 1, 24, 180.0F, Optional.of(EnemyDefinition.LOOKS.get(i)));
+			}
+
+			round.threat().force();
+		}
+
+		private static void post(Round round, Identifier type, int x, int y, int z, float yaw, Optional<String> look) {
+			BlockPos at = round.toWorld(new BlockPos(x, y, z));
+			round.enemies().spawn(type, List.of(at), Vec3.atBottomCenterOf(at), yaw, look).orElseThrow(() -> new AssertionError(type + " did not appear"));
+		}
+
+		/** The night vision a player sees the whisperer through (and the dark pens). */
+		static void nightVision(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+
+			if (player != null) {
+				player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 300, 0, false, false));
+			}
+		}
+
+		/** The module key of a player out of play: the next camera. */
+		static void operate(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+
+			if (player == null) {
+				throw new AssertionError(name + " is not on the server");
+			}
+
+			StealthClientChecks.round(server).onGearKey(player, GearKeyPayload.Key.CAMERA_NEXT);
+
+			if (!StealthClientChecks.round(server).cameras().operating(player.getUUID())) {
+				throw new AssertionError(name + " does not watch a camera");
+			}
+		}
+
+		/** The camera the player watches is at one end of its sweep (the same end in every run). */
+		static boolean cameraTurned(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player != null && StealthClientChecks.round(server).cameras().watched(player.getUUID())
+					.map(camera -> camera.sweepPosition() > 0.995).orElse(false);
+		}
+
+		/** The client has an enemy's entity of this type near. */
+		static boolean seen(Minecraft client, net.minecraft.world.entity.EntityType<?> type) {
+			return client.level != null && client.player != null && client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(24.0))
+					.stream().anyMatch(entity -> entity.getType() == type);
 		}
 	}
 

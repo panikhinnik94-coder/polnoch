@@ -40,6 +40,8 @@ import dev.polnoch.player.HabitDefinition;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.trial.Participant;
+import dev.polnoch.trial.DifficultyDefinition;
+import dev.polnoch.trial.Lobby;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundOptions;
 import dev.polnoch.trial.RoundOutcome;
@@ -77,6 +79,8 @@ public final class TrialCommand {
 					.map(TaskRuntime::id)).orElse(Stream.empty()).distinct(), builder);
 	private static final SuggestionProvider<CommandSourceStack> ROLES = (context, builder) ->
 			SharedSuggestionProvider.suggest(PlayerRole.ids(), builder);
+	private static final SuggestionProvider<CommandSourceStack> DIFFICULTIES = (context, builder) ->
+			SharedSuggestionProvider.suggest(Lobby.difficulties().stream().map(Identifier::toString), builder);
 	private static final SuggestionProvider<CommandSourceStack> HABITS = (context, builder) ->
 			SharedSuggestionProvider.suggest(habitIds(), builder);
 
@@ -96,7 +100,17 @@ public final class TrialCommand {
 														OptionalLong.of(LongArgumentType.getLong(context, "seed")), true))
 												.then(Commands.literal("no_enemies")
 														.executes(context -> start(context, EntityArgument.getPlayers(context, "players"),
-																OptionalLong.of(LongArgumentType.getLong(context, "seed")), false)))))))
+																OptionalLong.of(LongArgumentType.getLong(context, "seed")), false)))
+												.then(Commands.argument("difficulty", IdentifierArgument.id()).suggests(DIFFICULTIES)
+														.executes(context -> start(context, EntityArgument.getPlayers(context, "players"),
+																OptionalLong.of(LongArgumentType.getLong(context, "seed")), true,
+																difficultyId(IdentifierArgument.getId(context, "difficulty")))))))))
+				.then(Commands.literal("difficulty")
+						.requires(admin())
+						.then(Commands.argument("difficulty", IdentifierArgument.id()).suggests(DIFFICULTIES)
+								.executes(context -> difficulty(context, null))
+								.then(Commands.argument("round", IntegerArgumentType.integer(1)).suggests(ROUNDS)
+										.executes(context -> difficulty(context, IntegerArgumentType.getInteger(context, "round"))))))
 				.then(Commands.literal("join")
 						.executes(context -> join(context, null))
 						.then(Commands.argument("round", IntegerArgumentType.integer(1)).suggests(ROUNDS)
@@ -201,6 +215,22 @@ public final class TrialCommand {
 		return manager(context).orElseThrow(() -> new TrialException(Component.translatable("commands.polnoch.trial.not_ready")));
 	}
 
+	/** {@code /polnoch trial difficulty <difficulty> [round]}: the difficulty of a round that still gathers its players (stage 7). */
+	private static int difficulty(CommandContext<CommandSourceStack> context, Integer roundId) {
+		Identifier difficulty = difficultyId(IdentifierArgument.getId(context, "difficulty"));
+
+		try {
+			Round round = resolve(context, roundId);
+			round.setDifficulty(difficulty);
+			context.getSource().sendSuccess(() -> Component.translatable("commands.polnoch.trial.difficulty.set", round.id(),
+					Component.translatable(round.difficulty().name())), true);
+			return round.id();
+		} catch (TrialException e) {
+			context.getSource().sendFailure(e.component());
+			return 0;
+		}
+	}
+
 	/** The round a command is about: by number, else the player's own, else the only one. */
 	static Round resolve(CommandContext<CommandSourceStack> context, Integer roundId) throws TrialException {
 		TrialManager manager = requireManager(context);
@@ -231,12 +261,22 @@ public final class TrialCommand {
 
 	private static int start(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, OptionalLong seed, boolean enemies)
 			throws CommandSyntaxException {
+		return start(context, players, seed, enemies, DifficultyDefinition.NORMAL);
+	}
+
+	private static int start(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, OptionalLong seed, boolean enemies,
+			Identifier difficulty) throws CommandSyntaxException {
 		CommandSourceStack source = context.getSource();
 		Collection<ServerPlayer> group = players != null ? players : List.of(source.getPlayerOrException());
 		Identifier trial = trialId(IdentifierArgument.getId(context, "trial"));
 
+		if (ContentManager.DIFFICULTY.get(difficulty).isEmpty() && !difficulty.equals(DifficultyDefinition.NORMAL)) {
+			source.sendFailure(Component.translatable("commands.polnoch.trial.difficulty.unknown", difficulty.toString()));
+			return 0;
+		}
+
 		try {
-			Round round = requireManager(context).start(trial, group, new RoundOptions(seed, false, enemies));
+			Round round = requireManager(context).start(trial, group, new RoundOptions(seed, false, enemies).withDifficulty(difficulty));
 			source.sendSuccess(() -> Component.translatable("commands.polnoch.trial.started", round.trialName(), round.id(), group.size(),
 					Long.toString(round.seed())), true);
 			return round.id();
@@ -252,6 +292,15 @@ public final class TrialCommand {
 	 */
 	static Identifier trialId(Identifier typed) {
 		if (typed.getNamespace().equals("minecraft") && ContentManager.TRIAL.get(typed).isEmpty()) {
+			return Polnoch.id(typed.getPath());
+		}
+
+		return typed;
+	}
+
+	/** {@code hard} means {@code polnoch:hard}, as a trial's id does ({@link #trialId}). */
+	public static Identifier difficultyId(Identifier typed) {
+		if (typed.getNamespace().equals("minecraft") && ContentManager.DIFFICULTY.get(typed).isEmpty()) {
 			return Polnoch.id(typed.getPath());
 		}
 

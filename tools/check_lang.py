@@ -9,13 +9,14 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
 - keys in Java code: Component.translatable("..."), and any other string literal that looks like one of
   our keys ("trial.polnoch.color.red"); literals ending with "." are prefixes for keys built at run time;
 - keys built at run time from enums (RoundState, PlayerRole, RoundOutcome, HealthStage, PingKind, NoiseKind,
-  HidingKind, Exposure.Motion, EnemyState, EnemyActivity, BehaviorNode.Type, LightField.Kind, ConsumableDefinition.Effect), listed in
+  HidingKind, Exposure.Motion, EnemyState, EnemyActivity, BehaviorNode.Type, LightField.Kind, ConsumableDefinition.Effect,
+  TrapKind), listed in
   DYNAMIC below;
 - keys in trial JSON (data/*/polnoch/trial/*.json): "name", "title", "text", "subtitle", "briefing";
-- keys in enemy JSON (data/*/polnoch/enemy/*.json): "name";
+- keys in enemy and difficulty JSON (data/*/polnoch/enemy|difficulty/*.json): "name";
 - keys in habit and module JSON (data/*/polnoch/habit|module/*.json): "name", "description";
 - the name of every room of every map (the map packages polnoch/maps/*/map.json): a zone "room_<name>" of the map <namespace>:<path> is
-  shown in the team panel as map.<namespace>.<path>.room.<name>;
+  shown in the team panel as map.<namespace>.<path>.room.<name>; the "name" of every camera of a map (stage 7);
 - keys built from string literals (LITERALS below: what the map validator finds, what the marker takes away) and the
   portal kinds of the map editor's overlay;
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
@@ -59,7 +60,11 @@ DYNAMIC = [
     # Stage 22: /polnoch light list names the kind of a light source.
     ("src/main/java/dev/polnoch/stealth/LightField.java", "Kind", ["commands.polnoch.light.kind.{id}"], set()),
     # Stage 22: the AI debug overlay names the leaf of the behavior tree that runs (composites never do).
-    ("src/main/java/dev/polnoch/enemy/BehaviorNode.java", "Type", ["hud.polnoch.enemy.node.{id}"], {"selector", "sequence"}),
+    ("src/main/java/dev/polnoch/enemy/BehaviorNode.java", "Type", ["hud.polnoch.enemy.node.{id}"],
+     {"selector", "sequence", "cooldown", "chance", "invert", "lit", "hunting", "target_wounded", "player_near"}),
+    # Stage 7: a trap's name, what the use key does to it and the line when it is done (Traps builds them from the kind).
+    ("src/main/java/dev/polnoch/trap/TrapKind.java", "TrapKind",
+     ["hud.polnoch.trap.{id}", "hud.polnoch.hint.trap.{id}", "hud.polnoch.action.trap.{id}", "message.polnoch.trap.{id}.disarmed"], set()),
     # Stage 5: what applying a consumable shows (the ring's label, the action bar when it is done).
     ("src/main/java/dev/polnoch/gear/ConsumableDefinition.java", "Effect",
      ["hud.polnoch.applying.{id}", "message.polnoch.gear.applied.{id}"], {"throw", "stun", "lockpick"}),
@@ -78,6 +83,9 @@ LITERALS = [
 FIXED = {
     "key.category.polnoch.polnoch": "src/client/java/dev/polnoch/client/ping/ClientPings.java (KeyMapping.Category)",
 }
+# Stage 7: what «Диктор» says on the air (ThreatDirector.onAir builds "message.polnoch.announcer.<what>").
+for _what in ("peak", "lull"):
+    FIXED[f"message.polnoch.announcer.{_what}"] = "src/main/java/dev/polnoch/trial/ThreatDirector.java (onAir)"
 # The editor's overlay names the kind of a portal of the room graph (tools/maplib.py room_graph: door, stairs, open, alcove).
 for _kind in ("door", "stairs", "open", "alcove"):
     FIXED[f"hud.polnoch.editor.portal.{_kind}"] = "src/client/java/dev/polnoch/client/hud/MapEditorHud.java (portal kinds)"
@@ -157,6 +165,10 @@ def keys_in_trials() -> dict[str, str]:
         name = json.loads(enemy.read_text(encoding="utf-8")).get("name")
         if isinstance(name, str):
             used.setdefault(name, str(enemy.relative_to(ROOT)))
+    for difficulty in sorted((RESOURCES / "data").glob("*/polnoch/difficulty/**/*.json")):
+        name = json.loads(difficulty.read_text(encoding="utf-8")).get("name")
+        if isinstance(name, str):
+            used.setdefault(name, str(difficulty.relative_to(ROOT)))
     for kind in ("habit", "module"):
         for content in sorted((RESOURCES / "data").glob(f"*/polnoch/{kind}/**/*.json")):
             data = json.loads(content.read_text(encoding="utf-8"))
@@ -176,6 +188,10 @@ def keys_in_maps() -> dict[str, str]:
         for zone in data.get("zones", {}):
             if zone.startswith("room_"):
                 used.setdefault(f"map.{namespace}.{path}.room.{zone[len('room_'):]}", source)
+        # Stage 7: the operators see the name of the camera they watch.
+        for camera in data.get("cameras", []):
+            if isinstance(camera, dict) and isinstance(camera.get("name"), str) and camera["name"]:
+                used.setdefault(camera["name"], source)
     return used
 
 

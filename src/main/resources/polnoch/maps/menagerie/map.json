@@ -1,0 +1,84 @@
+{
+	"format": 1,
+	"id": "polnoch:menagerie",
+	"size": [64, 6, 31],
+	"start": null,
+	"exit": "exit",
+	"spawns": [
+		[2, 1, 13, -90.0],
+		[2, 1, 15, -90.0],
+		[4, 1, 13, -90.0],
+		[4, 1, 15, -90.0]
+	],
+	"objects": [
+		{"id": "exit_door_left", "pos": [58, 1, 13]},
+		{"id": "exit_door_right", "pos": [58, 1, 14]},
+		{"id": "done_button", "pos": [57, 2, 15], "label": "trial.polnoch.menagerie.object.done_button"},
+		{"id": "panel_hall", "pos": [23, 2, 29]},
+		{"id": "panel_gallery", "pos": [48, 2, 29]},
+		{"id": "trap_bear_trap_1", "pos": [28, 1, 20]},
+		{"id": "trap_bear_trap_2", "pos": [28, 1, 27]},
+		{"id": "trap_gas_1", "pos": [33, 1, 20]},
+		{"id": "trap_gas_2", "pos": [33, 1, 27]},
+		{"id": "trap_doll_1", "pos": [38, 1, 20]},
+		{"id": "trap_doll_2", "pos": [38, 1, 27]},
+		{"id": "trap_firecracker_1", "pos": [44, 1, 20]},
+		{"id": "trap_firecracker_2", "pos": [47, 1, 20]},
+		{"id": "trap_bell_1", "pos": [43, 3, 27]}
+	],
+	"slots": {},
+	"zones": {
+		"exit": [59, 1, 13, 62, 4, 15]
+	},
+	"routes": {
+		"director": [[52, 1, 14], [36, 1, 14]],
+		"brute": [[4, 1, 8], [11, 1, 8], [11, 1, 3], [4, 1, 4]],
+		"listener": [[24, 1, 4], [33, 1, 4], [33, 1, 9], [24, 1, 9]],
+		"crawl_lair": [[49, 4, 1], [38, 4, 1], [38, 4, 10], [49, 4, 10]],
+		"whisperer": [[54, 1, 3], [60, 1, 3], [60, 1, 9], [54, 1, 9]],
+		"parade_white": [[53, 1, 24]],
+		"parade_rust": [[55, 1, 24]],
+		"parade_silence": [[57, 1, 24]],
+		"parade_depth": [[59, 1, 24]],
+		"parade_pines": [[61, 1, 24]]
+	},
+	"search_points": [
+		[10, 1, 14],
+		[24, 1, 14],
+		[40, 1, 14],
+		[54, 1, 14],
+		[7, 1, 3],
+		[17, 1, 3],
+		[10, 1, 10],
+		[3, 1, 10],
+		[28, 1, 6],
+		[24, 1, 10],
+		[43, 1, 6],
+		[48, 1, 9],
+		[57, 1, 6],
+		[12, 1, 23],
+		[20, 1, 27],
+		[30, 1, 23],
+		[40, 1, 23],
+		[47, 1, 28],
+		[56, 1, 27]
+	],
+	"forbidden": {},
+	"tripwires": [],
+	"hiding_spots": [
+		[3, 1, 1, "locker"],
+		[5, 1, 1, "locker"],
+		[9, 1, 1, "crate"]
+	],
+	"containers": [],
+	"vents": {},
+	"cameras": [
+		{"id": "cam_hall", "pos": [12, 4, 17], "yaw": 0, "pitch": 30, "fov": 70, "range": 14, "sweep": 35, "panel": "panel_hall", "name": "hud.polnoch.camera.menagerie.hall"},
+		{"id": "cam_gallery", "pos": [37, 4, 17], "yaw": 0, "pitch": 35, "fov": 60, "range": 12, "sweep": 0, "panel": "panel_gallery", "name": "hud.polnoch.camera.menagerie.gallery"}
+	],
+	"light_zones": {},
+	"reverb_zones": {},
+	"fog_zones": {},
+	"areas": [],
+	"portals": []
+}

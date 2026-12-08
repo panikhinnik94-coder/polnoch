@@ -1,0 +1,19 @@
+{
+	"root": {
+		"type": "selector",
+		"children": [
+			{"type": "stunned"},
+			{"type": "sequence", "children": [
+				{"type": "lit", "level": 9},
+				{"type": "flee", "seconds": 10}
+			]},
+			{"type": "grab"},
+			{"type": "spot"},
+			{"type": "chase", "lead_seconds": 0.5, "lead_blocks": 2, "direct_range": 2, "miss_pause_seconds": 0.6},
+			{"type": "ambush", "range": 4},
+			{"type": "lost", "blood_range": 0},
+			{"type": "investigate"},
+			{"type": "patrol"}
+		]
+	}
+}

@@ -21,6 +21,7 @@ import dev.polnoch.body.BodyState;
 import dev.polnoch.body.HealthStage;
 import dev.polnoch.body.StaminaState;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.body.ClientBody;
 
 /**
@@ -78,7 +79,8 @@ public final class BodyHud {
 			grabbed(graphics, minecraft, state.get(), partialTick);
 		}
 
-		if (player.isSpectator() && ClientTrialState.inRound()) {
+		// Stage 7: an operator at a camera reads the camera's keys on its monitor instead (BroadcastHud).
+		if (player.isSpectator() && ClientTrialState.inRound() && !ClientBroadcast.operator().active()) {
 			watching(graphics, minecraft);
 		}
 	}

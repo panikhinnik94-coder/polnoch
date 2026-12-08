@@ -1,5 +1,9 @@
 package dev.polnoch.enemy;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -14,6 +18,7 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -25,6 +30,10 @@ import net.minecraft.world.phys.Vec3;
  * body where to go (a velocity) and where to look ({@link #steer}), and the body applies that in its own tick, before
  * the game moves it (collisions, steps, gravity are the game's). Vanilla goals, navigation and look control are off.
  * Without fresh orders (no round, the round ended) it stands still.
+ *
+ * <p>Stage 7: two things every client sees — its look (the orderly's dress of a zone, {@code look} of its file or of the
+ * trial) and, for a body that climbs («Ползун», no gravity: the brain moves it in all three directions), whether it crawls
+ * along the floor, a wall or the ceiling, so that it is drawn so.
  */
 public final class EnemyEntity extends PathfinderMob implements Enemy {
 	/** How fast the body turns towards where it goes, degrees per tick. */
@@ -33,6 +42,13 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	static final float HEAD_TURN = 30.0F;
 	/** How far the head turns from the body. */
 	static final float HEAD_LIMIT = 80.0F;
+	/** Stage 7: what it wears (the orderly's dress of a zone) and how a climbing body clings ({@link #STANDING} ...). */
+	private static final EntityDataAccessor<String> LOOK = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<Byte> CLIMB = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.BYTE);
+	public static final byte STANDING = 0;
+	public static final byte FLOOR = 1;
+	public static final byte CEILING = 2;
+	public static final byte WALL = 3;
 
 	private Identifier kind = EnemyDefinition.ORDERLY;
 	private Vec3 steer = Vec3.ZERO;
@@ -62,6 +78,53 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 				.add(Attributes.MOVEMENT_SPEED, 0.25)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
 				.add(Attributes.FOLLOW_RANGE, 32.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(LOOK, EnemyDefinition.DEFAULT_LOOK);
+		builder.define(CLIMB, STANDING);
+	}
+
+	/** Stage 7: the orderly's dress ({@code EnemyDefinition.LOOKS}). */
+	public String look() {
+		return this.entityData.get(LOOK);
+	}
+
+	public void setLook(String look) {
+		this.entityData.set(LOOK, look);
+	}
+
+	/** Stage 7: how a climbing body clings — standing, on the floor, on the ceiling, on a wall. */
+	public byte climb() {
+		return this.entityData.get(CLIMB);
+	}
+
+	public void setClimb(byte climb) {
+		if (climb() != climb) {
+			this.entityData.set(CLIMB, climb);
+		}
+	}
+
+	/** How a climbing body clings where it is now: ceiling over it, floor under it, else a wall. */
+	public static byte climbOf(Level level, EnemyEntity mob) {
+		BlockPos feet = BlockPos.containing(mob.getX(), mob.getY() + 0.05, mob.getZ());
+		// A body on its way along a ceiling hangs a little lower than it rests: the ceiling is within a third of a block.
+		BlockPos head = BlockPos.containing(mob.getX(), mob.getBoundingBox().maxY + 0.3, mob.getZ());
+		boolean floor = solid(level, feet.below()) && mob.getY() - feet.getY() < 0.25;
+		boolean ceiling = solid(level, head) && !floor;
+
+		if (floor) {
+			return FLOOR;
+		}
+
+		return ceiling ? CEILING : WALL;
+	}
+
+	private static boolean solid(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return !state.getCollisionShape(level, pos).isEmpty();
 	}
 
 	/** Which enemy this is (content type {@code enemy}). */
@@ -122,7 +185,8 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 		Vec3 motion = getDeltaMovement();
 		boolean ordered = level.getGameTime() <= this.steerUntil;
 		Vec3 wanted = ordered ? this.steer : Vec3.ZERO;
-		setDeltaMovement(wanted.x, motion.y, wanted.z);
+		// A body without gravity (stage 7, «Ползун») goes where the brain says, up and down too.
+		setDeltaMovement(wanted.x, isNoGravity() ? wanted.y : motion.y, wanted.z);
 		float body = turn(getYRot(), this.wantBodyYaw, BODY_TURN);
 		setYRot(body);
 		this.yBodyRot = body;

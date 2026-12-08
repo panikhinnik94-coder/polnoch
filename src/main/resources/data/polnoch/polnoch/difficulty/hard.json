@@ -1,0 +1,15 @@
+{
+	"name": "trial.polnoch.difficulty.hard",
+	"enemies": {
+		"extra": 1,
+		"speed": 1.1,
+		"sight": 1.15,
+		"hearing": 1.2
+	},
+	"traps": 1.5,
+	"director": {
+		"max_extra": 1,
+		"tension": 1.25
+	},
+	"loot": "hard"
+}

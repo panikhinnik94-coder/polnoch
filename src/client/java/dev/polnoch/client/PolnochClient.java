@@ -1,5 +1,6 @@
 package dev.polnoch.client;
 
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -12,9 +13,12 @@ import dev.polnoch.client.atmosphere.ClientAtmosphere;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
+import dev.polnoch.client.broadcast.ClientBroadcast;
+import dev.polnoch.client.enemy.CrawlerRenderer;
 import dev.polnoch.client.enemy.OrderlyRenderer;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.hud.BodyHud;
+import dev.polnoch.client.hud.BroadcastHud;
 import dev.polnoch.client.hud.DebugHud;
 import dev.polnoch.client.hud.EnemyDebugHud;
 import dev.polnoch.client.hud.GearHud;
@@ -53,10 +57,16 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientLobby.init();
 		ClientAtmosphere.init();
 		ClientMapEditor.init();
+		ClientBroadcast.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.GADGET, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.ORDERLY, OrderlyRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.SHELEST, OrderlyRenderer::shelest);
+		EntityRendererRegistry.register(PolnochEntities.BRUTE, OrderlyRenderer::brute);
+		EntityRendererRegistry.register(PolnochEntities.LISTENER, OrderlyRenderer::listener);
+		EntityRendererRegistry.register(PolnochEntities.CRAWLER, CrawlerRenderer::new);
+		EntityRendererRegistry.register(PolnochEntities.WHISPERER, OrderlyRenderer::whisperer);
+		EntityRendererRegistry.register(PolnochEntities.CAMERA_EYE, NoopRenderer::new);
 
 		DebugHud.register();
 		TrialHud.register();
@@ -69,6 +79,7 @@ public final class PolnochClient implements ClientModInitializer {
 		EnemyDebugHud.register();
 		MapEditorHud.register();
 		ResultsHud.register();
+		BroadcastHud.register();
 
 		Polnoch.LOGGER.info("Polnoch client initialized");
 	}

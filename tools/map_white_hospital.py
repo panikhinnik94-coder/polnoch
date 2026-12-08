@@ -107,6 +107,9 @@ class WhiteHospital(WhiteBlock):
         m.powered = {(x, y + DY, z) for x, y, z in plan.powered}
         m.vents = [(x, y + DY, z) for x, y, z in plan.vents]
         self.names = dict(old.names)
+        # The laboratory of the block is the instrument room here: «Лаборатория» is the room of the analyzer upstairs, and
+        # two rooms of one name sent the players of v0.3.0 with the samples into the wrong one.
+        self.names["laboratory"] = ("Инструментальная", "Instrument room")
         self.keep_free = {(x, y + DY, z) for x, y, z in old.keep_free}
         self.niches = old.niches
 

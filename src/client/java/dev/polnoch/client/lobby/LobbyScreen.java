@@ -114,6 +114,14 @@ public final class LobbyScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.loadout"), pressed -> openLoadout())
 				.bounds(x, y, buttonWidth, 20)
 				.build());
+		// Stage 7: the difficulty of the room, under the players' panel; the host switches it, the others see it.
+		int left = Math.max(8, this.width / 2 - 210);
+		int playersWidth = Math.min(160, (this.width - left * 2) * 2 / 5);
+		Button difficulty = addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.difficulty", Component.translatable(room.difficulty())),
+						pressed -> ClientLobby.request(LobbyRequestPayload.Action.DIFFICULTY, ""))
+				.bounds(left, this.height - 46 - 20, playersWidth, 20)
+				.build());
+		difficulty.active = room.host();
 		addRenderableWidget(Button.builder(Component.translatable(ready ? "screen.polnoch.lobby.not_ready" : "screen.polnoch.lobby.ready"),
 						pressed -> ClientLobby.request(LobbyRequestPayload.Action.READY, ""))
 				.bounds(x + (buttonWidth + gap), y, buttonWidth, 20)
@@ -211,13 +219,13 @@ public final class LobbyScreen extends Screen {
 		int playersWidth = Math.min(160, (right - left) * 2 / 5);
 		int briefingX = left + playersWidth + 8;
 
-		// Who is in the room.
-		panel(graphics, left, top, left + playersWidth, bottom);
+		// Who is in the room; under the panel, the button of the difficulty (stage 7).
+		panel(graphics, left, top, left + playersWidth, bottom - 24);
 		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), left + 6, top + 5, TEXT, true);
 		int y = top + 20;
 
 		for (LobbyStatePayload.Member member : room.members()) {
-			if (y + 20 > bottom) {
+			if (y + 20 > bottom - 26) {
 				break;
 			}
 

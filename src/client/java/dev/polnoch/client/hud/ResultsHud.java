@@ -154,8 +154,13 @@ public final class ResultsHud {
 				Component.translatable("hud.polnoch.results.time", r.time()),
 				Component.translatable("hud.polnoch.results.progress", r.stagesDone(), r.stagesTotal(), r.tasksDone(), r.tasksTotal()),
 				Component.translatable("hud.polnoch.results.team", r.detections(), r.revives()),
-				r.tripwiresHung() > 0 ? Component.translatable("hud.polnoch.results.tripwires", r.tripwiresTriggered(), r.tripwiresDisarmed(), r.tripwiresHung())
-						: Component.translatable("hud.polnoch.results.cooperative", r.cooperative())
+				r.trapsHung() > 0 ? Component.translatable("hud.polnoch.results.traps", r.trapsTriggered(), r.trapsDisarmed(), r.trapsHung())
+						: Component.translatable("hud.polnoch.results.cooperative", r.cooperative()),
+				// Stage 7: the difficulty, and «ЭФИР» where the threat director ran the show.
+				r.onAir() >= 0
+						? Component.translatable("hud.polnoch.results.on_air", Component.translatable(r.difficulty()), r.onAir(),
+								String.format(java.util.Locale.ROOT, "%.1f", r.multiplier()))
+						: Component.translatable("hud.polnoch.results.difficulty", Component.translatable(r.difficulty()))
 		};
 
 		for (int i = 0; i < lines.length; i++) {

@@ -25,7 +25,15 @@ public enum EnemyActivity {
 	/** Pulling a breaker (stage 15). */
 	SWITCH,
 	/** Shoving a gurney out of its way (stage 15). */
-	SHOVE;
+	SHOVE,
+	/** Standing still and listening (stage 7, «Слухач»). */
+	LISTEN,
+	/** Smashing a locker or a crate open (stage 7, «Громила»). */
+	SMASH,
+	/** Dragging a player into its duct (stage 7, «Ползун»). */
+	DRAG,
+	/** Taking a battery or a thing from a player (stage 7, «Шептун»). */
+	STEAL;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

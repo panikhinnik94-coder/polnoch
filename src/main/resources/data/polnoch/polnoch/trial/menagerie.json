@@ -1,0 +1,82 @@
+{
+	"map": "polnoch:menagerie",
+	"name": "trial.polnoch.menagerie.name",
+	"debug": true,
+	"briefing": [
+		"trial.polnoch.menagerie.briefing.1",
+		"trial.polnoch.menagerie.briefing.2",
+		"trial.polnoch.menagerie.briefing.3"
+	],
+	"timings": {
+		"waiting_seconds": 10,
+		"briefing_seconds": 6,
+		"finale_seconds": 5,
+		"results_seconds": 15
+	},
+	"stages": [
+		{
+			"id": "tour",
+			"title": "trial.polnoch.menagerie.stage.tour",
+			"tasks": [
+				{
+					"id": "done",
+					"type": "interact",
+					"title": "trial.polnoch.menagerie.task.done",
+					"object": "done_button"
+				}
+			]
+		},
+		{
+			"id": "exit",
+			"title": "trial.polnoch.menagerie.stage.exit",
+			"tasks": [
+				{
+					"id": "escape",
+					"type": "escape",
+					"title": "trial.polnoch.menagerie.task.escape",
+					"zone": "exit"
+				}
+			]
+		}
+	],
+	"triggers": [
+		{
+			"event": "stage_started",
+			"id": "exit",
+			"actions": [
+				{"type": "door", "object": "exit_door_left"},
+				{"type": "door", "object": "exit_door_right"},
+				{"type": "message", "text": "trial.polnoch.menagerie.msg.exit_open", "display": "actionbar"}
+			]
+		}
+	],
+	"enemies": [
+		{"type": "polnoch:brute", "route": "brute"},
+		{"type": "polnoch:listener", "route": "listener"},
+		{"type": "polnoch:crawler", "route": "crawl_lair"},
+		{"type": "polnoch:whisperer", "route": "whisperer"},
+		{"type": "polnoch:orderly", "route": "parade_white"},
+		{"type": "polnoch:orderly", "route": "parade_rust", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "parade_silence", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "parade_depth", "look": "depth"},
+		{"type": "polnoch:orderly", "route": "parade_pines", "look": "pines"}
+	],
+	"enemy_count": {"base": 9, "per_player": 0},
+	"threat": {
+		"traps": {
+			"bear_trap": {"base": 1, "per_player": 0},
+			"gas": {"base": 1, "per_player": 0},
+			"doll": {"base": 1, "per_player": 0},
+			"bell": {"base": 1, "per_player": 0},
+			"firecracker": {"base": 1, "per_player": 0}
+		},
+		"director": {
+			"enemies": [{"type": "polnoch:orderly", "route": "director", "look": "rust"}],
+			"max_extra": {"base": 1, "per_player": 0},
+			"lull_seconds": 20,
+			"peak_seconds": 8,
+			"relax_seconds": 10,
+			"spawn_distance": 12
+		}
+	}
+}

@@ -16,6 +16,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.camera.CameraBlock;
+import dev.polnoch.camera.CameraPanelBlock;
 import dev.polnoch.door.InstituteDoorBlock;
 import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootContainerBlock;
@@ -27,6 +29,10 @@ import dev.polnoch.stealth.block.CotBlock;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.LayerBlock;
 import dev.polnoch.stealth.block.LockerBlock;
+import dev.polnoch.trap.BearTrapBlock;
+import dev.polnoch.trap.DoorBellBlock;
+import dev.polnoch.trap.GasValveBlock;
+import dev.polnoch.trap.SignalDollBlock;
 import dev.polnoch.trap.TripwireBlock;
 
 /** Blocks of the mod. Models and block states are written by tools/gen_models.py, textures by tools/gen_textures.py. */
@@ -152,6 +158,67 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.sound(SoundType.CHAIN)
 			.pushReaction(PushReaction.POPPED));
+
+	/** «Капкан»: steel jaws on the floor that hold a player until a teammate or a lock pick opens them (stage 7). */
+	public static final Block BEAR_TRAP = register("bear_trap", BearTrapBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CHAIN)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Газовый вентиль»: a pipe with a valve that lets a clouding gas out on whoever comes near (stage 7; stage 9 dresses it). */
+	public static final Block GAS_VALVE = register("gas_valve", GasValveBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_RED)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Сигнальная кукла»: a rag doll that screams when a player walks up to it (stage 7). */
+	public static final Block SIGNAL_DOLL = register("signal_doll", SignalDollBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Колокольчик»: a bell over a door that rings when the door opens (stage 7). */
+	public static final Block DOOR_BELL = register("door_bell", DoorBellBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.GOLD)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Петарда»: a wire across the way with a firecracker on it — a bang that deafens and blinds for a moment (stage 7). */
+	public static final Block FIRECRACKER = register("firecracker", TripwireBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_RED)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.GRASS)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Камера наблюдения»: watches a corridor and raises the alarm (stage 7). */
+	public static final Block CAMERA = register("camera", CameraBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(3.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** «Щиток камер»: the fuse panel of a group of cameras; its fuse knocked out puts them out (stage 7). */
+	public static final Block CAMERA_PANEL = register("camera_panel", CameraPanelBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(3.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
 
 	private PolnochBlocks() {
 	}

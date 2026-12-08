@@ -29,11 +29,11 @@
    ]
   },
   "pack/body-downed": {
-   "mean": 5.3,
+   "mean": 8.8,
    "share": 2.0,
    "seen": [
-    3.18,
-    0.47
+    5.55,
+    0.49
    ]
   },
   "pack/body-limp": {
@@ -125,11 +125,11 @@
    ]
   },
   "pack/enemy-search": {
-   "mean": 7.9,
-   "share": 2.0,
+   "mean": 9.3,
+   "share": 4.6,
    "seen": [
-    4.93,
-    0.2
+    5.85,
+    2.72
    ]
   },
   "pack/gear-bolt": {
@@ -306,6 +306,22 @@
    "seen": [
     1.76,
     0.03
+   ]
+  },
+  "pack/menagerie-brute": {
+   "mean": 3.4,
+   "share": 2.0,
+   "seen": [
+    1.92,
+    0.03
+   ]
+  },
+  "pack/menagerie-whisperer": {
+   "mean": 3.6,
+   "share": 2.0,
+   "seen": [
+    2.09,
+    0.06
    ]
   },
   "pack/slice-alarm": {
@@ -804,6 +820,22 @@
     0.0
    ]
   },
+  "prod/menagerie-brute": {
+   "mean": 4.1,
+   "share": 2.0,
+   "seen": [
+    2.38,
+    0.03
+   ]
+  },
+  "prod/menagerie-traps": {
+   "mean": 3.8,
+   "share": 2.0,
+   "seen": [
+    2.18,
+    0.03
+   ]
+  },
   "prod/slice-alarm": {
    "mean": 3.8,
    "share": 2.0,
@@ -890,6 +922,14 @@
    "seen": [
     2.48,
     0.02
+   ]
+  },
+  "prod/slice-start": {
+   "mean": 5.1,
+   "share": 3.2,
+   "seen": [
+    3.06,
+    1.83
    ]
   },
   "prod/slice-strongbox": {

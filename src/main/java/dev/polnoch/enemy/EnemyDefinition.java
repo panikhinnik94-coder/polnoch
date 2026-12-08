@@ -29,8 +29,11 @@ import dev.polnoch.data.PolnochCodecs;
  * @param shoutRadius how far the alarm shout carries, blocks
  * @param patrolPauseSeconds how long it stands at each point of its route
  * @param tree     its behavior tree ({@link BehaviorTree}, stage 22): what it does with all that, by default the orderly's
- * @param body     its body in the world (stage 15): {@code polnoch:orderly} (by default) or {@code polnoch:shelest}
+ * @param body     its body in the world (stage 15): {@code polnoch:orderly} (by default), {@code polnoch:shelest}; stage 7 —
+ *                 {@code polnoch:brute}, {@code polnoch:listener}, {@code polnoch:crawler}, {@code polnoch:whisperer}
  * @param lamp     a lamp it carries (stage 15, Доктор Шелест): its beam lights the players and sees into hiding spots
+ * @param look     how it looks (stage 7): the orderly's dress of a zone ({@link #LOOKS}); a trial may give its own
+ * @param steal    what it steals (stage 7, «Шептун»): battery charge, or a thing from a player's pockets
  */
 public record EnemyDefinition(
 		String name,
@@ -45,12 +48,27 @@ public record EnemyDefinition(
 		double patrolPauseSeconds,
 		Identifier tree,
 		Identifier body,
-		Optional<Lamp> lamp
+		Optional<Lamp> lamp,
+		String look,
+		Optional<Steal> steal
 ) {
 	/** «Санитар», the enemy of Полигон-0. */
 	public static final Identifier ORDERLY = Polnoch.id("orderly");
 	/** Доктор Шелест, the host of «Корпус «Белый» (stage 15). */
 	public static final Identifier SHELEST = Polnoch.id("shelest");
+	/** Stage 7: the enemies of the roster («Рядовые враги» of the Bible). */
+	public static final Identifier BRUTE = Polnoch.id("brute");
+	public static final Identifier LISTENER = Polnoch.id("listener");
+	public static final Identifier CRAWLER = Polnoch.id("crawler");
+	public static final Identifier WHISPERER = Polnoch.id("whisperer");
+	/** The bodies an enemy may have: each is an entity type of its own ({@code PolnochEntities.enemyBody}). */
+	public static final List<Identifier> BODIES = List.of(ORDERLY, SHELEST, BRUTE, LISTENER, CRAWLER, WHISPERER);
+	/**
+	 * Stage 7, «облики санитара»: the orderly of each zone dresses as its zone — white (the hospital), a worker (the foundry),
+	 * an archivist (the archive), a lineman (the underground), a forester (the settlement).
+	 */
+	public static final List<String> LOOKS = List.of("white", "rust", "silence", "depth", "pines");
+	public static final String DEFAULT_LOOK = "white";
 
 	public static final Codec<EnemyDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<EnemyDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("name", Codec.STRING).forGetter(EnemyDefinition::name),
@@ -65,7 +83,9 @@ public record EnemyDefinition(
 			PolnochCodecs.field("patrol_pause_seconds", Codec.DOUBLE).forGetter(EnemyDefinition::patrolPauseSeconds),
 			PolnochCodecs.optional("tree", Identifier.CODEC, BehaviorTree.ORDERLY).forGetter(EnemyDefinition::tree),
 			PolnochCodecs.optional("body", Identifier.CODEC, ORDERLY).forGetter(EnemyDefinition::body),
-			PolnochCodecs.optional("lamp", Lamp.CODEC).forGetter(EnemyDefinition::lamp)
+			PolnochCodecs.optional("lamp", Lamp.CODEC).forGetter(EnemyDefinition::lamp),
+			PolnochCodecs.optional("look", Codec.STRING, DEFAULT_LOOK).forGetter(EnemyDefinition::look),
+			PolnochCodecs.optional("steal", Steal.CODEC).forGetter(EnemyDefinition::steal)
 	).apply(instance, EnemyDefinition::new)));
 
 	/** Rules a codec cannot express. Every message starts with the JSON path of the field. */
@@ -78,7 +98,8 @@ public record EnemyDefinition(
 				.range("senses.touch_range", this.senses.touchRange(), 0, 8)
 				.range("senses.hearing_multiplier", this.senses.hearingMultiplier(), 0, 4)
 				.range("senses.hearing_threshold", this.senses.hearingThreshold(), 0, 1)
-				.range("senses.dark_hearing_multiplier", this.senses.darkHearingMultiplier(), 0, 4);
+				.range("senses.dark_hearing_multiplier", this.senses.darkHearingMultiplier(), 0, 4)
+				.range("senses.voice_multiplier", this.senses.voiceMultiplier(), 0, 4);
 
 		checks.range("speeds.patrol", this.speeds.patrol(), 0.1, 20)
 				.range("speeds.search", this.speeds.search(), 0.1, 20)
@@ -112,11 +133,17 @@ public record EnemyDefinition(
 				.range("attacks.throw_damage_percent", attacks.throwDamagePercent(), 0, 100)
 				.range("attacks.stun_seconds", attacks.stunSeconds(), 0, 30)
 				.range("attacks.grab_respite_seconds", attacks.grabRespiteSeconds(), 0, 120)
-				.range("attacks.hit_respite_seconds", attacks.hitRespiteSeconds(), 0, 30);
+				.range("attacks.hit_respite_seconds", attacks.hitRespiteSeconds(), 0, 30)
+				.range("attacks.stun_slow_factor", attacks.stunSlowFactor(), 0, 1);
 
 		checks.range("shout_radius", this.shoutRadius, 0, 128)
 				.range("patrol_pause_seconds", this.patrolPauseSeconds, 0, 60);
-		checks.require(this.body.equals(ORDERLY) || this.body.equals(SHELEST), "body", "must be " + ORDERLY + " or " + SHELEST + ", got " + this.body);
+		checks.require(BODIES.contains(this.body), "body", "must be one of " + BODIES + ", got " + this.body);
+		checks.require(this.behavior.climbs() == this.body.equals(CRAWLER), "behavior.climbs",
+				"a crawler's body climbs and no other does: body " + this.body + ", climbs " + this.behavior.climbs());
+		checks.require(LOOKS.contains(this.look), "look", "must be one of " + LOOKS + ", got '" + this.look + "'");
+		this.steal.ifPresent(steal -> checks.range("steal.battery_percent", steal.batteryPercent(), 1, 100)
+				.range("steal.min_battery_percent", steal.minBatteryPercent(), 0, 100));
 		this.lamp.ifPresent(lamp -> checks.range("lamp.level", lamp.level(), 1, 15)
 				.range("lamp.range", lamp.range(), 1, 32)
 				.range("lamp.half_angle", lamp.halfAngle(), 5, 80)
@@ -147,17 +174,25 @@ public record EnemyDefinition(
 	 * @param hearingThreshold  quieter noises (strength 0–1 where the enemy stands) go unnoticed
 	 * @param darkHearingMultiplier × how strongly a noise made in the dark reaches it (stage 15: Доктор Шелест «в темноте
 	 *                          идёт на звук»); 1 by default
+	 * @param voiceMultiplier   × how strongly a voice reaches it (stage 7: «Слухач» «реагирует на голос»); 1 by default
 	 */
 	public record Senses(double sightMultiplier, double fieldOfView, double touchRange, double hearingMultiplier, double hearingThreshold,
-			double darkHearingMultiplier) {
+			double darkHearingMultiplier, double voiceMultiplier) {
 		public static final Codec<Senses> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Senses>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("sight_multiplier", Codec.DOUBLE).forGetter(Senses::sightMultiplier),
 				PolnochCodecs.field("field_of_view", Codec.DOUBLE).forGetter(Senses::fieldOfView),
 				PolnochCodecs.field("touch_range", Codec.DOUBLE).forGetter(Senses::touchRange),
 				PolnochCodecs.field("hearing_multiplier", Codec.DOUBLE).forGetter(Senses::hearingMultiplier),
 				PolnochCodecs.field("hearing_threshold", Codec.DOUBLE).forGetter(Senses::hearingThreshold),
-				PolnochCodecs.optional("dark_hearing_multiplier", Codec.DOUBLE, 1.0).forGetter(Senses::darkHearingMultiplier)
+				PolnochCodecs.optional("dark_hearing_multiplier", Codec.DOUBLE, 1.0).forGetter(Senses::darkHearingMultiplier),
+				PolnochCodecs.optional("voice_multiplier", Codec.DOUBLE, 1.0).forGetter(Senses::voiceMultiplier)
 		).apply(instance, Senses::new)));
+
+		/** The same senses with sight and hearing multiplied (stage 7: the difficulty of a round). */
+		public Senses scaled(double sight, double hearing) {
+			return new Senses(this.sightMultiplier * sight, this.fieldOfView, this.touchRange, this.hearingMultiplier * hearing, this.hearingThreshold,
+					this.darkHearingMultiplier, this.voiceMultiplier);
+		}
 	}
 
 	/** Blocks per second. */
@@ -167,6 +202,11 @@ public record EnemyDefinition(
 				PolnochCodecs.field("search", Codec.DOUBLE).forGetter(Speeds::search),
 				PolnochCodecs.field("chase", Codec.DOUBLE).forGetter(Speeds::chase)
 		).apply(instance, Speeds::new)));
+
+		/** Every speed times {@code factor} (stage 7: the difficulty of a round). */
+		public Speeds scaled(double factor) {
+			return new Speeds(this.patrol * factor, this.search * factor, this.chase * factor);
+		}
 	}
 
 	/**
@@ -227,10 +267,12 @@ public record EnemyDefinition(
 	 *                           respite): several enemies do not hold a player in turns
 	 * @param hitRespiteSeconds  after a hit lands or a grab ends no enemy hits that player this long: a player among
 	 *                           several enemies takes the hits one at a time
+	 * @param stunSlowFactor     stage 7, «Громила»: a stun does not stop it, only slows it to this share of its speed and
+	 *                           makes it let go of whoever it holds; 0 (by default) — a stun stops it
 	 */
 	public record Attacks(double reach, double windupSeconds, double hitDamagePercent, double hitCooldownSeconds, double grabCooldownSeconds,
 			double grabSeconds, double strugglePerPress, double throwSpeed, double throwDamagePercent, double stunSeconds,
-			double grabRespiteSeconds, double hitRespiteSeconds) {
+			double grabRespiteSeconds, double hitRespiteSeconds, double stunSlowFactor) {
 		public static final Codec<Attacks> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Attacks>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("reach", Codec.DOUBLE).forGetter(Attacks::reach),
 				PolnochCodecs.field("windup_seconds", Codec.DOUBLE).forGetter(Attacks::windupSeconds),
@@ -243,7 +285,8 @@ public record EnemyDefinition(
 				PolnochCodecs.field("throw_damage_percent", Codec.DOUBLE).forGetter(Attacks::throwDamagePercent),
 				PolnochCodecs.field("stun_seconds", Codec.DOUBLE).forGetter(Attacks::stunSeconds),
 				PolnochCodecs.optional("grab_respite_seconds", Codec.DOUBLE, 0.0).forGetter(Attacks::grabRespiteSeconds),
-				PolnochCodecs.optional("hit_respite_seconds", Codec.DOUBLE, 0.0).forGetter(Attacks::hitRespiteSeconds)
+				PolnochCodecs.optional("hit_respite_seconds", Codec.DOUBLE, 0.0).forGetter(Attacks::hitRespiteSeconds),
+				PolnochCodecs.optional("stun_slow_factor", Codec.DOUBLE, 0.0).forGetter(Attacks::stunSlowFactor)
 		).apply(instance, Attacks::new)));
 	}
 
@@ -256,9 +299,14 @@ public record EnemyDefinition(
 	 * @param shouts             raises the alarm for other enemies when it spots someone
 	 * @param followsBlood       follows fresh blood drops of a wounded player
 	 * @param grabs              grabs (and throws) instead of only hitting
+	 * @param wide               stage 7, «Громила»: too broad for a passage one block wide — a single door is a wall to it
+	 * @param breaksHidingSpots  stage 7, «Громила»: smashes a locker or a crate it checks; whoever is inside is found
+	 * @param climbs             stage 7, «Ползун»: crawls over floors, walls and ceilings and through the ducts, by its own ways
+	 * @param drags              stage 7, «Ползун»: drags a player it grabbed away into its duct instead of throwing them
 	 */
-	public record Behavior(boolean opensDoors, boolean breaksBoards, boolean searchesHidingSpots, boolean shouts, boolean followsBlood, boolean grabs) {
-		public static final Behavior ALL = new Behavior(true, true, true, true, true, true);
+	public record Behavior(boolean opensDoors, boolean breaksBoards, boolean searchesHidingSpots, boolean shouts, boolean followsBlood, boolean grabs,
+			boolean wide, boolean breaksHidingSpots, boolean climbs, boolean drags) {
+		public static final Behavior ALL = new Behavior(true, true, true, true, true, true, false, false, false, false);
 
 		public static final Codec<Behavior> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Behavior>mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("opens_doors", Codec.BOOL, true).forGetter(Behavior::opensDoors),
@@ -266,7 +314,35 @@ public record EnemyDefinition(
 				PolnochCodecs.optional("searches_hiding_spots", Codec.BOOL, true).forGetter(Behavior::searchesHidingSpots),
 				PolnochCodecs.optional("shouts", Codec.BOOL, true).forGetter(Behavior::shouts),
 				PolnochCodecs.optional("follows_blood", Codec.BOOL, true).forGetter(Behavior::followsBlood),
-				PolnochCodecs.optional("grabs", Codec.BOOL, true).forGetter(Behavior::grabs)
+				PolnochCodecs.optional("grabs", Codec.BOOL, true).forGetter(Behavior::grabs),
+				PolnochCodecs.optional("wide", Codec.BOOL, false).forGetter(Behavior::wide),
+				PolnochCodecs.optional("breaks_hiding_spots", Codec.BOOL, false).forGetter(Behavior::breaksHidingSpots),
+				PolnochCodecs.optional("climbs", Codec.BOOL, false).forGetter(Behavior::climbs),
+				PolnochCodecs.optional("drags", Codec.BOOL, false).forGetter(Behavior::drags)
 		).apply(instance, Behavior::new)));
+	}
+
+	/**
+	 * What «Шептун» takes from a player who is alone (stage 7): {@code battery_percent} of the night vision battery while it
+	 * has more than {@code min_battery_percent}; otherwise one thing from the pockets.
+	 */
+	public record Steal(double batteryPercent, double minBatteryPercent) {
+		public static final Codec<Steal> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Steal>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("battery_percent", Codec.DOUBLE).forGetter(Steal::batteryPercent),
+				PolnochCodecs.optional("min_battery_percent", Codec.DOUBLE, 15.0).forGetter(Steal::minBatteryPercent)
+		).apply(instance, Steal::new)));
+	}
+
+	/**
+	 * This enemy for a round of a difficulty (stage 7): its speeds times {@code speed}, its sight and hearing times
+	 * {@code sight} and {@code hearing}. Everything else is its file's.
+	 */
+	public EnemyDefinition scaled(double speed, double sight, double hearing) {
+		if (speed == 1.0 && sight == 1.0 && hearing == 1.0) {
+			return this;
+		}
+
+		return new EnemyDefinition(this.name, this.senses.scaled(sight, hearing), this.speeds.scaled(speed), this.suspicion, this.memory, this.doors,
+				this.attacks, this.behavior, this.shoutRadius, this.patrolPauseSeconds, this.tree, this.body, this.lamp, this.look, this.steal);
 	}
 }

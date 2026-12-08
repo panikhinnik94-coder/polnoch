@@ -21,9 +21,10 @@
 
 Сломанный файл пропускается, остальные загружаются. В лог — по строке ERROR на каждую проблему:
 `Content error [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'`,
-затем итог `Content loaded: balance=1, trial=4, enemy=1, behavior_tree=1, habit=12, consumable=9, module=6, loot=8 (0 errors)`
-(с этапа 12 испытаний четыре: Полигон-0, малое крыло, корпус и флигель генератора `white_annex`, отладочная)
-(у сервера GameTest с тестовым набором данных — `enemy=2, behavior_tree=2`). `ContentManager.lastReport()` хранит итог для команды и тестов.
+затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 (0 errors)`
+(с этапа 7: шесть испытаний — Полигон-0, малое крыло, корпус v0.2, флигель генератора, больница и «Зверинец»; шесть
+врагов и их деревьев; пять ловушек и три сложности; у сервера GameTest с тестовым набором данных — `enemy=8,
+behavior_tree=8`). `ContentManager.lastReport()` хранит итог для команды и тестов.
 
 Новый тип контента: запись-record с Codec на `PolnochCodecs.field/strict`, метод валидации на `Checks`,
 одна строка `register(new ContentType<>(...))` в `ContentManager`, серверный GameTest.
@@ -64,6 +65,27 @@
 `polnoch:orderly`, дерево санитара. Узлы, их поля и правила дерева — в [enemies.md](enemies.md#дерево-поведения).
 Ошибки называют путь узла: `root.children[3].lead_seconds: must be between 0 and 5, got 9`,
 `root.children[9].blood_range: is not used by node 'patrol'`, `root: a tree needs the node 'patrol'`.
+
+## Типы `trap` и `difficulty`
+
+Этап 7.
+
+- `trap/<вид>.json` (`trap.TrapDefinition`): `kind` (`bear_trap`, `gas`, `doll`, `bell`, `firecracker`) и числа вида —
+  `noise`, `range`, `crouch_range`, `radius`, `damage_percent`, `hold_seconds`, `lockpick_seconds`, `seconds`,
+  `cloud_seconds`, `stun_seconds`, `cooldown_seconds`. Какие поля нужны какому виду — в описании класса; нужного нет —
+  `hold_seconds: a gas needs hold_seconds`, лишнее — `range: is not used by a bell`. Числа — в [BIBLE.md](../BIBLE.md)
+  («Числа ловушек»), устройство — в [trial.md](trial.md#ловушки-этапа-7).
+- `difficulty/<id>.json` (`trial.DifficultyDefinition`): `name` (ключ lang), `enemies` (`extra`, `speed`, `sight`,
+  `hearing`), `traps` (множитель), `director` (`max_extra`, `tension`), `loot` (`easy`, `normal`, `hard`; нет — пулы
+  испытания). Мод несёт `polnoch:easy`, `polnoch:normal`, `polnoch:hard`; раунд без загруженного файла сложности
+  играет испытание как есть (`DifficultyDefinition.PLAIN`).
+
+Поля врага этапа 7 (`enemy`): `look` (облик: `white`, `rust`, `silence`, `depth`, `pines`), `steal`
+(`battery_percent`, `min_battery_percent`), `senses.voice_multiplier`, `attacks.stun_slow_factor`, в `behavior` —
+`wide`, `breaks_hiding_spots`, `climbs` (только у тела `polnoch:crawler`, и у него обязательно), `drags`; тела —
+`polnoch:brute`, `polnoch:listener`, `polnoch:crawler`, `polnoch:whisperer`. Поле испытания `threat` — ловушки по видам
+(`traps.<вид>`: `base`, `per_player`, `max`) и режиссёр (`director`: `enemies`, `max_extra`, `lull_seconds`,
+`peak_seconds`, `relax_seconds`, `spawn_distance`); у врага списка испытания — необязательный `look`.
 
 ## Типы `habit`, `consumable`, `module`, `loot`
 

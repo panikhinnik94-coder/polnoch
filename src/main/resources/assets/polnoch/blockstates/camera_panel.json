@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,fuse=true": {
+			"model": "polnoch:block/camera_panel"
+		},
+		"facing=north,fuse=false": {
+			"model": "polnoch:block/camera_panel_empty"
+		},
+		"facing=east,fuse=true": {
+			"model": "polnoch:block/camera_panel",
+			"y": 90
+		},
+		"facing=east,fuse=false": {
+			"model": "polnoch:block/camera_panel_empty",
+			"y": 90
+		},
+		"facing=south,fuse=true": {
+			"model": "polnoch:block/camera_panel",
+			"y": 180
+		},
+		"facing=south,fuse=false": {
+			"model": "polnoch:block/camera_panel_empty",
+			"y": 180
+		},
+		"facing=west,fuse=true": {
+			"model": "polnoch:block/camera_panel",
+			"y": 270
+		},
+		"facing=west,fuse=false": {
+			"model": "polnoch:block/camera_panel_empty",
+			"y": 270
+		}
+	}
+}

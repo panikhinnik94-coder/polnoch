@@ -78,6 +78,8 @@ public final class EnemyPaths {
 	private final Level level;
 	private final Rules rules;
 	private final Long2DoubleOpenHashMap heights = new Long2DoubleOpenHashMap();
+	/** Stage 7: where a body of one block stands, before the rule of a wide body ({@link Rules#wide()}) is applied. */
+	private final Long2DoubleOpenHashMap bases = new Long2DoubleOpenHashMap();
 	private int expanded;
 	private boolean corridorUsed;
 
@@ -85,6 +87,7 @@ public final class EnemyPaths {
 		this.level = level;
 		this.rules = rules;
 		this.heights.defaultReturnValue(UNKNOWN);
+		this.bases.defaultReturnValue(UNKNOWN);
 	}
 
 	/** What the way finding may use. */
@@ -120,6 +123,14 @@ public final class EnemyPaths {
 		 */
 		default boolean shovesGurneys() {
 			return true;
+		}
+
+		/**
+		 * A wide body (stage 7, «Громила»): it stands only where it has a free square of two by two blocks, so a single door
+		 * or a passage one block wide is a wall to it; of the portals of the rooms it takes only those two blocks wide.
+		 */
+		default boolean wide() {
+			return false;
 		}
 	}
 
@@ -322,9 +333,58 @@ public final class EnemyPaths {
 			return cached;
 		}
 
-		double value = computeHeight(pos);
+		double value = baseHeight(pos);
+
+		if (!Double.isNaN(value) && this.rules.wide() && !roomy(pos, value)) {
+			value = Double.NaN;
+		}
+
 		this.heights.put(key, value);
 		return value;
+	}
+
+	/** Where a body of one block stands in the cell (the rule of a wide body aside). */
+	private double baseHeight(BlockPos pos) {
+		long key = pos.asLong();
+		double cached = this.bases.get(key);
+
+		if (cached != UNKNOWN) {
+			return cached;
+		}
+
+		double value = computeHeight(pos);
+		this.bases.put(key, value);
+		return value;
+	}
+
+	/**
+	 * Stage 7, a wide body: the cell (its floor at {@code floor}) is one of a free square of two by two — in a doorway one
+	 * block wide the walls on both sides leave no such square.
+	 */
+	private boolean roomy(BlockPos pos, double floor) {
+		for (int dx = -1; dx <= 1; dx += 2) {
+			for (int dz = -1; dz <= 1; dz += 2) {
+				if (standsBeside(pos.offset(dx, 0, 0), floor) && standsBeside(pos.offset(0, 0, dz), floor) && standsBeside(pos.offset(dx, 0, dz), floor)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/** A body of one block stands in the cell beside (or a step above or below it) at about the same height. */
+	private boolean standsBeside(BlockPos pos, double floor) {
+		for (int dy = 0; dy >= -1; dy--) {
+			double other = baseHeight(pos.offset(0, dy, 0));
+
+			if (!Double.isNaN(other) && Math.abs(other - floor) <= MAX_STEP + 1e-6) {
+				return true;
+			}
+		}
+
+		double above = baseHeight(pos.above());
+		return !Double.isNaN(above) && Math.abs(above - floor) <= MAX_STEP + 1e-6;
 	}
 
 	/** The standable cell nearest to {@code pos} (itself, below it, or around it within {@code radius}), or null. */
@@ -834,6 +894,12 @@ public final class EnemyPaths {
 
 		double cost = 0.0;
 
+		if (this.rules.wide() && narrow(portal)) {
+			// Stage 7: a wide body does not go through a passage one block wide.
+			cache[portal.index()] = Double.POSITIVE_INFINITY;
+			return Double.POSITIVE_INFINITY;
+		}
+
 		if (!portal.doors().isEmpty()) {
 			cost = Double.POSITIVE_INFINITY;
 
@@ -851,6 +917,24 @@ public final class EnemyPaths {
 
 		cache[portal.index()] = cost;
 		return cost;
+	}
+
+	/** A portal one block wide: no two of its cells side by side on one level (stage 7, a wide body). */
+	static boolean narrow(RoomGraph.Portal portal) {
+		List<BlockPos> cells = portal.cells();
+
+		for (int i = 0; i < cells.size(); i++) {
+			for (int j = i + 1; j < cells.size(); j++) {
+				BlockPos a = cells.get(i);
+				BlockPos b = cells.get(j);
+
+				if (a.getY() == b.getY() && Math.abs(a.getX() - b.getX()) + Math.abs(a.getZ() - b.getZ()) == 1) {
+					return false;
+				}
+			}
+		}
+
+		return true;
 	}
 
 	private record Node(long pos, double cost, double estimate) implements Comparable<Node> {

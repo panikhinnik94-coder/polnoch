@@ -1,0 +1,8 @@
+{
+	"kind": "doll",
+	"noise": 24,
+	"range": 3,
+	"crouch_range": 1.25,
+	"cooldown_seconds": 15,
+	"hold_seconds": 2
+}

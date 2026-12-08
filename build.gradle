@@ -55,6 +55,9 @@ loom {
 			systemProperties.put("polnoch.nightly.seeds", String.valueOf(project.findProperty("polnoch.nightly.seeds") ?: "1"))
 			systemProperties.put("polnoch.nightly.maps", String.valueOf(project.findProperty("polnoch.nightly.maps") ?: "white_annex"))
 			systemProperties.put("polnoch.nightly.report", file("build/nightly/results.jsonl").absolutePath)
+			// Stage 7: the GameTests play more than the 100 rounds a game keeps records of (RoundRecorder.KEEP), and CI
+			// draws the maps of the bot run and the tick budget test, which come among the first: keep them all.
+			systemProperties.put("polnoch.records.keep", "1000")
 		}
 	}
 }

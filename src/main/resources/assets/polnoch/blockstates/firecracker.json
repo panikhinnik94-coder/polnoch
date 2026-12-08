@@ -1,0 +1,11 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "polnoch:block/firecracker"
+		},
+		"axis=z": {
+			"model": "polnoch:block/firecracker",
+			"y": 90
+		}
+	}
+}

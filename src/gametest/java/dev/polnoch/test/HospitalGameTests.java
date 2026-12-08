@@ -65,6 +65,7 @@ import dev.polnoch.trial.TrialDefinition;
 import dev.polnoch.trial.TrialManager;
 import dev.polnoch.trial.TrialResults;
 import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TimerDefinition;
 import dev.polnoch.trial.script.TrialEvent;
 
 /**
@@ -110,6 +111,11 @@ public class HospitalGameTests {
 		helper.assertValueEqual(hospital.power().stream().map(TrialDefinition.PowerSection::id).toList(), List.of("ground", "upper", "lab"),
 				"a power section for each floor");
 		helper.assertValueEqual(hospital.timings().timeLimitMinutes(), Optional.of(60.0), "an hour for the whole hospital");
+		// Every stage has the announcer's reminder: «Процедура» had none, and the players of v0.3.0 did not know where to
+		// take the samples.
+		Set<String> timers = hospital.timers().stream().map(TimerDefinition::id).collect(Collectors.toSet());
+		helper.assertTrue(timers.containsAll(Set.of("hint", "hint_card", "hint_code", "hint_samples", "hint_lab", "hint_lift")),
+				"a reminder in every stage: " + timers);
 
 		EnemyDefinition shelest = ContentManager.ENEMY.get(EnemyDefinition.SHELEST).orElseThrow(() -> helper.assertionException("Доктор Шелест is not loaded"));
 		helper.assertValueEqual(shelest.body(), EnemyDefinition.SHELEST, "his own body");
@@ -278,7 +284,8 @@ public class HospitalGameTests {
 					helper.assertTrue(way(round, archive, office).isPresent(), "the office is walked into");
 					helper.assertTrue(round.objectives().completeTask("records") && round.objectives().completeTask("office_record"), "the files are complete");
 				})
-				.then("the samples lie in the operating block", () -> round.isStageDone("files") && !round.objectives().pickupPositions("samples").isEmpty(), () -> {
+				.then("the samples lie in the operating block, the reminder where runs", () -> round.isStageDone("files")
+						&& !round.objectives().pickupPositions("samples").isEmpty() && round.script().isTimerRunning("hint_samples"), () -> {
 					BlockPos slot = mapCell(round, round.objectives().pickupPositions("samples").getFirst());
 					helper.assertTrue(round.map().roomAt(slot.getX(), U, slot.getZ()).map(room -> List.of(ROOM + "operating_1", ROOM + "operating_2", ROOM + "icu",
 							ROOM + "preop").contains(room)).orElse(false), "the sample case lies in the operating block: " + slot);
@@ -289,6 +296,7 @@ public class HospitalGameTests {
 				.then("the passage into the wing is open",
 						() -> Doors.opening(round.level(), object(round, "door_wing_upper")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
 							helper.assertTrue(way(round, archive, lab).isPresent(), "through the security room and up the laboratory stairs");
+							helper.assertTrue(round.script().isTimerRunning("hint_lab"), "the reminder of the way to the laboratory runs");
 							helper.assertTrue(way(round, lab, cabin).isEmpty(), "the lift is shut");
 							helper.assertTrue(way(round, lab, morgue).isEmpty(), "the morgue is far below, shut");
 							helper.assertTrue(round.objectives().completeTask("analyzer"), "the samples go into the analyzer");

@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/signal_doll"
+		},
+		"facing=east": {
+			"model": "polnoch:block/signal_doll",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/signal_doll",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/signal_doll",
+			"y": 270
+		}
+	}
+}

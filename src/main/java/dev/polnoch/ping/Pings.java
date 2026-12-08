@@ -65,10 +65,13 @@ public final class Pings {
 	/**
 	 * A player asks for a mark at {@code pos} (on the entity {@code entityId}, or -1 for a block).
 	 *
-	 * @return the mark, or empty when it is refused (not in play, too far, too often)
+	 * @return the mark, or empty when it is refused (not in play and at no camera, too far, too often)
 	 */
 	public Optional<Ping> request(ServerPlayer player, Vec3 pos, int entityId) {
-		if (!this.round.participant(player.getUUID()).map(participant -> participant.role().inPlay() && participant.inside()).orElse(false)
+		// Stage 7: a player who dropped out and watches a camera marks for the team too, from the camera.
+		boolean operator = this.round.cameras().operating(player.getUUID());
+
+		if (!this.round.participant(player.getUUID()).map(participant -> (participant.role().inPlay() || operator) && participant.inside()).orElse(false)
 				|| player.level() != this.round.level()) {
 			return Optional.empty();
 		}
@@ -82,7 +85,7 @@ public final class Pings {
 
 		double range = this.round.balance().pings().range();
 
-		if (player.getEyePosition().distanceTo(pos) > range + SLACK) {
+		if (this.round.cameras().viewpoint(player.getUUID()).orElse(player.getEyePosition()).distanceTo(pos) > range + SLACK) {
 			return Optional.empty();
 		}
 
@@ -130,7 +133,7 @@ public final class Pings {
 		int now = this.round.playTicks();
 
 		for (Ping ping : List.copyOf(this.active.values())) {
-			boolean ownerGone = this.round.role(ping.owner()).map(role -> !role.inPlay()).orElse(true);
+			boolean ownerGone = this.round.role(ping.owner()).map(role -> !role.inPlay()).orElse(true) && !this.round.cameras().operating(ping.owner());
 
 			if (now >= ping.expires() || ownerGone) {
 				this.active.remove(ping.owner());

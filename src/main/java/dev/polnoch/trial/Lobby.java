@@ -74,6 +74,7 @@ public final class Lobby {
 				case JOIN -> join(manager, player, argument);
 				case READY -> ready(manager, player);
 				case START -> start(manager, player);
+				case DIFFICULTY -> difficulty(manager, player, argument);
 				case LEAVE -> manager.leave(player);
 			}
 		} catch (TrialException e) {
@@ -172,6 +173,47 @@ public final class Lobby {
 		return round;
 	}
 
+	/**
+	 * The host chooses the difficulty of their room (stage 7): the one named, or the next of {@link #difficulties()} when
+	 * none is.
+	 */
+	public static Identifier difficulty(TrialManager manager, ServerPlayer player, String argument) throws TrialException {
+		Round round = room(manager, player);
+
+		if (!round.lobby() || !round.host().map(player.getUUID()::equals).orElse(false)) {
+			throw new TrialException(Component.translatable("message.polnoch.lobby.error.not_host"));
+		}
+
+		List<Identifier> order = difficulties();
+		Identifier next = argument.isBlank() ? order.get((order.indexOf(round.difficultyId()) + 1) % order.size()) : Identifier.tryParse(argument);
+
+		if (next == null) {
+			throw new TrialException(Component.translatable("commands.polnoch.trial.difficulty.unknown", argument));
+		}
+
+		round.setDifficulty(next);
+		return next;
+	}
+
+	/** The difficulties a room can have: the Bible's three in their order, then any a data pack adds. */
+	public static List<Identifier> difficulties() {
+		List<Identifier> order = new ArrayList<>();
+
+		for (Identifier id : DifficultyDefinition.ORDER) {
+			if (ContentManager.DIFFICULTY.get(id).isPresent()) {
+				order.add(id);
+			}
+		}
+
+		ContentManager.DIFFICULTY.entries().keySet().stream().filter(id -> !order.contains(id)).sorted().forEach(order::add);
+
+		if (order.isEmpty()) {
+			order.add(DifficultyDefinition.NORMAL);
+		}
+
+		return order;
+	}
+
 	/** The room the player is in: a round that still gathers. */
 	private static Round room(TrialManager manager, ServerPlayer player) throws TrialException {
 		Round round = manager.roundOf(player.getUUID()).orElseThrow(() -> new TrialException(Component.translatable("message.polnoch.lobby.error.no_room")));
@@ -236,7 +278,7 @@ public final class Lobby {
 
 		return new LobbyStatePayload.Inside(round.id(), round.definition().name(), round.definition().briefing(), round.state().ordinal(),
 				round.lobby() && host.map(viewer.getUUID()::equals).orElse(false), round.balance().players().min(), round.balance().players().max(),
-				List.copyOf(members));
+				List.copyOf(members), round.difficulty().name());
 	}
 
 	/** The host of a room; for a round started by a command, whoever is first in it. */

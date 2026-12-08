@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootTable;
 import dev.polnoch.map.MapTemplate;
@@ -27,6 +28,7 @@ import dev.polnoch.trial.script.SceneDefinition;
 import dev.polnoch.trial.script.ScriptRefs;
 import dev.polnoch.trial.script.TimerDefinition;
 import dev.polnoch.trial.script.TriggerDefinition;
+import dev.polnoch.trap.TrapKind;
 
 /**
  * A trial: content type {@code trial}, files {@code data/<namespace>/polnoch/trial/<name>.json}.
@@ -52,6 +54,7 @@ import dev.polnoch.trial.script.TriggerDefinition;
  *                 as any other
  * @param power    power sections (stage 15): groups of the map's lamps with a breaker each, which the script lights
  *                 ({@code power}), players push up and Доктор Шелест pulls down
+ * @param threat   stage 7: the traps of stage 7 that hang (by kind) and the threat director of the round
  */
 public record TrialDefinition(
 		Identifier map,
@@ -68,7 +71,8 @@ public record TrialDefinition(
 		Optional<Count> enemyCount,
 		Optional<Count> tripwires,
 		boolean debug,
-		List<PowerSection> power
+		List<PowerSection> power,
+		Threat threat
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -85,7 +89,8 @@ public record TrialDefinition(
 			PolnochCodecs.optional("enemy_count", Count.CODEC).forGetter(TrialDefinition::enemyCount),
 			PolnochCodecs.optional("tripwires", Count.CODEC).forGetter(TrialDefinition::tripwires),
 			PolnochCodecs.optional("debug", Codec.BOOL, false).forGetter(TrialDefinition::debug),
-			PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(TrialDefinition::power)
+			PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(TrialDefinition::power),
+			PolnochCodecs.optional("threat", Threat.CODEC, Threat.NONE).forGetter(TrialDefinition::threat)
 	).apply(instance, TrialDefinition::new)));
 
 	/** Every task of every stage, in order. */
@@ -182,10 +187,17 @@ public record TrialDefinition(
 		this.scenes.forEach((id, scene) -> scene.validate("scenes." + id, refs, checks));
 
 		for (int i = 0; i < this.enemies.size(); i++) {
-			String route = this.enemies.get(i).route();
-			checks.require(mapTemplate.route(route).isPresent(), "enemies[" + i + "].route",
-					"route '" + route + "' is not on map " + this.map + " (routes: " + String.join(", ", mapTemplate.routes().keySet()) + ")");
+			this.enemies.get(i).validate("enemies[" + i + "]", mapTemplate, checks);
 		}
+
+		this.threat.traps().forEach((kind, count) -> checks.nested("threat.traps." + kind.id(), count.validate()));
+		this.threat.director().ifPresent(director -> {
+			for (int i = 0; i < director.enemies().size(); i++) {
+				director.enemies().get(i).validate("threat.director.enemies[" + i + "]", mapTemplate, checks);
+			}
+
+			checks.nested("threat.director", director.validate());
+		});
 
 		this.enemyCount.ifPresent(count -> checks.nested("enemy_count", count.validate()));
 		this.tripwires.ifPresent(count -> {
@@ -200,6 +212,12 @@ public record TrialDefinition(
 	public int enemiesFor(int players, BalanceDefinition balance) {
 		int wanted = this.enemyCount.map(count -> count.of(players)).orElseGet(() -> balance.enemiesFor(players));
 		return Math.max(0, Math.min(this.enemies.size(), wanted));
+	}
+
+	/** Stage 7: traps of a kind for this many players, before the difficulty scales them (the places are counted by the round). */
+	public int trapsFor(TrapKind kind, int players) {
+		Count count = this.threat.traps().get(kind);
+		return count == null ? 0 : Math.max(0, count.of(players));
 	}
 
 	/** Tripwires of a round with this many players; never more than the map has places for. */
@@ -223,7 +241,7 @@ public record TrialDefinition(
 			return this.max.map(limit -> Math.min(limit, value)).orElse(value);
 		}
 
-		List<String> validate() {
+		public List<String> validate() {
 			Checks checks = new Checks();
 			checks.range("base", this.base, 0, 64).range("per_player", this.perPlayer, 0, 16);
 			this.max.ifPresent(limit -> checks.range("max", limit, 0, 64));
@@ -255,12 +273,71 @@ public record TrialDefinition(
 	 *
 	 * @param type  the enemy (content type {@code enemy}, e.g. {@code polnoch:orderly})
 	 * @param route the map's patrol route; the enemy appears at its first point
+	 * @param look  stage 7: how it looks here ({@code EnemyDefinition.LOOKS}: the orderly of each zone has its dress);
+	 *              empty — as its file says
 	 */
-	public record EnemySpawn(Identifier type, String route) {
+	public record EnemySpawn(Identifier type, String route, Optional<String> look) {
 		public static final Codec<EnemySpawn> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<EnemySpawn>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("type", Identifier.CODEC).forGetter(EnemySpawn::type),
-				PolnochCodecs.field("route", Codec.STRING).forGetter(EnemySpawn::route)
+				PolnochCodecs.field("route", Codec.STRING).forGetter(EnemySpawn::route),
+				PolnochCodecs.optional("look", Codec.STRING).forGetter(EnemySpawn::look)
 		).apply(instance, EnemySpawn::new)));
+
+		public EnemySpawn(Identifier type, String route) {
+			this(type, route, Optional.empty());
+		}
+
+		void validate(String path, MapTemplate map, Checks checks) {
+			checks.require(map.route(this.route).isPresent(), path + ".route",
+					"route '" + this.route + "' is not on map " + map.id() + " (routes: " + String.join(", ", map.routes().keySet()) + ")");
+			this.look.ifPresent(look -> checks.require(EnemyDefinition.LOOKS.contains(look), path + ".look",
+					"must be one of " + EnemyDefinition.LOOKS + ", got '" + look + "'"));
+		}
+	}
+
+	/**
+	 * Stage 7: what threatens the players besides the trial's enemies.
+	 *
+	 * @param traps    how many traps of each kind hang ({@code base + per_player × players}, the round's difficulty scales
+	 *                 it); the places are the map's: named objects {@code trap_<kind>_*}, or else the tripwire places (bear
+	 *                 traps, firecrackers, gas valves), the doors (bells), the search points (dolls)
+	 * @param director the threat director (empty: none) — see {@link Director}
+	 */
+	public record Threat(Map<TrapKind, Count> traps, Optional<Director> director) {
+		public static final Threat NONE = new Threat(Map.of(), Optional.empty());
+
+		public static final Codec<Threat> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Threat>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("traps", Codec.unboundedMap(TrapKind.CODEC, Count.CODEC), Map.of()).forGetter(Threat::traps),
+				PolnochCodecs.optional("director", Director.CODEC).forGetter(Threat::director)
+		).apply(instance, Threat::new)));
+	}
+
+	/**
+	 * «Режиссёр угрозы» (stage 7): it watches how tense the team is and keeps peaks and lulls coming in turns. When nothing
+	 * happens for {@code lull_seconds}, «Диктор» speaks and the director brings one of {@code enemies} in (out of the
+	 * players' sight, at least {@code spawn_distance} blocks away; at most {@code max_extra} of them at a time) or sends an
+	 * enemy to where the team is; after a peak it holds off for {@code relax_seconds} and takes its extra enemies away
+	 * when nobody sees them.
+	 */
+	public record Director(List<EnemySpawn> enemies, Count maxExtra, double lullSeconds, double peakSeconds, double relaxSeconds, double spawnDistance) {
+		public static final Codec<Director> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Director>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("enemies", EnemySpawn.CODEC.listOf(), List.of()).forGetter(Director::enemies),
+				PolnochCodecs.optional("max_extra", Count.CODEC, new Count(1, 0, Optional.empty())).forGetter(Director::maxExtra),
+				PolnochCodecs.optional("lull_seconds", Codec.DOUBLE, 60.0).forGetter(Director::lullSeconds),
+				PolnochCodecs.optional("peak_seconds", Codec.DOUBLE, 20.0).forGetter(Director::peakSeconds),
+				PolnochCodecs.optional("relax_seconds", Codec.DOUBLE, 40.0).forGetter(Director::relaxSeconds),
+				PolnochCodecs.optional("spawn_distance", Codec.DOUBLE, 20.0).forGetter(Director::spawnDistance)
+		).apply(instance, Director::new)));
+
+		List<String> validate() {
+			Checks checks = new Checks();
+			checks.nested("max_extra", this.maxExtra.validate());
+			checks.range("lull_seconds", this.lullSeconds, 5, 1200)
+					.range("peak_seconds", this.peakSeconds, 1, 600)
+					.range("relax_seconds", this.relaxSeconds, 1, 1200)
+					.range("spawn_distance", this.spawnDistance, 4, 128);
+			return checks.problems();
+		}
 	}
 
 	/**

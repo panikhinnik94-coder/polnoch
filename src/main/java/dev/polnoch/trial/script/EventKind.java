@@ -59,7 +59,19 @@ public enum EventKind {
 	POWER_ON,
 	/** A power section went dark (stage 15): its breaker was pulled — by a player or by Доктор Шелест (then the event
 	 * has his entity) — or the script cut it; id = the section. */
-	POWER_OFF;
+	POWER_OFF,
+	/** «Шептун» took something from a player (stage 7); id = the enemy's kind; at the player. */
+	STOLEN,
+	/** A trap caught or went off at a player (stage 7); id = the trap ({@code "bear_trap"}, {@code "doll"}...); at the trap. */
+	TRAP,
+	/** A player cut, freed or silenced a trap (stage 7); id = the trap; at the trap. */
+	TRAP_DISARMED,
+	/** A fuse was knocked out of a camera panel (stage 7): its cameras go dark; id = the panel object. */
+	CAMERA_OFF,
+	/** The threat director changed its phase (stage 7); id = {@code build_up}, {@code peak} or {@code relax}. */
+	THREAT_PHASE,
+	/** «Диктор» spoke on the air (stage 7); id = what about ({@code lull}, {@code peak}...). */
+	ON_AIR;
 
 	public static final Codec<EventKind> CODEC = PolnochCodecs.enumCodec(EventKind.class, EventKind::id);
 

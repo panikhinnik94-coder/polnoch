@@ -132,7 +132,7 @@ public final class Loot {
 
 		if (container.items == null) {
 			RandomSource random = RandomSource.create(this.round.seed() ^ pos.asLong() * 0x2545F4914F6CDD1DL);
-			container.items = new ArrayList<>(table(container.kind).map(table -> table.roll(this.round.definition().loot().difficulty(), random))
+			container.items = new ArrayList<>(table(container.kind).map(table -> table.roll(this.round.lootDifficulty(), random))
 					.orElse(List.of()));
 		}
 

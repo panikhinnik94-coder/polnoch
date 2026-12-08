@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"open=true": {
+			"model": "polnoch:block/bear_trap"
+		},
+		"open=false": {
+			"model": "polnoch:block/bear_trap_shut"
+		}
+	}
+}

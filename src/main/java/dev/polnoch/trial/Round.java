@@ -41,6 +41,10 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.gear.LootTable;
+import dev.polnoch.gear.Kit;
+import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.data.ContentManager;
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.Body;
 import dev.polnoch.body.HealthStage;
@@ -130,6 +134,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Enemies enemies;
 	private final RoundGear gear;
 	private final Traps traps;
+	/** Stage 7: the surveillance cameras and the players who watch them; the threat director and the difficulty. */
+	private final RoundCameras cameras;
+	private final ThreatDirector threat;
+	private Identifier difficultyId;
+	private DifficultyDefinition difficulty;
 	/** Stage 15: the power sections of the trial and the hospital's things (IV stands, gurneys). */
 	private final RoundPower power;
 	private final RoundProps props;
@@ -177,6 +186,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.enemies = new Enemies(this);
 		this.gear = new RoundGear(this);
 		this.traps = new Traps(this);
+		this.cameras = new RoundCameras(this);
+		this.difficultyId = options.difficulty();
+		this.difficulty = difficultyOf(id, options.difficulty());
+		this.threat = new ThreatDirector(this);
 		this.power = new RoundPower(this);
 		this.props = new RoundProps(this);
 		this.record = new RoundRecorder(this);
@@ -204,10 +217,13 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("enemies", this.enemies::tick).onStart(this::startEnemies).onStop(this.enemies::removeAll),
 				RoundSystem.of("gear", this.gear::tick).onPrepare(this.gear::setUp).onStop(this.gear::clear),
 				RoundSystem.of("traps", this.traps::tick).onPrepare(() -> this.traps.setUp(playersCount())).onStop(this.traps::clear),
+				RoundSystem.of("cameras", this.cameras::tick).onPrepare(this.cameras::setUp).onStop(this.cameras::clear),
 				RoundSystem.of("props", this.props::tick),
+				RoundSystem.of("threat", this.threat::tick).onStart(this.threat::start).onStop(this.threat::stop),
 				RoundSystem.of("record", this.record::tick).onStart(this.record::start));
 
 		this.events.subscribe(this.script::onEvent);
+		this.events.subscribe(this.threat::onEvent);
 		this.events.subscribe(event -> this.manager.eventPosted(this, event));
 		this.events.subscribe(this.record::event);
 	}
@@ -339,9 +355,68 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.gear;
 	}
 
-	/** The traps of the round's map: tripwires (stage 6). */
+	/** The traps of the round's map: tripwires (stage 6), the traps of stage 7. */
 	public Traps traps() {
 		return this.traps;
+	}
+
+	/** The surveillance cameras of the round's map and their operators (stage 7). */
+	public RoundCameras cameras() {
+		return this.cameras;
+	}
+
+	/** «Режиссёр угрозы» and «Диктор»'s rating of the broadcast (stage 7). */
+	public ThreatDirector threat() {
+		return this.threat;
+	}
+
+	/** The difficulty of the round (stage 7); {@link DifficultyDefinition#PLAIN} when its file is not loaded. */
+	public DifficultyDefinition difficulty() {
+		return this.difficulty;
+	}
+
+	public Identifier difficultyId() {
+		return this.difficultyId;
+	}
+
+	private static DifficultyDefinition difficultyOf(int id, Identifier difficulty) {
+		return ContentManager.DIFFICULTY.get(difficulty).orElseGet(() -> {
+			if (!difficulty.equals(DifficultyDefinition.NORMAL)) {
+				Polnoch.LOGGER.warn("Round #{}: no difficulty {}; the trial as it is", id, difficulty);
+			}
+
+			return DifficultyDefinition.PLAIN;
+		});
+	}
+
+	/**
+	 * Another difficulty for a round that still gathers its players (the host of a lobby room, {@code /polnoch trial
+	 * difficulty}): its traps, enemies and loot are set up when the wait is over.
+	 *
+	 * @throws TrialException when the round no longer waits or the difficulty is not loaded
+	 */
+	public void setDifficulty(Identifier difficulty) throws TrialException {
+		if (this.state != RoundState.WAITING) {
+			throw new TrialException(Component.translatable("commands.polnoch.trial.difficulty.too_late"));
+		}
+
+		if (ContentManager.DIFFICULTY.get(difficulty).isEmpty()) {
+			throw new TrialException(Component.translatable("commands.polnoch.trial.difficulty.unknown", difficulty.toString()));
+		}
+
+		this.difficultyId = difficulty;
+		this.difficulty = difficultyOf(this.id, difficulty);
+		Polnoch.LOGGER.info("Round #{}: difficulty {}", this.id, difficulty);
+	}
+
+	/** Whether the trial's enemies come into this round (tests of other systems start rounds without them). */
+	public boolean enemiesOn() {
+		return this.enemiesOn;
+	}
+
+	/** The pools of the loot tables: the difficulty's when it names them, otherwise the trial's (stage 7). */
+	public LootTable.Difficulty lootDifficulty() {
+		return this.difficulty.loot().orElse(this.definition.loot().difficulty());
 	}
 
 	/** The power sections of the trial (stage 15). */
@@ -751,7 +826,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.enemies.setUp();
 
 		if (this.enemiesOn) {
-			this.enemies.spawnTrialEnemies(this.definition.enemies(), this.definition.enemiesFor(playersCount(), this.balance));
+			// Stage 7: the difficulty adds enemies of the trial's list to those the players bring.
+			int wanted = this.definition.enemiesFor(playersCount(), this.balance) + this.difficulty.enemies().extra();
+			this.enemies.spawnTrialEnemies(this.definition.enemies(), Math.min(this.definition.enemies().size(), wanted));
 		}
 	}
 
@@ -828,6 +905,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 			online(participant).filter(player -> player.level() == this.instance.level()).ifPresent(player -> {
 				Entity camera = player.getCamera();
+
+				if (this.cameras.isEye(camera)) {
+					// An operator at a camera (stage 7): the cameras keep them.
+					return;
+				}
 
 				if (camera != player) {
 					if (!inPlay.contains(camera)) {
@@ -1099,6 +1181,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	}
 
 	private void sendHome(ServerPlayer player, Participant participant) {
+		this.traps.release(player.getUUID());
 		this.gear.leave(player, participant);
 		participant.concealment().detach(player, participant.body());
 		this.senses.forget(participant.id());
@@ -1544,6 +1627,54 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		flush();
 	}
 
+	/** Stage 7: an enemy as the round's difficulty has it — its speeds, sight and hearing scaled. */
+	@Override
+	public EnemyDefinition tune(EnemyDefinition definition) {
+		DifficultyDefinition.Enemies scale = this.difficulty.enemies();
+
+		if (scale.speed() == 1.0 && scale.sight() == 1.0 && scale.hearing() == 1.0) {
+			return definition;
+		}
+
+		return definition.scaled(scale.speed(), scale.sight(), scale.hearing());
+	}
+
+	/**
+	 * Stage 7, «Шептун»: it takes {@code battery_percent} of the night vision's charge while the charge is at least
+	 * {@code min_battery_percent}; below that, one consumable from the pockets; with empty pockets, nothing.
+	 */
+	@Override
+	public void steal(ServerPlayer player, EnemyDefinition.Steal steal) {
+		Participant participant = this.participants.get(player.getUUID());
+
+		if (participant == null || !participant.gear().attached()) {
+			return;
+		}
+
+		Gear gear = participant.gear();
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.8F, 0.6F);
+
+		if (gear.battery() * 100.0 >= steal.minBatteryPercent()) {
+			gear.setBattery(player, Math.max(0.0, gear.battery() - steal.batteryPercent() / 100.0));
+			actionBar(player, Component.translatable("message.polnoch.whisperer.battery"));
+			flush();
+			return;
+		}
+
+		List<ItemStack> pockets = Kit.consumables(player, gear.slots()).stream().filter(stack -> !stack.isEmpty()).toList();
+
+		if (pockets.isEmpty()) {
+			actionBar(player, Component.translatable("message.polnoch.whisperer.nothing"));
+			return;
+		}
+
+		ItemStack taken = pockets.get(Math.floorMod((int) (this.seed ^ this.playTicks), pockets.size()));
+		Component name = taken.getHoverName();
+		taken.shrink(1);
+		actionBar(player, Component.translatable("message.polnoch.whisperer.item", name));
+		flush();
+	}
+
 	/** A grabbed player pressed the jump key to break free. */
 	void onStruggle(ServerPlayer player) {
 		if (this.state == RoundState.PLAYING) {
@@ -1562,6 +1693,15 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	/** A gear key of a player: the night vision device or the module (stage 5). Tests press it here. */
 	public void onGearKey(ServerPlayer player, GearKeyPayload.Key key) {
+		if (key == GearKeyPayload.Key.CAMERA_NEXT || key == GearKeyPayload.Key.CAMERA_PREVIOUS) {
+			// Stage 7: out of play, the gear keys switch the cameras.
+			if (this.state == RoundState.PLAYING) {
+				this.cameras.key(player, key == GearKeyPayload.Key.CAMERA_NEXT ? 1 : -1);
+			}
+
+			return;
+		}
+
 		this.gear.key(player, key);
 	}
 
@@ -1633,6 +1773,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 			this.objectives.playerGone(player.getUUID());
 			this.zones.forget(player.getUUID());
+			this.traps.release(player.getUUID());
 			this.gear.leave(player, participant);
 			participant.concealment().detach(player, participant.body());
 			this.senses.forget(participant.id());
@@ -1641,8 +1782,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			participant.setFreeCamera(false);
 			participant.setWatching(null);
 		} else if (previous.able() && role == PlayerRole.DOWNED) {
-			// Unconscious: drops what they carried together, keeps the items in the pockets.
+			// Unconscious: drops what they carried together, keeps the items in the pockets; a bear trap lets go.
 			this.objectives.playerGone(player.getUUID());
+			this.traps.release(player.getUUID());
 		} else if (!previous.inPlay() && role.inPlay() && participant.inside()) {
 			player.setCamera(player);
 			participant.body().attach(player);

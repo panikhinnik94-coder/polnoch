@@ -13,7 +13,8 @@ import dev.polnoch.Polnoch;
  * {@link LobbyStatePayload}.
  *
  * @param action   what to do
- * @param argument the trial to make a room for ({@link Action#CREATE}) or the round to enter ({@link Action#JOIN}); ""
+ * @param argument the trial to make a room for ({@link Action#CREATE}), the round to enter ({@link Action#JOIN}) or the
+ *                 difficulty ({@link Action#DIFFICULTY}); ""
  *                 otherwise
  */
 public record LobbyRequestPayload(Action action, String argument) implements CustomPacketPayload {
@@ -34,7 +35,9 @@ public record LobbyRequestPayload(Action action, String argument) implements Cus
 		/** The host starts the round. */
 		START,
 		/** Leave the room. */
-		LEAVE;
+		LEAVE,
+		/** Stage 7: the host sets the room's difficulty (the argument), or the next one (an empty argument). */
+		DIFFICULTY;
 
 		public static Action byOrdinal(int ordinal) {
 			Action[] values = values();

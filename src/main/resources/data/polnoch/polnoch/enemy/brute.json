@@ -1,0 +1,55 @@
+{
+	"name": "entity.polnoch.brute",
+	"body": "polnoch:brute",
+	"tree": "polnoch:brute",
+	"senses": {
+		"sight_multiplier": 0.6,
+		"field_of_view": 100,
+		"touch_range": 1.5,
+		"hearing_multiplier": 1.0,
+		"hearing_threshold": 0.1
+	},
+	"speeds": {
+		"patrol": 1.6,
+		"search": 2.4,
+		"chase": 4.2
+	},
+	"suspicion": {
+		"alert": 0.3,
+		"investigate": 0.55,
+		"alert_seconds": 2,
+		"forget_seconds": 6
+	},
+	"memory": {
+		"chase_seconds": 3,
+		"lose_seconds": 12,
+		"search_seconds": 20,
+		"search_radius": 12,
+		"hiding_spots": 3
+	},
+	"doors": {
+		"open_seconds": 1.2,
+		"break_seconds": 1.5
+	},
+	"attacks": {
+		"reach": 2.0,
+		"windup_seconds": 0.6,
+		"hit_damage_percent": 45,
+		"hit_cooldown_seconds": 2,
+		"grab_cooldown_seconds": 8,
+		"grab_seconds": 2,
+		"struggle_per_press": 0.12,
+		"throw_speed": 1.5,
+		"throw_damage_percent": 45,
+		"stun_seconds": 1.5,
+		"grab_respite_seconds": 8,
+		"hit_respite_seconds": 2,
+		"stun_slow_factor": 0.5
+	},
+	"behavior": {
+		"wide": true,
+		"breaks_hiding_spots": true
+	},
+	"shout_radius": 24,
+	"patrol_pause_seconds": 2.5
+}
