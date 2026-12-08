@@ -1,30 +1,9 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 7: new enemy bodies (renderers, synced data), traps, cameras for the operators.
+# Stage 7, second look: the crawler's model, particles of the traps.
 
-class net.minecraft.client.renderer.entity.LivingEntityRenderer
-class net.minecraft.client.renderer.entity.EntityRenderer
-class net.minecraft.client.renderer.entity.HumanoidMobRenderer
-class net.minecraft.client.renderer.entity.MobRenderer
-class net.minecraft.client.renderer.entity.NoopRenderer
-class net.minecraft.client.renderer.entity.state.HumanoidRenderState
-class net.minecraft.client.renderer.entity.state.LivingEntityRenderState
-class net.minecraft.client.renderer.entity.state.EntityRenderState
-class net.minecraft.network.syncher.SynchedEntityData
-class net.minecraft.network.syncher.SynchedEntityData$Builder
-class net.minecraft.network.syncher.EntityDataSerializers
-class net.minecraft.network.syncher.EntityDataAccessor
-class net.minecraft.world.entity.ai.attributes.AttributeModifier
-class net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation
-class net.minecraft.world.entity.ai.attributes.AttributeInstance
-class net.minecraft.world.entity.ai.attributes.Attributes
-class net.minecraft.world.effect.MobEffects
-class com.mojang.blaze3d.vertex.PoseStack
-class com.mojang.math.Axis
-class net.minecraft.client.Minecraft
-class net.minecraft.sounds.SoundEvents
-class net.minecraft.world.entity.Entity
-class net.minecraft.world.entity.Mob
-class net.minecraft.world.level.block.state.properties.BlockStateProperties
-class net.minecraft.world.level.block.HorizontalDirectionalBlock
-class net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock
-class net.minecraft.client.renderer.culling.Frustum
+find .*SpiderModel$
+find .*client\.model\..*ModelLayers$
+class net.minecraft.client.model.geom.ModelLayers
+class net.minecraft.core.particles.ParticleTypes
+find .*SpiderRenderer$
+find .*renderer\.entity\.state\..*Spider.*
