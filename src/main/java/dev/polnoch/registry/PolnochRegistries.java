@@ -15,6 +15,7 @@ public final class PolnochRegistries {
 		int blocks = PolnochBlocks.init();
 		int items = PolnochItems.init();
 		int entities = PolnochEntities.init();
-		Polnoch.LOGGER.debug("Registered {} blocks, {} items and {} entity types", blocks, items, entities);
+		int sounds = PolnochSounds.init();
+		Polnoch.LOGGER.debug("Registered {} blocks, {} items, {} entity types and {} sound events", blocks, items, entities, sounds);
 	}
 }

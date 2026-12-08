@@ -13,7 +13,7 @@ import dev.polnoch.client.body.BodyAnimations;
 
 /**
  * A vault and a slide last less than a second: the body lies flat at once instead of slowly turning over as when
- * starting to crawl.
+ * starting to crawl. Stage 8: a player in an enemy's hands turns with its animation.
  */
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
@@ -21,5 +21,12 @@ public abstract class AvatarRendererMixin {
 			at = @At("HEAD"))
 	private void polnoch$lieFlat(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
 		BodyAnimations.lieFlat(state);
+	}
+
+	/** Stage 8: a player in an enemy's hands is turned about the hips with its animation (pulled out, thrown). */
+	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
+			at = @At("TAIL"))
+	private void polnoch$tilt(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
+		BodyAnimations.tilt(state, poseStack);
 	}
 }

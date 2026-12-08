@@ -23,8 +23,10 @@ import net.minecraft.world.phys.Vec3;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.enemy.model.EntityModels;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
+import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
@@ -213,6 +215,16 @@ public final class EnemyBrain {
 
 	public EnemyEntity mob() {
 		return this.mob;
+	}
+
+	/** Stage 8: ticks from the start of its «throw» to the fling (the {@code strike} of the clip), to send the gesture ahead. */
+	int throwLead() {
+		return EntityModels.get().strikeTicks(PolnochEntities.bodyOf(this.mob.getType()), EnemyGesture.THROW.clip());
+	}
+
+	/** Stage 8: ticks from the start of its «smash» to the blow, to send the gesture ahead. */
+	int smashLead() {
+		return EntityModels.get().strikeTicks(PolnochEntities.bodyOf(this.mob.getType()), EnemyGesture.SMASH.clip());
 	}
 
 	public Identifier kind() {
@@ -621,6 +633,9 @@ public final class EnemyBrain {
 		if (this.definition.steal().isPresent() && now >= this.whisperAt) {
 			whisper(now);
 		}
+
+		// Stage 8: what it did this tick, for the animations of every client.
+		this.mob.syncAnimation(this.state, this.activity);
 	}
 
 	/** Stage 7, «Шептун» «шепчет»: now and then, when a player is near, a whisper out of the dark. */

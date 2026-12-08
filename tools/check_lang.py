@@ -19,7 +19,9 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
   shown in the team panel as map.<namespace>.<path>.room.<name>; the "name" of every camera of a map (stage 7);
 - keys built from string literals (LITERALS below: what the map validator finds, what the marker takes away) and the
   portal kinds of the map editor's overlay;
-- the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block).
+- the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block);
+- stage 8: the name of every entity type (entity.polnoch.<id>, PolnochEntities) and the subtitle of every sound event
+  (assets/polnoch/sounds.json).
 """
 
 from __future__ import annotations
@@ -195,6 +197,27 @@ def keys_in_maps() -> dict[str, str]:
     return used
 
 
+ENTITY_TYPE = re.compile(r'register\(\s*"([a-z0-9_]+)",\s*EntityType\.Builder')
+ENTITIES = "src/main/java/dev/polnoch/registry/PolnochEntities.java"
+
+
+def keys_of_entities_and_sounds(problems: list[tuple[str, str]]) -> dict[str, str]:
+    """Stage 8: the name of every entity type of the mod and the subtitle of every sound event."""
+    used: dict[str, str] = {}
+    names = ENTITY_TYPE.findall((ROOT / ENTITIES).read_text(encoding="utf-8"))
+    if not names:
+        problems.append((ENTITIES, "no entity types found"))
+    for name in names:
+        used.setdefault(f"entity.polnoch.{name}", ENTITIES)
+    sounds = ASSETS / "sounds.json"
+    if sounds.exists():
+        source = str(sounds.relative_to(ROOT))
+        for name, entry in json.loads(sounds.read_text(encoding="utf-8")).items():
+            if isinstance(entry, dict) and isinstance(entry.get("subtitle"), str):
+                used.setdefault(entry["subtitle"], f"{source} ({name})")
+    return used
+
+
 def dynamic_keys(problems: list[tuple[str, str]]) -> dict[str, str]:
     used: dict[str, str] = {}
     for file, enum, patterns, skipped in DYNAMIC:
@@ -264,6 +287,8 @@ def main() -> int:
         for key, source in dynamic_keys(problems).items():
             used.setdefault(key, source)
         for key, source in literal_keys(problems).items():
+            used.setdefault(key, source)
+        for key, source in keys_of_entities_and_sounds(problems).items():
             used.setdefault(key, source)
         for key, source in FIXED.items():
             used.setdefault(key, source)

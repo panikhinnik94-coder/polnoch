@@ -34,6 +34,12 @@ import net.minecraft.world.phys.Vec3;
  * <p>Stage 7: two things every client sees — its look (the orderly's dress of a zone, {@code look} of its file or of the
  * trial) and, for a body that climbs («Ползун», no gravity: the brain moves it in all three directions), whether it crawls
  * along the floor, a wall or the ceiling, so that it is drawn so.
+ *
+ * <p>Stage 8: what its animations need — the state and the activity of its brain (searching, listening, holding someone,
+ * stunned ...), its gestures (a blow, the alarm shout, a throw: {@link EnemyGesture}) and, for the turntable of the
+ * client test and {@code /polnoch enemy pose}, a pose it holds whatever it does. Its steps are the steps of its walk:
+ * every client plays them at the moment a foot comes down (the sound keyframes of the animation), so the game's own
+ * step sounds are off.
  */
 public final class EnemyEntity extends PathfinderMob implements Enemy {
 	/** How fast the body turns towards where it goes, degrees per tick. */
@@ -49,6 +55,16 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	public static final byte FLOOR = 1;
 	public static final byte CEILING = 2;
 	public static final byte WALL = 3;
+	/** Stage 8: the state and the activity of the brain, for the animations ({@link EnemyState}, {@link EnemyActivity}). */
+	private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Byte> ACTIVITY = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.BYTE);
+	/**
+	 * Stage 8: the last gesture — its serial (16 bits: every gesture changes the value, the same one twice too), the
+	 * gesture (8 bits) and its length in ticks where it has one (8 bits: the windup of a blow).
+	 */
+	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.INT);
+	/** Stage 8: a pose it holds whatever it does — "clip" plays it, "clip@seconds" stops it there; "" for none. */
+	private static final EntityDataAccessor<String> SHOW = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.STRING);
 
 	private Identifier kind = EnemyDefinition.ORDERLY;
 	private Vec3 steer = Vec3.ZERO;
@@ -56,6 +72,8 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	private float wantBodyYaw;
 	private float wantHeadYaw;
 	private float wantPitch;
+	private int gestureSerial;
+	private final int[] gestures = new int[EnemyGesture.values().length];
 
 	public EnemyEntity(EntityType<? extends EnemyEntity> type, Level level) {
 		super(type, level);
@@ -85,6 +103,63 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 		super.defineSynchedData(builder);
 		builder.define(LOOK, EnemyDefinition.DEFAULT_LOOK);
 		builder.define(CLIMB, STANDING);
+		builder.define(STATE, (byte) EnemyState.IDLE.ordinal());
+		builder.define(ACTIVITY, (byte) EnemyActivity.NONE.ordinal());
+		builder.define(ACTION, 0);
+		builder.define(SHOW, "");
+	}
+
+	/** Stage 8: what the brain does, as every client sees it (set at the end of each of its ticks). */
+	public void syncAnimation(EnemyState state, EnemyActivity activity) {
+		byte stateByte = (byte) state.ordinal();
+		byte activityByte = (byte) activity.ordinal();
+
+		if (this.entityData.get(STATE) != stateByte) {
+			this.entityData.set(STATE, stateByte);
+		}
+
+		if (this.entityData.get(ACTIVITY) != activityByte) {
+			this.entityData.set(ACTIVITY, activityByte);
+		}
+	}
+
+	/** The brain's state as the client knows it. */
+	public EnemyState animationState() {
+		return EnemyState.byOrdinal(this.entityData.get(STATE));
+	}
+
+	/** The brain's activity as the client knows it. */
+	public EnemyActivity animationActivity() {
+		return EnemyActivity.byOrdinal(this.entityData.get(ACTIVITY));
+	}
+
+	/**
+	 * Stage 8: every client plays {@code gesture} now. {@code ticks} is its length where the clip is stretched to it (the
+	 * windup of a blow), else 0.
+	 */
+	public void gesture(EnemyGesture gesture, int ticks) {
+		this.gestureSerial = (this.gestureSerial + 1) & 0xFFFF;
+		this.entityData.set(ACTION, this.gestureSerial << 16 | gesture.ordinal() << 8 | Math.clamp(ticks, 0, 255));
+		this.gestures[gesture.ordinal()]++;
+	}
+
+	/** The last gesture as sent: serial, gesture and length ({@link #ACTION}); 0 before the first. */
+	public int action() {
+		return this.entityData.get(ACTION);
+	}
+
+	/** How many times the server made it play {@code gesture} (the tests count them). */
+	public int gestures(EnemyGesture gesture) {
+		return this.gestures[gesture.ordinal()];
+	}
+
+	/** The pose it holds whatever it does ("" for none): "clip" or "clip@seconds". */
+	public String show() {
+		return this.entityData.get(SHOW);
+	}
+
+	public void setShow(String show) {
+		this.entityData.set(SHOW, show);
 	}
 
 	/** Stage 7: the orderly's dress ({@code EnemyDefinition.LOOKS}). */
@@ -221,6 +296,11 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	@Override
 	public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
 		return false;
+	}
+
+	@Override
+	protected void playStepSound(BlockPos pos, BlockState state) {
+		// Stage 8: the walk plays its steps (the sound keyframes of the animation, on every client).
 	}
 
 	@Override

@@ -61,8 +61,21 @@ public record EnemyDefinition(
 	public static final Identifier LISTENER = Polnoch.id("listener");
 	public static final Identifier CRAWLER = Polnoch.id("crawler");
 	public static final Identifier WHISPERER = Polnoch.id("whisperer");
-	/** The bodies an enemy may have: each is an entity type of its own ({@code PolnochEntities.enemyBody}). */
-	public static final List<Identifier> BODIES = List.of(ORDERLY, SHELEST, BRUTE, LISTENER, CRAWLER, WHISPERER);
+	/**
+	 * Stage 8: the bodies of the hosts of stages 16–19 — Кочегар of «Ржавчина», Библиотекарша of «Тишина», Машинист of
+	 * «Глубина», Егерь of «Сосны» and his dogs. Their models are ready; their behaviour comes with their zones.
+	 */
+	public static final Identifier STOKER = Polnoch.id("stoker");
+	public static final Identifier LIBRARIAN = Polnoch.id("librarian");
+	public static final Identifier MACHINIST = Polnoch.id("machinist");
+	public static final Identifier HUNTSMAN = Polnoch.id("huntsman");
+	public static final Identifier HOUND = Polnoch.id("hound");
+	/**
+	 * The bodies an enemy may have: each is an entity type of its own ({@code PolnochEntities.enemyBody}) and wears the
+	 * model of {@code assets/polnoch/bodies/<body>.json} (stage 8).
+	 */
+	public static final List<Identifier> BODIES = List.of(ORDERLY, SHELEST, BRUTE, LISTENER, CRAWLER, WHISPERER, STOKER, LIBRARIAN, MACHINIST,
+			HUNTSMAN, HOUND);
 	/**
 	 * Stage 7, «облики санитара»: the orderly of each zone dresses as its zone — white (the hospital), a worker (the foundry),
 	 * an archivist (the archive), a lineman (the underground), a forester (the settlement).

@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:machinist",
+  "animations": "polnoch:machinist",
+  "texture": "polnoch:textures/entity/machinist.png",
+  "glow": "polnoch:textures/entity/machinist_glow.png",
+  "shadow": 0.45
+}

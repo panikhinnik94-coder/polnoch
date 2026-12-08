@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:hound",
+  "animations": "polnoch:hound",
+  "texture": "polnoch:textures/entity/hound.png",
+  "glow": "polnoch:textures/entity/hound_glow.png",
+  "shadow": 0.45
+}

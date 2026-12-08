@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:shelest",
+  "animations": "polnoch:shelest",
+  "texture": "polnoch:textures/entity/shelest.png",
+  "glow": "polnoch:textures/entity/shelest_glow.png",
+  "shadow": 0.45
+}

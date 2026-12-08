@@ -34,6 +34,7 @@ import dev.polnoch.door.Doors;
 import dev.polnoch.enemy.EnemyActivity;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.enemy.EnemyGesture;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.enemy.HidingSpot;
@@ -276,6 +277,7 @@ public class EnemyGameTests {
 					helper.assertTrue(player.getAttached(PolnochAttachments.BODY).grabbed(), "the body shows the grip");
 					helper.assertValueEqual(player.getAttached(PolnochAttachments.BODY).grabbedBy(), enemy.get().mob().getId(), "held by that orderly");
 					helper.assertTrue(!round.senses().occupied(locker(round)), "the locker is free");
+					helper.assertValueEqual(enemy.get().mob().gestures(EnemyGesture.PULL), 1, "stage 8: the pull out was played");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
@@ -569,6 +571,7 @@ public class EnemyGameTests {
 					helper.assertValueEqual(enemy.get().grabsMade(), 1, "the first contact is a grab");
 					helper.assertTrue(body(round, player).grabbed(), "held");
 					helper.assertTrue(player.position().distanceTo(enemy.get().mob().position()) < 1.3, "held in front of it");
+					helper.assertTrue(enemy.get().mob().gestures(EnemyGesture.ATTACK) >= 1, "stage 8: every client saw the swing of the grab");
 					// Trying to walk away.
 					player.setPos(player.getX() - 3.0, player.getY(), player.getZ());
 					since.set(round.playTicks());
@@ -576,6 +579,9 @@ public class EnemyGameTests {
 				.then("held back", () -> round.playTicks() >= since.get() + 2, () -> {
 					helper.assertTrue(player.position().distanceTo(enemy.get().mob().position()) < 1.3, "pulled back in front of it: " + player.position());
 					helper.assertValueEqual(enemy.get().activity(), EnemyActivity.GRAB, "it holds the player");
+					helper.assertValueEqual(enemy.get().mob().animationActivity(), EnemyActivity.GRAB, "stage 8: the clients see it hold the player");
+					helper.assertValueEqual(enemy.get().mob().animationState(), EnemyState.CHASE, "stage 8: the clients see the chase");
+					helper.assertValueEqual(enemy.get().mob().gestures(EnemyGesture.THROW), 0, "no throw yet");
 				})
 				.then("thrown", () -> !round.enemies().grabbed(player.getUUID()), () -> {
 					int held = round.playTicks() - since.get();
@@ -583,9 +589,11 @@ public class EnemyGameTests {
 					helper.assertValueEqual(body(round, player).stage(), HealthStage.WOUNDED, "thrown: wounded");
 					helper.assertTrue(Math.abs(player.getHealth() / player.getMaxHealth() - 0.65) < 0.02, "35 percent off: " + player.getHealth());
 					helper.assertTrue(!body(round, player).grabbed(), "let go");
+					helper.assertValueEqual(enemy.get().mob().gestures(EnemyGesture.THROW), 1, "stage 8: the throw was played, once");
 				})
 				.then("hit", () -> enemy.get().hits() >= 1, () -> {
 					helper.assertValueEqual(body(round, player).stage(), HealthStage.BADLY_WOUNDED, "a hit: badly wounded");
+					helper.assertTrue(enemy.get().mob().gestures(EnemyGesture.ATTACK) >= 2, "stage 8: the swing of the hit too");
 				})
 				.then("down", () -> body(round, player).stage() == HealthStage.DOWNED, () -> since.set(round.playTicks()))
 				.then("left alone", () -> round.playTicks() >= since.get() + 60, () -> {
@@ -849,6 +857,7 @@ public class EnemyGameTests {
 					helper.assertTrue(helperEnemy.get().interest().map(point -> horizontal(point, player.position()) < 2.0).orElse(false),
 							"it heads for where the player is: " + helperEnemy.get().interest());
 					helper.assertTrue(round.noises().stream().anyMatch(noise -> noise.kind() == NoiseKind.SHOUT && noise.source().isEmpty()), "the shout");
+					helper.assertTrue(spotter.get().mob().gestures(EnemyGesture.SCREAM) >= 1, "stage 8: the shout was played");
 				})
 				.then("on its way", () -> horizontal(helperEnemy.get().mob().position(), at(round, 16, 24)) > 2.0, () -> round.finish(RoundOutcome.ABORTED))
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))

@@ -1,2 +1,26 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line;
 # "*" prints every frame). Emptied once the stage is accepted and the references are updated from its run.
+prod/enemy-dummy
+prod/enemy-overlay
+prod/enemy-chase
+prod/enemy-free
+prod/enemy-search
+prod/hospital-shelest-away
+prod/hospital-shelest-lamp
+prod/menagerie-parade
+prod/menagerie-brute
+prod/menagerie-listener
+prod/menagerie-crawler
+prod/menagerie-whisperer
+pack/enemy-dummy
+pack/enemy-overlay
+pack/enemy-chase
+pack/enemy-free
+pack/enemy-search
+pack/hospital-shelest-away
+pack/hospital-shelest-lamp
+pack/menagerie-parade
+pack/menagerie-brute
+pack/menagerie-listener
+pack/menagerie-crawler
+pack/menagerie-whisperer

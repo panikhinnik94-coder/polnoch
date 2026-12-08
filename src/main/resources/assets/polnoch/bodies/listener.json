@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:listener",
+  "animations": "polnoch:listener",
+  "texture": "polnoch:textures/entity/listener.png",
+  "glow": "polnoch:textures/entity/listener_glow.png",
+  "shadow": 0.4
+}

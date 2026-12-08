@@ -877,6 +877,7 @@ public final class Enemies {
 		Noise noise = this.host.noise(mob.getEyePosition(), NoiseKind.SHOUT, brain.definition().shoutRadius(), Optional.empty());
 		this.alarms.put(noise.serial(), new Alarm(brain, target.getUUID(), target.position(), now()));
 		this.host.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.9F, 1.6F);
+		mob.gesture(EnemyGesture.SCREAM, 0);
 	}
 
 	/** The alarm behind a shout noise. */
@@ -1019,7 +1020,14 @@ public final class Enemies {
 
 			grab.progress = Math.max(0.0, grab.progress - STRUGGLE_FADE);
 
-			if (grab.ticks >= Math.round(attacks.grabSeconds() * 20) || grab.brain.dragged()) {
+			int grabTicks = (int) Math.round(attacks.grabSeconds() * 20);
+
+			if (!grab.brain.definition().behavior().drags() && grab.ticks == Math.max(1, grabTicks - grab.brain.throwLead())) {
+				// Stage 8: the heave starts ahead, so the fling of the animation comes with the throw.
+				grab.brain.mob().gesture(EnemyGesture.THROW, 0);
+			}
+
+			if (grab.ticks >= grabTicks || grab.brain.dragged()) {
 				if (grab.brain.definition().behavior().drags()) {
 					takeAway(grab, player.get());
 				} else {

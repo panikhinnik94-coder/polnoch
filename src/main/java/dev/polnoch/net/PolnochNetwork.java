@@ -25,7 +25,7 @@ import dev.polnoch.Polnoch;
  * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
  */
 public final class PolnochNetwork {
-	public static final int PROTOCOL_VERSION = 13;
+	public static final int PROTOCOL_VERSION = 14;
 	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
 	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
 

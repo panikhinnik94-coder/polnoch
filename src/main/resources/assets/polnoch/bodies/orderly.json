@@ -1,0 +1,13 @@
+{
+  "model": "polnoch:orderly",
+  "animations": "polnoch:orderly",
+  "texture": "polnoch:textures/entity/orderly.png",
+  "glow": "polnoch:textures/entity/orderly_glow.png",
+  "looks": {
+    "rust": {"model": "polnoch:orderly_rust", "texture": "polnoch:textures/entity/orderly_rust.png", "glow": "polnoch:textures/entity/orderly_rust_glow.png"},
+    "silence": {"model": "polnoch:orderly_silence", "texture": "polnoch:textures/entity/orderly_silence.png", "glow": "polnoch:textures/entity/orderly_silence_glow.png"},
+    "depth": {"model": "polnoch:orderly_depth", "texture": "polnoch:textures/entity/orderly_depth.png", "glow": "polnoch:textures/entity/orderly_depth_glow.png"},
+    "pines": {"model": "polnoch:orderly_pines", "texture": "polnoch:textures/entity/orderly_pines.png", "glow": "polnoch:textures/entity/orderly_pines_glow.png"}
+  },
+  "shadow": 0.45
+}

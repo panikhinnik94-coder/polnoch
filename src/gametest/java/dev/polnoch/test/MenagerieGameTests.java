@@ -32,6 +32,7 @@ import dev.polnoch.door.Doors;
 import dev.polnoch.enemy.BehaviorNode;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.enemy.EnemyGesture;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.interaction.InteractionManager;
@@ -465,6 +466,7 @@ public class MenagerieGameTests {
 					helper.assertTrue(states.contains(EnemyState.HIDING_SEARCH), "it came to search: " + states);
 					helper.assertTrue(round.level().getBlockState(round.toWorld(LOCKER).above()).isAir(), "both halves are gone");
 					helper.assertTrue(SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, "the player is out in the open");
+					helper.assertTrue(brute.get().mob().gestures(EnemyGesture.SMASH) >= 1, "stage 8: the fists came down on it");
 				})
 				.then("grabbed", () -> round.enemies().grabbed(player.getUUID()), () -> {
 					brute.get().stun(100);
@@ -504,6 +506,7 @@ public class MenagerieGameTests {
 				.then("thrown", () -> events.stream().anyMatch(event -> event.kind() == EventKind.THROWN), () -> {
 					helper.assertTrue(!round.enemies().grabbed(player.getUUID()), "out of its grip");
 					helper.assertTrue(player.getHealth() < player.getMaxHealth(), "the throw hurts");
+					helper.assertValueEqual(brute.get().mob().gestures(EnemyGesture.THROW), 1, "stage 8: the throw was played");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
@@ -658,6 +661,7 @@ public class MenagerieGameTests {
 					helper.assertTrue(Math.abs(battery - 0.6) < 0.05, "it took 40 percent of the charge: " + battery);
 					helper.assertTrue(events.stream().filter(event -> event.kind() == EventKind.STOLEN).allMatch(event -> event.player()
 							.equals(Optional.of(lone.getUUID()))), "from the one alone");
+					helper.assertTrue(whisperer.get().mob().gestures(EnemyGesture.STEAL) >= 1, "stage 8: the snatch was played");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
