@@ -14,3 +14,7 @@ class net.minecraft.client.Options
 find ^net\.minecraft\.client\.renderer\.LightCoords
 find LightTexture
 find ^net\.minecraft\.util\.LightCoords
+class net.minecraft.world.level.Level
+class net.minecraft.server.level.ServerLevel
+class net.minecraft.client.renderer.entity.EntityRenderDispatcher
+class net.minecraft.client.renderer.entity.EntityRenderers
