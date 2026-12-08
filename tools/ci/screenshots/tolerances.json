@@ -797,10 +797,10 @@
    ]
   },
   "prod/hospital-shelest-away": {
-   "mean": 3.3,
+   "mean": 6.1,
    "share": 2.0,
    "seen": [
-    1.88,
+    3.75,
     0.0
    ]
   },
