@@ -1421,8 +1421,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	 * in the dark, where only what glows on them shows; through the night vision device; then in key poses of their
 	 * animations. The models are dummies without a mind, each holding a pose ({@code show}); the player stays in play (the
 	 * night vision device is theirs; «Шептун» shows in the light frames because they also have the game's night vision).
-	 * Then, out of play, the player watches an orderly grab the test teammate in a pen of the menagerie and throw them: the
-	 * teammate's body moves with its animation (held, then flung).
+	 * Then, out of play, the player watches from the side as an orderly grabs the test teammate in a pen of the menagerie
+	 * and throws them: the teammate's body moves with its animation (held, then flung).
 	 */
 	private static void playTurntable(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
@@ -1443,7 +1443,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch gear battery " + me + " 100");
 		int fov = context.computeOnClient(client -> client.options.fov().get());
 		context.runOnClient(client -> client.options.fov().set(TurntableClientChecks.FOV));
-		context.waitTicks(20);
+		// The models alone: no panels, no hand (the night vision frame shows the device's filter, a part of the HUD).
+		context.runOnClient(client -> client.options.hideGui = true);
+		context.waitTicks(40);
 
 		for (int group = 0; group < TurntableClientChecks.GROUPS.size(); group++) {
 			int index = group;
@@ -1464,16 +1466,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> TurntableClientChecks.face(s, 0.0F));
 			server.runCommand("effect clear " + me + " minecraft:night_vision");
 			server.runOnServer(s -> TurntableClientChecks.lights(s, false));
-			context.waitTicks(15);
+			// The light of a few thousand blocks reaches the client in light updates: give them time.
+			context.waitTicks(30);
 			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-dark");
 			context.getInput().pressKey(ClientGear.nightVisionKey());
 			context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+			context.runOnClient(client -> client.options.hideGui = false);
 			context.waitTicks(15);
 			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-nv");
+			context.runOnClient(client -> client.options.hideGui = true);
 			context.getInput().pressKey(ClientGear.nightVisionKey());
 			context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 			server.runOnServer(s -> TurntableClientChecks.lights(s, true));
 			server.runCommand("effect give " + me + " minecraft:night_vision infinite 0 true");
+			context.waitTicks(30);
 
 			// Key poses of their animations, from three-quarters.
 			for (int set = 0; set < 2; set++) {
@@ -1489,14 +1495,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		server.runCommand("effect clear " + me + " minecraft:night_vision");
-		context.runOnClient(client -> client.options.fov().set(fov));
+		context.runOnClient(client -> {
+			client.options.fov().set(fov);
+			client.options.hideGui = false;
+		});
 
 		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them.
 		server.runCommand("polnoch trial role " + me + " out");
 		context.waitFor(client -> client.player != null && client.player.isSpectator(), TIMEOUT_TICKS);
 		context.waitFor(client -> client.getCameraEntity() != null && client.getCameraEntity() != client.player, TIMEOUT_TICKS);
 		server.runOnServer(TurntableClientChecks::demolish);
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 57, 1, 10)), 180.0F, 12.0F);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 61, 1, 5)), 90.0F, 8.0F);
 		context.waitTicks(40);
 		context.waitFor(client -> client.getCameraEntity() == client.player, TIMEOUT_TICKS);
 		int holder = server.computeOnServer(TurntableClientChecks::grabScene);
@@ -2209,8 +2218,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		private static final int TOP = 8;
 		/** The row of models and where the camera stands. */
 		private static final double ROW_Z = 6.5;
-		private static final double CAMERA_Z = 13.5;
-		private static final double SPACING = 2.5;
+		private static final double CAMERA_Z = 14.0;
+		private static final double SPACING = 2.3;
 		private static final List<EnemyEntity> SHOWN = new java.util.ArrayList<>();
 
 		private TurntableClientChecks() {

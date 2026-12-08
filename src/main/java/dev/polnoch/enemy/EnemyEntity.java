@@ -249,7 +249,10 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 		return new BodyRotationControl(this) {
 			@Override
 			public void clientTick() {
-				// The body faces where the brain says.
+				// The body faces where the brain turned it. The server sets the body and the yaw together
+				// (customServerAiStep), and a client gets only the yaw: so the body follows the yaw on both sides. Before
+				// stage 8 the body of an enemy stayed on every client as it was when it appeared (the game turns it here).
+				EnemyEntity.this.yBodyRot = EnemyEntity.this.getYRot();
 			}
 		};
 	}
