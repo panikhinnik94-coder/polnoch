@@ -6,11 +6,14 @@
 
 `.github/workflows/ci.yml` на каждый пуш (кроме веток `probe/**`), три job:
 
-1. **build** — проверка обёртки Gradle; `tools/gen_textures.py --check`, `tools/gen_models.py --check`, `tools/gen_maps.py --check` и `tools/check_lang.py`; `./gradlew build`
-   (компиляция и серверные GameTest с JUnit-отчётом); `tools/check_logs.py` по логу GameTest; с этапа 22 — карты двух
-   записанных раундов (прогон бота по корпусу, сид 7101, и тест бюджета тика, сид 2201): `tools/round_report.py`
+1. **build** — проверка обёртки Gradle; `tools/gen_textures.py --check`, `tools/gen_models.py --check`, `tools/gen_maps.py --check` и `tools/check_lang.py`;
+   с этапа 12 — `tools/test_maps.py` (тесты инструментов карт); `./gradlew build`
+   (компиляция и серверные GameTest с JUnit-отчётом); `tools/check_logs.py` по логу GameTest; с этапа 12 — сводка ночного
+   прогона сборки (`tools/nightly_report.py --expect 3`: один сид флигеля в каждой манере, в отчёт job); с этапа 22 —
+   карты двух записанных раундов (прогон бота по корпусу, сид 7101, и тест бюджета тика, сид 2201): `tools/round_report.py`
    рисует их и печатает сводку, картинки идут в лог. Артефакты: jar, логи, отчёт, записи раундов и их карты
-   (`build/reports/`), превью текстур.
+   (`build/reports/`, с этапа 12 там же числа карт `build/reports/maps/`), отчёт ночного прогона (`build/nightly/`),
+   превью текстур и карт.
 2. **client** — Xvfb и Mesa (Vulkan на процессоре); `runProductionClientGameTest`; проверка лога; скачивание клиентских модов
    сборки (`pack/build_pack.py --resolve-only`); `runPackClientGameTest`; проверка лога; с этапа 22 — сравнение
    скриншотов с эталонами (`tools/ci/compare_screenshots.py`, см. [testing.md](testing.md#эталонные-скриншоты)).
@@ -23,7 +26,8 @@
 перечислены в `tools/log-allowlist.txt`, у каждого — причина. Кроме того, в логах обязаны быть строки: сервер GameTest
 и серверный пакет — `Content loaded: … (0 errors)` с числом записей каждого типа (у сервера GameTest с тестовым набором
 данных `enemy=2, behavior_tree=2`, у серверного пакета — `enemy=1, behavior_tree=1`); сервер GameTest — строка бюджета
-тика `Tick budget with 4 players and 10 enemies on polnoch:white_block`; серверный пакет — `network protocol 10`;
+тика `Tick budget with 4 players and 10 enemies on polnoch:white_block` и (этап 12) итог ночного прогона
+`The night of polnoch:white_annex: 3 rounds`; серверный пакет — `network protocol 11`;
 клиент — `Polnoch client gametest passed (variant prod|pack)`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.
@@ -50,6 +54,17 @@ Minecraft. Иначе `setup-gradle` находит уже созданный `~
 и jar в GitHub Releases. По кнопке тег создаёт сам workflow; если релиз уже создан вручную на GitHub, файлы и заметки
 добавляются в него, повторный запуск перезаливает файлы. Сессия Claude теги не пушит (прокси песочницы отвечает 403),
 поэтому релиз запускает владелец.
+
+### Ночные прогоны
+
+`.github/workflows/nightly.yml` (этап 12) — каждую ночь в 02:47 UTC и кнопкой Actions → Nightly → Run workflow
+(поля: сидов на карту и манеру, по умолчанию 8; карты через запятую): `./gradlew runGameTest
+-Ppolnoch.nightly.seeds=N -Ppolnoch.nightly.maps=…` — все серверные GameTest, а с ними `NightlyGameTests`: пары ботов
+трёх манер против санитаров каждой карты на N сидах (8 сидов × 3 манеры × 3 карты = 72 раунда). Сводка
+`tools/nightly_report.py` — в отчёте job: доля пройденных раундов, обнаружения, растяжки, время раунда, бюджет тика
+(в среднем, 95 % тиков, худший тик против 15 мс дорожной карты), клетки пути и звука за тик, доля путей ботов по графу
+комнат и непройденные раунды с причиной. Артефакт `nightly-report`: строки раундов, отчёт и лог сервера. Проигранные
+раунды job не валят — валят упавший тест, раунд, который не кончился, и ошибки в логе.
 
 Прогоны CI одной ветки отменяют предыдущий незаконченный; CI внутри релиза идёт в своей группе и не отменяется
 (`concurrency` в `ci.yml`). Релизы выполняются по одному.

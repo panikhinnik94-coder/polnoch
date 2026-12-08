@@ -13,7 +13,7 @@
 | [registries.md](architecture/registries.md) | Реестры: блоки, предметы, сущности, attachments, измерения; конфиг `config/polnoch.json` |
 | [content.md](architecture/content.md) | Загрузчик JSON-контента: проверки и ошибки, типы `balance`, `enemy`, `behavior_tree`, `habit`, `consumable`, `module`, `loot` |
 | [trial.md](architecture/trial.md) | Испытание: раунд и его машина состояний, подсистемы раунда и шина событий, запись раунда, бюджет тика, лобби, ловушки, павильоны, сессия игрока, цели, скрипт и режиссёр, формат файла испытания |
-| [maps.md](architecture/maps.md) | Карты: шаблоны в коде и из файлов генератора, правила, которые проверяет генератор |
+| [maps.md](architecture/maps.md) | Карты: шаблоны, пакет карты, граф комнат, генератор, проверки и метрики карты, редактор в игре |
 | [body.md](architecture/body.md) | Тело испытуемого: стадии здоровья, выносливость, ходы, без сознания и подъём, позы и камера |
 | [interactions.md](architecture/interactions.md) | Взаимодействия (удержание, подсказки), двери Института, метки команды |
 | [stealth.md](architecture/stealth.md) | Скрытность: поле света, заметность, шаги и шум, укрытия, дыхание, что спрашивает ИИ, оверлей отладки |
@@ -22,9 +22,9 @@
 | [network.md](architecture/network.md) | Сеть: версия протокола, пакеты, синхронизируемые attachments |
 | [commands.md](architecture/commands.md) | Команда `/polnoch` и права |
 | [client.md](architecture/client.md) | Клиент: панели HUD, экраны, клавиши, отрисовщики, клиентские mixin |
-| [testing.md](architecture/testing.md) | Автотесты: серверные GameTest, клиентский тест, тестовые игроки и боты, эталонные скриншоты |
-| [ci.md](architecture/ci.md) | CI и релиз, сборка `.mrpack` и серверного пакета |
-| [tools.md](architecture/tools.md) | Скрипты `tools/`: генераторы ассетов и карт, проверки, отчёт о раунде |
+| [testing.md](architecture/testing.md) | Автотесты: серверные GameTest, клиентский тест, тестовые игроки и боты, эталонные скриншоты, тесты инструментов карт и ночные прогоны |
+| [ci.md](architecture/ci.md) | CI и релиз, ночные прогоны ботов, сборка `.mrpack` и серверного пакета |
+| [tools.md](architecture/tools.md) | Скрипты `tools/`: генераторы ассетов и карт, пакет карты, проверки, отчёт о раунде, сводка ночных прогонов |
 
 Как всё связано, коротко. Сервер решает всё: `TrialManager` тикает раунды, раунд (`Round`) — свои подсистемы по
 порядку (тела, зоны, цели, скрипт, режиссёр, метки, чувства, враги, снаряжение, ловушки, запись) и разбирает шину
@@ -93,25 +93,26 @@
 | `dev.polnoch.trial.instance` | Павильоны: пул измерений `InstancePool`, занятый павильон `TrialInstance`, установка и сброс карты пачками `BlockPlacer` |
 | `dev.polnoch.trial.script` | Скрипт испытания: шина событий, триггеры, условия, действия, таймеры, триггер-зоны (`ZoneTracker`), режиссёр сцен (`Director`) |
 | `dev.polnoch.objective` | Цели: этапы и задачи из JSON, семь типов задач, выбор мест по сиду (`SlotPicker`), `ObjectiveTracker` |
-| `dev.polnoch.map` | Шаблоны карт (`MapTemplate`: блоки, точки появления, объекты, слоты, зоны, подсказки врагам, места растяжек, комнаты), `TrialMaps`, карта в коде `PolygonZero`, карты из файлов генератора — `MapFile`, `WhiteWing` (этап 6) и `WhiteBlock` (v0.2.0) |
+| `dev.polnoch.map` | Шаблоны карт (`MapTemplate`: блоки, точки появления, объекты, слоты, зоны, подсказки врагам, места растяжек, комнаты), `TrialMaps`; с этапа 12 — пакет карты (`MapPackage`: `map.json` и `blocks.bin`) и граф комнат (`RoomGraph`: области и проходы); карты из пакетов: `PolygonZero`, `WhiteWing` (этап 6), `WhiteBlock` (v0.2.0), `WhiteAnnex` (этап 12, генератор) |
 | `dev.polnoch.player` | Роли игрока в раунде, снимок для возврата (`PlayerSnapshot`), привычки (`Habit` — id и слоты, `HabitDefinition` — файл привычки), числа, которые меняют привычки (`Stat`, `Stats`), Data Attachments |
 | `dev.polnoch.body` | Тело испытуемого (этап 2): стадии здоровья, выносливость, без сознания и подъём (`Body`), состояние для клиентов (`BodyState`, `StaminaState`), планировщик ходов (`MotionPlanner`), позы (`BodyPoses`) |
 | `dev.polnoch.interaction` | Взаимодействия с блоками и сущностями: удержание с кольцом, нажатие, подсказки, прерывание (`InteractionManager`, `Interaction`, `InteractionProvider`) |
 | `dev.polnoch.door` | Двери Института: блок `InstituteDoorBlock`, чтение и смена дверей (`Doors`), что игрок делает с дверью (`DoorInteractions`) |
 | `dev.polnoch.ping` | Метки команды (`Pings`, виды `PingKind`) |
-| `dev.polnoch.stealth` | Скрытность (этап 3): заметность (`Exposure`), шаги, укрытия и дыхание игрока (`Concealment`, `StealthState`), поверхности (`Surface`), шум (`NoiseKind`, `Noise`) и его путь сквозь стены (`SoundField`), всё для ИИ (`Senses`); с этапа 22 — поле света раунда (`LightField`) |
+| `dev.polnoch.stealth` | Скрытность (этап 3): заметность (`Exposure`), шаги, укрытия и дыхание игрока (`Concealment`, `StealthState`), поверхности (`Surface`), шум (`NoiseKind`, `Noise`) и его путь сквозь стены (`SoundField`; с этапа 12 на картах с графом — по комнатам, `RoomSound`), всё для ИИ (`Senses`); с этапа 22 — поле света раунда (`LightField`) |
 | `dev.polnoch.stealth.block` | Укрытия и громкие полы: шкафчик (`LockerBlock`), ящик (`CrateBlock`), койка (`CotBlock`), слой на полу (`LayerBlock`: битое стекло, лужа); общий интерфейс `HidingBlock` |
-| `dev.polnoch.enemy` | ИИ врагов (этап 4): описание врага из JSON (`EnemyDefinition`), тело (`EnemyEntity`), разум (`EnemyBrain`: чувства, память, переходы состояний, атаки; с этапа 22 решает дерево поведения — `BehaviorTree`, `BehaviorNode` и узлы-листья `PatrolNode`, `ChaseNode`…), свой поиск пути с дверями (`EnemyPaths`, `EnemyNavigator`), враги раунда и всё, что они делают вместе (`Enemies`: появление, тревога, раздача точек и укрытий, захват), укрытия, как их знает враг (`HidingSpot`) |
+| `dev.polnoch.enemy` | ИИ врагов (этап 4): описание врага из JSON (`EnemyDefinition`), тело (`EnemyEntity`), разум (`EnemyBrain`: чувства, память, переходы состояний, атаки; с этапа 22 решает дерево поведения — `BehaviorTree`, `BehaviorNode` и узлы-листья `PatrolNode`, `ChaseNode`…), свой поиск пути с дверями (`EnemyPaths`, с этапа 12 — сначала по графу комнат; `EnemyNavigator`), враги раунда и всё, что они делают вместе (`Enemies`: появление, тревога, раздача точек и укрытий, захват), укрытия, как их знает враг (`HidingSpot`) |
 | `dev.polnoch.gear` | Снаряжение (этап 5): ПНВ, модуль, помутнение и отмычка игрока (`Gear`, состояние для клиента `GearState`), раскладка инвентаря раунда (`Kit`), выбор снаряжения (`Loadout`), модули раунда (`Modules`), лут (`Loot`, `LootTable`, блоки `LootContainerBlock`), мини-игра отмычки (`Lockpicking`), капкан (`SnareBlock`), файлы расходников и модулей (`ConsumableDefinition`, `ModuleDefinition`), время применения для клиента (`GearRules`), что игрок делает руками (`GearInteractions`) |
 | `dev.polnoch.trap` | Блоки ловушек (этап 6): растяжка с бутылками (`TripwireBlock`); что с ней происходит в раунде — `trial.Traps` |
 | `dev.polnoch.entity` | Сущности мода: брошенная бутылка или кирпич (`ThrownDistraction`), баллончик «Тумана» и приманка «Сверчка» (`ThrownGadget`) |
-| `dev.polnoch.item` | Предметы с поведением: бросаемые бутылка и кирпич (`DistractionItem`), расходники, которые применяют удержанием (`ConsumableItem`) |
+| `dev.polnoch.item` | Предметы с поведением: бросаемые бутылка и кирпич (`DistractionItem`), расходники, которые применяют удержанием (`ConsumableItem`), «Разметчик» редактора карт (`MarkerItem`, этап 12) |
+| `dev.polnoch.editor` | Редактор карт в игре (этап 12): сессии правки в павильонах (`MapEditor`, `EditSession`), изменяемая разметка (`MapMarkup`), валидатор разметки на блоках (`MapValidator`), экспорт пакета |
 | `dev.polnoch.mixin` | Mixin общего кода: `PlayerMixin` (поза и ход тела) |
 | `dev.polnoch.net` | Версия сетевого протокола, регистрация и отправка пакетов |
 | `dev.polnoch.debug` | Режим отладки сервера |
-| `dev.polnoch.command` | Команда `/polnoch` и её ветки `trial`, `enemy`, `gear`, `lobby` и (этап 22) `light` |
-| `dev.polnoch.client` | Клиентская точка входа, состояние с сервера; `hud` (панели), `body` (ходы, позы, камера), `interaction`, `ping`, `stealth`, `enemy` (отрисовка санитара, данные оверлея ИИ, борьба в захвате), `gear` (клавиши снаряжения, отмычка, метки «Эха», экран выбора), `lobby` (клавиша и экран лобби), `atmosphere` (звуки здания, тёмные края экрана), `mixin` (клиентские mixin) |
-| `dev.polnoch.test` | Серверные GameTest и клиентский тест; боты, которые проходят раунд (`Bot`, этап 6); `test.mixin` — mixin только для тестов |
+| `dev.polnoch.command` | Команда `/polnoch` и её ветки `trial`, `enemy`, `gear`, `lobby`, (этап 22) `light` и (этап 12) `map` |
+| `dev.polnoch.client` | Клиентская точка входа, состояние с сервера; `hud` (панели), `body` (ходы, позы, камера), `interaction`, `ping`, `stealth`, `enemy` (отрисовка санитара, данные оверлея ИИ, борьба в захвате), `gear` (клавиши снаряжения, отмычка, метки «Эха», экран выбора), `lobby` (клавиша и экран лобби), `atmosphere` (звуки здания, тёмные края экрана), `editor` (разметка редактора карт, этап 12), `mixin` (клиентские mixin) |
+| `dev.polnoch.test` | Серверные GameTest и клиентский тест; боты, которые проходят раунд (`Bot`, этап 6; с этапа 12 — три манеры и ночные прогоны `NightlyGameTests`); `test.mixin` — mixin только для тестов |
 
 Дальше по дорожной карте добавятся `progression`, `hub`; ведущие (этапы 15–19) встанут в `enemy` рядом с санитаром:
 новый враг — это файл `enemy`, дерево поведения в JSON и, если нужно новое умение, новый лист дерева.
@@ -121,9 +122,9 @@
 `Polnoch.onInitialize()`: конфиг → реестры (блоки, предметы, сущности) → Data Attachments → загрузчик контента →
 сеть → режим отладки → взаимодействия (`InteractionManager.init`) → испытания (`TrialManager.init`, подписка на события
 сервера и игроков; регистрирует свой поставщик взаимодействий первым) → снаряжение (поставщик `GearInteractions`: лут,
-отмычка, шокер) → двери (поставщик `DoorInteractions`) → команды.
+отмычка, шокер) → двери (поставщик `DoorInteractions`) → редактор карт (`MapEditor.init`, этап 12) → команды.
 Клиент (`PolnochClient`): приём пакетов → тело (`ClientBody`) → взаимодействия → метки → скрытность (`ClientStealth`, клавиша
 дыхания) → враги (`ClientEnemies`) → снаряжение (`ClientGear`: клавиши N, R, K) → отрисовщики брошенных предметов,
 приманок и санитара → панели HUD. С этапа 6 после снаряжения идут лобби (`ClientLobby`, клавиша J) и атмосфера
-(`ClientAtmosphere`), последней панелью — экран итогов (`ResultsHud`).
+(`ClientAtmosphere`), с этапа 12 — разметка редактора (`ClientMapEditor`, панель `MapEditorHud` перед экраном итогов), последней панелью — экран итогов (`ResultsHud`).
 Конфиг первым, потому что его читают остальные. Клиент (`PolnochClient`) регистрирует приём пакетов и HUD.

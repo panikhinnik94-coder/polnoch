@@ -21,7 +21,8 @@
 
 Сломанный файл пропускается, остальные загружаются. В лог — по строке ERROR на каждую проблему:
 `Content error [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'`,
-затем итог `Content loaded: balance=1, trial=3, enemy=1, behavior_tree=1, habit=12, consumable=9, module=6, loot=8 (0 errors)`
+затем итог `Content loaded: balance=1, trial=4, enemy=1, behavior_tree=1, habit=12, consumable=9, module=6, loot=8 (0 errors)`
+(с этапа 12 испытаний четыре: Полигон-0, малое крыло, корпус и флигель генератора `white_annex`, отладочная)
 (у сервера GameTest с тестовым набором данных — `enemy=2, behavior_tree=2`). `ContentManager.lastReport()` хранит итог для команды и тестов.
 
 Новый тип контента: запись-record с Codec на `PolnochCodecs.field/strict`, метод валидации на `Checks`,
