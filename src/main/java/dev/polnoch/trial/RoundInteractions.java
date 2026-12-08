@@ -55,9 +55,10 @@ final class RoundInteractions implements InteractionProvider {
 		}
 
 		return switch (target) {
-			case InteractionTarget.OfBlock block -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object))
-					.or(() -> round.traps().interaction(player, block.pos()))
+			// Stage 7: a trap or a camera panel first — their places are objects of the map too.
+			case InteractionTarget.OfBlock block -> round.traps().interaction(player, block.pos())
 					.or(() -> round.cameras().interaction(player, block.pos()))
+					.or(() -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object)))
 					.or(() -> round.props().interaction(player, block.pos()))
 					.or(() -> round.senses().enter(player, block.pos()))
 					.or(() -> noMenu(player, block.pos()));

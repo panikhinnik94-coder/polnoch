@@ -110,7 +110,8 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	/** How a climbing body clings where it is now: ceiling over it, floor under it, else a wall. */
 	public static byte climbOf(Level level, EnemyEntity mob) {
 		BlockPos feet = BlockPos.containing(mob.getX(), mob.getY() + 0.05, mob.getZ());
-		BlockPos head = BlockPos.containing(mob.getX(), mob.getBoundingBox().maxY + 0.05, mob.getZ());
+		// A body on its way along a ceiling hangs a little lower than it rests: the ceiling is within a third of a block.
+		BlockPos head = BlockPos.containing(mob.getX(), mob.getBoundingBox().maxY + 0.3, mob.getZ());
 		boolean floor = solid(level, feet.below()) && mob.getY() - feet.getY() < 0.25;
 		boolean ceiling = solid(level, head) && !floor;
 

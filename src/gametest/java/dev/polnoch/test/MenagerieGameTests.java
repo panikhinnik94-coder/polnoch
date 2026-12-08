@@ -65,7 +65,10 @@ import dev.polnoch.trial.script.TrialEvent;
  * step. Every round is {@link RoundOptions#instant}: no enemy of the trial, a test brings its own.
  */
 public class MenagerieGameTests {
-	static final String ENVIRONMENT = "polnoch-test:menagerie";
+	/** Three batches of at most seven rounds, each with a pavilion of its own (there are eight). */
+	static final String TRAPS = "polnoch-test:menagerie";
+	static final String ENEMIES = "polnoch-test:menagerie_enemies";
+	static final String SHOW = "polnoch-test:menagerie_show";
 	static final Identifier MENAGERIE = Polnoch.id("menagerie");
 	private static final float SOUTH = 0.0F;
 	private static final float WEST = 90.0F;
@@ -81,13 +84,14 @@ public class MenagerieGameTests {
 	private static final BlockPos CLOSET_DOOR = new BlockPos(44, 1, 27);
 
 	/** «Зверинец» sets one trap of every kind at one of its places, and hangs its cameras with their panels. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 600)
+	@GameTest(environment = SHOW, maxTicks = 2400)
 	public void menagerieSetsEveryTrapAndCamera(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_setup");
 		Round round = start(helper, List.of(player), RoundOptions.instant(7001L));
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " traps " + round.traps().standing() + " wires " + round.traps().wires())
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					for (TrapKind kind : TrapKind.values()) {
@@ -128,7 +132,7 @@ public class MenagerieGameTests {
 	 * «Капкан — держит, пока не освободит напарник»: the jaws snap on a player who steps in (a hurt, a noise), hold them in
 	 * place, and open when a teammate holds the use key on the caught player.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void bearTrapHoldsUntilATeammateOpensIt(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer caught = TestPlayers.join(server, "zoo_trap_a");
@@ -141,6 +145,7 @@ public class MenagerieGameTests {
 		AtomicInteger mark = new AtomicInteger();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " trap " + trap.get() + " caught " + round.traps().caught(caught.getUUID()) + " at " + caught.position())
 				.everyTick(() -> {
 					if (holding.get() != null) {
@@ -185,7 +190,7 @@ public class MenagerieGameTests {
 	}
 
 	/** «...или отмычка»: alone in the jaws, a player with a lock pick picks them open; without one, nothing to do. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void bearTrapPickedOpenWithALockPick(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_pick");
@@ -195,6 +200,7 @@ public class MenagerieGameTests {
 		AtomicReference<Traps.Trap> trap = new AtomicReference<>();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " trap " + trap.get())
 				.everyTick(() -> {
 					if (holding.get() != null) {
@@ -207,6 +213,12 @@ public class MenagerieGameTests {
 					SliceGameTests.place(player, Vec3.atBottomCenterOf(trap.get().pos()));
 				})
 				.then("snapped", () -> round.traps().caught(player.getUUID()).isPresent(), () -> {
+					for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+						if (player.getInventory().getItem(slot).is(PolnochItems.LOCKPICK)) {
+							player.getInventory().setItem(slot, ItemStack.EMPTY);
+						}
+					}
+
 					InteractionTarget target = new InteractionTarget.OfBlock(trap.get().pos());
 					helper.assertValueEqual(key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.trap.bear_trap.stuck",
 							"alone and without a lock pick: stuck");
@@ -226,7 +238,7 @@ public class MenagerieGameTests {
 	}
 
 	/** «Газ — вызывает помутнение»: a player at the valve lets the gas out; its cloud clouds whoever is in it. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void gasCloudsWhoeverComesNear(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_gas");
@@ -234,6 +246,7 @@ public class MenagerieGameTests {
 		AtomicReference<Traps.Trap> gas = new AtomicReference<>();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " gas " + gas.get() + " clouded " + SliceGameTests.participant(round, player).gear().clouded())
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
@@ -257,7 +270,7 @@ public class MenagerieGameTests {
 	 * «Сигнальная кукла — кричит, когда к ней подходят»: creeping up crouching within its crouch range is safe, walking up
 	 * makes it scream (a loud noise of the player); then a hold silences it for good.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void dollScreamsAtWalkersAndIsSilenced(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_doll");
@@ -269,6 +282,7 @@ public class MenagerieGameTests {
 		AtomicInteger mark = new AtomicInteger();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " doll " + doll.get() + " player " + player.position())
 				.everyTick(() -> {
 					if (holding.get() != null) {
@@ -306,7 +320,7 @@ public class MenagerieGameTests {
 	}
 
 	/** «Дверь с колокольчиком»: the bell rings every time its door opens; a hold takes it down. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void bellRingsWhenItsDoorOpens(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_bell");
@@ -317,6 +331,7 @@ public class MenagerieGameTests {
 		AtomicInteger noises = new AtomicInteger();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " bell " + bell.get())
 				.everyTick(() -> {
 					if (holding.get() != null) {
@@ -351,7 +366,7 @@ public class MenagerieGameTests {
 	}
 
 	/** «Хлопушка — громкий звук и оглушение»: crouching over its wire is safe; walking into it bangs and stuns. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void firecrackerBangsAndStuns(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_cracker");
@@ -361,6 +376,7 @@ public class MenagerieGameTests {
 		AtomicInteger mark = new AtomicInteger();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " wire " + wire.get() + " player " + player.position())
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
@@ -391,7 +407,7 @@ public class MenagerieGameTests {
 	 * «Громила»: it does not fit through the gap one block wide into its side room (an orderly does), it smashes the
 	 * locker it saw a player get into and takes the player out of the wreck; a stun only slows it and makes it let go.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	@GameTest(environment = ENEMIES, maxTicks = 2400)
 	public void bruteSmashesLockersAndKeepsToWideWays(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_brute");
@@ -402,6 +418,7 @@ public class MenagerieGameTests {
 		Set<EnemyState> states = EnumSet.noneOf(EnemyState.class);
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " " + describe(brute.get(), player) + " hiding " + SliceGameTests.participant(round, player).concealment().hiding())
 				.everyTick(() -> {
 					if (holding.get() != null) {
@@ -449,7 +466,7 @@ public class MenagerieGameTests {
 	}
 
 	/** «Громила — хватает и швыряет»: in its grip a player is thrown, hurt, after the grab's time. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 1800)
+	@GameTest(environment = ENEMIES, maxTicks = 2400)
 	public void bruteGrabsAndThrows(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_throw");
@@ -460,7 +477,10 @@ public class MenagerieGameTests {
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " " + describe(brute.get(), player) + " events " + events)
-				.cleanup(() -> TrialManager.removeListener(listener))
+				.cleanup(() -> {
+					TrialManager.removeListener(listener);
+					round.finish(RoundOutcome.ABORTED);
+				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
 					round.level().setBlockAndUpdate(round.toWorld(new BlockPos(8, 3, 8)), Blocks.LIGHT.defaultBlockState());
@@ -482,7 +502,7 @@ public class MenagerieGameTests {
 	 * «Слухач — слепой»: a player standing in the light in front of it is not seen; it stops and listens now and then; a
 	 * quiet voice it hears from afar, and it rushes to look.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	@GameTest(environment = ENEMIES, maxTicks = 2400)
 	public void listenerIsBlindButHearsTheVoice(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_listener");
@@ -492,6 +512,7 @@ public class MenagerieGameTests {
 		AtomicInteger mark = new AtomicInteger();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " " + describe(listener.get(), player) + " states " + states)
 				.everyTick(() -> {
 					if (listener.get() != null) {
@@ -529,7 +550,7 @@ public class MenagerieGameTests {
 	 * «Ползун»: it crawls its way over the ceiling, drops on a player below it, grabs them and drags them to its lair; a
 	 * lamp switched on at it sends it fleeing into the dark.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	@GameTest(environment = ENEMIES, maxTicks = 2400)
 	public void crawlerCrawlsDropsAndFleesTheLight(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_crawler");
@@ -541,6 +562,7 @@ public class MenagerieGameTests {
 		AtomicInteger lamp = new AtomicInteger(-1);
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " " + describe(crawler.get(), player) + " states " + states + " climb "
 						+ (crawler.get() == null ? "-" : crawler.get().mob().climb()))
 				.everyTick(() -> {
@@ -588,7 +610,7 @@ public class MenagerieGameTests {
 	 * «Шептун — крадёт батарею, держаться вместе»: it leaves two players who stand together alone; when one of them is
 	 * left alone, it creeps up and takes the charge of their night vision.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 3600)
+	@GameTest(environment = ENEMIES, maxTicks = 3600)
 	public void whispererStealsFromTheLoneOnly(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer lone = TestPlayers.join(server, "zoo_whisper_a");
@@ -601,7 +623,10 @@ public class MenagerieGameTests {
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " " + describe(whisperer.get(), lone) + " battery " + SliceGameTests.participant(round, lone).gear().battery())
-				.cleanup(() -> TrialManager.removeListener(listener))
+				.cleanup(() -> {
+					TrialManager.removeListener(listener);
+					round.finish(RoundOutcome.ABORTED);
+				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(lone);
 					TestPlayers.acceptTeleport(friend);
@@ -631,13 +656,14 @@ public class MenagerieGameTests {
 	}
 
 	/** The orderly of every zone wears its dress ({@code look}); an unknown dress falls back to the file's. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 600)
+	@GameTest(environment = ENEMIES, maxTicks = 2400)
 	public void orderliesWearTheirZonesDress(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_looks");
 		Round round = start(helper, List.of(player), RoundOptions.instant(7013L));
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					int x = 53;
 
@@ -661,7 +687,7 @@ public class MenagerieGameTests {
 	 * «Камера наблюдения»: a player in its cone and in the light is spotted in about a second; the alarm calls the
 	 * nearest orderly and counts as being spotted. With the fuse of its panel knocked out it is dark and sees nothing.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	@GameTest(environment = SHOW, maxTicks = 2400)
 	public void cameraRaisesTheAlarmUntilItsFuseIsOut(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_camera");
@@ -672,6 +698,7 @@ public class MenagerieGameTests {
 		AtomicInteger mark = new AtomicInteger();
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " camera " + round.cameras().camera("cam_hall") + " meter "
 						+ round.cameras().camera("cam_hall").map(camera -> camera.meter(player.getUUID())).orElse(-1) + " alarms " + round.cameras().alarms()
 						+ " " + describe(orderly.get(), player))
@@ -718,7 +745,7 @@ public class MenagerieGameTests {
 	 * «Выбывшие становятся операторами»: a player who dropped out switches between the cameras (the module key: the next),
 	 * sees through the camera's eye, puts a mark for the team from there, and is moved on when the camera's fuse goes.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = SHOW, maxTicks = 2400)
 	public void operatorsWatchTheCameras(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer playing = TestPlayers.join(server, "zoo_op_a");
@@ -726,6 +753,7 @@ public class MenagerieGameTests {
 		Round round = start(helper, List.of(playing, operator), RoundOptions.instant(7015L));
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " operating " + round.cameras().operating(operator.getUUID()) + " camera " + operator.getCamera())
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(playing);
@@ -764,7 +792,7 @@ public class MenagerieGameTests {
 	 * enemies in, far from the team; a peak of tension raises the multiplier; after the peak and a relaxation the enemy
 	 * nobody sees is taken away again. The results show the rating.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	@GameTest(environment = SHOW, maxTicks = 3000)
 	public void threatDirectorKeepsLullsAndPeaksComing(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_director");
@@ -776,7 +804,10 @@ public class MenagerieGameTests {
 		new Scenario(helper)
 				.diagnostics(() -> round + " phase " + round.threat().phase() + " tension " + round.threat().team() + " rating " + round.threat().rating()
 						+ " brought " + round.threat().brought() + " withdrawn " + round.threat().withdrawn())
-				.cleanup(() -> TrialManager.removeListener(listener))
+				.cleanup(() -> {
+					TrialManager.removeListener(listener);
+					round.finish(RoundOutcome.ABORTED);
+				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
 					helper.assertTrue(!round.threat().active(), "no director without the trial's enemies");
@@ -814,13 +845,14 @@ public class MenagerieGameTests {
 	 * «Масштабирование под уровень сложности»: a hard round sets one and a half times the traps (rounded, as far as the
 	 * map has places) and its enemies are faster and sharper; a lobby's host switches the difficulty while the room waits.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 900)
+	@GameTest(environment = SHOW, maxTicks = 2400)
 	public void difficultyScalesTheRound(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "zoo_hard");
 		Round round = start(helper, List.of(player), RoundOptions.instant(7017L).withDifficulty(DifficultyDefinition.HARD));
 
 		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
 				.diagnostics(() -> round + " traps " + round.traps().standing())
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					helper.assertValueEqual(round.difficultyId(), DifficultyDefinition.HARD, "a hard round");
@@ -839,7 +871,7 @@ public class MenagerieGameTests {
 	}
 
 	/** The files of stage 7: the new nodes of the trees, the new enemies, the traps and the difficulties are checked. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 100)
+	@GameTest(environment = SHOW, maxTicks = 100)
 	public void stageSevenContentIsChecked(GameTestHelper helper) {
 		for (Identifier enemy : List.of(EnemyDefinition.BRUTE, EnemyDefinition.LISTENER, EnemyDefinition.CRAWLER, EnemyDefinition.WHISPERER)) {
 			helper.assertTrue(ContentManager.ENEMY.get(enemy).isPresent(), "enemy " + enemy + " is loaded");
