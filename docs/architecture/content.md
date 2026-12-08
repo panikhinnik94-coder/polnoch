@@ -35,8 +35,9 @@
 
 ## Тип `enemy`
 
-Этап 4. Враг описан файлом `data/<ns>/polnoch/enemy/<id>.json`; первый — `polnoch:orderly` (санитар). Числа санитара —
-в [BIBLE.md](../BIBLE.md) (таблица «Числа врагов»); поля:
+Этап 4. Враг описан файлом `data/<ns>/polnoch/enemy/<id>.json`; первый — `polnoch:orderly` (санитар), с этапа 15 —
+`polnoch:shelest` (Доктор Шелест, ведущий «Корпуса «Белый»»). Числа — в [BIBLE.md](../BIBLE.md) (таблицы «Числа
+врагов» и «Числа Доктора Шелеста»); поля:
 
 | Группа | Поля | Смысл |
 | --- | --- | --- |
@@ -50,6 +51,9 @@
 | `behavior` (необязательно) | `opens_doors`, `breaks_boards`, `searches_hiding_spots`, `shouts`, `follows_blood`, `grabs` | Что враг делает вообще; всё по умолчанию `true` |
 | — | `shout_radius`, `patrol_pause_seconds` | Радиус крика тревоги; остановка на точке маршрута |
 | — | `tree` (необязательно, этап 22) | Дерево поведения врага — запись типа `behavior_tree`; по умолчанию `polnoch:orderly`. Дерева с таким id не загружено — файл врага сломан и пропускается: `tree: behavior tree 'polnoch:x' is not loaded (trees: [...])` |
+| `senses` (этап 15) | `dark_hearing_multiplier` (необязательно, 1) | × силы шума, сделанного в темноте (свет не выше `visibility.dark_light_threshold` баланса) |
+| — | `body` (необязательно, этап 15) | Тело в мире: `polnoch:orderly` (по умолчанию) или `polnoch:shelest` |
+| `lamp` (необязательно, этап 15) | `level`, `range`, `half_angle`, `block_light` (0) | Лампа ведущего: свет луча (1–15), дальность, бл., полуугол конуса, °; свет блоков вокруг головки лампы (0 — нет). См. [enemies.md](enemies.md#ведущий-доктор-шелест) |
 
 Валидатор проверяет диапазоны и связи (`suspicion.alert` ≤ `investigate`, `memory.chase_seconds` ≤ `lose_seconds`);
 ошибки, как у других типов: `memory.chase_seconds: must not be greater than memory.lose_seconds`.

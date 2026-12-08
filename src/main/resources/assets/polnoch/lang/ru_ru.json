@@ -852,7 +852,7 @@
 	"trial.polnoch.white_hospital.msg.power_on.upper": "Свет 2 этажа включён",
 	"trial.polnoch.white_hospital.msg.power_on.lab": "Свет лаборатории включён",
 	"trial.polnoch.white_hospital.msg.power_off.ground": "Свет 1 этажа погас: кто-то опустил рубильник в щитовой",
-	"trial.polnoch.white_hospital.msg.power_off.upper": "Свет 2 этажа погас: рубильник — в чулане у лестницы Б",
+	"trial.polnoch.white_hospital.msg.power_off.upper": "Свет 2 этажа погас: рубильник — в подсобке у лестницы Б",
 	"trial.polnoch.white_hospital.msg.power_off.lab": "Свет лаборатории погас: рубильник — в электрощитовой лаборатории",
 	"trial.polnoch.white_hospital.msg.power_on": "ОТДЕЛЕНИЕ ПОД НАПРЯЖЕНИЕМ",
 	"trial.polnoch.white_hospital.msg.power_on.subtitle": "Ворота в стационар открыты",

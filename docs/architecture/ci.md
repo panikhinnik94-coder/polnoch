@@ -25,9 +25,11 @@
 `tools/check_logs.py` валит прогон на любой строке ERROR/FATAL и на любом исключении; исключения из этого правила
 перечислены в `tools/log-allowlist.txt`, у каждого — причина. Кроме того, в логах обязаны быть строки: сервер GameTest
 и серверный пакет — `Content loaded: … (0 errors)` с числом записей каждого типа (у сервера GameTest с тестовым набором
-данных `enemy=2, behavior_tree=2`, у серверного пакета — `enemy=1, behavior_tree=1`); сервер GameTest — строка бюджета
-тика `Tick budget with 4 players and 10 enemies on polnoch:white_block` и (этап 12) итог ночного прогона
-`The night of polnoch:white_annex: 3 rounds`; серверный пакет — `network protocol 11`;
+данных `trial=5, enemy=4, behavior_tree=4` — с «Часовым» и «Хирургом» тестов, — у серверного пакета — `trial=5, enemy=2,
+behavior_tree=2`); сервер GameTest — строки бюджета тика `Tick budget with 4 players and 10 enemies on
+polnoch:white_block` и (этап 15) `… on polnoch:white_hospital`, прогон бота по больнице (этап 15) `Bot run of
+polnoch:white_hospital: seed 15101, 1 bot` и (этап 12) итог ночного прогона `The night of polnoch:white_annex: 3
+rounds`; серверный пакет — `network protocol 12`;
 клиент — `Polnoch client gametest passed (variant prod|pack)`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.
