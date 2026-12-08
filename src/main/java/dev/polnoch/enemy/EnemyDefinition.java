@@ -1,6 +1,7 @@
 package dev.polnoch.enemy;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -28,6 +29,8 @@ import dev.polnoch.data.PolnochCodecs;
  * @param shoutRadius how far the alarm shout carries, blocks
  * @param patrolPauseSeconds how long it stands at each point of its route
  * @param tree     its behavior tree ({@link BehaviorTree}, stage 22): what it does with all that, by default the orderly's
+ * @param body     its body in the world (stage 15): {@code polnoch:orderly} (by default) or {@code polnoch:shelest}
+ * @param lamp     a lamp it carries (stage 15, Доктор Шелест): its beam lights the players and sees into hiding spots
  */
 public record EnemyDefinition(
 		String name,
@@ -40,10 +43,14 @@ public record EnemyDefinition(
 		Behavior behavior,
 		double shoutRadius,
 		double patrolPauseSeconds,
-		Identifier tree
+		Identifier tree,
+		Identifier body,
+		Optional<Lamp> lamp
 ) {
 	/** «Санитар», the enemy of Полигон-0. */
 	public static final Identifier ORDERLY = Polnoch.id("orderly");
+	/** Доктор Шелест, the host of «Корпус «Белый» (stage 15). */
+	public static final Identifier SHELEST = Polnoch.id("shelest");
 
 	public static final Codec<EnemyDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<EnemyDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("name", Codec.STRING).forGetter(EnemyDefinition::name),
@@ -56,7 +63,9 @@ public record EnemyDefinition(
 			PolnochCodecs.optional("behavior", Behavior.CODEC, Behavior.ALL).forGetter(EnemyDefinition::behavior),
 			PolnochCodecs.field("shout_radius", Codec.DOUBLE).forGetter(EnemyDefinition::shoutRadius),
 			PolnochCodecs.field("patrol_pause_seconds", Codec.DOUBLE).forGetter(EnemyDefinition::patrolPauseSeconds),
-			PolnochCodecs.optional("tree", Identifier.CODEC, BehaviorTree.ORDERLY).forGetter(EnemyDefinition::tree)
+			PolnochCodecs.optional("tree", Identifier.CODEC, BehaviorTree.ORDERLY).forGetter(EnemyDefinition::tree),
+			PolnochCodecs.optional("body", Identifier.CODEC, ORDERLY).forGetter(EnemyDefinition::body),
+			PolnochCodecs.optional("lamp", Lamp.CODEC).forGetter(EnemyDefinition::lamp)
 	).apply(instance, EnemyDefinition::new)));
 
 	/** Rules a codec cannot express. Every message starts with the JSON path of the field. */
@@ -68,7 +77,8 @@ public record EnemyDefinition(
 				.range("senses.field_of_view", this.senses.fieldOfView(), 10, 360)
 				.range("senses.touch_range", this.senses.touchRange(), 0, 8)
 				.range("senses.hearing_multiplier", this.senses.hearingMultiplier(), 0, 4)
-				.range("senses.hearing_threshold", this.senses.hearingThreshold(), 0, 1);
+				.range("senses.hearing_threshold", this.senses.hearingThreshold(), 0, 1)
+				.range("senses.dark_hearing_multiplier", this.senses.darkHearingMultiplier(), 0, 4);
 
 		checks.range("speeds.patrol", this.speeds.patrol(), 0.1, 20)
 				.range("speeds.search", this.speeds.search(), 0.1, 20)
@@ -106,7 +116,27 @@ public record EnemyDefinition(
 
 		checks.range("shout_radius", this.shoutRadius, 0, 128)
 				.range("patrol_pause_seconds", this.patrolPauseSeconds, 0, 60);
+		checks.require(this.body.equals(ORDERLY) || this.body.equals(SHELEST), "body", "must be " + ORDERLY + " or " + SHELEST + ", got " + this.body);
+		this.lamp.ifPresent(lamp -> checks.range("lamp.level", lamp.level(), 1, 15)
+				.range("lamp.range", lamp.range(), 1, 32)
+				.range("lamp.half_angle", lamp.halfAngle(), 5, 80)
+				.range("lamp.block_light", lamp.blockLight(), 0, 15));
 		return checks.problems();
+	}
+
+	/**
+	 * A lamp the enemy carries (stage 15): a beam of {@code level} light within {@code half_angle} of where it looks and
+	 * {@code range} blocks — the field of light of the round ({@code stealth.LightField}) has it as a cone source, so the
+	 * players in it are seen from afar, and a hiding spot it shines into hides nobody from this enemy. {@code block_light}:
+	 * the light of the blocks it puts round itself as it goes (what the players see coming; 0 — none).
+	 */
+	public record Lamp(int level, double range, double halfAngle, int blockLight) {
+		public static final Codec<Lamp> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Lamp>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("level", Codec.INT).forGetter(Lamp::level),
+				PolnochCodecs.field("range", Codec.DOUBLE).forGetter(Lamp::range),
+				PolnochCodecs.field("half_angle", Codec.DOUBLE).forGetter(Lamp::halfAngle),
+				PolnochCodecs.optional("block_light", Codec.INT, 0).forGetter(Lamp::blockLight)
+		).apply(instance, Lamp::new)));
 	}
 
 	/**
@@ -115,14 +145,18 @@ public record EnemyDefinition(
 	 * @param touchRange        anyone in the open this close is noticed whatever the direction, blocks
 	 * @param hearingMultiplier × how strongly a noise reaches the enemy
 	 * @param hearingThreshold  quieter noises (strength 0–1 where the enemy stands) go unnoticed
+	 * @param darkHearingMultiplier × how strongly a noise made in the dark reaches it (stage 15: Доктор Шелест «в темноте
+	 *                          идёт на звук»); 1 by default
 	 */
-	public record Senses(double sightMultiplier, double fieldOfView, double touchRange, double hearingMultiplier, double hearingThreshold) {
+	public record Senses(double sightMultiplier, double fieldOfView, double touchRange, double hearingMultiplier, double hearingThreshold,
+			double darkHearingMultiplier) {
 		public static final Codec<Senses> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Senses>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("sight_multiplier", Codec.DOUBLE).forGetter(Senses::sightMultiplier),
 				PolnochCodecs.field("field_of_view", Codec.DOUBLE).forGetter(Senses::fieldOfView),
 				PolnochCodecs.field("touch_range", Codec.DOUBLE).forGetter(Senses::touchRange),
 				PolnochCodecs.field("hearing_multiplier", Codec.DOUBLE).forGetter(Senses::hearingMultiplier),
-				PolnochCodecs.field("hearing_threshold", Codec.DOUBLE).forGetter(Senses::hearingThreshold)
+				PolnochCodecs.field("hearing_threshold", Codec.DOUBLE).forGetter(Senses::hearingThreshold),
+				PolnochCodecs.optional("dark_hearing_multiplier", Codec.DOUBLE, 1.0).forGetter(Senses::darkHearingMultiplier)
 		).apply(instance, Senses::new)));
 	}
 

@@ -82,7 +82,7 @@ public record TaskDefinition(
 
 	/** Players the task needs (before limiting to the players still in play). */
 	public int playersNeeded() {
-		return this.players.orElse(this.type == TaskType.CARRY_TOGETHER ? 2 : 1);
+		return this.players.orElse(this.type == TaskType.CARRY_TOGETHER || this.type == TaskType.CRANK ? 2 : 1);
 	}
 
 	/** Length of the puzzle code. */
@@ -168,6 +168,13 @@ public record TaskDefinition(
 			case ESCAPE -> {
 				used.add("zone");
 				requireZone(path, map, checks);
+			}
+			case CRANK -> {
+				used.addAll(List.of("object", "zone", "seconds", "players"));
+				requireObject(path, "object", this.object, map, checks);
+				requireZone(path, map, checks);
+				checks.require(this.seconds > 0 && this.seconds <= 600, path + ".seconds", "must be between 0 and 600 (exclusive of 0), got " + Checks.format(this.seconds));
+				checks.require(playersNeeded() >= 1 && playersNeeded() <= 4, path + ".players", "must be between 1 and 4, got " + playersNeeded());
 			}
 		}
 

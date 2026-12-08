@@ -22,7 +22,11 @@ public enum EnemyState {
 	/** «Потеря цели»: the target slipped out of sight, it goes where the target was last seen or heard. */
 	LOST,
 	/** «Обыск укрытий»: checks the hiding spots near where the target vanished. */
-	HIDING_SEARCH;
+	HIDING_SEARCH,
+	/** «Гасит свет» (stage 15, a host): goes to the breaker of a lit floor where the players are and pulls it. */
+	BREAKER,
+	/** «Обход палат» (stage 15, a host): checks the beds of a ward one by one, its lamp under each. */
+	ROUND;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -32,9 +36,9 @@ public enum EnemyState {
 		return "hud.polnoch.enemy.state." + id();
 	}
 
-	/** Already on edge: spots players faster than on patrol. */
+	/** Already on edge: spots players faster than on patrol. A ward round is as calm as a patrol: its lamp is the danger. */
 	public boolean alerted() {
-		return this != IDLE && this != PATROL;
+		return this != IDLE && this != PATROL && this != ROUND;
 	}
 
 	/** Hunting a known target: bursts through doors instead of opening them. */

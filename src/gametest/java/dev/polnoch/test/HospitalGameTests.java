@@ -1,0 +1,1056 @@
+package dev.polnoch.test;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.core.TickBudget;
+import dev.polnoch.data.ContentManager;
+import dev.polnoch.debug.DebugMode;
+import dev.polnoch.door.DoorLock;
+import dev.polnoch.door.DoorOpening;
+import dev.polnoch.door.Doors;
+import dev.polnoch.enemy.BehaviorNode;
+import dev.polnoch.enemy.BehaviorTree;
+import dev.polnoch.enemy.EnemyBrain;
+import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.enemy.EnemyPaths;
+import dev.polnoch.enemy.EnemyState;
+import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.interaction.InteractionTarget;
+import dev.polnoch.map.MapTemplate;
+import dev.polnoch.map.MapZone;
+import dev.polnoch.map.WhiteHospital;
+import dev.polnoch.objective.StageDefinition;
+import dev.polnoch.objective.TaskRuntime;
+import dev.polnoch.player.PlayerRole;
+import dev.polnoch.prop.GurneyBlock;
+import dev.polnoch.prop.Gurneys;
+import dev.polnoch.prop.IvStandBlock;
+import dev.polnoch.registry.PolnochBlocks;
+import dev.polnoch.stealth.HidingKind;
+import dev.polnoch.stealth.LightField;
+import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.trial.Rating;
+import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundListener;
+import dev.polnoch.trial.RoundOptions;
+import dev.polnoch.trial.RoundOutcome;
+import dev.polnoch.trial.RoundState;
+import dev.polnoch.trial.TrialDefinition;
+import dev.polnoch.trial.TrialManager;
+import dev.polnoch.trial.TrialResults;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
+
+/**
+ * Stage 15, «Корпус «Белый» и Доктор Шелест»: the whole hospital and its host. The trial and its map by the numbers; the
+ * chain of the scenario (the floors light up one by one, the key card, the code of the head's office, the samples open
+ * the wing, the lift); the blackout and the breakers, pushed by players and pulled by the host; the lamp that sees into a
+ * locker; the ward round; gurneys and IV stands; the winch that takes two; the chase in the morgue. The bots play the
+ * hospital to its end on three seeds, the enemies walk their routes, and the tick keeps its budget with four players and
+ * ten enemies.
+ */
+public class HospitalGameTests {
+	static final String ENVIRONMENT = "polnoch-test:hospital";
+	/** The long runs (the bots, the walks, the tick budget): a batch of their own. */
+	static final String BOTS = "polnoch-test:hospital_bots";
+	static final Identifier HOSPITAL = WhiteHospital.ID;
+	static final String ROOM = "map.polnoch.white_hospital.room.";
+	/** The test's own host: Доктор Шелест with a breaker every 5 seconds (data/polnoch-test). */
+	static final Identifier SURGEON = Identifier.fromNamespaceAndPath("polnoch-test", "surgeon");
+	private static final int G = WhiteHospital.GROUND_Y;
+	private static final int U = WhiteHospital.UPPER_Y;
+	private static final int T = WhiteHospital.TOP_Y;
+	private static final int B = WhiteHospital.BASEMENT_Y;
+	private static final List<BlockPos> EXITS = List.of(new BlockPos(67, B, 44), new BlockPos(68, B, 44), new BlockPos(67, B, 43), new BlockPos(68, B, 45));
+	/** The hospital as the night runs play it. */
+	static final BotGameTests.Course COURSE = new BotGameTests.Course(HOSPITAL, ROOM, "door_stairs", List.of("lamp_g_1", "lamp_u_1", "lamp_t_1"), 4,
+			count -> 8 + 2 * count, bot -> EXITS.get(bot % EXITS.size()), HospitalGameTests::plan);
+	private static final float SOUTH = 0.0F;
+	private static final float WEST = 90.0F;
+	private static final float NORTH = 180.0F;
+	private static final float EAST = -90.0F;
+	/** How long the tick budget is measured. */
+	private static final int BUDGET_TICKS = 600;
+
+	/** «Три этажа и подвал-морг, палаты, операционные, вентиляция, лифт»: the shipped trial, its host and its map. */
+	@GameTest(environment = ENVIRONMENT)
+	public void hospitalContentLoads(GameTestHelper helper) {
+		helper.assertTrue(ContentManager.lastReport().problems().isEmpty(), "content errors: " + ContentManager.lastReport().problems());
+		TrialDefinition hospital = hospital(helper);
+		helper.assertValueEqual(hospital.stages().stream().map(StageDefinition::id).toList(), List.of("rounds", "files", "procedure", "discharge"),
+				"«Обход», «Картотека», «Процедура», «Выписка»");
+		helper.assertValueEqual(hospital.allTasks().size(), 12, "tasks of the hospital");
+		helper.assertTrue(!hospital.debug(), "the hospital is the trial for players");
+		helper.assertValueEqual(hospital.power().stream().map(TrialDefinition.PowerSection::id).toList(), List.of("ground", "upper", "lab"),
+				"a power section for each floor");
+		helper.assertValueEqual(hospital.timings().timeLimitMinutes(), Optional.of(60.0), "an hour for the whole hospital");
+
+		EnemyDefinition shelest = ContentManager.ENEMY.get(EnemyDefinition.SHELEST).orElseThrow(() -> helper.assertionException("Доктор Шелест is not loaded"));
+		helper.assertValueEqual(shelest.body(), EnemyDefinition.SHELEST, "his own body");
+		EnemyDefinition.Lamp lamp = shelest.lamp().orElseThrow(() -> helper.assertionException("Доктор Шелест has no lamp"));
+		helper.assertTrue(lamp.level() == 15 && lamp.range() == 10.0 && lamp.halfAngle() == 25.0, "the lamp of the bible: " + lamp);
+		helper.assertTrue(shelest.senses().darkHearingMultiplier() > 1.0, "in the dark he goes for the sound: " + shelest.senses());
+		BehaviorTree tree = ContentManager.BEHAVIOR_TREE.get(shelest.tree()).orElseThrow(() -> helper.assertionException("no tree " + shelest.tree()));
+		helper.assertTrue(tree.leafTypes().contains(BehaviorNode.Type.BREAKER) && tree.leafTypes().contains(BehaviorNode.Type.WARD_ROUND),
+				"he puts out the lights and goes on ward rounds: " + tree.leafTypes());
+		helper.assertTrue(hospital.enemies().stream().allMatch(spawn -> spawn.type().equals(EnemyDefinition.ORDERLY)),
+				"the trial brings orderlies; the script brings Доктор Шелест");
+
+		MapTemplate map = hospital.mapTemplate();
+		helper.assertValueEqual(map.id(), HOSPITAL, "the map of the hospital");
+		helper.assertTrue(map.sizeX() >= 130 && map.sizeZ() >= 60, "the size of the whole hospital: " + map.sizeX() + " x " + map.sizeZ());
+		List<MapZone> rooms = map.zones().values().stream().filter(zone -> zone.id().startsWith(MapTemplate.ROOM_PREFIX)).toList();
+		helper.assertTrue(rooms.size() >= 80, "about ninety rooms, got " + rooms.size());
+		helper.assertValueEqual(rooms.stream().map(zone -> zone.min().getY()).collect(Collectors.toSet()), Set.of(B, G, U, T), "three floors and the basement");
+		helper.assertTrue(map.forbidden().keySet().stream().anyMatch(id -> id.startsWith("duct_")), "ducts: " + map.forbidden().keySet());
+
+		int gurneys = 0;
+		int stands = 0;
+
+		for (int y = 0; y < map.sizeY(); y++) {
+			for (int z = 0; z < map.sizeZ(); z++) {
+				for (int x = 0; x < map.sizeX(); x++) {
+					BlockState state = map.getState(x, y, z);
+					gurneys += state.getBlock() instanceof GurneyBlock ? 1 : 0;
+					stands += IvStandBlock.standing(state) ? 1 : 0;
+				}
+			}
+		}
+
+		helper.assertTrue(gurneys >= 6 && stands >= 8, "gurneys in the corridors and IV stands by the beds: " + gurneys + ", " + stands);
+
+		for (String object : List.of("fuse_box_1", "fuse_box_2", "fuse_box_3", "breaker_ground", "breaker_upper", "breaker_lab", "gate_north", "door_stairs",
+				"door_office", "duty_log", "office_button_red", "office_button_yellow", "door_wing_upper", "door_wing_lower", "analyzer", "winch", "lift_top_door",
+				"lift_bottom_door", "shelest_morgue", "note_1", "note_4", "lamp_g_1", "lamp_u_1", "lamp_t_1")) {
+			helper.assertTrue(map.object(object).isPresent(), "object " + object + " is missing on the hospital");
+		}
+
+		for (String route : List.of("shelest_wards", "shelest_upper", "shelest_lab", "shelest_morgue", "d_lab", "e_morgue")) {
+			helper.assertTrue(map.route(route).map(points -> points.size() >= 4).orElse(false), "a route " + route);
+		}
+
+		MapZone top = map.zone("lift_top").orElseThrow(() -> helper.assertionException("no zone lift_top"));
+		MapZone bottom = map.zone("lift_bottom").orElseThrow(() -> helper.assertionException("no zone lift_bottom"));
+		helper.assertValueEqual(top.max().subtract(top.min()), bottom.max().subtract(bottom.min()), "the cabin is one size at the top and at the bottom");
+		helper.assertTrue(map.zone("exit").isPresent(), "the exit zone");
+		helper.assertValueEqual(map.slots().getOrDefault("office_record", List.of()).size(), 2, "the office record lies on one of two desks");
+		helper.assertTrue(map.slots().getOrDefault("samples", List.of()).size() >= 3, "places of the sample case");
+		helper.assertValueEqual(map.roomAt(8, G, 33), Optional.of(ROOM + "reception"), "the spawn is in the reception hall");
+		helper.assertValueEqual(map.roomAt(112, T, 19), Optional.of(ROOM + "lab"), "the laboratory is on the third floor of the wing");
+		helper.assertValueEqual(map.roomAt(110, B, 20), Optional.of(ROOM + "morgue"), "the morgue is in the basement");
+		helper.assertValueEqual(map.roomAt(90, B, 44), Optional.of(ROOM + "freight_tunnel"), "the freight tunnel leads out");
+
+		// The block of v0.2 left the lobby for developers: the hospital took its place.
+		helper.assertTrue(BlockGameTests.block(helper).debug(), "the block of v0.2 is a developers' trial now");
+		helper.succeed();
+	}
+
+	/**
+	 * The chain of the scenario. In the dark only admission is open; each fuse box lights its own floor; all three open
+	 * the gate into the wards and put the key card there; the card reader of stairwell B is the way up; two records lie in
+	 * the archive and the third behind the code lock of the head's office, which the duty log's code opens; the sample
+	 * case lies in the operating block, and taking it opens the passage into the wing; the samples in the analyzer open
+	 * the lift; the morgue is reached only by the lift.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	public void zonesOpenInOrder(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_zones");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15001L));
+		BlockPos hall = new BlockPos(9, G, 33);
+		BlockPos ward = new BlockPos(60, G, 15);
+		BlockPos archive = new BlockPos(35, U, 20);
+		BlockPos office = new BlockPos(37, U, 42);
+		BlockPos lab = new BlockPos(112, T, 19);
+		BlockPos cabin = new BlockPos(123, T, 19);
+		BlockPos morgue = new BlockPos(119, B, 30);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " tasks " + tasks(round))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					ServerLevel level = round.level();
+					helper.assertValueEqual(round.place(SliceGameTests.participant(round, player)), ROOM + "reception", "the round starts in the reception hall");
+
+					for (String door : List.of("gate_north", "gate_south", "door_office", "door_wing_upper", "door_wing_lower", "lift_top_door", "lift_bottom_door")) {
+						helper.assertValueEqual(Doors.lock(level, object(round, door)), Optional.of(DoorLock.SEALED), door + " is sealed: the script opens it");
+					}
+
+					helper.assertValueEqual(Doors.lock(level, object(round, "door_stairs")), Optional.of(DoorLock.KEYCARD), "stairwell B has a card reader");
+
+					for (String section : List.of("ground", "upper", "lab")) {
+						helper.assertTrue(!round.power().lit(section) && !round.power().fused(section), "no power in " + section);
+					}
+
+					helper.assertTrue(!lit(round, "lamp_g_1") && !lit(round, "lamp_u_1") && !lit(round, "lamp_t_1"), "the hospital is dark");
+					helper.assertTrue(powered(round, "breaker_ground"), "a breaker stands up: only its fuse is missing");
+					List<BlockPos> fuses = round.objectives().pickupPositions("fuses");
+					helper.assertValueEqual(fuses.size(), 3, "three fuses lie at their slots");
+
+					for (BlockPos fuse : fuses) {
+						BlockPos at = mapCell(round, fuse);
+						helper.assertTrue(at.getX() < 45 && at.getY() < U, "a fuse lies in admission: " + at);
+					}
+
+					for (String task : List.of("keycard", "records", "office_record", "samples")) {
+						helper.assertTrue(round.objectives().pickupPositions(task).isEmpty(), "nothing of " + task + " lies anywhere before its stage");
+					}
+
+					helper.assertTrue(way(round, hall, ward).isEmpty(), "before the power nobody walks into the wards");
+					helper.assertTrue(way(round, hall, archive).isEmpty(), "nor upstairs");
+					helper.assertTrue(round.objectives().completeTask("fuse_box_1"), "the first fuse goes in");
+				})
+				.then("the ground floor is lit", () -> round.power().lit("ground"), () -> {
+					helper.assertTrue(lit(round, "lamp_g_1") && lit(round, "fuse_box_1"), "the lamps of the ground floor and the fuse box");
+					helper.assertTrue(!lit(round, "lamp_u_1") && !lit(round, "lamp_t_1"), "the other floors stay dark");
+					helper.assertTrue(!round.isStageDone("rounds"), "two boxes to go");
+					round.objectives().completeCurrentStage();
+				})
+				.then("the gate is open", () -> Doors.opening(round.level(), object(round, "gate_north")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+					for (String lamp : round.map().objects().keySet()) {
+						if (lamp.startsWith("lamp_g_") || lamp.startsWith("lamp_u_") || lamp.startsWith("lamp_t_")) {
+							helper.assertTrue(lit(round, lamp), "the power lights " + lamp);
+						}
+					}
+
+					List<BlockPos> card = round.objectives().pickupPositions("keycard");
+					helper.assertValueEqual(card.size(), 1, "one key card lies at its slot");
+					BlockPos at = mapCell(round, card.getFirst());
+					helper.assertTrue(at.getX() > 45 && at.getX() < WhiteHospital.WING_X && at.getY() < U, "the key card lies in the wards: " + at);
+					List<BlockPos> records = round.objectives().pickupPositions("records");
+					helper.assertValueEqual(records.size(), 2, "two records lie in the archive");
+
+					for (BlockPos record : records) {
+						BlockPos slot = mapCell(round, record);
+						helper.assertValueEqual(round.map().roomAt(slot.getX(), U, slot.getZ()), Optional.of(ROOM + "archive"), "a record in the archive: " + slot);
+					}
+
+					helper.assertTrue(round.objectives().pickupPositions("office_record").isEmpty(), "the third waits for the code");
+					helper.assertTrue(way(round, hall, ward).isPresent(), "the wards are open");
+					helper.assertTrue(way(round, hall, archive).isEmpty(), "the upper floor is not: the card reader");
+					helper.assertValueEqual(round.onUseBlock(player, card.getFirst()), dev.polnoch.objective.UseResult.CONSUME, "the key card is picked up");
+					// The card reader, as the one with the card opens it.
+					Doors.setLock(round.level(), object(round, "door_stairs"), DoorLock.NONE);
+					helper.assertTrue(way(round, hall, archive).isPresent(), "up stairwell B to the archive");
+					helper.assertTrue(way(round, archive, office).isEmpty(), "the head's office is shut");
+
+					// The code of the lock: the duty log has it, the buttons take it in its order.
+					List<String> code = round.objectives().puzzleCode("office_code");
+					helper.assertValueEqual(new HashSet<>(code), Set.of("office_button_red", "office_button_green", "office_button_blue", "office_button_yellow"),
+							"a code of the four buttons");
+
+					for (String button : code) {
+						round.onUseBlock(player, object(round, button));
+					}
+				})
+				.then("the office is open", () -> Doors.opening(round.level(), object(round, "door_office")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+					helper.assertTrue(round.isTaskDone("office_code"), "the code is entered");
+					List<BlockPos> third = round.objectives().pickupPositions("office_record");
+					helper.assertValueEqual(third.size(), 1, "the third record lies in the office");
+					BlockPos slot = mapCell(round, third.getFirst());
+					helper.assertValueEqual(round.map().roomAt(slot.getX(), U, slot.getZ()), Optional.of(ROOM + "head_office"), "on the head's desk: " + slot);
+					helper.assertTrue(way(round, archive, office).isPresent(), "the office is walked into");
+					helper.assertTrue(round.objectives().completeTask("records") && round.objectives().completeTask("office_record"), "the files are complete");
+				})
+				.then("the samples lie in the operating block", () -> round.isStageDone("files") && !round.objectives().pickupPositions("samples").isEmpty(), () -> {
+					BlockPos slot = mapCell(round, round.objectives().pickupPositions("samples").getFirst());
+					helper.assertTrue(round.map().roomAt(slot.getX(), U, slot.getZ()).map(room -> List.of(ROOM + "operating_1", ROOM + "operating_2", ROOM + "icu",
+							ROOM + "preop").contains(room)).orElse(false), "the sample case lies in the operating block: " + slot);
+					helper.assertValueEqual(Doors.lock(round.level(), object(round, "door_wing_upper")), Optional.of(DoorLock.SEALED), "the wing is still shut");
+					helper.assertTrue(way(round, archive, lab).isEmpty(), "no way to the laboratory yet");
+					helper.assertTrue(round.objectives().completeTask("samples"), "the sample case is taken");
+				})
+				.then("the passage into the wing is open",
+						() -> Doors.opening(round.level(), object(round, "door_wing_upper")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+							helper.assertTrue(way(round, archive, lab).isPresent(), "through the security room and up the laboratory stairs");
+							helper.assertTrue(way(round, lab, cabin).isEmpty(), "the lift is shut");
+							helper.assertTrue(way(round, lab, morgue).isEmpty(), "the morgue is far below, shut");
+							helper.assertTrue(round.objectives().completeTask("analyzer"), "the samples go into the analyzer");
+						})
+				.then("the lift is open", () -> Doors.opening(round.level(), object(round, "lift_top_door")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+					helper.assertTrue(round.isStageDone("procedure"), "the procedure is done");
+					helper.assertTrue(way(round, lab, cabin).isPresent(), "the cabin is walked into");
+					helper.assertTrue(way(round, lab, morgue).isEmpty(), "only the lift goes down");
+					helper.assertValueEqual(Doors.lock(round.level(), object(round, "door_wing_lower")), Optional.of(DoorLock.SEALED),
+							"the service door of the wing opens when the lift is down");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * «По пути случается блэкаут»: a breaker without its fuse only clicks; the samples taken, the whole hospital goes dark
+	 * with every breaker down; a player who holds the use button on a breaker pushes it up and the floor has light again,
+	 * and pulls it down the same way.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	public void blackoutAndBreakers(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_blackout");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15002L));
+		InteractionManager interactions = SliceGameTests.interactions(helper);
+		AtomicReference<BlockPos> holding = new AtomicReference<>();
+		AtomicInteger since = new AtomicInteger();
+		AtomicInteger noises = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " tasks " + tasks(round) + " power " + power(round) + " holding " + holding.get())
+				.everyTick(() -> {
+					if (holding.get() != null) {
+						interactions.use(player, new InteractionTarget.OfBlock(holding.get()));
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					stand(player, round, 43, G, 27, EAST);
+					noises.set((int) round.noiseCount());
+					since.set(round.playTicks());
+					holding.set(object(round, "breaker_ground"));
+				})
+				.then("the breaker clicks for nothing", () -> round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.BREAKER), () -> {
+					interactions.release(player);
+					holding.set(null);
+					helper.assertTrue(!round.power().lit("ground") && powered(round, "breaker_ground"), "without a fuse a breaker changes nothing");
+					round.objectives().completeCurrentStage();
+				})
+				.then("the power is on", () -> round.isStageDone("rounds") && round.power().lit("lab"), () -> round.objectives().completeCurrentStage())
+				.then("the procedure", () -> round.isStageDone("files"), () -> {
+					helper.assertTrue(round.objectives().completeTask("samples"), "the sample case is taken");
+					since.set(round.playTicks());
+				})
+				.then("the blackout", () -> !round.power().lit("ground") && !round.power().lit("upper") && !round.power().lit("lab"), () -> {
+					helper.assertTrue(round.playTicks() - since.get() >= 20 * 24, "on the way: some 25 seconds after the samples, at " + (round.playTicks() - since.get()));
+
+					for (String breaker : List.of("breaker_ground", "breaker_upper", "breaker_lab")) {
+						helper.assertTrue(!powered(round, breaker), breaker + " is down");
+					}
+
+					helper.assertTrue(!lit(round, "lamp_g_1") && !lit(round, "lamp_u_5") && !lit(round, "lamp_t_1"), "every floor is dark");
+					helper.assertTrue(round.power().fused("lab"), "the fuses are in: only the breakers are down");
+					// The laboratory's breaker, by hand.
+					stand(player, round, 129, T, 35, EAST);
+					holding.set(object(round, "breaker_lab"));
+				})
+				.then("the laboratory has light", () -> round.power().lit("lab"), () -> {
+					interactions.release(player);
+					holding.set(null);
+					helper.assertTrue(powered(round, "breaker_lab") && lit(round, "lamp_t_1"), "the breaker is up and the lamps lit");
+					helper.assertTrue(!round.power().lit("ground") && !round.power().lit("upper"), "the other floors stay dark");
+				})
+				.then("a breath", () -> true, () -> holding.set(object(round, "breaker_lab")))
+				.then("pulled down again", () -> !round.power().lit("lab"), () -> {
+					interactions.release(player);
+					holding.set(null);
+					helper.assertTrue(!powered(round, "breaker_lab") && !lit(round, "lamp_t_1"), "a player puts a floor in the dark the same way");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * «Гасит свет рубильниками»: the host on his patrol sets out for the breaker of the lit floor where the player is,
+	 * walks there and pulls it; the floor goes dark, the event names him, the other floors keep their light.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	public void hostPullsTheBreaker(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_breaker");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15003L));
+		AtomicReference<EnemyBrain> host = new AtomicReference<>();
+		AtomicBoolean setOut = new AtomicBoolean();
+		AtomicBoolean pulledByHim = new AtomicBoolean();
+		RoundListener listener = new RoundListener() {
+			@Override
+			public void event(Round from, TrialEvent event) {
+				if (from == round && event.kind() == EventKind.POWER_OFF && event.id().equals("upper") && host.get() != null
+						&& event.enemy() == host.get().mob().getId()) {
+					pulledByHim.set(true);
+				}
+			}
+		};
+		TrialManager.addListener(listener);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " power " + power(round) + " host " + (host.get() == null ? "-" : host.get().state() + " " + host.get().walk()))
+				.cleanup(() -> TrialManager.removeListener(listener))
+				.everyTick(() -> {
+					if (host.get() != null && host.get().state() == EnemyState.BREAKER) {
+						setOut.set(true);
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					round.objectives().completeCurrentStage();
+				})
+				.then("the power is on", () -> round.power().lit("upper") && round.power().lit("ground"), () -> {
+					// The player works in the archive upstairs; the host stands in the closet by the breaker of that floor.
+					stand(player, round, 35, U, 20, NORTH);
+					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(100, U, 20)));
+					host.set(round.enemies().spawn(SURGEON, List.of(), at, WEST).orElseThrow(() -> helper.assertionException("no host")));
+					helper.assertTrue(host.get().lampPos().isPresent(), "he carries his lamp");
+				})
+				.then("the upper floor is dark", () -> !round.power().lit("upper"), () -> {
+					helper.assertTrue(setOut.get(), "he set out for the breaker");
+					helper.assertTrue(pulledByHim.get(), "the event names him");
+					helper.assertTrue(!powered(round, "breaker_upper") && !lit(round, "lamp_u_1"), "the breaker is down, the lamps dark");
+					helper.assertTrue(round.power().lit("ground") && round.power().lit("lab"), "the floors without players keep their light");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * «Луч лампы просвечивает укрытия: в луче шкаф не спасает»: the rolls are forced so that a locker would hide the
+	 * player from anyone (99), yet Доктор Шелест, his lamp on the locker four blocks away, makes them out and pulls them
+	 * out. His lamp lights the blocks round it and is a cone of the round's light.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
+	public void lampSeesIntoALocker(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_lamp");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15004L));
+		AtomicReference<EnemyBrain> host = new AtomicReference<>();
+		BlockPos locker = new BlockPos(60, G, 1);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " hiding " + SliceGameTests.participant(round, player).concealment().hiding() + " host "
+						+ (host.get() == null ? "-" : host.get().state() + " awareness " + host.get().awareness(player.getUUID())))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					round.enemies().forceRolls(0.99);
+					round.senses().getIn(player, HidingKind.LOCKER, round.toWorld(locker), Direction.SOUTH);
+					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.LOCKER, "shut in the locker");
+					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(60, G, 5)));
+					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, NORTH).orElseThrow(() -> helper.assertionException("no host")));
+				})
+				.then("his lamp is lit", () -> !round.light().sources().isEmpty(), () -> {
+					helper.assertTrue(round.light().sources().stream().anyMatch(source -> source.kind() == LightField.Kind.CONE), "a cone of light");
+					helper.assertTrue(glowNear(round.level(), host.get().mob().getEyePosition()), "the blocks round the lamp head are lit");
+					helper.assertTrue(host.get().mob().getMainHandItem().is(dev.polnoch.registry.PolnochItems.SURGICAL_LAMP), "the lamp is in his hands");
+				})
+				.then("pulled out", () -> SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, () -> {
+					helper.assertValueEqual(host.get().target(), Optional.of(player.getUUID()), "he has the player");
+					helper.assertTrue(host.get().checkedSpots().contains(round.toWorld(locker)), "out of that locker");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					helper.assertTrue(round.light().sources().isEmpty(), "his light goes with him");
+					TestPlayers.leave(server, player);
+				})
+				.start();
+	}
+
+	/**
+	 * «Обход палат (проверяет кровати по очереди)»: ordered by the script, he walks from bed to bed of the general ward,
+	 * the nearest first, looking under each; whoever lies under one is pulled out, however lucky the rolls.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	public void wardRoundChecksTheBeds(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_round");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15005L));
+		AtomicReference<EnemyBrain> host = new AtomicReference<>();
+		BlockPos bed = new BlockPos(50, G, 11);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " host " + (host.get() == null ? "-" : host.get().state() + " checked " + host.get().checkedSpots() + " " + host.get().walk()))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					round.enemies().forceRolls(0.99);
+					round.senses().getIn(player, HidingKind.UNDER_BED, round.toWorld(bed), Direction.EAST);
+					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.UNDER_BED, "under a bed of the ward");
+					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(54, G, 6)));
+					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, WEST).orElseThrow(() -> helper.assertionException("no host")));
+					helper.assertTrue(round.enemyRound(EnemyDefinition.SHELEST, "room_ward"), "the round is ordered");
+					helper.assertValueEqual(host.get().state(), EnemyState.ROUND, "«обход палат»");
+					helper.assertValueEqual(host.get().plan().size(), 20, "the twenty beds of the ward");
+					helper.assertValueEqual(host.get().plan().getFirst().spot(), round.toWorld(new BlockPos(50, G, 5)), "the nearest bed first");
+				})
+				.then("found", () -> host.get() != null && host.get().checkedSpots().contains(round.toWorld(bed)), () -> {
+					List<BlockPos> checked = host.get().checkedSpots();
+					helper.assertTrue(checked.contains(round.toWorld(bed)), "found under his bed: " + checked);
+					helper.assertTrue(checked.size() >= 2 && !checked.getFirst().equals(round.toWorld(bed)), "beds before this one were looked under: " + checked);
+					helper.assertValueEqual(host.get().target(), Optional.of(player.getUUID()), "and he has the player");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * «Каталки можно толкать и ставить поперёк прохода. Стойки капельниц громыхают, если их задеть»: a click pushes a
+	 * gurney a block away (rattling), a wall stops it; an enemy shoves one aside; a crouching player edges past an IV
+	 * stand, an upright one knocks it over with a clatter heard far off.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
+	public void gurneysAndIvStands(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_props");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15006L));
+		InteractionManager interactions = SliceGameTests.interactions(helper);
+		AtomicInteger noises = new AtomicInteger();
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " knocked " + round.props().knocked() + " pushed " + round.props().pushed())
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					ServerLevel level = round.level();
+					// A gurney in the main corridor of the wards, pushed west from its east side.
+					BlockPos gurney = round.toWorld(new BlockPos(79, G, 35));
+					helper.assertTrue(Gurneys.is(level.getBlockState(gurney)), "a gurney stands in the corridor");
+					stand(player, round, 80, G, 35, WEST);
+					noises.set((int) round.noiseCount());
+					interactions.use(player, new InteractionTarget.OfBlock(gurney));
+					interactions.release(player);
+					helper.assertTrue(level.getBlockState(gurney).isAir() && Gurneys.is(level.getBlockState(gurney.west())), "pushed a block west");
+					helper.assertValueEqual(round.props().pushed(), 1, "one push");
+					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.GURNEY), "it rattles");
+
+					// Another one against the north wall of the corridor: it does not move.
+					BlockPos stuck = round.toWorld(new BlockPos(51, G, 31));
+					stand(player, round, 51, G, 32, NORTH);
+					interactions.use(player, new InteractionTarget.OfBlock(stuck));
+					interactions.release(player);
+					helper.assertTrue(Gurneys.is(level.getBlockState(stuck)), "a wall stops it");
+					helper.assertValueEqual(round.props().pushed(), 1, "no push");
+
+					// An enemy coming from the north shoves the gurney of the east corridor aside.
+					BlockPos east = round.toWorld(new BlockPos(94, G, 23));
+					Gurneys.shove(level, east, Vec3.atBottomCenterOf(east.north(2)));
+					helper.assertTrue(level.getBlockState(east).isAir() && Gurneys.is(level.getBlockState(east.west())), "shoved to its side");
+
+					// IV stands of the general ward: crouching past one, walking into another.
+					stand(player, round, 51, G, 21, SOUTH);
+					player.setShiftKeyDown(true);
+					since.set(round.playTicks());
+					noises.set((int) round.noiseCount());
+				})
+				.then("crouched past", () -> round.playTicks() >= since.get() + 5, () -> {
+					helper.assertTrue(IvStandBlock.standing(round.level().getBlockState(round.toWorld(new BlockPos(51, G, 21)))), "it still stands");
+					helper.assertValueEqual(round.props().knocked(), 0, "nothing knocked over");
+					player.setShiftKeyDown(false);
+					stand(player, round, 69, G, 26, SOUTH);
+					place(player, Vec3.atBottomCenterOf(round.toWorld(new BlockPos(69, G, 27))), SOUTH);
+				})
+				.then("knocked over", () -> round.props().knocked() == 1, () -> {
+					BlockState state = round.level().getBlockState(round.toWorld(new BlockPos(69, G, 27)));
+					helper.assertTrue(state.is(PolnochBlocks.IV_STAND) && state.getValue(IvStandBlock.FALLEN), "it lies on the floor: " + state);
+					helper.assertValueEqual(state.getValue(IvStandBlock.FACING), Direction.SOUTH, "fallen the way the player walked");
+					double radius = round.balance().noiseRadius().ivStand();
+					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.CLATTER && noise.radius() == radius),
+							"a clatter heard " + radius + " blocks away");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * «Лифт с ручной лебёдкой: её крутят двое»: the winch does not move while anybody on their feet is out of the cabin;
+	 * two in the cabin turn it in its twenty seconds; then the cabin goes down — both are moved to the same places of the
+	 * cabin in the morgue — the top door shuts and the doors below open.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	public void winchTakesTwo(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer first = TestPlayers.join(server, "hosp_winch_a");
+		ServerPlayer second = TestPlayers.join(server, "hosp_winch_b");
+		Round round = start(helper, List.of(first, second), RoundOptions.instant(15007L));
+		InteractionManager interactions = SliceGameTests.interactions(helper);
+		AtomicBoolean firstTurns = new AtomicBoolean();
+		AtomicBoolean secondTurns = new AtomicBoolean();
+		AtomicInteger since = new AtomicInteger();
+		AtomicInteger turnedAt = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " tasks " + tasks(round) + " first " + first.blockPosition() + " second " + second.blockPosition())
+				.everyTick(() -> {
+					BlockPos winch = round.object("winch").map(object -> object.pos()).orElse(null);
+
+					if (winch != null && firstTurns.get()) {
+						interactions.use(first, new InteractionTarget.OfBlock(winch));
+					}
+
+					if (winch != null && secondTurns.get()) {
+						interactions.use(second, new InteractionTarget.OfBlock(winch));
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(first);
+					TestPlayers.acceptTeleport(second);
+					round.objectives().completeCurrentStage();
+				})
+				.then("files", () -> round.isStageDone("rounds"), () -> round.objectives().completeCurrentStage())
+				.then("procedure", () -> round.isStageDone("files"), () -> round.objectives().completeCurrentStage())
+				.then("the lift is open", () -> Doors.opening(round.level(), object(round, "lift_top_door")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+					stand(first, round, 123, T, 19, EAST);
+					stand(second, round, 119, T, 19, EAST);
+					firstTurns.set(true);
+					since.set(round.playTicks());
+				})
+				.then("alone in the cabin", () -> round.playTicks() >= since.get() + 60, () -> {
+					helper.assertValueEqual(progress(round, "winch"), 0, "nobody is left behind: the winch waits for the second player");
+					stand(second, round, 124, T, 18, SOUTH);
+					secondTurns.set(true);
+					since.set(round.playTicks());
+				})
+				.then("turned", () -> round.isTaskDone("winch"), () -> {
+					int took = round.playTicks() - since.get();
+					helper.assertTrue(took >= 20 * 19 && took <= 20 * 24, "two turn it in some twenty seconds, took " + took + " ticks");
+					firstTurns.set(false);
+					secondTurns.set(false);
+					interactions.release(first);
+					interactions.release(second);
+					turnedAt.set(round.playTicks());
+				})
+				.then("down in the morgue", () -> round.playersInPlayIn("lift_bottom").size() == 2, () -> {
+					helper.assertTrue(round.playTicks() - turnedAt.get() >= 30, "the cabin takes its time");
+					helper.assertTrue(Math.abs(first.getY() - (round.toWorld(new BlockPos(0, B, 0)).getY())) < 0.6, "on the floor of the cabin below: " + first.position());
+					helper.assertValueEqual(mapCell(round, first.blockPosition()).getX(), 123, "the same place of the cabin");
+				})
+				.then("the doors below open", () -> Doors.opening(round.level(), object(round, "lift_bottom_door")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+					helper.assertValueEqual(Doors.opening(round.level(), object(round, "door_wing_lower")), Optional.of(DoorOpening.OPEN),
+							"the service door of the wing: a way down for whoever stayed behind");
+					helper.assertValueEqual(Doors.opening(round.level(), object(round, "lift_top_door")), Optional.of(DoorOpening.CLOSED), "the top door shut");
+					helper.assertTrue(round.isTaskDone("winch") && !round.isTaskDone("escape"), "only the way out is left");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TestPlayers.leave(server, first);
+					TestPlayers.leave(server, second);
+				})
+				.start();
+	}
+
+	/**
+	 * The host in the scenario: the announcement brings him to the wards, the player going upstairs sends him up, the
+	 * blackout to the laboratory; the lift down — «погоня в морге»: he is there before them and runs at the player.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 6000)
+	public void hostFollowsTheScenario(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_host");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15008L).withEnemies(true));
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " tasks " + tasks(round) + " host " + host(round).map(brain -> brain.state() + " route " + brain.route().size()
+						+ " at " + mapCell(round, brain.mob().blockPosition())).orElse("-"))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					helper.assertValueEqual(round.enemies().brains().size(), 3, "two orderlies and one for the player");
+					helper.assertTrue(host(round).isEmpty(), "Доктор Шелест is not here yet");
+					// The player waits behind the sealed doors of the old main entrance: nobody sees or hears them there.
+					stand(player, round, 2, G, 33, EAST);
+					round.objectives().completeCurrentStage();
+					since.set(round.playTicks());
+				})
+				.then("the announcement brings him", () -> host(round).isPresent(), () -> {
+					EnemyBrain host = host(round).orElseThrow();
+					int after = round.playTicks() - since.get();
+					helper.assertTrue(after >= 20 * 15 && after <= 20 * 20, "after the announcement, " + after + " ticks after the power");
+					List<BlockPos> wards = round.map().route("shelest_wards").orElseThrow().stream().map(round::toWorld).toList();
+					helper.assertValueEqual(host.route(), wards, "he walks the wards");
+					helper.assertTrue(host.mob().position().distanceTo(Vec3.atBottomCenterOf(wards.getFirst())) < 1.5, "from the first point of their route");
+					helper.assertValueEqual(host.mob().getType(), dev.polnoch.registry.PolnochEntities.SHELEST, "his own body");
+					// Up stairwell B: he follows.
+					Doors.setLock(round.level(), object(round, "door_stairs"), DoorLock.NONE);
+					stand(player, round, 97, U, 33, NORTH);
+				})
+				.then("he goes upstairs", () -> host(round).map(brain -> brain.route().equals(route(round, "shelest_upper"))).orElse(false), () -> {
+					stand(player, round, 2, G, 33, EAST);
+					round.objectives().completeCurrentStage();
+				})
+				.then("the samples", () -> round.isStageDone("files"), () -> {
+					helper.assertTrue(round.objectives().completeTask("samples"), "the sample case is taken");
+				})
+				.then("the blackout sends him to the laboratory", () -> host(round).map(brain -> brain.route().equals(route(round, "shelest_lab"))).orElse(false), () -> {
+					helper.assertTrue(!round.power().lit("lab"), "in the dark");
+					helper.assertTrue(round.objectives().completeTask("analyzer"), "the samples are in the analyzer");
+				})
+				.then("the lift", () -> Doors.opening(round.level(), object(round, "lift_top_door")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
+					stand(player, round, 123, T, 19, EAST);
+					helper.assertTrue(round.objectives().completeTask("winch"), "the winch is turned");
+					since.set(round.playTicks());
+				})
+				.then("the chase in the morgue", () -> host(round).map(brain -> brain.state() == EnemyState.CHASE).orElse(false), () -> {
+					EnemyBrain host = host(round).orElseThrow();
+					helper.assertTrue(round.playersInPlayIn("lift_bottom").size() == 1 || mapCell(round, player.blockPosition()).getY() == B,
+							"the player is down in the morgue: " + mapCell(round, player.blockPosition()));
+					helper.assertValueEqual(host.target(), Optional.of(player.getUUID()), "he runs at the player");
+					helper.assertTrue(mapCell(round, host.mob().blockPosition()).getY() == B, "he is in the morgue: " + mapCell(round, host.mob().blockPosition()));
+					helper.assertTrue(round.playTicks() - since.get() >= 20 * 7, "after the lift went down");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	// --- The long runs ---------------------------------------------------------------------------------------
+
+	/** «Боты проходят раунд»: one bot plays the whole hospital — every stage, the winch alone — from the hall to the tunnel. */
+	@GameTest(environment = BOTS, maxTicks = 24000)
+	public void botRunSolo(GameTestHelper helper) {
+		run(helper, 1, 15101L);
+	}
+
+	/** Two bots, another layout. */
+	@GameTest(environment = BOTS, maxTicks = 24000)
+	public void botRunPair(GameTestHelper helper) {
+		run(helper, 2, 15102L);
+	}
+
+	/** Four bots, a third layout. */
+	@GameTest(environment = BOTS, maxTicks = 24000)
+	public void botRunFour(GameTestHelper helper) {
+		run(helper, 4, 15104L);
+	}
+
+	/**
+	 * Every route of the hospital is walked to its last point by whoever walks it: the orderlies of the trial, and Доктор
+	 * Шелест his four (wards, upper floor, laboratory, morgue) with his lamp — through the doors and up and down the stairs.
+	 */
+	@GameTest(environment = BOTS, maxTicks = 20000)
+	public void everyoneWalksTheirRoutes(GameTestHelper helper) {
+		TrialDefinition hospital = hospital(helper);
+		List<TrialDefinition.EnemySpawn> walkers = new ArrayList<>(hospital.enemies());
+
+		for (String route : List.of("shelest_wards", "shelest_upper", "shelest_lab", "shelest_morgue")) {
+			walkers.add(new TrialDefinition.EnemySpawn(EnemyDefinition.SHELEST, route));
+		}
+
+		BotGameTests.walkRounds(helper, walkers, HOSPITAL, "hosp_watcher", 15110L, new BlockPos(2, G, 33));
+	}
+
+	/**
+	 * «Бюджет тика» on the hospital: four players, Доктор Шелест with his lamp and nine orderlies for {@value #BUDGET_TICKS}
+	 * ticks, loud noises, the lamps going off and on; a tick keeps the budget of the large map.
+	 */
+	@GameTest(environment = BOTS, maxTicks = 4000)
+	public void tickBudgetFourPlayersTenEnemies(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		List<ServerPlayer> players = new ArrayList<>();
+
+		for (int i = 0; i < 4; i++) {
+			players.add(TestPlayers.join(server, "hbudget_" + i));
+		}
+
+		Round round = start(helper, players, RoundOptions.instant(2215L));
+		List<EnemyBrain> brains = new ArrayList<>();
+		AtomicInteger direction = new AtomicInteger(1);
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + round.budget().report())
+				.everyTick(() -> {
+					if (brains.isEmpty() || round.state() != RoundState.PLAYING) {
+						return;
+					}
+
+					direction.set(-direction.get());
+					int tick = round.playTicks() - since.get();
+
+					if (tick % 200 == 100) {
+						round.power().set("*", false);
+					} else if (tick % 200 == 0) {
+						round.power().set("*", true);
+					}
+
+					for (ServerPlayer player : players) {
+						player.setOnGround(true);
+						player.setPos(player.getX() + 0.05 * direction.get(), player.getY(), player.getZ());
+
+						if (round.playTicks() % 10 == 0) {
+							round.noise(player.position(), NoiseKind.RUN, 14.0, Optional.of(player.getUUID()));
+						}
+
+						if (round.playTicks() % 20 == 0 && round.role(player.getUUID()).orElse(PlayerRole.INTACT) != PlayerRole.INTACT
+								&& !round.enemies().grabbed(player.getUUID())) {
+							round.setRoleFromCommand(player, PlayerRole.INTACT);
+						}
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					round.objectives().completeCurrentStage();
+					List<String> names = new ArrayList<>(new TreeMap<>(round.map().routes()).keySet());
+					names.removeIf(name -> name.startsWith("shelest_"));
+					List<BlockPos> wards = route(round, "shelest_wards");
+					brains.add(round.enemies().spawn(EnemyDefinition.SHELEST, wards, Vec3.atBottomCenterOf(wards.getFirst()), 0.0F)
+							.orElseThrow(() -> helper.assertionException("no host")));
+
+					for (int i = 0; i < 9; i++) {
+						List<BlockPos> points = route(round, names.get(i % names.size()));
+						brains.add(round.enemies().spawn(EnemyDefinition.ORDERLY, points, Vec3.atBottomCenterOf(points.getFirst()), 0.0F)
+								.orElseThrow(() -> helper.assertionException("no orderly")));
+					}
+
+					for (int i = 0; i < players.size(); i++) {
+						ServerPlayer player = players.get(i);
+						TestPlayers.acceptTeleport(player);
+						BlockPos spot = round.map().route(names.get(i)).orElseThrow().get(1);
+						SliceGameTests.stand(player, round, spot.getX(), spot.getY(), spot.getZ());
+					}
+
+					since.set(round.playTicks());
+				})
+				.then("measured", () -> round.playTicks() >= since.get() + BUDGET_TICKS, () -> {
+					TickBudget budget = round.budget();
+					String report = budget.report();
+					Polnoch.LOGGER.info("Tick budget with {} players and {} enemies on {}: {}", players.size(), brains.size(), HOSPITAL, report);
+					helper.assertValueEqual(round.enemies().brains().size(), 10, "ten enemies all the time");
+					helper.assertTrue(budget.total(TickBudget.Work.SIGHT_RAYS) > 0 && budget.total(TickBudget.Work.PATH_CELLS) > 0, "they looked and walked; " + report);
+					helper.assertTrue(budget.total(TickBudget.Work.LIGHT_RAYS) > 0, "the lamp of the host lit; " + report);
+					helper.assertTrue(budget.average(TickBudget.Work.PATH_CELLS) <= 8_000, "path cells on average; " + report);
+					helper.assertTrue(budget.averageMillis() <= 15.0, "a tick takes at most 15 ms on average; " + report);
+					helper.assertTrue(budget.percentileMillis(0.95) <= 15.0, "95 % of ticks take at most 15 ms; " + report);
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> players.forEach(player -> TestPlayers.leave(server, player)))
+				.start();
+	}
+
+	/** One round of the hospital played to its end by {@code count} bots. */
+	static void run(GameTestHelper helper, int count, long seed) {
+		MinecraftServer server = helper.getLevel().getServer();
+		List<ServerPlayer> players = IntStream.range(0, count).mapToObj(i -> TestPlayers.join(server, "hbot" + seed + "_" + i)).toList();
+		Round round = start(helper, players, RoundOptions.instant(seed));
+		InteractionManager interactions = SliceGameTests.interactions(helper);
+		List<Bot> bots = new ArrayList<>();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " play ticks " + round.playTicks() + " tasks " + tasks(round) + " bots: "
+						+ bots.stream().map(Bot::describe).collect(Collectors.joining("; ")))
+				.everyTick(() -> {
+					for (Bot bot : bots) {
+						bot.tick();
+
+						if (bot.failure() != null) {
+							throw helper.assertionException("a bot gave up: " + bot.describe());
+						}
+					}
+				})
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					helper.assertValueEqual(round.traps().hung(), COURSE.tripwires().applyAsInt(count), "tripwires for " + count);
+
+					for (ServerPlayer player : players) {
+						bots.add(new Bot(player, round, interactions));
+					}
+
+					plan(round, bots, COURSE);
+				})
+				.then("every floor is lit", () -> round.isStageDone("rounds"), () -> {
+					helper.assertTrue(round.power().lit("ground") && round.power().lit("upper") && round.power().lit("lab"), "three fuses, three floors");
+					helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), ROOM + "switchboard",
+							"whoever put in the last fuse stands in the switchboard room");
+				})
+				.then("the office is open", () -> round.isTaskDone("office_code"), () -> helper.assertTrue(round.isTaskDone("keycard"), "the way up was opened with the key card"))
+				.then("the samples are in", () -> round.isTaskDone("analyzer"), () ->
+						helper.assertValueEqual(round.place(SliceGameTests.participant(round, players.getFirst())), ROOM + "lab", "the analyzer is in the laboratory"))
+				.then("down in the morgue", () -> round.playersInPlayIn("lift_bottom").size() == count, () ->
+						helper.assertTrue(round.isTaskDone("winch"), "the lift went down with everybody"))
+				.then("everyone is out", () -> round.outcome() != RoundOutcome.NONE, () ->
+						helper.assertValueEqual(round.outcome(), RoundOutcome.SUCCESS, "the round is won"))
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TrialResults results = round.results().orElseThrow(() -> helper.assertionException("no results"));
+					helper.assertValueEqual(results.stagesDone(), 4, "stages done");
+					helper.assertValueEqual(results.tasksDone(), 12, "tasks done");
+					helper.assertTrue(results.players().stream().allMatch(player -> player.role() == PlayerRole.ESCAPED), "everyone escaped: " + results.players());
+					helper.assertValueEqual(round.traps().triggered(), 0, "a careful player sets no tripwire off");
+					helper.assertValueEqual(results.detections(), 0, "nobody to be seen by");
+					helper.assertTrue(results.rating() == Rating.S || results.rating() == Rating.A, "a clean run is rated S or A: " + results.rating()
+							+ " in " + results.time());
+					double walked = bots.stream().mapToDouble(Bot::walked).sum();
+					int doors = bots.stream().mapToInt(Bot::doorsOpened).sum();
+					int crouched = bots.stream().mapToInt(Bot::crouchedTicks).sum();
+					Polnoch.LOGGER.info("Bot run of {}: seed {}, {} bot(s): {} in {} (rating {}), {} blocks walked, {} doors opened, {} ticks crouched over "
+							+ "tripwires, {} IV stands knocked over", HOSPITAL, seed, count, results.outcome().id(), results.time(), results.rating(), Math.round(walked),
+							doors, crouched, round.props().knocked());
+					players.forEach(player -> TestPlayers.leave(server, player));
+				})
+				.start();
+	}
+
+	/**
+	 * Who does what in the hospital. The fuses are shared out, each bot puts its own into the next box. The last bot
+	 * keeps the key card and opens stairwell B; the first one takes the records, enters the code, takes the third record,
+	 * carries the samples to the analyzer and turns the winch with the last one (alone when it is alone); everyone waits
+	 * in the cabin, then walks out through the freight tunnel.
+	 */
+	static void plan(Round round, List<Bot> bots, BotGameTests.Course course) {
+		ServerLevel level = round.level();
+		int count = bots.size();
+		Bot leader = bots.getFirst();
+		Bot keeper = bots.getLast();
+		BooleanSupplier always = () -> true;
+		List<BlockPos> fuses = round.objectives().pickupPositions("fuses");
+		BlockPos stairs = object(round, "door_stairs");
+		BooleanSupplier stairsOpen = () -> Doors.lock(level, stairs).orElse(DoorLock.NONE) == DoorLock.NONE;
+
+		for (int i = 0; i < fuses.size(); i++) {
+			BlockPos fuse = fuses.get(i);
+			String box = "fuse_box_" + (i + 1);
+			Bot bot = bots.get(i % count);
+			bot.use("fuse " + (i + 1), () -> fuse, always, () -> round.objectAt(fuse).isEmpty());
+			bot.use(box, () -> object(round, box), always, () -> round.isTaskDone(box));
+		}
+
+		keeper.use("key card", () -> round.objectives().pickupPositions("keycard").getFirst(),
+				() -> round.isStageDone("rounds") && !round.objectives().pickupPositions("keycard").isEmpty(), () -> round.isTaskDone("keycard"));
+		keeper.use("card reader", () -> stairs, always, stairsOpen);
+
+		for (int k = 0; k < 2; k++) {
+			int left = 1 - k;
+			leader.use("record " + (k + 1), () -> round.objectives().pickupPositions("records").getFirst(),
+					() -> stairsOpen.getAsBoolean() && round.isTaskDone("keycard") && !round.objectives().pickupPositions("records").isEmpty(),
+					() -> round.isTaskDone("records") || round.objectives().pickupPositions("records").size() <= left);
+		}
+
+		for (int i = 0; i < 4; i++) {
+			int index = i;
+			leader.use("button " + (i + 1), () -> object(round, round.objectives().puzzleCode("office_code").get(index)),
+					() -> round.objectives().puzzleCode("office_code").size() == 4,
+					() -> round.isTaskDone("office_code") || progress(round, "office_code") > index);
+		}
+
+		leader.use("office record", () -> round.objectives().pickupPositions("office_record").getFirst(),
+				() -> round.isTaskDone("office_code") && !round.objectives().pickupPositions("office_record").isEmpty(), () -> round.isTaskDone("office_record"));
+		leader.use("samples", () -> round.objectives().pickupPositions("samples").getFirst(),
+				() -> round.isStageDone("files") && !round.objectives().pickupPositions("samples").isEmpty(), () -> round.isTaskDone("samples"));
+		leader.use("analyzer", () -> object(round, "analyzer"), always, () -> round.isTaskDone("analyzer"));
+
+		// The lift: everyone into the cabin; the first and the last turn the winch once everybody is in.
+		BlockPos topDoor = object(round, "lift_top_door");
+		BooleanSupplier liftOpen = () -> Doors.opening(level, topDoor).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN;
+		BooleanSupplier turned = () -> round.isTaskDone("winch");
+		BooleanSupplier everyoneIn = () -> round.playersInPlayIn("lift_top").size() >= round.playersAble().size();
+		List<BlockPos> cells = List.of(new BlockPos(123, T, 19), new BlockPos(124, T, 18), new BlockPos(122, T, 18), new BlockPos(122, T, 20));
+
+		for (int i = 0; i < count; i++) {
+			Bot bot = bots.get(i);
+			BlockPos cell = round.toWorld(cells.get(i == count - 1 && count > 1 ? 1 : i == 0 ? 0 : i + 1));
+			boolean turns = bot == leader || bot == keeper;
+			bot.go("cabin", () -> cell, () -> liftOpen.getAsBoolean() && round.isStageDone("procedure"),
+					turns ? () -> bot.player().blockPosition().equals(cell) || turned.getAsBoolean() : turned);
+
+			if (turns) {
+				bot.use("winch", () -> object(round, "winch"), everyoneIn, turned);
+			}
+		}
+
+		BlockPos bottomDoor = object(round, "lift_bottom_door");
+
+		for (int i = 0; i < count; i++) {
+			Bot bot = bots.get(i);
+			BlockPos cell = round.toWorld(course.exit().apply(i));
+			bot.go("exit", () -> cell, () -> Doors.opening(level, bottomDoor).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN,
+					() -> round.role(bot.player().getUUID()).map(role -> !role.inPlay()).orElse(true));
+		}
+	}
+
+	// --- Helpers ---------------------------------------------------------------------------------------------
+
+	static TrialDefinition hospital(GameTestHelper helper) {
+		return ContentManager.TRIAL.get(HOSPITAL).orElseThrow(() -> helper.assertionException("trial " + HOSPITAL + " is not loaded"));
+	}
+
+	private static Round start(GameTestHelper helper, List<ServerPlayer> players, RoundOptions options) {
+		return SliceGameTests.start(helper, HOSPITAL, players, options);
+	}
+
+	private static BlockPos object(Round round, String id) {
+		return SliceGameTests.object(round, id);
+	}
+
+	private static boolean lit(Round round, String object) {
+		return SliceGameTests.lit(round, object);
+	}
+
+	/** Whether the lever of a breaker stands up (powered). */
+	private static boolean powered(Round round, String breaker) {
+		BlockState state = round.level().getBlockState(object(round, breaker));
+		return state.hasProperty(BlockStateProperties.POWERED) && state.getValue(BlockStateProperties.POWERED);
+	}
+
+	private static String power(Round round) {
+		return round.power().sections().stream().map(section -> section + (round.power().lit(section) ? "+" : "-")).collect(Collectors.joining(","));
+	}
+
+	private static String tasks(Round round) {
+		return round.objectives().tasks().stream().map(task -> task.id() + "=" + task.status()).collect(Collectors.joining(","));
+	}
+
+	private static int progress(Round round, String task) {
+		return round.objectives().task(task).map(TaskRuntime::progress).orElse(0);
+	}
+
+	private static Optional<EnemyBrain> host(Round round) {
+		return round.enemies().first(EnemyDefinition.SHELEST);
+	}
+
+	private static List<BlockPos> route(Round round, String name) {
+		return round.map().route(name).orElseThrow().stream().map(round::toWorld).toList();
+	}
+
+	/** A position of the round's level as a cell of the map. */
+	private static BlockPos mapCell(Round round, BlockPos world) {
+		return world.subtract(round.toWorld(BlockPos.ZERO));
+	}
+
+	/** Puts the player on the floor of a cell of the map, looking along {@code yaw}. */
+	private static void stand(ServerPlayer player, Round round, int x, int y, int z, float yaw) {
+		place(player, Vec3.atBottomCenterOf(round.toWorld(new BlockPos(x, y, z))), yaw);
+	}
+
+	private static void place(ServerPlayer player, Vec3 pos, float yaw) {
+		player.snapTo(pos.x, pos.y, pos.z, yaw, 0.0F);
+		player.setOnGround(true);
+	}
+
+	/** A block of light (the lamp's glow) within two blocks of a point. */
+	private static boolean glowNear(ServerLevel level, Vec3 point) {
+		BlockPos center = BlockPos.containing(point);
+
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-2, -2, -2), center.offset(2, 2, 2))) {
+			if (level.getBlockState(pos).is(Blocks.LIGHT)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** The way a body two blocks tall walks between two cells of the map, through the doors anyone opens. */
+	private static Optional<List<EnemyPaths.Waypoint>> way(Round round, BlockPos from, BlockPos to) {
+		return round.enemies().paths(true).find(round.toWorld(from), round.toWorld(to), 0.0, false);
+	}
+}

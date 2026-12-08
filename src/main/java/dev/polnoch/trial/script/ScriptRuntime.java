@@ -116,6 +116,12 @@ public final class ScriptRuntime {
 			case GIVE -> action.item().flatMap(BuiltInRegistries.ITEM::getOptional).ifPresent(item -> give(item, action.amount(), player));
 			case CLOUD -> cloud(action.amount(), player);
 			case NOISE -> action.object().flatMap(this.round::object).ifPresent(object -> noise(object.pos(), action.amount(), player));
+			case POWER -> action.section().ifPresent(section -> this.round.power().set(section, action.value()));
+			case SPAWN_ENEMY -> action.enemy().ifPresent(kind -> action.route().ifPresent(route -> this.round.spawnEnemy(kind, route)));
+			case ENEMY_ROUTE -> action.enemy().ifPresent(kind -> action.route().ifPresent(route -> this.round.routeEnemy(kind, route)));
+			case ENEMY_ROUND -> action.enemy().ifPresent(kind -> action.zone().ifPresent(zone -> this.round.enemyRound(kind, zone)));
+			case ENEMY_HUNT -> action.enemy().ifPresent(kind -> action.object().ifPresent(object -> this.round.enemyHunt(kind, object)));
+			case MOVE_PLAYERS -> action.zone().ifPresent(zone -> action.to().ifPresent(to -> this.round.movePlayers(zone, to)));
 		}
 	}
 

@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,12 +38,28 @@ import dev.polnoch.data.PolnochCodecs;
  * {"type": "noise", "object": "alarm", "amount": 30}         a noise at an object, heard that many blocks away (stage 6):
  *                                                            enemies take it for the player of the event (or the first
  *                                                            player on their feet) and come to look
+ * Stage 15:
+ * {"type": "power", "section": "ground", "value": true}      a power section of the trial gets its fuse and its light
+ *                                                            (true), or goes dark (false); "*" — every section
+ * {"type": "spawn_enemy", "enemy": "polnoch:shelest", "route": "shelest_wards"}
+ *                                                            an enemy comes out at the first point of a route and patrols
+ *                                                            it (not when one of its kind is already in the round)
+ * {"type": "enemy_route", "enemy": "polnoch:shelest", "route": "shelest_upper"}
+ *                                                            the enemy of that kind patrols another route from now on
+ * {"type": "enemy_round", "enemy": "polnoch:shelest", "zone": "room_ward"}
+ *                                                            the enemy checks the beds of the zone one by one («обход»)
+ * {"type": "enemy_hunt", "enemy": "polnoch:shelest", "object": "shelest_morgue"}
+ *                                                            the enemy is put at the object (spawned if it is not in the
+ *                                                            round) and runs at the nearest player on their feet
+ * {"type": "move_players", "zone": "lift_top", "to": "lift_bottom"}
+ *                                                            whoever is in play inside the zone is moved to the same place
+ *                                                            of the other zone (the lift): the zones are of one size
  * </pre>
  * Messages and sounds go to every player of the round.
  */
 public record ActionDefinition(Type type, Optional<String> text, Display display, Optional<String> subtitle, Optional<Identifier> sound,
 		float volume, float pitch, Optional<String> timer, Optional<String> flag, boolean value, Optional<String> task, Optional<String> scene,
-		Optional<String> object, Optional<BlockState> block, int amount, Optional<Identifier> item) {
+		Optional<String> object, Optional<BlockState> block, int amount, Extra extra) {
 	public static final Codec<ActionDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<ActionDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("type", Type.CODEC).forGetter(ActionDefinition::type),
 			PolnochCodecs.optional("text", Codec.STRING).forGetter(ActionDefinition::text),
@@ -59,8 +76,49 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 			PolnochCodecs.optional("object", Codec.STRING).forGetter(ActionDefinition::object),
 			PolnochCodecs.optional("block", PolnochCodecs.BLOCK_STATE).forGetter(ActionDefinition::block),
 			PolnochCodecs.optional("amount", Codec.INT, 0).forGetter(ActionDefinition::amount),
-			PolnochCodecs.optional("item", Identifier.CODEC).forGetter(ActionDefinition::item)
+			Extra.MAP_CODEC.forGetter(ActionDefinition::extra)
 	).apply(instance, ActionDefinition::new)));
+
+	/**
+	 * The fields of the later actions, in a group of their own (a record codec takes sixteen fields at most): the item
+	 * of {@code give} (stage 3) and those of stage 15 — an enemy, a route, a zone and the zone it leads to, a power
+	 * section.
+	 */
+	public record Extra(Optional<Identifier> item, Optional<Identifier> enemy, Optional<String> route, Optional<String> zone, Optional<String> to,
+			Optional<String> section) {
+		public static final MapCodec<Extra> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("item", Identifier.CODEC).forGetter(Extra::item),
+				PolnochCodecs.optional("enemy", Identifier.CODEC).forGetter(Extra::enemy),
+				PolnochCodecs.optional("route", Codec.STRING).forGetter(Extra::route),
+				PolnochCodecs.optional("zone", Codec.STRING).forGetter(Extra::zone),
+				PolnochCodecs.optional("to", Codec.STRING).forGetter(Extra::to),
+				PolnochCodecs.optional("section", Codec.STRING).forGetter(Extra::section)
+		).apply(instance, Extra::new));
+	}
+
+	public Optional<Identifier> item() {
+		return this.extra.item();
+	}
+
+	public Optional<Identifier> enemy() {
+		return this.extra.enemy();
+	}
+
+	public Optional<String> route() {
+		return this.extra.route();
+	}
+
+	public Optional<String> zone() {
+		return this.extra.zone();
+	}
+
+	public Optional<String> to() {
+		return this.extra.to();
+	}
+
+	public Optional<String> section() {
+		return this.extra.section();
+	}
 
 	void validate(String path, ScriptRefs refs, Checks checks) {
 		List<String> used = new ArrayList<>(List.of("type"));
@@ -112,7 +170,7 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 			}
 			case GIVE -> {
 				used.addAll(List.of("item", "amount"));
-				required(path, "item", this.item, checks).ifPresent(id -> checks.require(BuiltInRegistries.ITEM.containsKey(id),
+				required(path, "item", item(), checks).ifPresent(id -> checks.require(BuiltInRegistries.ITEM.containsKey(id),
 						path + ".item", "item " + id + " is not registered"));
 				checks.range(path + ".amount", this.amount, 1, 64);
 			}
@@ -124,6 +182,33 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				used.addAll(List.of("object", "amount"));
 				required(path, "object", this.object, checks).ifPresent(id -> refs.object(path + ".object", id, checks));
 				checks.range(path + ".amount", this.amount, 1, 128);
+			}
+			case POWER -> {
+				used.addAll(List.of("section", "value"));
+				required(path, "section", section(), checks).ifPresent(id -> refs.section(path + ".section", id, checks));
+			}
+			case SPAWN_ENEMY, ENEMY_ROUTE -> {
+				used.addAll(List.of("enemy", "route"));
+				required(path, "enemy", enemy(), checks);
+				required(path, "route", route(), checks).ifPresent(id -> refs.route(path + ".route", id, checks));
+			}
+			case ENEMY_ROUND -> {
+				used.addAll(List.of("enemy", "zone"));
+				required(path, "enemy", enemy(), checks);
+				required(path, "zone", zone(), checks).ifPresent(id -> refs.zone(path + ".zone", id, checks));
+			}
+			case ENEMY_HUNT -> {
+				used.addAll(List.of("enemy", "object"));
+				required(path, "enemy", enemy(), checks);
+				required(path, "object", this.object, checks).ifPresent(id -> refs.object(path + ".object", id, checks));
+			}
+			case MOVE_PLAYERS -> {
+				used.addAll(List.of("zone", "to"));
+				required(path, "zone", zone(), checks).ifPresent(id -> refs.zone(path + ".zone", id, checks));
+				required(path, "to", to(), checks).ifPresent(id -> refs.zone(path + ".to", id, checks));
+				zone().flatMap(refs.map()::zone).ifPresent(from -> to().flatMap(refs.map()::zone).ifPresent(into -> checks.require(
+						from.max().subtract(from.min()).equals(into.max().subtract(into.min())), path + ".to",
+						"zone '" + to().get() + "' is not of the size of zone '" + zone().get() + "'")));
 			}
 		}
 
@@ -141,7 +226,12 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		unused(path, "object", this.object.isPresent(), used, checks);
 		unused(path, "block", this.block.isPresent(), used, checks);
 		unused(path, "amount", this.amount != 0, used, checks);
-		unused(path, "item", this.item.isPresent(), used, checks);
+		unused(path, "item", item().isPresent(), used, checks);
+		unused(path, "enemy", enemy().isPresent(), used, checks);
+		unused(path, "route", route().isPresent(), used, checks);
+		unused(path, "zone", zone().isPresent(), used, checks);
+		unused(path, "to", to().isPresent(), used, checks);
+		unused(path, "section", section().isPresent(), used, checks);
 	}
 
 	private <T> Optional<T> required(String path, String field, Optional<T> value, Checks checks) {
@@ -172,7 +262,13 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		DAMAGE,
 		GIVE,
 		CLOUD,
-		NOISE;
+		NOISE,
+		POWER,
+		SPAWN_ENEMY,
+		ENEMY_ROUTE,
+		ENEMY_ROUND,
+		ENEMY_HUNT,
+		MOVE_PLAYERS;
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

@@ -75,14 +75,18 @@ public class CoreGameTests {
 	private static final int ALARM_AT = 300;
 	private static final double ALARM_RADIUS = 48.0;
 
-	/** The parts of a round tick in the order of stage 6, with the record last; noises have their own log. */
+	/**
+	 * The parts of a round tick in the order of stage 6, with the record last; noises have their own log. Stage 15 put the
+	 * hospital's things (IV stands, gurneys) after the traps.
+	 */
 	@GameTest(maxTicks = 600)
 	public void roundSystemsInOrder(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "core_systems_a");
 		Round round = start(helper, List.of(player), 4300L);
 		helper.assertValueEqual(round.systems().stream().map(RoundSystem::name).toList(),
-				List.of("bodies", "zones", "objectives", "script", "director", "pings", "senses", "enemies", "gear", "traps", "record"), "the parts of a round");
+				List.of("bodies", "zones", "objectives", "script", "director", "pings", "senses", "enemies", "gear", "traps", "props", "record"),
+				"the parts of a round");
 
 		new Scenario(helper)
 				.diagnostics(round::toString)

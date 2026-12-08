@@ -21,7 +21,12 @@ public enum TaskType {
 	/** Press buttons in the order written in a note; the order comes from the round seed. Fields: objects, hint, count. */
 	PUZZLE,
 	/** Reach the exit zone; done when every player still in play has escaped. Fields: zone. */
-	ESCAPE;
+	ESCAPE,
+	/**
+	 * Turn a winch together (stage 15): hold the use button on the object while every player on their feet is inside the
+	 * zone. Fields: object, zone, seconds (with {@code players} turning it), players (2 by default).
+	 */
+	CRANK;
 
 	public static final Codec<TaskType> CODEC = PolnochCodecs.enumCodec(TaskType.class, TaskType::id);
 

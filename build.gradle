@@ -51,7 +51,7 @@ loom {
 			systemProperties.put("fabric-api.gametest.report-file", file("build/run/gameTest/TEST-polnoch-gametest.xml").absolutePath)
 			// Stage 12, the night runs (NightlyGameTests): bots of three manners play each map against its orderlies. The CI
 			// build plays one seed of the annex; the night workflow passes -Ppolnoch.nightly.seeds=N and
-			// -Ppolnoch.nightly.maps=white_wing,white_block,white_annex. tools/nightly_report.py sums the report up.
+			// -Ppolnoch.nightly.maps=white_wing,white_block,white_annex,white_hospital. tools/nightly_report.py sums the report up.
 			systemProperties.put("polnoch.nightly.seeds", String.valueOf(project.findProperty("polnoch.nightly.seeds") ?: "1"))
 			systemProperties.put("polnoch.nightly.maps", String.valueOf(project.findProperty("polnoch.nightly.maps") ?: "white_annex"))
 			systemProperties.put("polnoch.nightly.report", file("build/nightly/results.jsonl").absolutePath)

@@ -25,6 +25,7 @@ public final class TrialMaps {
 		register(WhiteWing.ID, WhiteWing::build);
 		register(WhiteBlock.ID, WhiteBlock::build);
 		register(WhiteAnnex.ID, WhiteAnnex::build);
+		register(WhiteHospital.ID, WhiteHospital::build);
 	}
 
 	private TrialMaps() {

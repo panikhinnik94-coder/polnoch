@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,fallen=false": {
+			"model": "polnoch:block/iv_stand"
+		},
+		"facing=north,fallen=true": {
+			"model": "polnoch:block/iv_stand_fallen"
+		},
+		"facing=east,fallen=false": {
+			"model": "polnoch:block/iv_stand",
+			"y": 90
+		},
+		"facing=east,fallen=true": {
+			"model": "polnoch:block/iv_stand_fallen",
+			"y": 90
+		},
+		"facing=south,fallen=false": {
+			"model": "polnoch:block/iv_stand",
+			"y": 180
+		},
+		"facing=south,fallen=true": {
+			"model": "polnoch:block/iv_stand_fallen",
+			"y": 180
+		},
+		"facing=west,fallen=false": {
+			"model": "polnoch:block/iv_stand",
+			"y": 270
+		},
+		"facing=west,fallen=true": {
+			"model": "polnoch:block/iv_stand_fallen",
+			"y": 270
+		}
+	}
+}

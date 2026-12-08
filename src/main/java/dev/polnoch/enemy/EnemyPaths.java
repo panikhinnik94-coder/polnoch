@@ -25,6 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.stealth.block.HidingBlock;
 
@@ -68,6 +69,8 @@ public final class EnemyPaths {
 	static final double FLAT = 0.1;
 	static final double DOOR_COST = 3.0;
 	static final double BOARDED_COST = 16.0;
+	/** Stage 15: a gurney in the way is shoved aside, a little longer than a door is opened. */
+	static final double GURNEY_COST = 4.0;
 	private static final double UNKNOWN = Double.NEGATIVE_INFINITY;
 	private static final int[][] DIRECTIONS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 	private static final int SMOOTH_LOOKAHEAD = 8;
@@ -110,6 +113,14 @@ public final class EnemyPaths {
 		default boolean anyLock() {
 			return false;
 		}
+
+		/**
+		 * A gurney in the way is shoved aside (stage 15): enemies do it; a test bot, which cannot, walks round (the map
+		 * checks keep a way round every gurney).
+		 */
+		default boolean shovesGurneys() {
+			return true;
+		}
 	}
 
 	/**
@@ -117,7 +128,7 @@ public final class EnemyPaths {
 	 *
 	 * @param pos  where the feet go (the middle of the cell, on its floor)
 	 * @param cell the block of the feet
-	 * @param door the lower half of a closed door in this cell to open on the way, or null
+	 * @param door the lower half of a closed door in this cell to open on the way, or a gurney to shove aside (stage 15), or null
 	 */
 	public record Waypoint(Vec3 pos, BlockPos cell, BlockPos door) {
 	}
@@ -127,6 +138,8 @@ public final class EnemyPaths {
 		OPEN,
 		DOOR,
 		BOARDED,
+		/** A gurney to shove out of the way (stage 15). */
+		GURNEY,
 		BLOCKED
 	}
 
@@ -430,6 +443,10 @@ public final class EnemyPaths {
 			return state.getValue(DoorBlock.OPEN) ? Pass.OPEN : Pass.BLOCKED;
 		}
 
+		if (block instanceof GurneyBlock) {
+			return feet && (this.rules.shovesGurneys() || this.rules.anyLock()) ? Pass.GURNEY : Pass.BLOCKED;
+		}
+
 		VoxelShape shape = state.getCollisionShape(this.level, pos);
 
 		if (shape.isEmpty()) {
@@ -510,6 +527,10 @@ public final class EnemyPaths {
 			return BOARDED_COST;
 		}
 
+		if (feet == Pass.GURNEY) {
+			return GURNEY_COST;
+		}
+
 		return feet == Pass.DOOR || top == Pass.DOOR ? DOOR_COST : 0.0;
 	}
 
@@ -521,6 +542,10 @@ public final class EnemyPaths {
 
 		if (feet == Pass.DOOR || feet == Pass.BOARDED) {
 			return Doors.lowerHalf(this.level, cell).orElse(null);
+		}
+
+		if (feet == Pass.GURNEY) {
+			return cell.immutable();
 		}
 
 		if (top == Pass.DOOR || top == Pass.BOARDED) {
@@ -817,6 +842,7 @@ public final class EnemyPaths {
 					case OPEN -> 0.0;
 					case DOOR -> DOOR_COST;
 					case BOARDED -> BOARDED_COST;
+					case GURNEY -> GURNEY_COST;
 					case BLOCKED -> Double.POSITIVE_INFINITY;
 				};
 				cost = Math.min(cost, through);

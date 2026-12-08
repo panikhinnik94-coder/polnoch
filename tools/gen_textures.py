@@ -1190,6 +1190,170 @@ def draw_medical_record() -> np.ndarray:
     return image
 
 
+# --- Stage 15: the hospital of Доктор Шелест ------------------------------------------------------
+
+def draw_gurney_sheet() -> np.ndarray:
+    """The top of a gurney: a white sheet over a thin mattress, a fold across it, a strap."""
+    image = canvas(16, 16, hex_color("#d8dcd8"))
+    for y in range(16):
+        for x in range(16):
+            if noise_at(x, y, 151) == 0:
+                put(image, x, y, hex_color("#e9ece8"))
+            elif noise_at(x, y, 152) == 1:
+                put(image, x, y, hex_color("#c3c8c4"))
+    for x in range(16):
+        put(image, x, 4, hex_color("#bcc2be"))  # the fold of the sheet
+        put(image, x, 5, hex_color("#eef1ed"))
+        put(image, x, 10, hex_color("#3f4549"))  # the strap
+        put(image, x, 11, hex_color("#2e3337"))
+    rect(image, 7, 9, 9, 12, "#9aa1a5")  # its buckle
+    for x in range(16):
+        put(image, x, 0, hex_color("#aab0ac"))
+        put(image, x, 15, hex_color("#aab0ac"))
+    return image
+
+
+IV_POLE = "#c3cbd0"
+IV_POLE_SHADE = "#8b959b"
+IV_BAG = "#d7e9ec"
+IV_LIQUID = "#a9d3db"
+IV_BASE = "#4a5156"
+
+
+def draw_iv_stand() -> np.ndarray:
+    """The sheet the IV stand's model cuts its faces from: the chrome pole (x 0–1), the bag of saline (x 4–9,
+    y 0–7) with its tube, the dark base (y 13–15)."""
+    image = canvas(16, 16, hex_color("#1d2124"))
+    for y in range(16):
+        put(image, 0, y, hex_color(IV_POLE))
+        put(image, 1, y, hex_color(IV_POLE_SHADE))
+    rect(image, 4, 0, 10, 8, IV_BAG)
+    rect(image, 4, 3, 10, 8, IV_LIQUID)
+    for y in range(0, 8):
+        put(image, 4, y, hex_color("#eef7f8"))
+        put(image, 9, y, hex_color("#94b6bd"))
+    rect(image, 5, 1, 9, 2, "#e8e2d2")  # the label
+    put(image, 6, 1, hex_color("#b3261e"))
+    for y in range(8, 12):
+        put(image, 7, y, hex_color("#e6eef0"))  # the tube
+    rect(image, 2, 13, 16, 16, IV_BASE)
+    for x in range(2, 16, 3):
+        put(image, x, 13, hex_color("#6a7378"))
+    rect(image, 12, 0, 16, 4, "#9da7ad")  # the hook
+    return image
+
+
+def draw_sample_case() -> np.ndarray:
+    """«Кейс с образцами»: a small aluminium case with a handle, a red cross and two latches."""
+    image = canvas(16, 16)
+    rect(image, 6, 2, 10, 3, "#5c6266")  # the handle
+    put(image, 6, 3, hex_color("#5c6266"))
+    put(image, 9, 3, hex_color("#5c6266"))
+    rect(image, 2, 4, 14, 14, "#b9c1c6")
+    for y in range(4, 14):
+        put(image, 2, y, hex_color("#dde3e6"))
+        put(image, 13, y, hex_color("#8a949a"))
+    for x in range(2, 14):
+        put(image, x, 4, hex_color("#dde3e6"))
+        put(image, x, 13, hex_color("#8a949a"))
+        put(image, x, 7, hex_color("#97a1a7"))  # the lid's seam
+    rect(image, 7, 8, 9, 13, "#c0392b")  # the cross
+    rect(image, 6, 9, 10, 11, "#c0392b")
+    for x in (4, 11):
+        rect(image, x, 6, x + 1, 9, "#4f565b")  # latches
+    outline_shape(image, "#272c30")
+    return image
+
+
+def draw_surgical_lamp() -> np.ndarray:
+    """The operating lamp on its pole: a round reflector with a bright glass, the pole down to a wheeled foot."""
+    image = canvas(16, 16)
+    for i in range(10):
+        put(image, 4 + i // 3, 14 - i, hex_color(IV_POLE))  # the pole, leaning
+        put(image, 5 + i // 3, 14 - i, hex_color(IV_POLE_SHADE))
+    rect(image, 2, 14, 9, 15, IV_BASE)  # the foot
+    put(image, 2, 15, hex_color("#1d2124"))
+    put(image, 8, 15, hex_color("#1d2124"))
+    rect(image, 8, 1, 15, 7, "#d9dcd6")  # the reflector
+    for x in range(8, 15):
+        put(image, x, 1, hex_color("#f3f4ef"))
+        put(image, x, 6, hex_color("#9aa1a5"))
+    rect(image, 9, 2, 14, 6, "#fff6c8")  # the glass, lit
+    rect(image, 10, 3, 13, 5, "#ffffff")
+    rect(image, 7, 6, 9, 8, "#8b959b")  # the joint
+    outline_shape(image, "#272c30")
+    return image
+
+
+SURGEON_SKIN = "#b3aea3"
+SURGEON_SKIN_DARK = "#9a958b"
+SURGEON_GOWN = "#7fa197"
+SURGEON_GOWN_DARK = "#6a8a81"
+SURGEON_GOWN_EDGE = "#56736b"
+SURGEON_MASK = "#d6e2dc"
+SURGEON_GLOVE = "#d9cfa3"
+SURGEON_GLOVE_DARK = "#c2b88d"
+SURGEON_CLOG = "#e4e4dc"
+SURGEON_STAIN = "#6f3b30"
+
+
+def draw_shelest() -> np.ndarray:
+    """Доктор Шелест as a dummy: the faceless mannequin head of the orderlies with a surgeon's cap, a mask over the
+    lower face and a head mirror on the forehead; a sea-green gown tied at the back, rust-brown stains down the front,
+    latex gloves, white clogs. UV layout of the game's 64x64 humanoid (the left arm and leg mirror the right ones)."""
+    image = canvas(64, 64)
+
+    # Head (8x8x8 at 0,0): mannequin skin, the eye slits, a mask over the mouth and chin all round the front.
+    rect(image, 0, 0, 32, 16, SURGEON_SKIN)
+    worn(image, 0, 0, 32, 16, SURGEON_SKIN, SURGEON_SKIN_DARK, 61)
+    rect(image, 9, 11, 11, 12, ORDERLY_EYES)
+    rect(image, 13, 11, 15, 12, ORDERLY_EYES)
+    rect(image, 8, 12, 16, 16, SURGEON_MASK)  # the mask, front
+    rect(image, 8, 12, 16, 13, "#c3d1ca")
+    for x0 in (0, 16):
+        rect(image, x0 + 2, 12, x0 + 8, 13, "#e8eee9")  # its ties round the sides
+    # Hat layer (32,0): the green cap, and the head mirror: a round silver disk over the brow, a black band.
+    rect(image, 40, 0, 48, 8, SURGEON_GOWN)
+    worn(image, 40, 0, 48, 8, SURGEON_GOWN, SURGEON_GOWN_DARK, 62)
+    for x0 in (32, 40, 48, 56):
+        rect(image, x0, 8, x0 + 8, 10, SURGEON_GOWN)
+        rect(image, x0, 10, x0 + 8, 11, "#1e2224")  # the band of the mirror
+    rect(image, 42, 8, 46, 11, "#dfe4e6")  # the mirror
+    rect(image, 43, 9, 45, 10, "#ffffff")
+    put(image, 42, 8, hex_color("#9aa1a5"))
+    put(image, 45, 10, hex_color("#9aa1a5"))
+
+    # Body (8x12x4 at 16,16): the gown with a V neck, stains down the front.
+    rect(image, 16, 16, 40, 32, SURGEON_GOWN)
+    worn(image, 16, 16, 40, 32, SURGEON_GOWN, SURGEON_GOWN_DARK, 63)
+    for i in range(3):
+        put(image, 22 + i, 20 + i, hex_color(SURGEON_GOWN_EDGE))  # the V of the neck
+        put(image, 25 - i, 20 + i, hex_color(SURGEON_GOWN_EDGE))
+    for x, y in ((21, 25), (22, 25), (22, 26), (23, 27), (25, 24), (26, 25), (26, 26), (24, 29), (25, 30), (21, 30)):
+        put(image, x, y, hex_color(SURGEON_STAIN))
+    rect(image, 32, 26, 40, 27, SURGEON_GOWN_EDGE)  # the ties at the back
+    rect(image, 35, 27, 37, 30, SURGEON_GOWN_EDGE)
+
+    # Right arm (4x12x4 at 40,16): a short sleeve, the bare grey forearm, a latex glove.
+    rect(image, 40, 16, 56, 32, SURGEON_SKIN)
+    worn(image, 40, 16, 56, 32, SURGEON_SKIN, SURGEON_SKIN_DARK, 64)
+    rect(image, 40, 20, 56, 24, SURGEON_GOWN)
+    rect(image, 44, 16, 52, 20, SURGEON_GOWN)  # the top of the sleeve
+    rect(image, 40, 24, 56, 25, SURGEON_GOWN_EDGE)
+    rect(image, 40, 28, 56, 32, SURGEON_GLOVE)
+    rect(image, 40, 28, 56, 29, SURGEON_GLOVE_DARK)
+    rect(image, 48, 16, 52, 20, SURGEON_GLOVE)  # the palm, seen from below
+
+    # Right leg (4x12x4 at 0,16): the hem of the gown, green trousers, white clogs.
+    rect(image, 0, 16, 16, 32, SURGEON_GOWN_DARK)
+    worn(image, 0, 16, 16, 32, SURGEON_GOWN_DARK, SURGEON_GOWN_EDGE, 65)
+    rect(image, 0, 20, 16, 22, SURGEON_GOWN)
+    rect(image, 0, 22, 16, 23, SURGEON_GOWN_EDGE)
+    rect(image, 0, 29, 16, 32, SURGEON_CLOG)
+    rect(image, 8, 16, 12, 20, SURGEON_CLOG)  # the sole
+    return image
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -1238,6 +1402,11 @@ TEXTURES = [
     Texture("textures/block/tripwire.png", draw_tripwire, preview_scale=8),
     Texture("textures/item/tripwire.png", draw_tripwire_item, preview_scale=8),
     Texture("textures/item/medical_record.png", draw_medical_record, preview_scale=8),
+    Texture("textures/block/gurney_sheet.png", draw_gurney_sheet, preview_scale=8),
+    Texture("textures/block/iv_stand.png", draw_iv_stand, preview_scale=8),
+    Texture("textures/item/sample_case.png", draw_sample_case, preview_scale=8),
+    Texture("textures/item/surgical_lamp.png", draw_surgical_lamp, preview_scale=8),
+    Texture("textures/entity/shelest.png", draw_shelest, preview_scale=4),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

@@ -123,6 +123,16 @@ public final class EnemyBrain {
 	Vec3 aim;
 	int lookPhase;
 
+	/** Stage 15: the lamp it pushes before it (its file's {@code lamp}), or null. */
+	final EnemyLamp lamp;
+	/** The hiding spot its lamp shone into: whoever is there it finds for sure. */
+	BlockPos revealed;
+	/** Stage 15, «гасит свет»: the breaker it goes to, where it stands to pull it, when it last pulled one. */
+	Enemies.Breaker breaker;
+	BlockPos breakerStand;
+	int lastBreaker;
+	int switchTicks;
+
 	/** The tree of the last tick (a reload may change it) and its leaf that ran. */
 	private BehaviorTree tree;
 	private BehaviorNode.Type node;
@@ -140,7 +150,9 @@ public final class EnemyBrain {
 		this.lastSeenTick = now - 100_000;
 		this.lastHeardTick = now - 100_000;
 		this.stateStart = now;
+		this.lastBreaker = now;
 		this.tree = lookUpTree();
+		this.lamp = definition.lamp().map(lamp -> new EnemyLamp(enemies, lamp)).orElse(null);
 	}
 
 	/** How aware the enemy is of one player. */
@@ -287,6 +299,63 @@ public final class EnemyBrain {
 	public void searchHidingSpotsAround(Vec3 center) {
 		this.target = null;
 		startHidingSearch(center, null, this.enemies.now());
+	}
+
+	/**
+	 * Stage 15, «обход палат»: checks these beds one by one (in this order), looking under each — whoever lies there is
+	 * found. Ignored by an enemy whose tree has no {@code ward_round}, or that is hunting.
+	 */
+	public boolean orderRound(List<HidingSpot> beds) {
+		int now = this.enemies.now();
+
+		if (beds.isEmpty() || !serves(EnemyState.ROUND) || this.state.hunting()) {
+			return false;
+		}
+
+		setState(EnemyState.ROUND, now);
+		this.plan = List.copyOf(beds);
+		this.planIndex = 0;
+		this.checkTicks = 0;
+		this.certain = null;
+		this.interest = null;
+		return true;
+	}
+
+	/** Stage 15, the chase of a scene: it is put at {@code at} and runs at {@code player} as if it had just spotted them. */
+	public void hunt(ServerPlayer player, Vec3 at) {
+		int now = this.enemies.now();
+		teleport(at, yawTo(at, player.position()));
+		Awareness a = this.awareness.computeIfAbsent(player.getUUID(), key -> new Awareness(player.position()));
+		a.level = 1.0;
+		this.stunTicks = 0;
+		// Already its target and on the hunt: the scene is no detection of the rating, nor an alarm.
+		this.target = player.getUUID();
+		setState(EnemyState.CHASE, now);
+		startChase(player, now);
+	}
+
+	/** Puts it somewhere at once, looking along {@code yaw}: whatever it was walking to is forgotten. */
+	public void teleport(Vec3 at, float yaw) {
+		this.nav.stop();
+		this.mob.snapTo(at.x, at.y, at.z, yaw, 0.0F);
+		this.mob.face(yaw);
+	}
+
+	/** Whether its lamp shone into this hiding spot (stage 15): whoever is there is found for sure. */
+	public boolean revealedSpot(BlockPos spot) {
+		return this.revealed != null && this.revealed.equals(spot);
+	}
+
+	/** The lamp of a host (stage 15): where it is and where it shines; empty without one. */
+	public Optional<Vec3> lampPos() {
+		return this.lamp == null ? Optional.empty() : Optional.of(this.lamp.pos());
+	}
+
+	/** The enemy leaves the round: its lamp goes out. */
+	void dispose() {
+		if (this.lamp != null) {
+			this.lamp.remove();
+		}
 	}
 
 	/** Hits it landed. */
@@ -460,6 +529,10 @@ public final class EnemyBrain {
 			}
 		}
 
+		if (this.lamp != null) {
+			this.lamp.update(this.mob);
+		}
+
 		perceive(now);
 
 		if (this.tree.root().tick(this, now) == BehaviorNode.Status.FAILURE) {
@@ -519,7 +592,13 @@ public final class EnemyBrain {
 			// a spot looked into a moment ago given away by one (only a noise from inside sends an enemy back).
 			boolean byRoll = hidden && concealment.spot() != null
 					&& (concealment.spot().equals(opening) || this.enemies.checkedRecently(concealment.spot()));
-			boolean seen = inView && !byRoll && roundSenses.lineOfSight(eye, player, concealment);
+			// Stage 15: a lamp sees into the hiding spot it shines on — a locker in its beam hides nobody.
+			boolean beam = hidden && this.lamp != null && this.lamp.reveals(roundSenses, player, concealment);
+			boolean seen = beam || inView && !byRoll && roundSenses.lineOfSight(eye, player, concealment);
+
+			if (beam && concealment.spot() != null) {
+				this.revealed = concealment.spot();
+			}
 
 			if (hidden && !a.wasHidden && now - a.lastOpenSeenTick <= ENTER_MEMORY && concealment.spot() != null && distance <= ENTER_RANGE
 					&& inCone(eye, look, player.getBoundingBox().getCenter(), wideCone) && roundSenses.lineOfSight(eye, player, concealment)) {
@@ -538,7 +617,7 @@ public final class EnemyBrain {
 					a.lastOpenSeenTick = now;
 				}
 
-				double proximity = touch ? 1.5 : Math.clamp(1.5 - distance / Math.max(range, 0.1), 0.5, 1.5);
+				double proximity = touch || beam ? 1.5 : Math.clamp(1.5 - distance / Math.max(range, 0.1), 0.5, 1.5);
 				double boost = id.equals(this.target) ? 3.0 : this.state.alerted() ? 1.5 : 1.0;
 				a.level = Math.min(1.0, a.level + proximity * boost / fullTicks);
 
@@ -599,6 +678,11 @@ public final class EnemyBrain {
 			UUID who = noise.source().get();
 			double strength = hearing.strength() * senses.hearingMultiplier();
 
+			if (senses.darkHearingMultiplier() != 1.0 && dark(noise.pos())) {
+				// Stage 15: Доктор Шелест «в темноте идёт на звук».
+				strength *= senses.darkHearingMultiplier();
+			}
+
 			if (!this.enemies.host().onFeet(who) || strength < senses.hearingThreshold()) {
 				continue;
 			}
@@ -607,6 +691,11 @@ public final class EnemyBrain {
 		}
 
 		this.heardSerial = count;
+	}
+
+	/** A place in the dark: the light of its blocks no more than the balance's dark (its own lamp aside). */
+	private boolean dark(Vec3 pos) {
+		return level().getMaxLocalRawBrightness(BlockPos.containing(pos.x, pos.y + 0.1, pos.z)) <= this.enemies.host().balance().visibility().darkLightThreshold();
 	}
 
 	private void heard(Noise noise, double strength, UUID who, int now) {
@@ -925,6 +1014,7 @@ public final class EnemyBrain {
 	/** Back to the route, at its point nearest to where it stands. */
 	void resumePatrol(int now) {
 		this.target = null;
+		this.revealed = null;
 		this.interest = null;
 		this.hurry = false;
 		this.certain = null;
@@ -971,6 +1061,9 @@ public final class EnemyBrain {
 			if (this.nav.door() != null) {
 				this.activity = this.nav.breakingDoor() ? EnemyActivity.BREAK_DOOR : EnemyActivity.OPEN_DOOR;
 				this.lookAt = Vec3.atCenterOf(this.nav.door().above());
+			} else if (this.nav.gurney() != null) {
+				this.activity = EnemyActivity.SHOVE;
+				this.lookAt = Vec3.atCenterOf(this.nav.gurney());
 			}
 		}
 

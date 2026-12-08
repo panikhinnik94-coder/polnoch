@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
+import dev.polnoch.prop.Gurneys;
 import dev.polnoch.stealth.NoiseKind;
 
 /**
@@ -44,6 +45,9 @@ final class EnemyNavigator {
 	static final int MAX_STUCK = 3;
 	/** Boards are knocked at this often while breaking a door. */
 	static final int KNOCK_EVERY = 10;
+	/** Stage 15: shoving a gurney out of the way takes this long; hunting, it barges it aside. */
+	static final int GURNEY_TICKS = 16;
+	static final int GURNEY_HUNTING_TICKS = 6;
 
 	/** How the walk goes. */
 	enum Status {
@@ -71,6 +75,8 @@ final class EnemyNavigator {
 	private BlockPos door;
 	private int doorTicks;
 	private boolean breaking;
+	private BlockPos gurney;
+	private int gurneyTicks;
 	private Vec3 velocity = Vec3.ZERO;
 
 	EnemyNavigator(EnemyBrain brain) {
@@ -93,6 +99,11 @@ final class EnemyNavigator {
 
 	boolean breakingDoor() {
 		return this.door != null && this.breaking;
+	}
+
+	/** The gurney being shoved out of the way (stage 15), or null. */
+	BlockPos gurney() {
+		return this.gurney;
 	}
 
 	Vec3 goal() {
@@ -142,6 +153,7 @@ final class EnemyNavigator {
 		this.needPath = false;
 		this.status = Status.IDLE;
 		this.door = null;
+		this.gurney = null;
 		this.velocity = Vec3.ZERO;
 	}
 
@@ -156,6 +168,10 @@ final class EnemyNavigator {
 
 		if (this.door != null) {
 			return doorTick();
+		}
+
+		if (this.gurney != null) {
+			return gurneyTick();
 		}
 
 		EnemyEntity mob = this.brain.mob();
@@ -217,7 +233,7 @@ final class EnemyNavigator {
 		}
 
 		if (checkDoors(pos)) {
-			return doorTick();
+			return this.gurney != null ? gurneyTick() : doorTick();
 		}
 
 		Vec3 next = this.path.get(this.index).pos();
@@ -238,6 +254,18 @@ final class EnemyNavigator {
 		for (int i = this.index; i < Math.min(this.path.size(), this.index + 2); i++) {
 			EnemyPaths.Waypoint point = this.path.get(i);
 			BlockPos cell = point.cell();
+
+			if (Gurneys.is(level.getBlockState(cell))) {
+				// A gurney in the way (stage 15): shove it aside once it is within reach.
+				if (horizontal(pos, Vec3.atBottomCenterOf(cell)) > DOOR_REACH) {
+					return false;
+				}
+
+				this.gurney = cell.immutable();
+				this.gurneyTicks = this.hunting ? GURNEY_HUNTING_TICKS : GURNEY_TICKS;
+				return true;
+			}
+
 			Optional<BlockPos> lower = Doors.lowerHalf(level, cell).or(() -> Doors.lowerHalf(level, cell.above()));
 
 			if (lower.isEmpty() || Doors.opening(level, lower.get()).orElse(DoorOpening.OPEN) == DoorOpening.OPEN) {
@@ -305,6 +333,26 @@ final class EnemyNavigator {
 
 		this.door = null;
 		this.breaking = false;
+		this.checkPos = null;
+		return this.status;
+	}
+
+	private Status gurneyTick() {
+		ServerLevel level = this.brain.level();
+		this.status = Status.DOOR;
+
+		if (!Gurneys.is(level.getBlockState(this.gurney))) {
+			// Someone moved it meanwhile.
+			this.gurney = null;
+			return this.status;
+		}
+
+		if (--this.gurneyTicks > 0) {
+			return this.status;
+		}
+
+		Gurneys.shove(level, this.gurney, this.brain.mob().position());
+		this.gurney = null;
 		this.checkPos = null;
 		return this.status;
 	}

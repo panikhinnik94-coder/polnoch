@@ -36,6 +36,7 @@ public abstract class TaskRuntime {
 			case HOLD_ZONE -> new HoldZoneTask(definition, round, stage);
 			case PUZZLE -> new PuzzleTask(definition, round, stage);
 			case ESCAPE -> new EscapeTask(definition, round, stage);
+			case CRANK -> new CrankTask(definition, round, stage);
 		};
 	}
 

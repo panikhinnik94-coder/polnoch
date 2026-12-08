@@ -56,6 +56,7 @@ public final class PolnochClient implements ClientModInitializer {
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.GADGET, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.ORDERLY, OrderlyRenderer::new);
+		EntityRendererRegistry.register(PolnochEntities.SHELEST, OrderlyRenderer::shelest);
 
 		DebugHud.register();
 		TrialHud.register();

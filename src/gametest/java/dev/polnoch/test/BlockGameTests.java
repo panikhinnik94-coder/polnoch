@@ -58,7 +58,7 @@ public class BlockGameTests {
 	private static final String ROOM = "map.polnoch.white_block.room.";
 	/** The block as the bots play it: the key card opens stairwell B, the exit is the vestibule of the reception hall. */
 	static final BotGameTests.Course COURSE = new BotGameTests.Course(BLOCK, ROOM, "door_stairs", List.of("lamp_gate", "lamp_1", "fuse_box"), 4,
-			count -> 6 + 2 * count, bot -> new BlockPos(2, WhiteBlock.GROUND_Y, 31 + bot));
+			count -> 6 + 2 * count, bot -> new BlockPos(2, WhiteBlock.GROUND_Y, 31 + bot), BotGameTests::plan);
 	private static final float EAST = -90.0F;
 
 	/** «Карты должны быть приближены масштабом»: the shipped trial and its map, by the numbers. */
@@ -68,7 +68,7 @@ public class BlockGameTests {
 		TrialDefinition block = block(helper);
 		helper.assertValueEqual(block.stages().stream().map(StageDefinition::id).toList(), List.of("power", "pass", "record", "exit"), "the four stages");
 		helper.assertValueEqual(block.allTasks().size(), 6, "tasks of the block");
-		helper.assertTrue(!block.debug(), "the block is the trial for players");
+		helper.assertTrue(block.debug(), "the block of v0.2 is kept for developers: the whole hospital took its place in the lobby (stage 15)");
 
 		BalanceDefinition balance = ContentManager.BALANCE.get(block.balance()).orElseThrow(() -> helper.assertionException("no balance"));
 		helper.assertValueEqual(List.of(block.enemiesFor(1, balance), block.enemiesFor(2, balance), block.enemiesFor(3, balance), block.enemiesFor(4, balance)),

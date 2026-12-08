@@ -21,7 +21,11 @@ public enum EnemyActivity {
 	/** Looking into a hiding spot. */
 	CHECK_SPOT,
 	/** Held by a snare of «Капкан» (stage 5). */
-	TRAPPED;
+	TRAPPED,
+	/** Pulling a breaker (stage 15). */
+	SWITCH,
+	/** Shoving a gurney out of its way (stage 15). */
+	SHOVE;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

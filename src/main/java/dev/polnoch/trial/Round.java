@@ -49,12 +49,14 @@ import dev.polnoch.core.TickBudget;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.debug.DebugMode;
 import dev.polnoch.enemy.Enemies;
+import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.gear.Gear;
 import dev.polnoch.gear.Loadout;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
+import dev.polnoch.map.MapZone;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.net.MoveRejectedPayload;
@@ -128,6 +130,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Enemies enemies;
 	private final RoundGear gear;
 	private final Traps traps;
+	/** Stage 15: the power sections of the trial and the hospital's things (IV stands, gurneys). */
+	private final RoundPower power;
+	private final RoundProps props;
 	private final RoundRecorder record;
 	private final RoundHud hudPanel;
 	private final RoundResults resultsBoard;
@@ -172,6 +177,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.enemies = new Enemies(this);
 		this.gear = new RoundGear(this);
 		this.traps = new Traps(this);
+		this.power = new RoundPower(this);
+		this.props = new RoundProps(this);
 		this.record = new RoundRecorder(this);
 		this.hudPanel = new RoundHud(this);
 		this.resultsBoard = new RoundResults(this);
@@ -197,6 +204,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("enemies", this.enemies::tick).onStart(this::startEnemies).onStop(this.enemies::removeAll),
 				RoundSystem.of("gear", this.gear::tick).onPrepare(this.gear::setUp).onStop(this.gear::clear),
 				RoundSystem.of("traps", this.traps::tick).onPrepare(() -> this.traps.setUp(playersCount())).onStop(this.traps::clear),
+				RoundSystem.of("props", this.props::tick),
 				RoundSystem.of("record", this.record::tick).onStart(this.record::start));
 
 		this.events.subscribe(this.script::onEvent);
@@ -334,6 +342,110 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** The traps of the round's map: tripwires (stage 6). */
 	public Traps traps() {
 		return this.traps;
+	}
+
+	/** The power sections of the trial (stage 15). */
+	public RoundPower power() {
+		return this.power;
+	}
+
+	/** IV stands and gurneys (stage 15). */
+	public RoundProps props() {
+		return this.props;
+	}
+
+	@Override
+	public List<Enemies.Breaker> breakers() {
+		return this.instance == null ? List.of() : this.power.breakers();
+	}
+
+	@Override
+	public void pullBreaker(String section, int enemy) {
+		this.power.pull(section, enemy);
+	}
+
+	// --- What the script of stage 15 does with the enemies and the players ----------------------------------
+
+	/** An enemy of a kind comes out at the first point of a route, unless one of its kind is in the round already. */
+	public Optional<EnemyBrain> spawnEnemy(Identifier kind, String route) {
+		if (!this.enemiesOn || this.instance == null) {
+			return Optional.empty();
+		}
+
+		Optional<EnemyBrain> present = this.enemies.first(kind);
+
+		if (present.isPresent()) {
+			return present;
+		}
+
+		List<BlockPos> points = this.map.route(route).orElse(List.of()).stream().map(this::toWorld).toList();
+
+		if (points.isEmpty()) {
+			Polnoch.LOGGER.warn("Round #{}: no route {} for {}", this.id, route, kind);
+			return Optional.empty();
+		}
+
+		Vec3 at = Vec3.atBottomCenterOf(points.getFirst());
+		Vec3 towards = points.size() > 1 ? Vec3.atBottomCenterOf(points.get(1)) : at.add(0, 0, 1);
+		return this.enemies.spawn(kind, points, at, EnemyBrain.yawTo(at, towards));
+	}
+
+	/** The enemy of a kind patrols another route from now on. */
+	public void routeEnemy(Identifier kind, String route) {
+		List<BlockPos> points = this.map.route(route).orElse(List.of()).stream().map(this::toWorld).toList();
+		this.enemies.first(kind).ifPresent(brain -> brain.setRoute(points));
+	}
+
+	/** The enemy of a kind checks the beds of a zone one by one («обход палат»). */
+	public boolean enemyRound(Identifier kind, String zone) {
+		Optional<EnemyBrain> brain = this.enemies.first(kind);
+
+		if (brain.isEmpty() || this.map.zone(zone).isEmpty()) {
+			return false;
+		}
+
+		return brain.get().orderRound(this.enemies.bedsIn(zoneBox(zone), brain.get().mob().position()));
+	}
+
+	/** The enemy of a kind is put at an object (spawned there if it is not in the round) and runs at the nearest able player. */
+	public void enemyHunt(Identifier kind, String objectId) {
+		Optional<RoundObject> object = object(objectId);
+		List<ServerPlayer> able = playersAble();
+
+		if (object.isEmpty() || able.isEmpty() || !this.enemiesOn) {
+			return;
+		}
+
+		Vec3 at = Vec3.atBottomCenterOf(object.get().pos());
+		Optional<EnemyBrain> brain = this.enemies.first(kind).or(() -> this.enemies.spawn(kind, List.of(), at, 0.0F));
+		ServerPlayer nearest = able.stream().min(java.util.Comparator.comparingDouble(player -> player.position().distanceToSqr(at))).orElseThrow();
+		brain.ifPresent(enemy -> enemy.hunt(nearest, at));
+	}
+
+	/**
+	 * Moves every player in play inside a zone to the same place of another zone of its size (the lift of stage 15):
+	 * an interrupted hold, a hiding spot left behind, the same direction of the eyes.
+	 */
+	public int movePlayers(String from, String to) {
+		Optional<MapZone> source = this.map.zone(from);
+		Optional<MapZone> target = this.map.zone(to);
+
+		if (source.isEmpty() || target.isEmpty() || this.instance == null) {
+			return 0;
+		}
+
+		BlockPos offset = target.get().min().subtract(source.get().min());
+		List<ServerPlayer> moving = playersInPlayIn(from);
+
+		for (ServerPlayer player : moving) {
+			InteractionManager.get(this.server).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.lost"));
+			Vec3 at = player.position().add(offset.getX(), offset.getY(), offset.getZ());
+			player.teleport(new TeleportTransition(this.instance.level(), at, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+			player.resetFallDistance();
+		}
+
+		Polnoch.LOGGER.info("Round #{}: {} player(s) moved from {} to {}", this.id, moving.size(), from, to);
+		return moving.size();
 	}
 
 	/** A lobby room (stage 6): the wait for players has no timer, the host starts the round. */

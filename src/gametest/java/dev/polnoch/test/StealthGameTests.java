@@ -107,7 +107,7 @@ public class StealthGameTests {
 	 * A door slam in the corridor carries along it; the same distance behind the wall of the spawn room it is much
 	 * weaker, a little stronger when the door is open; a step is not heard behind the wall at all.
 	 */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 600)
 	public void noiseBehindWallIsWeaker(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "walls_a");

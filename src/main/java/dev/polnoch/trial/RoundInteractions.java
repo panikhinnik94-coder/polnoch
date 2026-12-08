@@ -2,15 +2,18 @@ package dev.polnoch.trial;
 
 import java.util.Optional;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 import dev.polnoch.body.Body;
 import dev.polnoch.door.Doors;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.interaction.InteractionProvider;
 import dev.polnoch.interaction.InteractionTarget;
+import dev.polnoch.objective.CrankTask;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundObject;
 import dev.polnoch.objective.UseResult;
@@ -19,7 +22,8 @@ import dev.polnoch.player.Stat;
 
 /**
  * What a player can do in a playing round: use its objects (a click or a hold, as the task says), help an unconscious
- * teammate up (hold on them), get into a hiding spot and out of it (stage 3), cut a tripwire (stage 6), or, unconscious, get up alone with
+ * teammate up (hold on them), get into a hiding spot and out of it (stage 3), cut a tripwire (stage 6), push a breaker up
+ * or pull it down, turn the lift's winch together, push a gurney (stage 15), or, unconscious, get up alone with
  * «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get out: every
  * click of theirs ends here.
  */
@@ -52,7 +56,9 @@ final class RoundInteractions implements InteractionProvider {
 		return switch (target) {
 			case InteractionTarget.OfBlock block -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object))
 					.or(() -> round.traps().interaction(player, block.pos()))
-					.or(() -> round.senses().enter(player, block.pos()));
+					.or(() -> round.props().interaction(player, block.pos()))
+					.or(() -> round.senses().enter(player, block.pos()))
+					.or(() -> noMenu(player, block.pos()));
 			case InteractionTarget.OfEntity entity -> entity.entity(player.level()).flatMap(other -> revive(round, player, other));
 			case InteractionTarget.Nothing nothing -> Optional.empty();
 		};
@@ -60,6 +66,18 @@ final class RoundInteractions implements InteractionProvider {
 
 	/** An object of the round: what its task says, or a plain click for an object no task uses. */
 	private static Optional<Interaction> object(Round round, ServerPlayer player, RoundObject object) {
+		Optional<Interaction> breaker = round.power().interaction(player, object);
+
+		if (breaker.isPresent()) {
+			return breaker;
+		}
+
+		Optional<CrankTask> crank = round.objectives().crank(object.id());
+
+		if (crank.isPresent()) {
+			return crank(round, player, object, crank.get());
+		}
+
 		Optional<ObjectiveTracker.ObjectUse> use = round.objectives().describe(player, object);
 		String key = "object:" + object.id();
 
@@ -72,10 +90,11 @@ final class RoundInteractions implements InteractionProvider {
 			// No task needs it: a scripted object (object_used) or scenery that the map marked. A click, as at stage 1.
 			Component hint = object.label().map(label -> (Component) Component.translatable("hud.polnoch.hint.click", Component.translatable(label)))
 					.orElse(Component.empty());
-			// The block keeps its own reaction; a held button does not repeat the click.
+			// The block keeps its own reaction (a button goes down); a held button does not repeat the click. A block with a
+			// menu of the game keeps it shut: a note on a lectern is read through the script, not opened.
 			return Interaction.instant(key, hint, clicker -> {
 				UseResult result = round.onUseBlock(clicker, object.pos());
-				return result == UseResult.IGNORED ? UseResult.PASS : result;
+				return result != UseResult.IGNORED ? result : opensMenu(clicker.level(), object.pos()) ? UseResult.CONSUME : UseResult.PASS;
 			}).optional();
 		}
 
@@ -88,6 +107,38 @@ final class RoundInteractions implements InteractionProvider {
 		return Interaction.hold(key, how.hint(), how.label(), how.holdTicks(), holder -> round.onUseBlock(holder, object.pos()))
 				.valid(holder -> round.objectAt(object.pos()).isPresent())
 				.optional();
+	}
+
+	/**
+	 * The lift's winch (stage 15): held as long as it takes. Every tick of the hold turns the drum (the task counts who
+	 * turns and whether everybody is in the cabin); the hold ends when the winch is turned, whoever held longer. The ring
+	 * fills in the time one player alone would take.
+	 */
+	private static Optional<Interaction> crank(Round round, ServerPlayer player, RoundObject object, CrankTask crank) {
+		int ticks = (int) Math.ceil(crank.definition().playersNeeded() * crank.definition().seconds() * 20) + 20;
+		return Interaction.hold("crank:" + object.id(), crank.hint(player, object), Component.translatable("hud.polnoch.action.crank"), ticks,
+						holder -> {
+						})
+				.progress((holder, fraction) -> crank.turn(holder))
+				.finishWhen(holder -> crank.isDone())
+				.valid(holder -> round.objectAt(object.pos()).isPresent())
+				.optional();
+	}
+
+	/**
+	 * A block of the game that would open its menu (a lectern's book, a grindstone, a barrel) and that nothing of the
+	 * round uses: in a round the click does nothing (stage 15: the lift's winch is a grindstone).
+	 */
+	private static Optional<Interaction> noMenu(ServerPlayer player, BlockPos pos) {
+		if (!opensMenu(player.level(), pos)) {
+			return Optional.empty();
+		}
+
+		return Interaction.instant("menu:" + pos.asLong(), Component.empty(), clicker -> UseResult.CONSUME).optional();
+	}
+
+	static boolean opensMenu(Level level, BlockPos pos) {
+		return level.getBlockState(pos).getMenuProvider(level, pos) != null;
 	}
 
 	/** Help an unconscious teammate up: hold on them, staying close. */

@@ -44,7 +44,15 @@ public enum NoiseKind {
 	/** A tripwire set off: the bottles on it clatter (stage 6). */
 	TRIPWIRE,
 	/** An alarm the script of a trial rings where something happened (stage 6): the action {@code noise}. */
-	ALARM;
+	ALARM,
+	/** An IV stand knocked over (stage 15): it clatters on the tiles. */
+	CLATTER,
+	/** A gurney pushed or shoved out of the way (stage 15). */
+	GURNEY,
+	/** The winch of the lift being turned (stage 15): chains and a groaning drum. */
+	WINCH,
+	/** A breaker thrown up or down (stage 15). */
+	BREAKER;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -67,6 +75,10 @@ public enum NoiseKind {
 			case THROWN, TRIPWIRE -> radii.thrownItem();
 			case VOICE -> radii.voiceMin();
 			case SHOUT, ALARM -> radii.voiceMax();
+			case CLATTER -> radii.ivStand();
+			case GURNEY -> radii.gurney();
+			case WINCH -> radii.winch();
+			case BREAKER -> radii.breaker();
 		};
 	}
 

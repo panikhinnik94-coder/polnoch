@@ -263,8 +263,9 @@ public class SliceGameTests {
 	public void lobbyRoom(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		TrialManager manager = manager(helper);
-		// The lobby offers the trial players come for: the whole block (the wing and the polygon are the developers').
-		TrialDefinition block = BlockGameTests.block(helper);
+		// The lobby offers the trial players come for: since stage 15 the whole hospital (the block of v0.2, the wing and the
+		// polygon are the developers').
+		TrialDefinition hospital = HospitalGameTests.hospital(helper);
 		ServerPlayer a = TestPlayers.join(server, "lobby_a");
 		ServerPlayer b = TestPlayers.join(server, "lobby_b");
 		AtomicInteger ticks = new AtomicInteger();
@@ -272,31 +273,36 @@ public class SliceGameTests {
 
 		LobbyStatePayload before = Lobby.state(manager, a, true, Component.empty());
 		helper.assertTrue(before.open() && before.room().isEmpty(), "outside a room: " + before);
-		LobbyStatePayload.Trial offered = before.trials().stream().filter(trial -> trial.id().equals(BlockGameTests.BLOCK.toString())).findFirst()
-				.orElseThrow(() -> helper.assertionException("the lobby does not offer the block: " + before.trials()));
+		LobbyStatePayload.Trial offered = before.trials().stream().filter(trial -> trial.id().equals(HospitalGameTests.HOSPITAL.toString())).findFirst()
+				.orElseThrow(() -> helper.assertionException("the lobby does not offer the hospital: " + before.trials()));
 		helper.assertTrue(offered.allowed() && offered.minPlayers() == 1 && offered.maxPlayers() == 4, "everyone may make a room for 1–4: " + offered);
-		helper.assertValueEqual(offered.name(), block.name(), "the trial's name");
+		helper.assertValueEqual(offered.name(), hospital.name(), "the trial's name");
+		helper.assertValueEqual(before.trials().getFirst().id(), HospitalGameTests.HOSPITAL.toString(), "the hospital comes first");
+		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals(BlockGameTests.BLOCK.toString())), DebugMode.isEnabled(),
+				"the block of v0.2 is listed only in debug mode");
 		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals("polnoch:polygon_0")), DebugMode.isEnabled(),
 				"the developers' polygon is listed only in debug mode");
 		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals(WING.toString())), DebugMode.isEnabled(),
 				"and so is the small wing");
 
-		helper.assertValueEqual(Lobby.handle(manager, a, LobbyRequestPayload.Action.CREATE, BlockGameTests.BLOCK.toString(), true), Optional.empty(), "the room is made");
+		helper.assertValueEqual(Lobby.handle(manager, a, LobbyRequestPayload.Action.CREATE, HospitalGameTests.HOSPITAL.toString(), true), Optional.empty(),
+				"the room is made");
 		Round round = manager.roundOf(a.getUUID()).orElseThrow(() -> helper.assertionException("the host is not in a room"));
 		String id = Integer.toString(round.id());
 		helper.assertTrue(round.lobby() && round.gathering(), "a lobby room that gathers players: " + round);
 		helper.assertValueEqual(round.host(), Optional.of(a.getUUID()), "whoever made the room is its host");
-		helper.assertTrue(Lobby.handle(manager, a, LobbyRequestPayload.Action.CREATE, BlockGameTests.BLOCK.toString(), false).isPresent(), "no second room while in one");
+		helper.assertTrue(Lobby.handle(manager, a, LobbyRequestPayload.Action.CREATE, HospitalGameTests.HOSPITAL.toString(), false).isPresent(),
+				"no second room while in one");
 
 		LobbyStatePayload.Room listed = Lobby.state(manager, b, false, Component.empty()).rooms().stream().filter(room -> room.round() == round.id())
 				.findFirst().orElseThrow(() -> helper.assertionException("the room is not listed"));
-		helper.assertTrue(listed.host().equals("lobby_a") && listed.players() == 1 && listed.maxPlayers() == 4 && listed.trial().equals(block.name()),
+		helper.assertTrue(listed.host().equals("lobby_a") && listed.players() == 1 && listed.maxPlayers() == 4 && listed.trial().equals(hospital.name()),
 				"the room as others see it: " + listed);
 		helper.assertValueEqual(Lobby.handle(manager, b, LobbyRequestPayload.Action.JOIN, id, true), Optional.empty(), "the second player enters");
 		LobbyStatePayload.Inside inside = Lobby.state(manager, b, false, Component.empty()).room()
 				.orElseThrow(() -> helper.assertionException("the guest sees no room"));
 		helper.assertTrue(inside.round() == round.id() && !inside.host() && inside.state() == RoundState.WAITING.ordinal(), "the room of the guest: " + inside);
-		helper.assertValueEqual(inside.briefing(), block.briefing(), "the briefing is on the screen of the room");
+		helper.assertValueEqual(inside.briefing(), hospital.briefing(), "the briefing is on the screen of the room");
 		helper.assertValueEqual(inside.members().stream().map(LobbyStatePayload.Member::name).toList(), List.of("lobby_a", "lobby_b"), "who is in the room");
 		helper.assertTrue(inside.members().get(0).host() && !inside.members().get(0).self() && inside.members().get(1).self(), "host and self: " + inside);
 
@@ -339,7 +345,7 @@ public class SliceGameTests {
 				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					helper.assertTrue(a.level() == round.level() && b.level() == round.level(), "both players are in the pavilion");
-					helper.assertValueEqual(round.enemies().brains().size(), 5, "a room plays with the trial's orderlies: three and one for each player");
+					helper.assertValueEqual(round.enemies().brains().size(), 4, "a room plays with the trial's orderlies: two and one for each player");
 					helper.assertTrue(Lobby.state(manager, a, false, Component.empty()).room().map(room -> room.state() == RoundState.PLAYING.ordinal())
 							.orElse(false), "the lobby says the room has become a round (its screen closes)");
 					helper.assertValueEqual(Lobby.handle(manager, a, LobbyRequestPayload.Action.READY, "", false).map(SliceGameTests::key),

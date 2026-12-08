@@ -72,6 +72,10 @@ public record TriggerDefinition(EventKind event, Optional<String> id, List<Condi
 			}
 			case NOISE -> checks.require(Arrays.stream(NoiseKind.values()).anyMatch(kind -> kind.id().equals(value)), path,
 					PolnochCodecs.unknownValue(value, Arrays.stream(NoiseKind.values()).map(NoiseKind::id).toList()) + " for event 'noise'");
+			case POWER_ON, POWER_OFF -> refs.section(path, value, checks);
+			default -> {
+				// The events of what players and enemies do (stage 22) have ids that are not known in advance.
+			}
 		}
 	}
 }

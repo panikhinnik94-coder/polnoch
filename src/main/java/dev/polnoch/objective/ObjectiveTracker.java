@@ -129,6 +129,17 @@ public final class ObjectiveTracker {
 	public record ObjectUse(Component hint, Component label, int holdTicks) {
 	}
 
+	/** The winch task (stage 15) that is active and turns with this object, if any. */
+	public Optional<CrankTask> crank(String objectId) {
+		for (TaskRuntime task : this.tasks.values()) {
+			if (task instanceof CrankTask crank && task.status() == TaskRuntime.Status.ACTIVE && task.ownsObject(objectId)) {
+				return Optional.of(crank);
+			}
+		}
+
+		return Optional.empty();
+	}
+
 	private void explainLocked(ServerPlayer player, TaskRuntime task) {
 		Component message;
 

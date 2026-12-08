@@ -53,13 +53,13 @@ public class BotGameTests {
 	private static final String ROOM = "map.polnoch.white_wing.room.";
 	/** The wing as the bots play it. */
 	static final Course WING = new Course(SliceGameTests.WING, ROOM, "door_archive", List.of("lamp_lower_1", "lamp_upper_4", "fuse_box"), 3,
-			count -> 3 + count, bot -> new BlockPos(2, WhiteWing.GROUND_Y, 10 + bot % 3));
+			count -> 3 + count, bot -> new BlockPos(2, WhiteWing.GROUND_Y, 10 + bot % 3), BotGameTests::plan);
 	/**
 	 * Stage 12: the annex the generator made, as the bots play it — the key card opens the stairwell, the record lies in
 	 * the archive upstairs, the exit is the vestibule west of the hall.
 	 */
 	static final Course ANNEX = new Course(Polnoch.id("white_annex"), "map.polnoch.white_annex.room.", "door_stairs", List.of("lamp_1", "lamp_2",
-			"fuse_box"), 4, count -> 2 + count, bot -> new BlockPos(2, WhiteAnnex.GROUND_Y, 8 + bot % 4));
+			"fuse_box"), 4, count -> 2 + count, bot -> new BlockPos(2, WhiteAnnex.GROUND_Y, 8 + bot % 4), BotGameTests::plan);
 
 	/**
 	 * What a bot run has to know about a trial with the scenario «питание — ключ-карта — история болезни — выход».
@@ -71,9 +71,17 @@ public class BotGameTests {
 	 * @param stages    how many stages the trial has
 	 * @param tripwires how many tripwires hang for a team of that size
 	 * @param exit      the cell of the exit zone a bot (by its number) walks into, in map coordinates
+	 * @param planner   who does what in a round of the trial ({@link #plan} for the scenario above; stage 15: the hospital
+	 *                  has its own, {@link HospitalGameTests#plan})
 	 */
 	record Course(Identifier trial, String rooms, String cardDoor, List<String> lamps, int stages, IntUnaryOperator tripwires,
-			IntFunction<BlockPos> exit) {
+			IntFunction<BlockPos> exit, Planner planner) {
+	}
+
+	/** Shares the jobs of a round out among its bots. */
+	@FunctionalInterface
+	interface Planner {
+		void plan(Round round, List<Bot> bots, Course course);
 	}
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 12000)
@@ -231,6 +239,11 @@ public class BotGameTests {
 	 * the round stands at {@code watcher} (a cell of the map behind the sealed doors of the exit).
 	 */
 	static void walkRounds(GameTestHelper helper, TrialDefinition definition, Identifier trial, String name, long seed, BlockPos watcher) {
+		walkRounds(helper, definition.enemies(), trial, name, seed, watcher);
+	}
+
+	/** The same with walkers of one's own choosing (stage 15: the host walks his routes too). */
+	static void walkRounds(GameTestHelper helper, List<TrialDefinition.EnemySpawn> spawns, Identifier trial, String name, long seed, BlockPos watcher) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, name);
 		Round round = SliceGameTests.start(helper, trial, List.of(player), RoundOptions.instant(seed));
@@ -242,7 +255,7 @@ public class BotGameTests {
 		List<List<String>> walks = new ArrayList<>();
 
 		new Scenario(helper)
-				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> definition.enemies().get(i).route()
+				.diagnostics(() -> round + " play ticks " + round.playTicks() + " " + IntStream.range(0, brains.size()).mapToObj(i -> spawns.get(i).route()
 						+ " " + brains.get(i).state() + " at " + shown(brains.get(i).mob().position().subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))
 						+ " missed " + IntStream.range(0, visited.get(i).length).filter(j -> !visited.get(i)[j]).boxed().toList() + " path "
 						+ brains.get(i).path().stream().limit(4).map(point -> shown(point.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO))))).toList()
@@ -267,7 +280,7 @@ public class BotGameTests {
 						}
 
 						if (brain.state() != EnemyState.PATROL && brain.state() != EnemyState.IDLE && strayed.isEmpty()) {
-							strayed.add(definition.enemies().get(i).route() + " went into " + brain.state() + " at " + brain.mob().blockPosition().toShortString());
+							strayed.add(spawns.get(i).route() + " went into " + brain.state() + " at " + brain.mob().blockPosition().toShortString());
 						}
 					}
 				})
@@ -275,10 +288,10 @@ public class BotGameTests {
 					// The player waits behind the sealed doors of the exit: nobody sees or hears them there.
 					SliceGameTests.stand(player, round, watcher.getX(), watcher.getY(), watcher.getZ());
 
-					for (TrialDefinition.EnemySpawn spawn : definition.enemies()) {
+					for (TrialDefinition.EnemySpawn spawn : spawns) {
 						List<BlockPos> points = round.map().route(spawn.route()).orElseThrow().stream().map(round::toWorld).toList();
 						brains.add(round.enemies().spawn(spawn.type(), points, Vec3.atBottomCenterOf(points.getFirst()), 0.0F)
-								.orElseThrow(() -> helper.assertionException("no orderly for the route " + spawn.route())));
+								.orElseThrow(() -> helper.assertionException("no " + spawn.type() + " for the route " + spawn.route())));
 						routes.add(points.stream().map(Vec3::atBottomCenterOf).toList());
 						visited.add(new boolean[points.size()]);
 						walks.add(new ArrayList<>());

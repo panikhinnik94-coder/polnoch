@@ -31,7 +31,11 @@
 		"glass_underfoot": 12,
 		"thrown_item": 20,
 		"voice_min": 4,
-		"voice_max": 24
+		"voice_max": 24,
+		"iv_stand": 16,
+		"gurney": 8,
+		"winch": 14,
+		"breaker": 8
 	},
 	"visibility": {
 		"range_full_light": 24,

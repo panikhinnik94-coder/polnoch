@@ -50,6 +50,8 @@ import dev.polnoch.trial.script.TriggerDefinition;
  *                 ({@link MapTemplate#tripwires()}), the round picks them by its seed. Absent: none
  * @param debug    a trial for developers (the test polygon): the lobby lists it only in debug mode; commands start it
  *                 as any other
+ * @param power    power sections (stage 15): groups of the map's lamps with a breaker each, which the script lights
+ *                 ({@code power}), players push up and Доктор Шелест pulls down
  */
 public record TrialDefinition(
 		Identifier map,
@@ -65,7 +67,8 @@ public record TrialDefinition(
 		Loot loot,
 		Optional<Count> enemyCount,
 		Optional<Count> tripwires,
-		boolean debug
+		boolean debug,
+		List<PowerSection> power
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -81,7 +84,8 @@ public record TrialDefinition(
 			PolnochCodecs.optional("loot", Loot.CODEC, Loot.NONE).forGetter(TrialDefinition::loot),
 			PolnochCodecs.optional("enemy_count", Count.CODEC).forGetter(TrialDefinition::enemyCount),
 			PolnochCodecs.optional("tripwires", Count.CODEC).forGetter(TrialDefinition::tripwires),
-			PolnochCodecs.optional("debug", Codec.BOOL, false).forGetter(TrialDefinition::debug)
+			PolnochCodecs.optional("debug", Codec.BOOL, false).forGetter(TrialDefinition::debug),
+			PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(TrialDefinition::power)
 	).apply(instance, TrialDefinition::new)));
 
 	/** Every task of every stage, in order. */
@@ -152,7 +156,24 @@ public record TrialDefinition(
 			timer.validate("timers[" + i + "] (" + timer.id() + ")", checks);
 		}
 
-		ScriptRefs refs = new ScriptRefs(taskIds, stageIds, timerIds, this.scenes.keySet(), mapTemplate);
+		Set<String> sectionIds = new LinkedHashSet<>();
+
+		for (int i = 0; i < this.power.size(); i++) {
+			PowerSection section = this.power.get(i);
+			String path = "power[" + i + "] (" + section.id() + ")";
+			checks.require(sectionIds.add(section.id()), path + ".id", "power section '" + section.id() + "' is defined twice");
+			checks.require(TaskDefinition.ID.matcher(section.id()).matches(), path + ".id", "must match [a-z0-9_]+, got '" + section.id() + "'");
+			checks.require(!section.name().isBlank(), path + ".name", "must not be empty");
+			checks.require(mapTemplate.object(section.breaker()).isPresent(), path + ".breaker",
+					"object '" + section.breaker() + "' is not on map " + this.map);
+			String prefix = section.lamps().endsWith(MapTemplate.GROUP_SUFFIX)
+					? section.lamps().substring(0, section.lamps().length() - MapTemplate.GROUP_SUFFIX.length()) : null;
+			checks.require(prefix == null ? mapTemplate.object(section.lamps()).isPresent()
+							: !prefix.isEmpty() && mapTemplate.objects().keySet().stream().anyMatch(name -> name.startsWith(prefix)),
+					path + ".lamps", "no lamp object of map " + this.map + " is named '" + section.lamps() + "'");
+		}
+
+		ScriptRefs refs = new ScriptRefs(taskIds, stageIds, timerIds, this.scenes.keySet(), mapTemplate, sectionIds);
 
 		for (int i = 0; i < this.triggers.size(); i++) {
 			this.triggers.get(i).validate("triggers[" + i + "]", refs, checks);
@@ -208,6 +229,25 @@ public record TrialDefinition(
 			this.max.ifPresent(limit -> checks.range("max", limit, 0, 64));
 			return checks.problems();
 		}
+	}
+
+	/**
+	 * A power section (stage 15): lamps of the map that come on and go out together, and the breaker on a wall that
+	 * switches them. The light is on when the section has its fuse (the script's action {@code power}) and the breaker
+	 * is up.
+	 *
+	 * @param id      what the script calls it
+	 * @param breaker the map object of its breaker (a lever on a wall)
+	 * @param lamps   its lamps: a map object or a group of them ({@code lamp_g_*})
+	 * @param name    lang key of its name for the players («свет 3 этажа»)
+	 */
+	public record PowerSection(String id, String breaker, String lamps, String name) {
+		public static final Codec<PowerSection> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<PowerSection>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("id", Codec.STRING).forGetter(PowerSection::id),
+				PolnochCodecs.field("breaker", Codec.STRING).forGetter(PowerSection::breaker),
+				PolnochCodecs.field("lamps", Codec.STRING).forGetter(PowerSection::lamps),
+				PolnochCodecs.field("name", Codec.STRING).forGetter(PowerSection::name)
+		).apply(instance, PowerSection::new)));
 	}
 
 	/**

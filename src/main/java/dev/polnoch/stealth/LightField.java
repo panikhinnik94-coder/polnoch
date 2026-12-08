@@ -120,6 +120,24 @@ public final class LightField {
 		return this.sources.removeIf(source -> source.id() == id);
 	}
 
+	/**
+	 * Moves a source and turns it (stage 15: the lamp of Доктор Шелест goes where he goes). False when there is no such
+	 * source.
+	 */
+	public boolean move(int id, Vec3 pos, Vec3 direction) {
+		for (int i = 0; i < this.sources.size(); i++) {
+			Source source = this.sources.get(i);
+
+			if (source.id() == id) {
+				Vec3 unit = direction.lengthSqr() < 1.0e-9 ? source.direction() : direction.normalize();
+				this.sources.set(i, new Source(id, source.kind(), pos, unit, source.halfAngle(), source.range(), source.level()));
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public void clear() {
 		this.sources.clear();
 	}

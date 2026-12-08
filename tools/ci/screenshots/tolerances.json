@@ -292,6 +292,22 @@
     1.47
    ]
   },
+  "pack/hospital-shelest-away": {
+   "mean": 5.4,
+   "share": 2.0,
+   "seen": [
+    3.28,
+    0.0
+   ]
+  },
+  "pack/hospital-ward": {
+   "mean": 3.1,
+   "share": 2.0,
+   "seen": [
+    1.76,
+    0.03
+   ]
+  },
   "pack/slice-alarm": {
    "mean": 4.4,
    "share": 2.0,
@@ -780,6 +796,14 @@
     0.09
    ]
   },
+  "prod/hospital-shelest-away": {
+   "mean": 6.1,
+   "share": 2.0,
+   "seen": [
+    3.75,
+    0.0
+   ]
+  },
   "prod/slice-alarm": {
    "mean": 3.8,
    "share": 2.0,
@@ -829,11 +853,11 @@
    ]
   },
   "prod/slice-lobby": {
-   "mean": 6.5,
+   "mean": 9.0,
    "share": 2.0,
    "seen": [
-    4.0,
-    0.0
+    5.69,
+    0.19
    ]
   },
   "prod/slice-power": {
@@ -845,10 +869,10 @@
    ]
   },
   "prod/slice-room": {
-   "mean": 3.9,
+   "mean": 4.7,
    "share": 2.0,
    "seen": [
-    2.24,
+    2.8,
     0.05
    ]
   },

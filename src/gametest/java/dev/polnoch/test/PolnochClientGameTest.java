@@ -79,6 +79,8 @@ import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteBlock;
+import dev.polnoch.map.WhiteHospital;
+import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LobbyStatePayload;
 import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.objective.TaskRuntime;
@@ -86,6 +88,7 @@ import dev.polnoch.player.Habit;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochBlocks;
+import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
@@ -146,6 +149,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playEnemies(context, world.getServer(), world.getConnection(), variant);
 			playGear(context, world.getServer(), world.getConnection(), variant);
 			playSlice(context, world.getServer(), world.getConnection(), variant);
+			playHospital(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
 		}
 
@@ -1030,13 +1034,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	private static void playSlice(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
 
-		// The lobby: its key opens the screen; a room for the block (the only trial it offers outside debug mode).
+		// The lobby: its key opens the screen; it offers the whole hospital (stage 15), the only trial outside debug mode. The
+		// slice walks the block of v0.2, a developers' trial now: its room is asked for as the screen's button would ask.
 		context.getInput().pressKey(ClientLobby.lobbyKey());
 		context.waitForScreen(LobbyScreen.class);
 		context.getInput().setCursorPos(0.0, 0.0);
 		context.waitTicks(5);
 		context.takeScreenshot("polnoch-" + variant + "-slice-lobby");
-		context.clickScreenButton("trial.polnoch.white_block.name");
+		List<String> offered = context.computeOnClient(client -> ClientLobby.state().trials().stream().map(LobbyStatePayload.Trial::id).toList());
+
+		if (!offered.equals(List.of("polnoch:white_hospital"))) {
+			throw new AssertionError("outside debug mode the lobby offers the hospital alone, offers " + offered);
+		}
+
+		context.runOnClient(client -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, "polnoch:white_block"));
 		context.waitFor(client -> ClientLobby.state().room().map(LobbyStatePayload.Inside::host).orElse(false), TIMEOUT_TICKS);
 
 		// The gear is chosen from the room, and the loadout screen comes back to it.
@@ -1257,6 +1268,68 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		Polnoch.LOGGER.info("Map editor ({}): the annex opened, a route of three points marked with real clicks, a point in a wall found by the validator, "
 				+ "the export read back, home again", variant);
+	}
+
+	/**
+	 * Stage 15, the hospital as a player meets it: Доктор Шелест walking away down the dark main corridor of the wards,
+	 * his lamp lighting it ahead of him, and the same lamp turned on the player; then, with the power on, the general ward
+	 * with its beds and IV stands, a gurney in the corridor, a stand knocked over, the laboratory and its analyzer, the
+	 * cabin of the lift and its winch, and the morgue below. Screenshots for review.
+	 */
+	private static void playHospital(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start white_hospital @a 1501 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		String place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
+
+		if (!"map.polnoch.white_hospital.room.reception".equals(place)) {
+			throw new AssertionError("the hospital starts in the reception hall, the team row says " + place);
+		}
+
+		// In the dark, between the fire doors of the main corridor of the wards: the host walks away east, his lamp ahead.
+		server.runOnServer(s -> HospitalClientChecks.host(s, 66, 33, -90.0F, true));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.GROUND_Y, 33)), -90.0F, 4.0F);
+		context.waitFor(client -> HospitalClientChecks.hostSeen(client), TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-hospital-shelest-away");
+
+		// He stands at his post, the lamp turned on the player fourteen blocks away in the dark: beyond its reach, unseen.
+		server.runOnServer(EnemyClientChecks::clear);
+		server.runOnServer(s -> HospitalClientChecks.host(s, 64, 33, -90.0F, false));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 78, WhiteHospital.GROUND_Y, 33)), 90.0F, 2.0F);
+		context.waitFor(client -> HospitalClientChecks.hostSeen(client), TIMEOUT_TICKS);
+		context.waitTicks(25);
+		context.takeScreenshot("polnoch-" + variant + "-hospital-shelest-lamp");
+		server.runOnServer(EnemyClientChecks::clear);
+
+		// The power: three fuses, every floor lit, the gate open.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		look(context, server, dimension, me, variant, "hospital-ward", 60, WhiteHospital.GROUND_Y, 27, 180.0F, 6.0F);
+		look(context, server, dimension, me, variant, "hospital-gurney", 74, WhiteHospital.GROUND_Y, 33, -68.0F, 18.0F);
+
+		// An IV stand walked into: it lies on the floor.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 69, WhiteHospital.GROUND_Y, 27)), 0.0F, 0.0F);
+		server.waitFor(s -> StealthClientChecks.round(s).props().knocked() == 1, TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "hospital-iv-stand", 69, WhiteHospital.GROUND_Y, 24, 0.0F, 30.0F);
+
+		look(context, server, dimension, me, variant, "hospital-lab", 113, WhiteHospital.TOP_Y, 19, 90.0F, 8.0F);
+		look(context, server, dimension, me, variant, "hospital-lift", 122, WhiteHospital.TOP_Y, 19, -90.0F, 35.0F);
+		look(context, server, dimension, me, variant, "hospital-morgue", 111, WhiteHospital.BASEMENT_Y, 28, 180.0F, 4.0F);
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, the ward, a gurney, a stand knocked over, the laboratory, the lift, "
+				+ "the morgue", variant);
 	}
 
 	/** Puts the player at a cell of the map, looking along yaw and pitch, and takes a screenshot of what they see. */
@@ -1794,6 +1867,34 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		private static boolean free(ServerLevel level, BlockPos feet) {
 			return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir() && !level.getBlockState(feet.below()).isAir();
+		}
+	}
+
+	/** Server-side checks of the hospital part (stage 15). */
+	static final class HospitalClientChecks {
+		private HospitalClientChecks() {
+		}
+
+		/**
+		 * Доктор Шелест at map column (x, z) of the ground floor, looking along {@code yaw}: walking a short route that way
+		 * ({@code walks}), or standing at a post.
+		 */
+		static void host(MinecraftServer server, int x, int z, float yaw, boolean walks) {
+			Round round = StealthClientChecks.round(server);
+			BlockPos at = round.toWorld(new BlockPos(x, WhiteHospital.GROUND_Y, z));
+			List<BlockPos> route = walks ? List.of(at.east(6), at.east(13)) : List.of();
+			round.enemies().spawn(EnemyDefinition.SHELEST, route, Vec3.atBottomCenterOf(at), yaw)
+					.orElseThrow(() -> new AssertionError("Доктор Шелест did not appear"));
+		}
+
+		/** The client has Доктор Шелест's entity, his lamp in his hands. */
+		static boolean hostSeen(Minecraft client) {
+			return client.level != null && client.player != null && client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(48.0))
+					.stream().anyMatch(entity -> entity.getType() == PolnochEntities.SHELEST && entity.getMainHandItem().is(PolnochItems.SURGICAL_LAMP));
+		}
+
+		static boolean lit(MinecraftServer server, String section) {
+			return StealthClientChecks.round(server).power().lit(section);
 		}
 	}
 
