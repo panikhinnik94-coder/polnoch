@@ -973,11 +973,11 @@
    ]
   },
   "prod/trial-start": {
-   "mean": 11.5,
-   "share": 6.6,
+   "mean": 18.2,
+   "share": 9.6,
    "seen": [
-    7.31,
-    4.04
+    11.83,
+    6.06
    ]
   },
   "prod/world": {

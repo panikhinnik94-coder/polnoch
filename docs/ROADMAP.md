@@ -718,7 +718,7 @@ polnoch/
 
 **Промпт:** шаблон, N = 12.
 
-**Статус (8 декабря 2026):** сделан — CI зелёный (прогон `main` [{MAIN_RUN}](https://github.com/panikhinnik94-coder/polnoch/actions/runs/{MAIN_RUN})),
+**Статус (8 декабря 2026):** сделан — CI зелёный (прогон `main` [48050460545](https://github.com/panikhinnik94-coder/polnoch/actions/runs/48050460545)),
 релиз v0.2.2 подготовлен (`mod_version=0.2.2`, раздел `[0.2.2]` в `CHANGELOG.md`; v0.2.1 не выпускалась и входит в него)
 и ждёт запуска кнопкой: [Actions → Release](https://github.com/panikhinnik94-coder/polnoch/actions/workflows/release.yml)
 → «Run workflow» → `0.2.2`. «Готово, когда» выполнено: флигель (`white_annex`) сгенерирован скриптом по сиду
