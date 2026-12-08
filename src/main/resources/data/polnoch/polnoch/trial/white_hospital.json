@@ -157,7 +157,9 @@
 		{"id": "hint_card", "seconds": 240},
 		{"id": "hint_code", "seconds": 300},
 		{"id": "ward_round", "seconds": 75, "repeat": true},
+		{"id": "hint_samples", "seconds": 150},
 		{"id": "blackout", "seconds": 25},
+		{"id": "hint_lab", "seconds": 150},
 		{"id": "hint_lift", "seconds": 120}
 	],
 	"triggers": [
@@ -257,13 +259,25 @@
 		},
 		{"event": "task_completed", "id": "records", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.records"}]},
 		{"event": "stage_completed", "id": "files", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.files"}]},
+		{"event": "stage_started", "id": "procedure", "actions": [{"type": "start_timer", "timer": "hint_samples"}]},
+		{
+			"event": "timer_fired", "id": "hint_samples",
+			"conditions": [{"type": "task_completed", "task": "samples", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_samples"}]
+		},
 		{
 			"event": "task_completed", "id": "samples",
 			"actions": [
 				{"type": "door", "object": "door_wing_upper"},
 				{"type": "message", "text": "trial.polnoch.white_hospital.msg.samples"},
-				{"type": "start_timer", "timer": "blackout"}
+				{"type": "start_timer", "timer": "blackout"},
+				{"type": "start_timer", "timer": "hint_lab"}
 			]
+		},
+		{
+			"event": "timer_fired", "id": "hint_lab",
+			"conditions": [{"type": "task_completed", "task": "analyzer", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_lab"}]
 		},
 		{"event": "timer_fired", "id": "blackout", "actions": [{"type": "play_scene", "scene": "blackout"}]},
 		{
@@ -384,7 +398,8 @@
 						{"type": "enemy_route", "enemy": "polnoch:shelest", "route": "shelest_lab"},
 						{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.shelest"}
 					]
-				}
+				},
+				{"at": 6, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.breakers"}]}
 			]
 		},
 		"lift": {

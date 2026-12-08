@@ -133,6 +133,26 @@ class Validator(unittest.TestCase):
         self.assertTrue(any("steps from the start, more than 50" in problem for problem in problems), problems)
 
 
+class RoomNames(unittest.TestCase):
+    def test_rooms_of_a_map_have_different_names(self) -> None:
+        """
+        The panel of the team names the room each player is in. Two rooms of one map under one name send players into
+        the wrong one: in v0.3.0 the hospital had «Лаборатория» on the upper floor of the block and in the wing, and the
+        samples went into the one without the analyzer.
+        """
+        lang_dir = Path(__file__).resolve().parent.parent / "src" / "main" / "resources" / "assets" / "polnoch" / "lang"
+        for language in ("ru_ru", "en_us"):
+            lang = json.loads((lang_dir / f"{language}.json").read_text(encoding="utf-8"))
+            maps: dict[str, dict[str, list[str]]] = {}
+            for key, text in lang.items():
+                if key.startswith("map.") and ".room." in key:
+                    maps.setdefault(key.split(".room.")[0], {}).setdefault(text, []).append(key)
+            self.assertTrue(maps, language)
+            for prefix, names in maps.items():
+                twins = {text: keys for text, keys in names.items() if len(keys) > 1}
+                self.assertEqual(twins, {}, f"{language} {prefix}")
+
+
 class RoomGraph(unittest.TestCase):
     def test_every_cell_is_a_room_or_a_portal(self) -> None:
         for name in ("white_wing", "white_block", "white_annex"):
