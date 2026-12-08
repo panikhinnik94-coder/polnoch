@@ -1,0 +1,6 @@
+{
+	"kind": "firecracker",
+	"noise": 24,
+	"stun_seconds": 3,
+	"hold_seconds": 2
+}

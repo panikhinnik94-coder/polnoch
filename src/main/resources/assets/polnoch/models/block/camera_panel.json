@@ -1,0 +1,68 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/camera_panel",
+		"front": "polnoch:block/camera_panel"
+	},
+	"elements": [
+		{
+			"from": [
+				3,
+				2,
+				12
+			],
+			"to": [
+				13,
+				14,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3,
+						2,
+						13,
+						14
+					],
+					"texture": "#front"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#front"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#front"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#front"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#front"
+				}
+			}
+		}
+	]
+}

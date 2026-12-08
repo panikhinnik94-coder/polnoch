@@ -3,6 +3,7 @@ package dev.polnoch.enemy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -68,6 +69,9 @@ public final class EnemyBrain {
 	static final double ENTER_RANGE = 16.0;
 	/** Someone inside a locker or a crate is made out only when it looks straight at the louvres: ± this, degrees. */
 	static final double LOUVRE_HALF_ANGLE = 25.0;
+	/** Stage 7, «Шептун»: it whispers this often when a player is within {@link #WHISPER_RANGE}. */
+	static final int WHISPER_EVERY = 140;
+	static final double WHISPER_RANGE = 10.0;
 
 	final Enemies enemies;
 	final EnemyEntity mob;
@@ -137,6 +141,22 @@ public final class EnemyBrain {
 	private BehaviorTree tree;
 	private BehaviorNode.Type node;
 
+	/** Stage 7: when it appeared (decorators count from it) and what the decorators of its tree remember. */
+	final int spawnTick;
+	private final Map<BehaviorNode, int[]> nodeMemory = new IdentityHashMap<>();
+	/** Stage 7, «Слухач»: its hearing while it listens, and when it stops listening. */
+	double listenBoost = 1.0;
+	int listenUntil;
+	/** Stage 7, «Ползун»: where it runs from the light and until when; a straight move this tick (a drop). */
+	Vec3 fleeTo;
+	int fleeUntil;
+	Vec3 direct3d;
+	/** Stage 7, «Шептун»: it took what it wanted and runs; where to and until when. */
+	boolean stealRunning;
+	Vec3 stealTo;
+	int stealUntil;
+	private int whisperAt;
+
 	EnemyBrain(Enemies enemies, EnemyEntity mob, Identifier kind, EnemyDefinition definition, List<BlockPos> route) {
 		this.enemies = enemies;
 		this.mob = mob;
@@ -151,6 +171,8 @@ public final class EnemyBrain {
 		this.lastHeardTick = now - 100_000;
 		this.stateStart = now;
 		this.lastBreaker = now;
+		this.spawnTick = now;
+		this.whisperAt = now + WHISPER_EVERY;
 		this.tree = lookUpTree();
 		this.lamp = definition.lamp().map(lamp -> new EnemyLamp(enemies, lamp)).orElse(null);
 	}
@@ -363,6 +385,47 @@ public final class EnemyBrain {
 		return this.hits;
 	}
 
+	/** Stage 7, «Слухач»: how much sharper its hearing is now (1 unless it listens). */
+	public double listenBoost() {
+		return this.listenBoost;
+	}
+
+	/** Stage 7, «Ползун»: where it runs from the light. */
+	public Optional<Vec3> fleeTo() {
+		return Optional.ofNullable(this.fleeTo);
+	}
+
+	/** Stage 7: crawls over walls and ceilings by its own ways («Ползун»). */
+	public boolean climbs() {
+		return this.definition.behavior().climbs();
+	}
+
+	/** What a decorator of its tree remembers (stage 7): at first the tick it appeared, the minimum, 0. */
+	int[] nodeMemory(BehaviorNode node) {
+		return this.nodeMemory.computeIfAbsent(node, key -> new int[] {this.spawnTick, Integer.MIN_VALUE, 0});
+	}
+
+	/** The light where its eyes are (stage 7: the condition {@code lit}; «Ползун» fears it). */
+	int light() {
+		return this.enemies.host().light().at(BlockPos.containing(this.mob.getEyePosition()));
+	}
+
+	/** The player it hunts is wounded or worse (stage 7: the condition {@code target_wounded}). */
+	boolean targetWounded() {
+		return this.target != null && this.enemies.host().body(this.target).map(body -> body.stage() != dev.polnoch.body.HealthStage.INTACT).orElse(false);
+	}
+
+	/** A player on their feet within {@code range} blocks (stage 7: the condition {@code player_near}). */
+	boolean playerNear(double range) {
+		for (ServerPlayer player : this.enemies.host().playersInPlay()) {
+			if (this.enemies.host().onFeet(player.getUUID()) && player.position().distanceTo(this.mob.position()) <= range) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/** Players it grabbed. */
 	public int grabsMade() {
 		return this.grabsMade;
@@ -387,6 +450,16 @@ public final class EnemyBrain {
 	 * whoever it holds. A longer stun already running is kept.
 	 */
 	public void stun(int ticks) {
+		double factor = this.definition.attacks().stunSlowFactor();
+
+		if (factor > 0.0) {
+			// Stage 7, «Громила»: a stun only slows it — it lets go of whoever it holds and lumbers on.
+			this.enemies.letGo(this);
+			this.windup = 0;
+			slow(factor, ticks);
+			return;
+		}
+
 		this.stunTicks = Math.max(this.stunTicks, ticks);
 		this.windup = 0;
 		this.nav.stop();
@@ -436,7 +509,7 @@ public final class EnemyBrain {
 		return this.enemies.host().level();
 	}
 
-	EnemyPaths paths(boolean hunting) {
+	public EnemyPaths paths(boolean hunting) {
 		EnemyDefinition.Behavior behavior = this.definition.behavior();
 		EnemyPaths.Rules base = this.enemies.rules(hunting && behavior.breaksBoards(), hunting);
 		return new EnemyPaths(level(), new EnemyPaths.Rules() {
@@ -463,6 +536,11 @@ public final class EnemyBrain {
 			@Override
 			public RoomGraph.Placed rooms() {
 				return base.rooms();
+			}
+
+			@Override
+			public boolean wide() {
+				return behavior.wide();
 			}
 		});
 	}
@@ -538,6 +616,19 @@ public final class EnemyBrain {
 		if (this.tree.root().tick(this, now) == BehaviorNode.Status.FAILURE) {
 			// Nothing of the tree ran: the enemy stands.
 			steer(Vec3.ZERO, now);
+		}
+
+		if (this.definition.steal().isPresent() && now >= this.whisperAt) {
+			whisper(now);
+		}
+	}
+
+	/** Stage 7, «Шептун» «шепчет»: now and then, when a player is near, a whisper out of the dark. */
+	private void whisper(int now) {
+		this.whisperAt = now + WHISPER_EVERY + this.enemies.random().nextInt(WHISPER_EVERY / 2);
+
+		if (playerNear(WHISPER_RANGE)) {
+			level().playSound(null, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ(), SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.45F, 0.45F);
 		}
 	}
 
@@ -683,6 +774,14 @@ public final class EnemyBrain {
 				strength *= senses.darkHearingMultiplier();
 			}
 
+			if (noise.kind() == NoiseKind.VOICE) {
+				// Stage 7: «Слухач» «реагирует на голос».
+				strength *= senses.voiceMultiplier();
+			}
+
+			// Stage 7: listening, «Слухач» hears what it would never hear on the move.
+			strength *= this.listenBoost;
+
 			if (!this.enemies.host().onFeet(who) || strength < senses.hearingThreshold()) {
 				continue;
 			}
@@ -745,8 +844,11 @@ public final class EnemyBrain {
 		return interestAt(threshold, now) && this.interest.tick() >= this.stateStart;
 	}
 
-	/** Another enemy shouted: it comes to where the target was, hurrying, half aware of them already. */
-	private void onAlarm(Enemies.Alarm alarm, int now) {
+	/**
+	 * Something told it where a player is — the alarm shout of another enemy, or (stage 7) a camera: it comes to where the
+	 * target was, hurrying, half aware of them already.
+	 */
+	void onAlarm(Enemies.Alarm alarm, int now) {
 		if (this.state == EnemyState.CHASE || !serves(EnemyState.INVESTIGATE)) {
 			return;
 		}
@@ -760,6 +862,38 @@ public final class EnemyBrain {
 		this.interest = new Interest(alarm.position(), 1.0, alarm.target(), now);
 		this.hurry = true;
 		setState(EnemyState.INVESTIGATE, now);
+	}
+
+	/**
+	 * Stage 7, the threat director: it goes to look at {@code at} as if it had heard something there — not when it hunts
+	 * or holds someone.
+	 */
+	void hunch(Vec3 at, int now) {
+		if (this.state.hunting() || this.state == EnemyState.CHASE || !serves(EnemyState.INVESTIGATE) || this.enemies.holding(this)) {
+			return;
+		}
+
+		this.interest = new Interest(at, 0.8, null, now);
+		this.hurry = false;
+		setState(EnemyState.INVESTIGATE, now);
+	}
+
+	/** Stage 7, «Ползун»: where it drags the player it holds (the floor under the vent of its duct), and whether it is there. */
+	Vec3 dragTo;
+	private boolean dragArrived;
+
+	/** The drag got its player to the vent (the round takes them away). */
+	boolean dragged() {
+		return this.dragArrived;
+	}
+
+	void dragDone() {
+		this.dragArrived = false;
+		this.dragTo = null;
+	}
+
+	void dragArrived() {
+		this.dragArrived = true;
 	}
 
 	/** It saw {@code player} get into a hiding spot: that spot is checked first and for sure. */
@@ -878,6 +1012,14 @@ public final class EnemyBrain {
 		this.stateTicks = 0;
 		this.stateStart = now;
 		this.windup = 0;
+
+		if (next != EnemyState.LISTEN) {
+			this.listenBoost = 1.0;
+		}
+
+		if (next != EnemyState.AMBUSH) {
+			this.direct3d = null;
+		}
 
 		if (next != EnemyState.SEARCH && next != EnemyState.HIDING_SEARCH) {
 			this.enemies.releaseClaims(this);
@@ -1048,7 +1190,14 @@ public final class EnemyBrain {
 	void move(int now) {
 		Vec3 velocity;
 
-		if (this.direct != null) {
+		if (this.direct3d != null) {
+			// Stage 7, «Ползун»: a drop straight at a player below, through the air.
+			Vec3 to = this.direct3d.subtract(this.mob.position());
+			double distance = to.length();
+			double step = Math.min(this.definition.speeds().chase() / 20.0, distance);
+			velocity = distance < 1e-6 ? Vec3.ZERO : to.scale(step / distance);
+			this.direct3d = null;
+		} else if (this.direct != null) {
 			Vec3 to = this.direct.subtract(this.mob.position());
 			double distance = Math.hypot(to.x, to.z);
 			double step = Math.min(this.definition.speeds().chase() / 20.0, Math.max(0.0, distance - 0.9));
@@ -1082,6 +1231,10 @@ public final class EnemyBrain {
 		Vec3 eye = this.mob.getEyePosition();
 		float bodyYaw = this.mob.getYRot();
 		boolean moving = velocity.horizontalDistanceSqr() > 1e-6;
+
+		if (climbs()) {
+			this.mob.setClimb(EnemyEntity.climbOf(level(), this.mob));
+		}
 
 		if (moving) {
 			bodyYaw = (float) Math.toDegrees(Math.atan2(-velocity.x, velocity.z));

@@ -26,7 +26,15 @@ public enum EnemyState {
 	/** «Гасит свет» (stage 15, a host): goes to the breaker of a lit floor where the players are and pulls it. */
 	BREAKER,
 	/** «Обход палат» (stage 15, a host): checks the beds of a ward one by one, its lamp under each. */
-	ROUND;
+	ROUND,
+	/** «Слушает» (stage 7, «Слухач»): stands still and listens, its hearing sharper than ever. */
+	LISTEN,
+	/** «Бежит от света» (stage 7, «Ползун»): the light found it, back into the dark, into its duct. */
+	FLEE,
+	/** «Бросок» (stage 7, «Ползун»): drops from the ceiling or a vent on a player below it. */
+	AMBUSH,
+	/** «Крадётся» (stage 7, «Шептун»): sneaks up on a player who is alone, takes something and runs. */
+	STEAL;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -36,14 +44,17 @@ public enum EnemyState {
 		return "hud.polnoch.enemy.state." + id();
 	}
 
-	/** Already on edge: spots players faster than on patrol. A ward round is as calm as a patrol: its lamp is the danger. */
+	/**
+	 * Already on edge: spots players faster than on patrol. A ward round is as calm as a patrol: its lamp is the danger;
+	 * so are listening, fleeing the light and sneaking up on someone (stage 7).
+	 */
 	public boolean alerted() {
-		return this != IDLE && this != PATROL && this != ROUND;
+		return this != IDLE && this != PATROL && this != ROUND && this != LISTEN && this != FLEE && this != STEAL;
 	}
 
-	/** Hunting a known target: bursts through doors instead of opening them. */
+	/** Hunting a known target: bursts through doors instead of opening them. A drop on a player (stage 7) is a hunt too. */
 	public boolean hunting() {
-		return this == CHASE || this == LOST || this == HIDING_SEARCH;
+		return this == CHASE || this == LOST || this == HIDING_SEARCH || this == AMBUSH;
 	}
 
 	public static EnemyState byOrdinal(int ordinal) {

@@ -1,0 +1,14 @@
+{
+	"name": "trial.polnoch.difficulty.normal",
+	"enemies": {
+		"extra": 0,
+		"speed": 1.0,
+		"sight": 1.0,
+		"hearing": 1.0
+	},
+	"traps": 1.0,
+	"director": {
+		"max_extra": 0,
+		"tension": 1.0
+	}
+}

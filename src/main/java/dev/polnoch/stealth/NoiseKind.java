@@ -52,7 +52,12 @@ public enum NoiseKind {
 	/** The winch of the lift being turned (stage 15): chains and a groaning drum. */
 	WINCH,
 	/** A breaker thrown up or down (stage 15). */
-	BREAKER;
+	BREAKER,
+	/**
+	 * A trap of stage 7 set off: the snap of a bear trap, a doll's scream, the bell over a door, a firecracker's bang, the
+	 * hiss of gas. The radius is the trap's own ({@code noise} of its file), the base is a thrown bottle.
+	 */
+	TRAP;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -72,7 +77,7 @@ public enum NoiseKind {
 			case CROUCH_STEP -> radii.crouchStep();
 			case WALK, GASP, GEAR, SEARCH, DECOY -> radii.walk();
 			case GLASS -> radii.glassUnderfoot();
-			case THROWN, TRIPWIRE -> radii.thrownItem();
+			case THROWN, TRIPWIRE, TRAP -> radii.thrownItem();
 			case VOICE -> radii.voiceMin();
 			case SHOUT, ALARM -> radii.voiceMax();
 			case CLATTER -> radii.ivStand();

@@ -35,6 +35,10 @@ closed door (lock=locked). The containers are drawn facing north like the hiding
 * medicine cabinet (polnoch:medicine_cabinet): hangs on the wall behind it; open, the door stands to the side and the
   shelves show;
 * snare (polnoch:snare): open steel jaws on the floor.
+
+Stage 7 adds the traps of the Bible, the surveillance camera and its fuse panel, drawn facing north like the rest:
+the bear trap (open and shut), the gas valve, the signal doll, the bell over a door (on the wall behind it), the
+firecracker (along x, like the tripwire), the camera (lamp lit or dark) and the panel (with its fuse or without).
 """
 
 from __future__ import annotations
@@ -584,6 +588,156 @@ def iv_stand_blockstate() -> Json:
 
 # --- Items ------------------------------------------------------------------------------------------
 
+# --- Stage 7: traps, the camera and its panel ----------------------------------------------------------
+
+def bear_trap(open_: bool) -> Json:
+    """«Капкан»: a steel plate with a pan in the middle; open, the toothed jaws lie flat to the north and south, shut
+    they stand up and meet over the pan. A chain runs to the east."""
+    t = "#trap"
+    teeth = (t, [0, 0, 16, 2])
+    plate = (t, [3, 3, 13, 13])
+    side = (t, [0, 14, 16, 16])
+    elements: list[Json] = [
+        box(3, 0, 3, 13, 0.5, 13, {"up": plate, "down": plate, "north": side, "south": side, "east": side, "west": side}),
+        box(6.5, 0.5, 6.5, 9.5, 1, 9.5, {"up": (t, [6, 6, 9, 9]), "north": side, "south": side, "east": side, "west": side}),
+        box(13, 0, 7.5, 16, 0.5, 8.5, {"up": (t, [13, 12, 16, 13]), "north": (t, [13, 12, 16, 13]), "south": (t, [13, 12, 16, 13])}),
+    ]
+    if open_:
+        for z in (1, 14):
+            elements.append(box(1, 0, z, 15, 1.5, z + 1, {"north": teeth, "south": teeth, "up": (t, [1, 2, 15, 3]), "east": side, "west": side}))
+    else:
+        for z in (7, 8):
+            elements.append(box(2, 0.5, z, 14, 5, z + 1, {"north": teeth, "south": teeth, "up": (t, [2, 2, 14, 3]), "east": side, "west": side}))
+    return {"ambientocclusion": False, "textures": {"particle": "polnoch:block/bear_trap", "trap": "polnoch:block/bear_trap"}, "elements": elements}
+
+
+def gas_valve() -> Json:
+    """«Газ»: a pipe out of the floor with a gauge and a red valve wheel on top (the left half of the sheet is the pipe,
+    the right half the wheel)."""
+    t = "#valve"
+    pipe = (t, [0, 0, 4, 16])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/gas_valve", "valve": "polnoch:block/gas_valve"},
+        "elements": [
+            box(6, 0, 6, 10, 6, 10, {"north": pipe, "south": pipe, "east": pipe, "west": pipe, "up": (t, [0, 0, 4, 4])}),
+            box(5, 0, 5, 11, 1, 11, {"north": (t, [4, 15, 10, 16]), "south": (t, [4, 15, 10, 16]), "east": (t, [4, 15, 10, 16]),
+                                     "west": (t, [4, 15, 10, 16]), "up": (t, [4, 10, 10, 16])}),
+            box(4, 6, 4, 12, 7, 12, {"up": (t, [8, 0, 16, 8]), "down": (t, [8, 0, 16, 8]), "north": (t, [8, 8, 16, 9]),
+                                     "south": (t, [8, 8, 16, 9]), "east": (t, [8, 8, 16, 9]), "west": (t, [8, 8, 16, 9])}),
+            box(7.5, 7, 7.5, 8.5, 8, 8.5, {"up": (t, [11, 3, 12, 4]), "north": pipe, "south": pipe, "east": pipe, "west": pipe}),
+            box(10, 3, 7, 11, 5, 9, {"east": (t, [4, 0, 6, 2]), "north": pipe, "south": pipe, "up": pipe}),
+        ],
+    }
+
+
+def signal_doll() -> Json:
+    """«Сигнальная кукла»: a rag doll sitting with its legs out to the front (north), arms down, a big head with button eyes."""
+    t = "#doll"
+    face = (t, [0, 0, 6, 5])
+    hair = (t, [6, 0, 12, 5])
+    dress = (t, [0, 5, 6, 11])
+    limb = (t, [12, 0, 14, 6])
+    sole = (t, [14, 0, 16, 2])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/signal_doll", "doll": "polnoch:block/signal_doll"},
+        "elements": [
+            box(5, 0, 6, 11, 6, 10, {"north": dress, "south": dress, "east": (t, [6, 5, 10, 11]), "west": (t, [6, 5, 10, 11]),
+                                     "up": (t, [0, 11, 6, 15]), "down": (t, [0, 11, 6, 15])}),
+            box(5, 6, 5.5, 11, 11, 10.5, {"north": face, "south": hair, "east": hair, "west": hair, "up": hair, "down": hair}),
+            box(5.5, 0, 2, 7.5, 2, 6, {"north": sole, "east": limb, "west": limb, "up": limb, "down": limb}),
+            box(8.5, 0, 2, 10.5, 2, 6, {"north": sole, "east": limb, "west": limb, "up": limb, "down": limb}),
+            box(3.5, 1, 7, 5, 6, 9, {"north": limb, "south": limb, "east": limb, "west": limb, "down": sole, "up": sole}),
+            box(11, 1, 7, 12.5, 6, 9, {"north": limb, "south": limb, "east": limb, "west": limb, "down": sole, "up": sole}),
+        ],
+    }
+
+
+def door_bell() -> Json:
+    """«Колокольчик»: an iron arm out of the wall (south) high over a door, a brass bell hanging from its end, a clapper."""
+    t = "#bell"
+    iron = (t, [0, 14, 16, 16])
+    brass = (t, [0, 0, 8, 8])
+    rim = (t, [8, 0, 16, 2])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/door_bell", "bell": "polnoch:block/door_bell"},
+        "elements": [
+            box(7, 12, 8, 9, 13, 16, {"north": iron, "east": iron, "west": iron, "up": iron, "down": iron}),
+            box(6, 10, 15, 10, 14, 16, {"north": iron, "east": iron, "west": iron, "up": iron, "down": iron}),
+            box(7.5, 11, 8.5, 8.5, 12, 9.5, {"north": iron, "south": iron, "east": iron, "west": iron}),
+            box(6, 7, 7, 10, 11, 11, {"north": brass, "south": brass, "east": brass, "west": brass, "up": (t, [0, 8, 4, 12])}),
+            box(5.5, 6, 6.5, 10.5, 7, 11.5, {"north": rim, "south": rim, "east": rim, "west": rim, "up": rim, "down": (t, [8, 2, 13, 7])}),
+            box(7.5, 5, 8.5, 8.5, 6, 9.5, {"north": (t, [13, 8, 14, 9]), "south": (t, [13, 8, 14, 9]), "east": (t, [13, 8, 14, 9]),
+                                          "west": (t, [13, 8, 14, 9]), "down": (t, [13, 8, 14, 9])}),
+        ],
+    }
+
+
+def firecracker() -> Json:
+    """«Петарда»: the tripwire's wire and pegs along x, with a fat red paper tube and its fuse in the middle."""
+    t = "#cracker"
+    wire = (t, [0, 0, 16, 1])
+    peg = (t, [0, 13, 2, 16])
+    paper = (t, [0, 3, 16, 8])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/firecracker", "cracker": "polnoch:block/firecracker"},
+        "elements": [
+            box(0, 4, 7.5, 16, 4.5, 8.5, {"north": wire, "south": wire, "up": wire, "down": wire}),
+            box(0, 0, 7, 1, 5, 9, {"north": peg, "south": peg, "east": peg, "west": peg, "up": peg}),
+            box(15, 0, 7, 16, 5, 9, {"north": peg, "south": peg, "east": peg, "west": peg, "up": peg}),
+            box(5, 1, 6.5, 11, 4, 9.5, {"north": paper, "south": paper, "up": paper, "down": paper,
+                                       "east": (t, [0, 8, 3, 11]), "west": (t, [0, 8, 3, 11])}),
+            box(11, 2.5, 7.5, 13, 3, 8.5, {"north": (t, [4, 9, 6, 10]), "south": (t, [4, 9, 6, 10]), "up": (t, [4, 9, 6, 10])}),
+        ],
+    }
+
+
+def camera(powered: bool) -> Json:
+    """«Камера наблюдения»: a grey housing on a bracket out of the wall (south), tilted down; a dark lens in front, a
+    lamp on top that burns red while it has power."""
+    t = "#camera"
+    housing = (t, [0, 0, 8, 5])
+    top = (t, [0, 5, 10, 13])
+    lens = (t, [10, 0, 14, 4])
+    lamp = (t, [14, 0, 16, 2]) if powered else (t, [14, 2, 16, 4])
+    tilt = {"angle": -22.5, "axis": "x", "origin": [8, 10, 13]}
+    elements = [
+        {**box(4, 7, 3, 12, 12, 13, {"north": housing, "south": housing, "east": top, "west": top, "up": top, "down": top}), "rotation": tilt},
+        {**box(5.5, 8, 2, 10.5, 11, 3, {"north": lens, "east": lens, "west": lens, "up": lens, "down": lens}), "rotation": tilt},
+        {**box(10, 12, 9, 11, 13, 10, {"north": lamp, "south": lamp, "east": lamp, "west": lamp, "up": lamp}), "rotation": tilt},
+        box(7, 9, 13, 9, 11, 16, {"north": (t, [0, 13, 2, 15]), "east": (t, [0, 13, 3, 15]), "west": (t, [0, 13, 3, 15]),
+                                  "up": (t, [0, 13, 2, 16]), "down": (t, [0, 13, 2, 16])}),
+    ]
+    return {"ambientocclusion": False, "textures": {"particle": "polnoch:block/camera", "camera": "polnoch:block/camera"}, "elements": elements}
+
+
+def camera_panel(fuse: bool) -> Json:
+    """«Щиток камер»: a grey steel box on the wall (south); its front shows the fuse in its clips, or the empty clips."""
+    front = "polnoch:block/camera_panel" if fuse else "polnoch:block/camera_panel_empty"
+    edge = ("#front", [0, 0, 16, 1])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": front, "front": front},
+        "elements": [box(3, 2, 12, 13, 14, 16, {"north": ("#front", [3, 2, 13, 14]), "east": edge, "west": edge, "up": edge, "down": edge})],
+    }
+
+
+def two_state_blockstate(prop: str, model_true: str, model_false: str, facing: bool = True) -> Json:
+    variants: Json = {}
+    facings = FACING_Y.items() if facing else [(None, 0)]
+    for facing_name, y in facings:
+        for value, model in (("true", model_true), ("false", model_false)):
+            entry: Json = {"model": model}
+            if y:
+                entry["y"] = y
+            key = f"facing={facing_name},{prop}={value}" if facing_name else f"{prop}={value}"
+            variants[key] = entry
+    return {"variants": variants}
+
+
 def item_definition(model: str) -> Json:
     return {"model": {"type": "minecraft:model", "model": model}}
 
@@ -677,6 +831,27 @@ def files() -> dict[str, Json]:
     for name in ("sample_case", "surgical_lamp"):
         result[f"items/{name}.json"] = item_definition(f"polnoch:item/{name}")
         result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
+
+    # Stage 7.
+    result["blockstates/bear_trap.json"] = two_state_blockstate("open", "polnoch:block/bear_trap", "polnoch:block/bear_trap_shut", facing=False)
+    result["models/block/bear_trap.json"] = bear_trap(open_=True)
+    result["models/block/bear_trap_shut.json"] = bear_trap(open_=False)
+    result["blockstates/gas_valve.json"] = single("polnoch:block/gas_valve")
+    result["models/block/gas_valve.json"] = gas_valve()
+    result["blockstates/signal_doll.json"] = facing_blockstate("polnoch:block/signal_doll")
+    result["models/block/signal_doll.json"] = signal_doll()
+    result["blockstates/door_bell.json"] = facing_blockstate("polnoch:block/door_bell")
+    result["models/block/door_bell.json"] = door_bell()
+    result["blockstates/firecracker.json"] = axis_blockstate("polnoch:block/firecracker")
+    result["models/block/firecracker.json"] = firecracker()
+    result["blockstates/camera.json"] = two_state_blockstate("powered", "polnoch:block/camera", "polnoch:block/camera_off")
+    result["models/block/camera.json"] = camera(powered=True)
+    result["models/block/camera_off.json"] = camera(powered=False)
+    result["blockstates/camera_panel.json"] = two_state_blockstate("fuse", "polnoch:block/camera_panel", "polnoch:block/camera_panel_empty")
+    result["models/block/camera_panel.json"] = camera_panel(fuse=True)
+    result["models/block/camera_panel_empty.json"] = camera_panel(fuse=False)
+    for name in ("bear_trap", "gas_valve", "signal_doll", "door_bell", "firecracker", "camera", "camera_panel"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
     return result
 
 

@@ -138,6 +138,7 @@ final class RoundResults {
 		String outcome = results.outcome() == RoundOutcome.NONE ? results.outcome().langKey() : "trial.polnoch.finale." + results.outcome().id() + ".subtitle";
 		return new ResultsPayload(r.definition().name(), outcome, results.outcome().success(), results.rating().name(), results.durationTicks() / 20,
 				results.stagesDone(), results.stagesTotal(), results.tasksDone(), results.tasksTotal(), results.detections(), results.revives(),
-				results.cooperative(), r.traps().triggered(), r.traps().disarmed(), r.traps().hung(), results.seed(), List.copyOf(players));
+				results.cooperative(), r.traps().triggered(), r.traps().disarmed(), r.traps().hung(), results.seed(), r.difficulty().name(),
+				r.threat().active() ? r.threat().rating() : -1, (float) (r.threat().active() ? r.threat().multiplier() : 1.0), List.copyOf(players));
 	}
 }

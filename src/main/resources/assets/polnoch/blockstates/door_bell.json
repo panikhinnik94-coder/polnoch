@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/door_bell"
+		},
+		"facing=east": {
+			"model": "polnoch:block/door_bell",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/door_bell",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/door_bell",
+			"y": 270
+		}
+	}
+}

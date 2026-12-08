@@ -1,0 +1,16 @@
+{
+	"root": {
+		"type": "selector",
+		"children": [
+			{"type": "stunned"},
+			{"type": "spot"},
+			{"type": "chase", "lead_seconds": 0.3, "lead_blocks": 1, "direct_range": 2.2, "miss_pause_seconds": 0.4},
+			{"type": "lost", "blood_range": 0},
+			{"type": "cooldown", "cooldown_seconds": 9, "children": [
+				{"type": "listen", "seconds": 4, "multiplier": 2.5}
+			]},
+			{"type": "investigate", "run": true},
+			{"type": "patrol"}
+		]
+	}
+}

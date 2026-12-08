@@ -23,6 +23,9 @@ import dev.polnoch.stealth.NoiseKind;
  * <p>A closed door in front of it is opened by hand ({@code doors.open_seconds}, a quiet creak) or, when hunting, burst
  * open at once with a bang; a boarded door is broken down ({@code doors.break_seconds}) only when hunting. A door a player
  * shut in front of it after the path was found is handled the same way: the next points are checked every tick.
+ *
+ * <p>Stage 7: a body that climbs («Ползун», {@code behavior.climbs}) goes by its own ways ({@link CrawlerPaths}) in all
+ * three directions — over floors, walls, ceilings, through the ducts — and never touches a door.
  */
 final class EnemyNavigator {
 	/** Close enough to a point of the path, blocks. */
@@ -43,6 +46,8 @@ final class EnemyNavigator {
 	static final double STUCK_MOVE = 0.25;
 	/** Stuck this many times in a row: the goal cannot be reached. */
 	static final int MAX_STUCK = 3;
+	/** Stage 7: a climbing body has passed a point of its way this close to it. */
+	static final double CLIMB_REACH = 0.3;
 	/** Boards are knocked at this often while breaking a door. */
 	static final int KNOCK_EVERY = 10;
 	/** Stage 15: shoving a gurney out of the way takes this long; hunting, it barges it aside. */
@@ -166,6 +171,10 @@ final class EnemyNavigator {
 			return this.status;
 		}
 
+		if (this.brain.climbs()) {
+			return climbTick();
+		}
+
 		if (this.door != null) {
 			return doorTick();
 		}
@@ -242,6 +251,67 @@ final class EnemyNavigator {
 		double distance = Math.hypot(dx, dz);
 		double step = Math.min(this.speed / 20.0, distance);
 		this.velocity = distance < 1e-6 ? Vec3.ZERO : new Vec3(dx / distance * step, 0.0, dz / distance * step);
+		this.status = Status.MOVING;
+		checkStuck(pos);
+		return this.status;
+	}
+
+	/** Stage 7: one tick of a climbing body, by its own ways and in all three directions; doors are walls to it. */
+	private Status climbTick() {
+		EnemyEntity mob = this.brain.mob();
+		Vec3 pos = mob.position();
+
+		if (pos.distanceTo(this.goal) <= Math.max(this.tolerance, ARRIVE) + 0.3) {
+			this.status = Status.ARRIVED;
+			this.path = List.of();
+			this.needPath = false;
+			return this.status;
+		}
+
+		if (this.status == Status.FAILED || this.status == Status.ARRIVED && this.settled) {
+			return this.status;
+		}
+
+		if (this.status == Status.ARRIVED) {
+			this.status = Status.MOVING;
+			this.needPath = true;
+		}
+
+		if (this.needPath && this.brain.enemies().allowPath()) {
+			this.needPath = false;
+			CrawlerPaths paths = new CrawlerPaths(this.brain.level(), this.brain.enemies()::inside);
+			Optional<List<EnemyPaths.Waypoint>> found = paths.find(pos, this.goal, this.tolerance, this.partial);
+			this.brain.enemies().pathSearched(paths.expanded());
+
+			if (found.isEmpty()) {
+				this.path = List.of();
+				this.status = Status.FAILED;
+				return this.status;
+			}
+
+			this.path = found.get();
+			this.index = 0;
+			this.status = Status.MOVING;
+		}
+
+		if (this.path.isEmpty()) {
+			return this.status;
+		}
+
+		while (this.index < this.path.size() && pos.distanceTo(this.path.get(this.index).pos()) <= CLIMB_REACH) {
+			this.index++;
+		}
+
+		if (this.index >= this.path.size()) {
+			this.status = Status.ARRIVED;
+			this.settled = true;
+			return this.status;
+		}
+
+		Vec3 to = this.path.get(this.index).pos().subtract(pos);
+		double distance = to.length();
+		double step = Math.min(this.speed / 20.0, distance);
+		this.velocity = distance < 1e-6 ? Vec3.ZERO : to.scale(step / distance);
 		this.status = Status.MOVING;
 		checkStuck(pos);
 		return this.status;
@@ -368,7 +438,9 @@ final class EnemyNavigator {
 			return;
 		}
 
-		if (horizontal(pos, this.checkPos) < STUCK_MOVE) {
+		double moved = this.brain.climbs() ? pos.distanceTo(this.checkPos) : horizontal(pos, this.checkPos);
+
+		if (moved < STUCK_MOVE) {
 			if (++this.stuck >= MAX_STUCK) {
 				this.status = Status.FAILED;
 				this.path = List.of();

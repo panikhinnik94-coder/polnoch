@@ -21,10 +21,12 @@ import dev.polnoch.data.PolnochCodecs;
  * every tick, so {@code /reload} changes how the enemies of a running round behave.
  *
  * <p>Rules of a tree: the root is a composite; each leaf appears at most once (the leaf of a state is the only one
- * that does it); {@code stunned}, {@code chase} and {@code patrol} are there. A state whose leaf is missing is skipped
- * by the enemy: no {@code alert} — it goes to check at once; no {@code investigate} — noises and glimpses do not draw
- * it; no {@code search} — back to the route; no {@code lost} — the target is lost at once; no {@code hiding_search} — it
- * never looks into hiding spots; no {@code grab} — it only hits.
+ * that does it; conditions and decorators may repeat); {@code stunned} and {@code patrol} are there, and {@code patrol} is
+ * a child of the root (a guarded patrol would leave the enemy standing); a tree that spots players ({@code spot}) chases
+ * them ({@code chase}). A state whose leaf is missing is skipped by the enemy: no {@code alert} — it goes to check at once;
+ * no {@code investigate} — noises and glimpses do not draw it; no {@code search} — back to the route; no {@code lost} —
+ * the target is lost at once; no {@code hiding_search} — it never looks into hiding spots; no {@code grab} — it only hits;
+ * no {@code spot} and no {@code chase} (stage 7, «Шептун») — it never hunts anyone.
  */
 public final class BehaviorTree {
 	/** The tree of «Санитар», and of every enemy whose file names no tree. */
@@ -101,17 +103,22 @@ public final class BehaviorTree {
 		Map<BehaviorNode.Type, Integer> counts = new EnumMap<>(BehaviorNode.Type.class);
 
 		for (BehaviorNode node : this.root.flatten()) {
-			if (!node.type().composite()) {
+			if (!node.type().composite() && !node.type().decorator() && !node.type().condition()) {
 				counts.merge(node.type(), 1, Integer::sum);
 			}
 		}
 
 		counts.forEach((type, count) -> checks.require(count == 1, "root", "node '" + type.id() + "' appears " + count + " times, at most once"));
 
-		for (BehaviorNode.Type required : List.of(BehaviorNode.Type.STUNNED, BehaviorNode.Type.CHASE, BehaviorNode.Type.PATROL)) {
+		for (BehaviorNode.Type required : List.of(BehaviorNode.Type.STUNNED, BehaviorNode.Type.PATROL)) {
 			checks.require(counts.containsKey(required), "root", "a tree needs the node '" + required.id() + "'");
 		}
 
+		checks.require(!counts.containsKey(BehaviorNode.Type.SPOT) || counts.containsKey(BehaviorNode.Type.CHASE), "root",
+				"a tree needs the node 'chase' to go after the players its node 'spot' spots");
+		checks.require(!counts.containsKey(BehaviorNode.Type.PATROL) || !this.root.type().composite()
+						|| this.root.children().stream().anyMatch(child -> child.type() == BehaviorNode.Type.PATROL), "root",
+				"the node 'patrol' must be a child of the root: guarded, it would leave the enemy standing");
 		return checks.problems();
 	}
 }

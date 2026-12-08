@@ -27,15 +27,18 @@ import dev.polnoch.Polnoch;
  * @param detections         times the players were spotted
  * @param revives            times a teammate was helped up
  * @param cooperative        tasks done together
- * @param tripwiresTriggered tripwires somebody walked into
- * @param tripwiresDisarmed  tripwires taken off
- * @param tripwiresHung      tripwires the round had
- * @param seed               the seed (to replay the same layout)
+ * @param trapsTriggered traps somebody set off (tripwires, and the traps of stage 7)
+ * @param trapsDisarmed  traps taken off, cut, silenced or opened on a teammate
+ * @param trapsHung      traps the round had
+ * @param seed           the seed (to replay the same layout)
+ * @param difficulty     lang key of the round's difficulty (stage 7)
+ * @param onAir          the rating of «ЭФИР» at the end, or -1 for a round without the threat director
+ * @param multiplier     the reward multiplier risk earned
  * @param players            everyone who played
  */
 public record ResultsPayload(String trial, String outcome, boolean success, String rating, int seconds, int stagesDone, int stagesTotal, int tasksDone,
-		int tasksTotal, int detections, int revives, int cooperative, int tripwiresTriggered, int tripwiresDisarmed, int tripwiresHung, long seed,
-		List<Player> players) implements CustomPacketPayload {
+		int tasksTotal, int detections, int revives, int cooperative, int trapsTriggered, int trapsDisarmed, int trapsHung, long seed,
+		String difficulty, int onAir, float multiplier, List<Player> players) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<ResultsPayload> TYPE = new CustomPacketPayload.Type<>(Polnoch.id("results"));
 	public static final StreamCodec<ByteBuf, ResultsPayload> STREAM_CODEC = StreamCodec.of(ResultsPayload::write, ResultsPayload::read);
 	public static final int MAX_PLAYERS = 16;
@@ -69,10 +72,13 @@ public record ResultsPayload(String trial, String outcome, boolean success, Stri
 		ByteBufCodecs.VAR_INT.encode(buf, payload.detections);
 		ByteBufCodecs.VAR_INT.encode(buf, payload.revives);
 		ByteBufCodecs.VAR_INT.encode(buf, payload.cooperative);
-		ByteBufCodecs.VAR_INT.encode(buf, payload.tripwiresTriggered);
-		ByteBufCodecs.VAR_INT.encode(buf, payload.tripwiresDisarmed);
-		ByteBufCodecs.VAR_INT.encode(buf, payload.tripwiresHung);
+		ByteBufCodecs.VAR_INT.encode(buf, payload.trapsTriggered);
+		ByteBufCodecs.VAR_INT.encode(buf, payload.trapsDisarmed);
+		ByteBufCodecs.VAR_INT.encode(buf, payload.trapsHung);
 		ByteBufCodecs.VAR_LONG.encode(buf, payload.seed);
+		ByteBufCodecs.STRING_UTF8.encode(buf, payload.difficulty);
+		ByteBufCodecs.VAR_INT.encode(buf, payload.onAir + 1);
+		ByteBufCodecs.FLOAT.encode(buf, payload.multiplier);
 		int count = Math.min(MAX_PLAYERS, payload.players.size());
 		ByteBufCodecs.VAR_INT.encode(buf, count);
 
@@ -98,10 +104,13 @@ public record ResultsPayload(String trial, String outcome, boolean success, Stri
 		int detections = ByteBufCodecs.VAR_INT.decode(buf);
 		int revives = ByteBufCodecs.VAR_INT.decode(buf);
 		int cooperative = ByteBufCodecs.VAR_INT.decode(buf);
-		int tripwiresTriggered = ByteBufCodecs.VAR_INT.decode(buf);
-		int tripwiresDisarmed = ByteBufCodecs.VAR_INT.decode(buf);
-		int tripwiresHung = ByteBufCodecs.VAR_INT.decode(buf);
+		int trapsTriggered = ByteBufCodecs.VAR_INT.decode(buf);
+		int trapsDisarmed = ByteBufCodecs.VAR_INT.decode(buf);
+		int trapsHung = ByteBufCodecs.VAR_INT.decode(buf);
 		long seed = ByteBufCodecs.VAR_LONG.decode(buf);
+		String difficulty = ByteBufCodecs.STRING_UTF8.decode(buf);
+		int onAir = ByteBufCodecs.VAR_INT.decode(buf) - 1;
+		float multiplier = ByteBufCodecs.FLOAT.decode(buf);
 		int count = Math.min(MAX_PLAYERS, ByteBufCodecs.VAR_INT.decode(buf));
 		List<Player> players = new ArrayList<>(count);
 
@@ -111,7 +120,7 @@ public record ResultsPayload(String trial, String outcome, boolean success, Stri
 		}
 
 		return new ResultsPayload(trial, outcome, success, rating, seconds, stagesDone, stagesTotal, tasksDone, tasksTotal, detections, revives, cooperative,
-				tripwiresTriggered, tripwiresDisarmed, tripwiresHung, seed, List.copyOf(players));
+				trapsTriggered, trapsDisarmed, trapsHung, seed, difficulty, onAir, multiplier, List.copyOf(players));
 	}
 
 	@Override

@@ -46,6 +46,9 @@ import dev.polnoch.trial.TrialManager;
  * <p>Like {@link EnemyGameTests}, every test plays a round of Полигон-0 without the trial's enemies.
  */
 public class BehaviorGameTests {
+	/** The states of the enemies of stage 7 («слушает», «бежит от света», «бросок», «крадётся»): their own trees do them. */
+	private static final Set<EnemyState> STAGE_7_STATES = EnumSet.of(EnemyState.LISTEN, EnemyState.FLEE, EnemyState.AMBUSH, EnemyState.STEAL);
+
 	static final Identifier SENTRY = Identifier.fromNamespaceAndPath("polnoch-test", "sentry");
 	private static final float WEST = 90.0F;
 	private static final float NORTH = 180.0F;
@@ -66,15 +69,15 @@ public class BehaviorGameTests {
 		helper.assertValueEqual(tree.leafTypes(), BehaviorTree.FALLBACK.leafTypes(), "the fallback tree is the orderly's");
 
 		for (EnemyState state : EnemyState.values()) {
-			// The states of a host (stage 15: «гасит свет», «обход палат») are not an orderly's.
-			boolean host = state == EnemyState.BREAKER || state == EnemyState.ROUND;
-			helper.assertValueEqual(tree.serves(state), !host, "the orderly's tree does the state " + state);
+			// The states of a host (stage 15: «гасит свет», «обход палат») and of the enemies of stage 7 are not an orderly's.
+			boolean other = state == EnemyState.BREAKER || state == EnemyState.ROUND || STAGE_7_STATES.contains(state);
+			helper.assertValueEqual(tree.serves(state), !other, "the orderly's tree does the state " + state);
 		}
 
 		BehaviorTree shelest = ContentManager.BEHAVIOR_TREE.get(Polnoch.id("shelest")).orElseThrow(() -> helper.assertionException("no tree of Доктор Шелест"));
 
 		for (EnemyState state : EnemyState.values()) {
-			helper.assertTrue(shelest.serves(state), "Доктор Шелест's tree does the state " + state);
+			helper.assertValueEqual(shelest.serves(state), !STAGE_7_STATES.contains(state), "Доктор Шелест's tree does the state " + state);
 		}
 
 		EnemyDefinition sentry = ContentManager.ENEMY.get(SENTRY).orElseThrow(() -> helper.assertionException("no sentry in the test data pack"));

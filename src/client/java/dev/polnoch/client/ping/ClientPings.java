@@ -119,14 +119,16 @@ public final class ClientPings {
 			return;
 		}
 
-		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0F);
+		// Stage 7: a player watching a camera marks what the camera sees.
+		Entity viewer = client.getCameraEntity() != null ? client.getCameraEntity() : player;
+		Vec3 eye = viewer.getEyePosition();
+		Vec3 look = viewer.getViewVector(1.0F);
 		Vec3 end = eye.add(look.scale(REACH));
 		BlockHitResult block = client.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
 		double blockDistance = block.getType() == HitResult.Type.MISS ? REACH : block.getLocation().distanceTo(eye);
-		AABB search = player.getBoundingBox().expandTowards(look.scale(blockDistance)).inflate(1.0);
-		EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, eye, eye.add(look.scale(blockDistance)), search,
-				candidate -> candidate != player && !candidate.isSpectator() && (candidate.isPickable() || candidate instanceof ItemEntity),
+		AABB search = viewer.getBoundingBox().expandTowards(look.scale(blockDistance)).inflate(1.0);
+		EntityHitResult entity = ProjectileUtil.getEntityHitResult(viewer, eye, eye.add(look.scale(blockDistance)), search,
+				candidate -> candidate != player && candidate != viewer && !candidate.isSpectator() && (candidate.isPickable() || candidate instanceof ItemEntity),
 				blockDistance * blockDistance);
 
 		if (entity != null) {

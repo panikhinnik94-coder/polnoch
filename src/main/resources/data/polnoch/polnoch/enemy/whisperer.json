@@ -1,0 +1,59 @@
+{
+	"name": "entity.polnoch.whisperer",
+	"body": "polnoch:whisperer",
+	"tree": "polnoch:whisperer",
+	"senses": {
+		"sight_multiplier": 0.3,
+		"field_of_view": 120,
+		"touch_range": 1.5,
+		"hearing_multiplier": 0.8,
+		"hearing_threshold": 0.2
+	},
+	"speeds": {
+		"patrol": 1.6,
+		"search": 2.6,
+		"chase": 5.0
+	},
+	"suspicion": {
+		"alert": 0.3,
+		"investigate": 0.6,
+		"alert_seconds": 1,
+		"forget_seconds": 4
+	},
+	"memory": {
+		"chase_seconds": 1,
+		"lose_seconds": 4,
+		"search_seconds": 8,
+		"search_radius": 8,
+		"hiding_spots": 0
+	},
+	"doors": {
+		"open_seconds": 0.6,
+		"break_seconds": 3
+	},
+	"attacks": {
+		"reach": 1.0,
+		"windup_seconds": 1,
+		"hit_damage_percent": 0,
+		"hit_cooldown_seconds": 5,
+		"grab_cooldown_seconds": 30,
+		"grab_seconds": 1,
+		"struggle_per_press": 0.5,
+		"throw_speed": 0,
+		"throw_damage_percent": 0,
+		"stun_seconds": 3
+	},
+	"behavior": {
+		"breaks_boards": false,
+		"searches_hiding_spots": false,
+		"shouts": false,
+		"follows_blood": false,
+		"grabs": false
+	},
+	"steal": {
+		"battery_percent": 40,
+		"min_battery_percent": 15
+	},
+	"shout_radius": 0,
+	"patrol_pause_seconds": 3
+}

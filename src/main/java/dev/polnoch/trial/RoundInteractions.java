@@ -23,7 +23,8 @@ import dev.polnoch.player.Stat;
 /**
  * What a player can do in a playing round: use its objects (a click or a hold, as the task says), help an unconscious
  * teammate up (hold on them), get into a hiding spot and out of it (stage 3), cut a tripwire (stage 6), push a breaker up
- * or pull it down, turn the lift's winch together, push a gurney (stage 15), or, unconscious, get up alone with
+ * or pull it down, turn the lift's winch together, push a gurney (stage 15), deal with the traps of stage 7 (open a bear
+ * trap on a teammate — on the trap or on them), knock the fuse out of a camera panel, or, unconscious, get up alone with
  * «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get out: every
  * click of theirs ends here.
  */
@@ -56,10 +57,12 @@ final class RoundInteractions implements InteractionProvider {
 		return switch (target) {
 			case InteractionTarget.OfBlock block -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object))
 					.or(() -> round.traps().interaction(player, block.pos()))
+					.or(() -> round.cameras().interaction(player, block.pos()))
 					.or(() -> round.props().interaction(player, block.pos()))
 					.or(() -> round.senses().enter(player, block.pos()))
 					.or(() -> noMenu(player, block.pos()));
-			case InteractionTarget.OfEntity entity -> entity.entity(player.level()).flatMap(other -> revive(round, player, other));
+			case InteractionTarget.OfEntity entity -> entity.entity(player.level())
+					.flatMap(other -> revive(round, player, other).or(() -> round.traps().interaction(player, other)));
 			case InteractionTarget.Nothing nothing -> Optional.empty();
 		};
 	}

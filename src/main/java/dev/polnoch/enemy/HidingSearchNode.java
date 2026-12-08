@@ -14,6 +14,9 @@ import dev.polnoch.stealth.Senses;
  * locker or a crate, looks inside for {@code look_seconds}, and at {@code find_at_seconds} rolls the chance to find
  * whoever is there ({@code Senses.findChance}): found, they are pulled out and grabbed. A noise elsewhere draws it away
  * between spots, but not from the spot it is sure of. When the plan is done it searches the area for half the time.
+ *
+ * <p>Stage 7: an enemy that breaks hiding spots ({@code behavior.breaks_hiding_spots}, «Громила») does not open a locker
+ * or a crate — at {@code find_at_seconds} it smashes it: whoever is inside is found, and the spot is gone for the round.
  */
 final class HidingSearchNode {
 	/** The door or lid of a locker or crate opens on this tick of looking into it. */
@@ -58,9 +61,27 @@ final class HidingSearchNode {
 		brain.checkTicks++;
 		Senses senses = brain.enemies.host().senses();
 
-		if (brain.checkTicks == OPEN_TICK && spot.kind().enclosed()) {
+		if (brain.checkTicks == OPEN_TICK && spot.kind().enclosed() && !brain.definition.behavior().breaksHidingSpots()) {
 			senses.openFor(spot.spot());
 			brain.opened = true;
+		}
+
+		if (brain.checkTicks == node.findAtTicks() && brain.definition.behavior().breaksHidingSpots() && spot.kind().enclosed()) {
+			Optional<ServerPlayer> inside = brain.enemies.occupant(spot);
+			brain.activity = EnemyActivity.SMASH;
+			brain.opened = false;
+
+			if (inside.isPresent()) {
+				found(brain, inside.get(), spot, now);
+			} else {
+				brain.enemies.markChecked(spot);
+				brain.checkedSpots.add(spot.spot());
+				brain.planIndex++;
+				brain.checkTicks = 0;
+			}
+
+			brain.enemies.smash(brain, spot);
+			return;
 		}
 
 		if (brain.checkTicks == node.findAtTicks()) {

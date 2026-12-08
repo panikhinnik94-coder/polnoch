@@ -184,6 +184,21 @@ public final class Enemies {
 		/** An enemy (its entity id) pulled the breaker of this power section (stage 15): its floor goes dark. */
 		default void pullBreaker(String section, int enemy) {
 		}
+
+		/**
+		 * An enemy as a round of this difficulty has it (stage 7): its speeds, sight and hearing scaled. By default as its
+		 * file says.
+		 */
+		default EnemyDefinition tune(EnemyDefinition definition) {
+			return definition;
+		}
+
+		/**
+		 * «Шептун» takes something from a player who is alone (stage 7): battery charge of the night vision while there is
+		 * enough, otherwise a thing from the pockets. Nothing by default (a round without gear).
+		 */
+		default void steal(ServerPlayer player, EnemyDefinition.Steal steal) {
+		}
 	}
 
 	/**
@@ -311,22 +326,109 @@ public final class Enemies {
 			List<BlockPos> points = route.get().stream().map(this.host::toWorld).toList();
 			Vec3 at = Vec3.atBottomCenterOf(points.getFirst());
 			Vec3 towards = points.size() > 1 ? Vec3.atBottomCenterOf(points.get(1)) : at.add(0, 0, 1);
-			spawn(entry.type(), points, at, EnemyBrain.yawTo(at, towards));
+			spawn(entry.type(), points, at, EnemyBrain.yawTo(at, towards), entry.look());
 		}
+	}
+
+	/** Takes one enemy out of the round (stage 7: the threat director withdraws the enemies it brought). */
+	public void remove(EnemyBrain brain) {
+		letGo(brain);
+		this.brains.remove(brain);
+		brain.dispose();
+		brain.mob().discard();
+		releaseClaims(brain);
+	}
+
+	/**
+	 * Sends an enemy to look at a place as if it had heard something there (stage 7: «Диктор» nudges the show along when
+	 * nothing happens). Ignored by an enemy that hunts.
+	 */
+	public void hunch(EnemyBrain brain, Vec3 at) {
+		brain.hunch(at, now());
+	}
+
+	/**
+	 * A surveillance camera saw a player (stage 7): the nearest {@code count} enemies within {@code radius} of the camera
+	 * that are not hunting come running to where the player was, half aware of them already. Counts as a detection.
+	 */
+	public int cameraAlarm(Vec3 camera, ServerPlayer target, double radius, int count) {
+		List<EnemyBrain> near = new ArrayList<>();
+
+		for (EnemyBrain brain : this.brains) {
+			if (!brain.state().hunting() && brain.mob().position().distanceTo(camera) <= radius && brain.serves(EnemyState.INVESTIGATE)) {
+				near.add(brain);
+			}
+		}
+
+		near.sort(Comparator.comparingDouble(brain -> brain.mob().position().distanceTo(camera)));
+		int called = 0;
+
+		for (EnemyBrain brain : near.subList(0, Math.min(count, near.size()))) {
+			brain.onAlarm(new Alarm(null, target.getUUID(), target.position(), now()), now());
+			called++;
+		}
+
+		this.detections++;
+		Polnoch.LOGGER.info("A camera spotted {} ({} detections in the round); {} enemies called", target.getName().getString(), this.detections, called);
+		this.host.post(TrialEvent.at(EventKind.DETECTED, "camera", target.getUUID(), target.position()));
+		return called;
+	}
+
+	/** Stage 7, «Шептун»: it took something from a player who was alone. */
+	void steal(EnemyBrain brain, ServerPlayer player) {
+		brain.definition().steal().ifPresent(steal -> this.host.steal(player, steal));
+		Polnoch.LOGGER.info("Enemy {} stole from {}", brain.kind(), player.getName().getString());
+		post(EventKind.STOLEN, brain, player);
+	}
+
+	/**
+	 * Stage 7, «Громила»: the locker or crate it checks breaks under its fists — gone until the map is set up again, its
+	 * hiding spot with it. A loud crash.
+	 */
+	void smash(EnemyBrain brain, HidingSpot spot) {
+		ServerLevel level = this.host.level();
+		BlockPos pos = spot.spot();
+
+		if (level.getBlockState(pos.above()).getBlock() instanceof HidingBlock) {
+			level.destroyBlock(pos.above(), false);
+		}
+
+		level.destroyBlock(pos, false);
+		this.spots.removeIf(known -> known.spot().equals(pos));
+		this.claims.remove(pos);
+		this.host.noise(Vec3.atCenterOf(pos), NoiseKind.DOOR_SLAM, this.host.balance().noiseRadius().doorSlam(), Optional.empty());
+		level.playSound(null, pos, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.2F, 0.6F);
+		Polnoch.LOGGER.info("Enemy {} smashed a {} at {}", brain.kind(), spot.kind().id(), pos.toShortString());
 	}
 
 	/** Puts an enemy of kind {@code type} at {@code at}, looking along {@code yaw}, with a patrol route (may be empty). */
 	public Optional<EnemyBrain> spawn(Identifier type, List<BlockPos> route, Vec3 at, float yaw) {
-		Optional<EnemyDefinition> definition = ContentManager.ENEMY.get(type);
+		return spawn(type, route, at, yaw, Optional.empty());
+	}
 
-		if (definition.isEmpty()) {
+	/**
+	 * Puts an enemy of kind {@code type} at {@code at}, looking along {@code yaw}, with a patrol route (may be empty) and,
+	 * stage 7, a look of its own (the orderly's dress of the trial's zone; empty: its file's).
+	 */
+	public Optional<EnemyBrain> spawn(Identifier type, List<BlockPos> route, Vec3 at, float yaw, Optional<String> look) {
+		Optional<EnemyDefinition> file = ContentManager.ENEMY.get(type);
+
+		if (file.isEmpty()) {
 			Polnoch.LOGGER.warn("No enemy {} (enemies: {}); not spawned", type, ContentManager.ENEMY.entries().keySet());
 			return Optional.empty();
 		}
 
+		// Stage 7: as the difficulty of the round has it.
+		Optional<EnemyDefinition> definition = Optional.of(this.host.tune(file.get()));
 		ServerLevel level = this.host.level();
 		EnemyEntity mob = new EnemyEntity(PolnochEntities.enemyBody(definition.get().body()), level);
 		mob.setKind(type);
+		mob.setLook(look.filter(EnemyDefinition.LOOKS::contains).orElse(definition.get().look()));
+
+		if (definition.get().behavior().climbs()) {
+			// «Ползун»: no gravity; its brain moves it over walls and ceilings.
+			mob.setNoGravity(true);
+		}
 
 		if (definition.get().lamp().isPresent()) {
 			// Stage 15: the host's lamp on its pole, in his hands for everyone to see.
@@ -795,6 +897,18 @@ public final class Enemies {
 		return grab == null ? Optional.empty() : Optional.of(grab.brain);
 	}
 
+	/**
+	 * The enemy lets go of whoever it holds (stage 7: «Громила» shocked, «Ползун» caught by the light): the player is free
+	 * and gets the respite after a grab.
+	 */
+	void letGo(EnemyBrain brain) {
+		for (Grab grab : List.copyOf(this.grabs.values())) {
+			if (grab.brain == brain) {
+				release(grab);
+			}
+		}
+	}
+
 	/** Whether this enemy holds someone. */
 	boolean holding(EnemyBrain brain) {
 		return this.grabs.values().stream().anyMatch(grab -> grab.brain == brain);
@@ -905,8 +1019,12 @@ public final class Enemies {
 
 			grab.progress = Math.max(0.0, grab.progress - STRUGGLE_FADE);
 
-			if (grab.ticks >= Math.round(attacks.grabSeconds() * 20)) {
-				throwAway(grab, player.get());
+			if (grab.ticks >= Math.round(attacks.grabSeconds() * 20) || grab.brain.dragged()) {
+				if (grab.brain.definition().behavior().drags()) {
+					takeAway(grab, player.get());
+				} else {
+					throwAway(grab, player.get());
+				}
 			} else {
 				hold(grab, player.get());
 				this.host.body(grab.player).ifPresent(body -> body.setGrabbed(player.get(), grab.brain.mob().getId(), grab.progress));
@@ -918,6 +1036,11 @@ public final class Enemies {
 	private void hold(Grab grab, ServerPlayer player) {
 		EnemyEntity mob = grab.brain.mob();
 		Vec3 front = mob.position().add(mob.lookDirection().scale(HOLD_DISTANCE));
+
+		if (grab.brain.climbs()) {
+			// Stage 7: a crawler holds its player on their own floor, whatever wall it clings to.
+			front = new Vec3(front.x, player.getY(), front.z);
+		}
 
 		if (!this.host.level().noCollision(player, player.getBoundingBox().move(front.subtract(player.position())))) {
 			front = mob.position().add(mob.lookDirection().scale(0.45));
@@ -955,6 +1078,21 @@ public final class Enemies {
 		Polnoch.LOGGER.info("Enemy {} threw {}", grab.brain.kind(), player.getName().getString());
 	}
 
+	/**
+	 * Stage 7, «Ползун»: not free in time — dragged into the shaft. The player is struck down where the drag ended (by
+	 * its vent), and only a teammate can get them up.
+	 */
+	private void takeAway(Grab grab, ServerPlayer player) {
+		release(grab);
+		EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
+		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SPIDER_AMBIENT, SoundSource.HOSTILE, 1.2F, 0.4F);
+		grab.brain.thrown();
+		grab.brain.dragDone();
+		post(EventKind.THROWN, grab.brain, player);
+		this.host.hurt(player, attacks.throwDamagePercent());
+		Polnoch.LOGGER.info("Enemy {} dragged {} away", grab.brain.kind(), player.getName().getString());
+	}
+
 	private static void push(ServerPlayer player, Vec3 velocity) {
 		player.setDeltaMovement(velocity);
 		player.connection.send(new ClientboundSetEntityMotionPacket(player));
@@ -962,6 +1100,7 @@ public final class Enemies {
 
 	private void release(Grab grab) {
 		this.grabs.remove(grab.player);
+		grab.brain.dragDone();
 		// However the grab ended, the player gets a respite: nobody grabs them at once, nobody hits them at once.
 		EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
 		respite(this.noGrabBefore, grab.player, attacks.grabRespiteSeconds());

@@ -1354,6 +1354,365 @@ def draw_shelest() -> np.ndarray:
     return image
 
 
+# --- Stage 7: the traps, the camera and its panel -------------------------------------------------------
+
+def draw_bear_trap() -> np.ndarray:
+    """The sheet of «Капкан»: a row of teeth, the jaws' tops, the plate with its pan and rust, the chain, the steel sides."""
+    image = canvas(16, 16, hex_color("#3d4245"))
+    for x in range(16):
+        tooth = x % 3 == 1
+        put(image, x, 0, hex_color("#c3c9cc" if tooth else "#2a2d2f"))
+        put(image, x, 1, hex_color("#9aa1a5"))
+        put(image, x, 2, hex_color("#6f777b"))
+    worn(image, 3, 3, 13, 13, "#4a5054", "#33383b", 71)
+    rect(image, 6, 6, 9, 9, "#5b6266")  # the pan
+    for x, y in ((4, 10), (5, 11), (10, 4), (11, 5), (7, 7)):
+        put(image, x, y, hex_color("#7a5236"))  # rust
+    for x in range(13, 16):
+        put(image, x, 12, hex_color("#8c9295" if x % 2 else "#5f6669"))  # the chain
+    for y in (14, 15):
+        for x in range(16):
+            put(image, x, y, hex_color("#5a6064" if (x + y) % 4 else "#73797c"))
+    return image
+
+
+def draw_gas_valve() -> np.ndarray:
+    """The sheet of the gas valve: the pipe (left), a gauge, the base plate, the red wheel seen from above (right)."""
+    image = canvas(16, 16, hex_color("#2b2b2b"))
+    for y in range(16):
+        for x in range(4):
+            put(image, x, y, hex_color(("#6d7174", "#8d9295", "#7a7f82", "#55595c")[x]))
+    rect(image, 4, 0, 6, 2, "#e8e4d6")  # the gauge
+    put(image, 5, 0, hex_color("#b3261e"))
+    worn(image, 4, 10, 10, 16, "#4f5356", "#3c3f42", 72)
+    rect(image, 8, 0, 16, 8, "#2b2b2b")
+    for y in range(8):
+        for x in range(8, 16):
+            dx, dy = x - 11.5, y - 3.5
+            r2 = dx * dx + dy * dy
+            if 9 <= r2 <= 16 or (abs(dx) < 1 or abs(dy) < 1) and r2 <= 16:
+                put(image, x, y, hex_color("#b3261e" if (x + y) % 3 else "#d94a3a"))
+    rect(image, 11, 3, 13, 5, "#7a7f82")  # the hub
+    rect(image, 8, 8, 16, 9, "#9c2119")  # the rim seen from the side
+    return image
+
+
+def draw_signal_doll() -> np.ndarray:
+    """The sheet of the signal doll: its face (button eyes, a stitched mouth), yarn hair, a faded dotted dress, cloth limbs."""
+    image = canvas(16, 16, hex_color("#cdb89a"))
+    rect(image, 0, 0, 6, 5, "#e3cfb4")  # the face
+    put(image, 1, 2, hex_color("#151515"))
+    put(image, 4, 2, hex_color("#151515"))
+    put(image, 1, 1, hex_color("#5a4a3a"))
+    put(image, 4, 1, hex_color("#5a4a3a"))
+    for x in (2, 3):
+        put(image, x, 4, hex_color("#9b2c2c"))  # the stitched mouth
+    put(image, 1, 4, hex_color("#c7a98c"))
+    put(image, 4, 4, hex_color("#c7a98c"))
+    worn(image, 6, 0, 12, 5, "#6b4a2b", "#4c321b", 73)  # yarn hair
+    rect(image, 0, 5, 10, 11, "#6c7f96")  # the dress
+    worn(image, 0, 5, 10, 11, "#7d90a6", "#5b6c80", 74)
+    for x, y in ((1, 6), (4, 7), (2, 9), (5, 10), (7, 6), (8, 9)):
+        put(image, x, y, hex_color("#dfe3e8"))
+    rect(image, 0, 11, 6, 15, "#5b6c80")
+    rect(image, 12, 0, 14, 6, "#d8c6a8")  # limbs
+    put(image, 12, 3, hex_color("#b9a487"))  # a stitch
+    rect(image, 14, 0, 16, 2, "#3a2f28")  # shoes
+    put(image, 3, 12, hex_color("#8a3b2f"))  # a stain
+    return image
+
+
+def draw_door_bell() -> np.ndarray:
+    """The sheet of the bell: the brass of the bell, darker to its lip; the rim; the dark inside; the clapper; the iron arm."""
+    image = canvas(16, 16, hex_color("#2a2622"))
+    for y in range(8):
+        for x in range(8):
+            shade = ("#e7c76b", "#d8b558", "#c9a347", "#b88f38", "#a87d2d", "#996d25", "#8a5f1f", "#7b521b")[y]
+            put(image, x, y, hex_color("#f3dc8e" if x == 1 and y < 6 else shade))
+    rect(image, 8, 0, 16, 2, "#8a5f1f")
+    rect(image, 8, 2, 13, 7, "#2d2414")
+    rect(image, 0, 8, 4, 12, "#d8b558")
+    rect(image, 13, 8, 14, 9, "#5c4a2a")
+    for x in range(16):
+        put(image, x, 14, hex_color("#3c3f42"))
+        put(image, x, 15, hex_color("#2a2c2e" if x % 3 else "#55595c"))
+    return image
+
+
+def draw_firecracker() -> np.ndarray:
+    """The sheet of the firecracker: the wire, a red paper tube with a label band, its end caps, the fuse, the pegs."""
+    image = canvas(16, 16, hex_color("#1b1b1b"))
+    for x in range(16):
+        put(image, x, 0, hex_color("#9a9a94" if x % 3 else "#c9c9c2"))
+    rect(image, 0, 3, 16, 8, "#b3261e")
+    for x in range(16):
+        put(image, x, 3, hex_color("#d94a3a"))
+        put(image, x, 7, hex_color("#7d1a14"))
+    rect(image, 6, 3, 10, 8, "#e8d9a8")  # the label band
+    for y in (4, 6):
+        put(image, 7, y, hex_color("#2a2622"))
+        put(image, 8, y + 1, hex_color("#2a2622"))
+    rect(image, 0, 8, 3, 11, "#c9b98a")  # the end caps
+    put(image, 1, 9, hex_color("#5c4a2a"))
+    rect(image, 4, 9, 6, 10, "#8a8a80")  # the fuse
+    put(image, 5, 9, hex_color("#e0802a"))
+    rect(image, 0, 13, 16, 16, "#5a4630")
+    for x in range(0, 16, 2):
+        put(image, x, 14, hex_color("#6f573c"))
+    return image
+
+
+def draw_camera() -> np.ndarray:
+    """The sheet of the camera: the housing with vents, its top, the lens, the lamp lit and dark, the bracket."""
+    image = canvas(16, 16, hex_color("#2b2d2f"))
+    rect(image, 0, 0, 8, 5, "#8d9295")
+    for x in range(1, 7, 2):
+        put(image, x, 2, hex_color("#5f6467"))
+        put(image, x, 3, hex_color("#5f6467"))
+    worn(image, 0, 5, 10, 13, "#a3a8ab", "#7d8285", 75)
+    rect(image, 10, 0, 14, 4, "#121416")
+    rect(image, 11, 1, 13, 3, "#1f2f3a")
+    put(image, 11, 1, hex_color("#7fa6c0"))  # a glint
+    rect(image, 14, 0, 16, 2, "#ff2a1e")
+    rect(image, 14, 2, 16, 4, "#4a1512")
+    rect(image, 0, 13, 3, 16, "#3c3f42")
+    return image
+
+
+def camera_panel_base() -> np.ndarray:
+    image = canvas(16, 16, hex_color("#6f7578"))
+    worn(image, 0, 0, 16, 16, "#7d8386", "#62686b", 76)
+    for x in range(16):
+        put(image, x, 0, hex_color("#4f5457"))
+    rect(image, 3, 2, 13, 14, "#7a8083")
+    for x in range(3, 13):
+        put(image, x, 2, hex_color("#e0c021" if x % 2 else "#1b1b1b"))  # a warning stripe
+    rect(image, 5, 5, 11, 12, "#2a2c2e")  # the socket
+    rect(image, 5, 5, 6, 12, "#a9adb0")  # the clips
+    rect(image, 10, 5, 11, 12, "#a9adb0")
+    for x, y in ((4, 13), (11, 13), (4, 3), (11, 3)):
+        put(image, x, y, hex_color("#3c3f42"))  # screws
+    return image
+
+
+def draw_camera_panel() -> np.ndarray:
+    """«Щиток камер» with its fuse: a white ceramic fuse with steel caps in the clips."""
+    image = camera_panel_base()
+    rect(image, 6, 6, 10, 11, "#e8e4d6")
+    rect(image, 6, 6, 10, 7, "#b8bcbf")
+    rect(image, 6, 10, 10, 11, "#b8bcbf")
+    put(image, 7, 8, hex_color("#b3261e"))
+    return image
+
+
+def draw_camera_panel_empty() -> np.ndarray:
+    """The panel with the fuse knocked out: empty clips, a scorch mark."""
+    image = camera_panel_base()
+    for x, y in ((7, 8), (8, 9), (8, 7)):
+        put(image, x, y, hex_color("#151515"))
+    return image
+
+
+# --- Stage 7: the new enemies (64x64 humanoid skins, zombie layout; the crawler on the 64x32 spider layout) ------
+
+BRUTE_APRON = "#5a3b26"
+BRUTE_APRON_DARK = "#47301f"
+BRUTE_SHIRT = "#7b8796"
+BRUTE_SHIRT_DARK = "#677281"
+
+
+def draw_brute() -> np.ndarray:
+    """«Громила»: the mannequin head with a leather muzzle strapped over the mouth and a stitched scalp; a grey-blue work
+    shirt, a heavy leather apron down to the boots, thick leather gloves."""
+    image = canvas(64, 64)
+    rect(image, 0, 0, 32, 16, ORDERLY_SKIN)
+    worn(image, 0, 0, 32, 16, ORDERLY_SKIN, ORDERLY_SKIN_DARK, 81)
+    rect(image, 9, 10, 11, 11, ORDERLY_EYES)
+    rect(image, 13, 10, 15, 11, ORDERLY_EYES)
+    rect(image, 8, 12, 16, 16, BRUTE_APRON)  # the muzzle
+    for x in (9, 11, 13):
+        put(image, x, 14, hex_color("#8c8c82"))  # rivets
+    for x0 in (0, 16, 24):
+        rect(image, x0, 12, x0 + 8, 13, BRUTE_APRON_DARK)  # its strap
+    for x in range(9, 15):
+        put(image, x, 1 + (x % 2), hex_color("#6f3b30"))  # stitches over the scalp
+    rect(image, 16, 16, 40, 32, BRUTE_SHIRT)
+    worn(image, 16, 16, 40, 32, BRUTE_SHIRT, BRUTE_SHIRT_DARK, 82)
+    rect(image, 21, 20, 27, 32, BRUTE_APRON)  # the apron
+    worn(image, 21, 20, 27, 32, BRUTE_APRON, BRUTE_APRON_DARK, 83)
+    rect(image, 20, 20, 21, 21, BRUTE_APRON_DARK)
+    rect(image, 27, 20, 28, 21, BRUTE_APRON_DARK)
+    for x, y in ((23, 25), (24, 26), (25, 24), (22, 29)):
+        put(image, x, y, hex_color(SURGEON_STAIN))
+    rect(image, 40, 16, 56, 32, BRUTE_SHIRT)
+    worn(image, 40, 16, 56, 32, BRUTE_SHIRT, BRUTE_SHIRT_DARK, 84)
+    rect(image, 40, 26, 56, 32, BRUTE_APRON)  # gloves
+    rect(image, 48, 16, 52, 20, BRUTE_APRON)
+    rect(image, 0, 16, 16, 32, "#3d434b")
+    worn(image, 0, 16, 16, 32, "#3d434b", "#30353b", 85)
+    rect(image, 4, 20, 8, 28, BRUTE_APRON)  # the apron's hem over the front of the leg
+    rect(image, 0, 28, 16, 32, "#1f1a16")
+    rect(image, 8, 16, 12, 20, "#1f1a16")
+    return image
+
+
+LISTENER_GOWN = "#9fb2b9"
+LISTENER_GOWN_DARK = "#8799a0"
+LISTENER_BANDAGE = "#ddd6c4"
+LISTENER_BANDAGE_DARK = "#c2b9a3"
+
+
+def draw_listener() -> np.ndarray:
+    """«Слухач»: the mannequin head wound round with bandages where the eyes would be, the ears left bare and red; a pale
+    hospital gown, grey bare arms and feet."""
+    image = canvas(64, 64)
+    rect(image, 0, 0, 32, 16, SURGEON_SKIN)
+    worn(image, 0, 0, 32, 16, SURGEON_SKIN, SURGEON_SKIN_DARK, 91)
+    for x0 in (0, 8, 16, 24):
+        rect(image, x0, 9, x0 + 8, 12, LISTENER_BANDAGE)  # bandages all round the head
+        for x in range(x0, x0 + 8, 3):
+            put(image, x, 10, hex_color(LISTENER_BANDAGE_DARK))
+    rect(image, 1, 10, 3, 12, "#b4675a")  # the ears, bare and raw
+    rect(image, 21, 10, 23, 12, "#b4675a")
+    rect(image, 10, 14, 14, 15, SURGEON_SKIN_DARK)
+    rect(image, 16, 16, 40, 32, LISTENER_GOWN)
+    worn(image, 16, 16, 40, 32, LISTENER_GOWN, LISTENER_GOWN_DARK, 92)
+    for x in (18, 22, 26, 30, 34, 38):
+        put(image, x, 24, hex_color("#c9d6da"))  # a faded print
+        put(image, x + 1, 28, hex_color("#c9d6da"))
+    rect(image, 40, 16, 56, 32, SURGEON_SKIN)
+    worn(image, 40, 16, 56, 32, SURGEON_SKIN, SURGEON_SKIN_DARK, 93)
+    rect(image, 40, 20, 56, 22, LISTENER_GOWN)
+    rect(image, 0, 16, 16, 32, SURGEON_SKIN)
+    worn(image, 0, 16, 16, 32, SURGEON_SKIN, SURGEON_SKIN_DARK, 94)
+    rect(image, 0, 20, 16, 23, LISTENER_GOWN)
+    rect(image, 8, 16, 12, 20, SURGEON_SKIN_DARK)
+    return image
+
+
+WHISPERER_COAT = "#1b1d22"
+WHISPERER_COAT_LIGHT = "#2a2d34"
+WHISPERER_FACE = "#c9c8c0"
+
+
+def draw_whisperer() -> np.ndarray:
+    """«Шептун»: a smooth face without features but a thin dark mouth, a black hood, a long black coat to the ground, long
+    grey fingers."""
+    image = canvas(64, 64)
+    rect(image, 0, 0, 32, 16, WHISPERER_COAT)
+    worn(image, 0, 0, 32, 16, WHISPERER_COAT, WHISPERER_COAT_LIGHT, 101)
+    rect(image, 9, 10, 15, 16, WHISPERER_FACE)  # the face in the hood
+    rect(image, 10, 14, 14, 15, "#3a2f2f")
+    put(image, 9, 10, hex_color(WHISPERER_COAT))
+    put(image, 14, 10, hex_color(WHISPERER_COAT))
+    rect(image, 32, 0, 64, 16, WHISPERER_COAT)  # the hood, over the head
+    rect(image, 41, 10, 47, 16, WHISPERER_FACE)
+    rect(image, 42, 14, 46, 15, "#3a2f2f")
+    rect(image, 16, 16, 40, 32, WHISPERER_COAT)
+    worn(image, 16, 16, 40, 32, WHISPERER_COAT, WHISPERER_COAT_LIGHT, 102)
+    for y in range(20, 32, 3):
+        put(image, 24, y, hex_color("#4a4d55"))  # buttons
+    rect(image, 40, 16, 56, 32, WHISPERER_COAT)
+    worn(image, 40, 16, 56, 32, WHISPERER_COAT, WHISPERER_COAT_LIGHT, 103)
+    rect(image, 40, 29, 56, 32, "#8f8e86")  # long grey fingers
+    for x in range(41, 56, 2):
+        put(image, x, 31, hex_color(WHISPERER_COAT))
+    rect(image, 0, 16, 16, 32, WHISPERER_COAT)
+    worn(image, 0, 16, 16, 32, WHISPERER_COAT, WHISPERER_COAT_LIGHT, 104)
+    rect(image, 0, 30, 16, 32, "#0e0f12")
+    return image
+
+
+CRAWLER_SKIN = "#b9b6a2"
+CRAWLER_SKIN_DARK = "#9a967f"
+CRAWLER_SKIN_DEEP = "#7c7863"
+
+
+def draw_crawler() -> np.ndarray:
+    """«Ползун» on the game's spider layout (64x32): pale mottled skin stretched over the long body, a bald head with a
+    wide black mouth and two small sunken eyes, thin limbs with dark knuckles."""
+    image = canvas(64, 32)
+    rect(image, 0, 0, 64, 32, CRAWLER_SKIN)
+    worn(image, 0, 0, 64, 32, CRAWLER_SKIN, CRAWLER_SKIN_DARK, 111)
+    # The head (8x8x8 at 32,4): its face is at (40,12)-(48,20).
+    rect(image, 41, 14, 43, 15, "#141010")
+    rect(image, 45, 14, 47, 15, "#141010")
+    rect(image, 41, 17, 47, 19, "#1a0f0f")  # the mouth
+    for x in (42, 44, 46):
+        put(image, x, 17, hex_color("#d8d2bd"))  # teeth
+    # The neck (6x6x6 at 0,0) and the abdomen (10x8x12 at 0,12): a spine of knobs, ribs.
+    for x in range(12, 22, 2):
+        put(image, x, 12, hex_color(CRAWLER_SKIN_DEEP))
+    for y in range(24, 32, 2):
+        rect(image, 12, y, 22, y + 1, CRAWLER_SKIN_DARK)
+    for x in range(22, 32, 3):
+        put(image, x, 26, hex_color(CRAWLER_SKIN_DEEP))
+    # The legs (16x2x2 at 18,0): thin, with dark knuckles.
+    for x in (22, 28, 34, 40, 46, 52):
+        put(image, x, 2, hex_color(CRAWLER_SKIN_DEEP))
+        put(image, x, 3, hex_color(CRAWLER_SKIN_DEEP))
+    return image
+
+
+def draw_orderly_look(coat: str, coat_dark: str, coat_edge: str, trousers: str, trousers_dark: str, cap: str | None, stain: str,
+                      extra: Callable[[np.ndarray], None] | None = None) -> np.ndarray:
+    """The orderly of another zone: the same dummy in another dress."""
+    image = draw_orderly()
+    swaps = {ORDERLY_COAT: coat, ORDERLY_COAT_DARK: coat_dark, ORDERLY_COAT_EDGE: coat_edge, ORDERLY_TROUSERS: trousers,
+             ORDERLY_TROUSERS_DARK: trousers_dark}
+    for old, new in swaps.items():
+        old_rgba = np.array(hex_color(old), dtype=np.uint8)
+        mask = np.all(image == old_rgba, axis=2)
+        # The cap of the hat layer is a coat colour too: it gets its own colour below, or none.
+        image[mask] = hex_color(new)
+    if cap is None:
+        image[0:16, 32:64] = TRANSPARENT
+    else:
+        rect(image, 40, 0, 48, 8, cap)
+        for x0 in (32, 40, 48, 56):
+            rect(image, x0, 8, x0 + 8, 10, cap)
+    for x, y in ((21, 27), (22, 27), (21, 28), (22, 29), (20, 28)):
+        put(image, x, y, hex_color(stain))
+    if extra is not None:
+        extra(image)
+    return image
+
+
+def draw_orderly_rust() -> np.ndarray:
+    """The worker of «Ржавчина»: blue overalls black with soot, a cloth cap, an orange strip on the chest."""
+    def soot(image: np.ndarray) -> None:
+        for x, y in ((18, 30), (30, 18), (36, 26), (44, 30), (2, 26), (12, 22)):
+            put(image, x, y, hex_color("#1c1c1c"))
+        rect(image, 18, 22, 22, 23, "#d9772b")
+    return draw_orderly_look("#3e5470", "#33465e", "#2a3a4f", "#3e5470", "#33465e", "#2f3a44", "#1c1c1c", soot)
+
+
+def draw_orderly_silence() -> np.ndarray:
+    """The archivist of «Тишина»: a brown cardigan, grey sleeve covers, round dark glasses over the eye slits."""
+    def glasses(image: np.ndarray) -> None:
+        rect(image, 8, 10, 12, 12, "#141414")
+        rect(image, 12, 10, 16, 12, "#141414")
+        rect(image, 40, 24, 56, 29, "#8a8a84")
+    return draw_orderly_look("#7a5a3f", "#684c34", "#573f2b", "#4a4038", "#3c342d", None, "#3a2a1f", glasses)
+
+
+def draw_orderly_depth() -> np.ndarray:
+    """The track walker of «Глубина»: an orange signal vest with grey stripes over a dark jacket, a hard hat."""
+    def stripes(image: np.ndarray) -> None:
+        for x0 in (16, 28):
+            rect(image, x0, 26, x0 + 12 if x0 == 28 else x0 + 8, 27, "#c9c9c2")
+    return draw_orderly_look("#e0702a", "#c75f22", "#a84f1c", "#2d3136", "#24272b", "#e8c23a", "#5a3a1a", stripes)
+
+
+def draw_orderly_pines() -> np.ndarray:
+    """The forester of «Сосны»: a moss-green padded jacket, a fur hat with ear flaps, brown boots."""
+    def fur(image: np.ndarray) -> None:
+        for x0 in (32, 40, 48, 56):
+            rect(image, x0, 10, x0 + 8, 13, "#6b5236")
+        rect(image, 0, 29, 16, 32, "#5a3e26")
+    return draw_orderly_look("#4f6b3a", "#435b31", "#374b28", "#3b3f36", "#31342c", "#6b5236", "#3a2a1f", fur)
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -1407,6 +1766,22 @@ TEXTURES = [
     Texture("textures/item/sample_case.png", draw_sample_case, preview_scale=8),
     Texture("textures/item/surgical_lamp.png", draw_surgical_lamp, preview_scale=8),
     Texture("textures/entity/shelest.png", draw_shelest, preview_scale=4),
+    Texture("textures/block/bear_trap.png", draw_bear_trap, preview_scale=8),
+    Texture("textures/block/gas_valve.png", draw_gas_valve, preview_scale=8),
+    Texture("textures/block/signal_doll.png", draw_signal_doll, preview_scale=8),
+    Texture("textures/block/door_bell.png", draw_door_bell, preview_scale=8),
+    Texture("textures/block/firecracker.png", draw_firecracker, preview_scale=8),
+    Texture("textures/block/camera.png", draw_camera, preview_scale=8),
+    Texture("textures/block/camera_panel.png", draw_camera_panel, preview_scale=8),
+    Texture("textures/block/camera_panel_empty.png", draw_camera_panel_empty, preview_scale=8),
+    Texture("textures/entity/brute.png", draw_brute, preview_scale=4),
+    Texture("textures/entity/listener.png", draw_listener, preview_scale=4),
+    Texture("textures/entity/whisperer.png", draw_whisperer, preview_scale=4),
+    Texture("textures/entity/crawler.png", draw_crawler, preview_scale=4),
+    Texture("textures/entity/orderly_rust.png", draw_orderly_rust, preview_scale=4),
+    Texture("textures/entity/orderly_silence.png", draw_orderly_silence, preview_scale=4),
+    Texture("textures/entity/orderly_depth.png", draw_orderly_depth, preview_scale=4),
+    Texture("textures/entity/orderly_pines.png", draw_orderly_pines, preview_scale=4),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

@@ -22,7 +22,8 @@
 			"dev.polnoch.test.HospitalGameTests",
 			"dev.polnoch.test.RoomGraphGameTests",
 			"dev.polnoch.test.MapEditorGameTests",
-			"dev.polnoch.test.NightlyGameTests"
+			"dev.polnoch.test.NightlyGameTests",
+			"dev.polnoch.test.MenagerieGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

@@ -63,6 +63,9 @@ MOD = {
     # Stage 15: a gurney blocks its cell (players vault it, enemies shove it away); an IV stand is only in the way of a
     # careless body (it clatters, nobody stops).
     "gurney": "part", "iv_stand": "none",
+    # Stage 7: the traps stand on the floor without stopping anyone; a camera and its fuse panel hang on walls.
+    "bear_trap": "none", "gas_valve": "none", "signal_doll": "none", "door_bell": "none", "firecracker": "none",
+    "camera": "none", "camera_panel": "none",
 }
 HIDING = {"locker", "crate", "cot"}
 CONTAINERS = {"supply_box", "nightstand", "medicine_cabinet", "strongbox"}
@@ -619,6 +622,27 @@ def nearest_steps(lengths: dict[tuple[int, int, int], int], pos: tuple[int, int,
     return best
 
 
+def crawls(route: str) -> bool:
+    """Stage 7: a route of «Ползун» (crawl_*) runs over walls and ceilings, by ways of its own the walkers do not know:
+    its points must be air the crawler can cling to (a solid block next to them), not cells a body stands in."""
+    return route.startswith("crawl_")
+
+
+def crawl_problems(plan: MapPlan) -> list[str]:
+    problems = []
+    for name, points in plan.routes.items():
+        if not crawls(name):
+            continue
+        for point in points:
+            x, y, z = point
+            if kind(plan.get(x, y, z)) != "none":
+                problems.append(f"route {name}: {point} is not air")
+            elif not any(kind(plan.get(x + dx, y + dy, z + dz)) == "full"
+                         for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+                problems.append(f"route {name}: nothing to cling to at {point}")
+    return problems
+
+
 def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
     start = tuple(plan.spawns[0][:3])
@@ -636,6 +660,8 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     # it once every lock is open.
     walked = anyone if plan.zoned else calm
     for name, points in plan.routes.items():
+        if crawls(name):
+            continue
         for point in points:
             if tuple(point) not in walked:
                 problems.append(f"route {name}: nobody walks to {point}" + ("" if plan.zoned else " through plain doors"))
@@ -643,6 +669,8 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     # up), through doors an enemy opens.
     patrol = Walker(plan, {"none"})
     for name, points in plan.routes.items():
+        if crawls(name):
+            continue
         for index, point in enumerate(points):
             after = tuple(points[(index + 1) % len(points)])
             if tuple(point) in walked and after not in patrol.reach(tuple(point), after):
@@ -761,6 +789,7 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
             if abs(first[1] - spawn[1]) <= 2.5 and across <= plan.start_distance:
                 problems.append(f"route {name} starts {across:.1f} blocks from the spawn {spawn[:3]}, at most {plan.start_distance} away is too near")
                 break
+    problems.extend(crawl_problems(plan))
     for check in plan.checks:
         problems.extend(check(plan))
     return problems

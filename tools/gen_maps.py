@@ -39,6 +39,7 @@ import map_white_annex  # noqa: E402
 import map_white_hospital  # noqa: E402
 import mappack  # noqa: E402
 from maplib import BUILD, MAPS, ROOT, annotate, metrics, package, preview, preview_iso, room_graph, stats, validate  # noqa: E402
+from map_menagerie import build_menagerie  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
 from map_white_annex import build_white_annex  # noqa: E402
 from map_white_block import build_white_block  # noqa: E402
@@ -46,7 +47,7 @@ from map_white_hospital import build_white_hospital  # noqa: E402
 from map_white_wing import build_white_wing  # noqa: E402
 
 PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_block": build_white_block, "white_annex": build_white_annex,
-         "white_hospital": build_white_hospital}
+         "white_hospital": build_white_hospital, "menagerie": build_menagerie}
 # Maps whose room names the plan makes (gen_maps.py --lang writes the missing ones into the lang files).
 NAMES = {"white_annex": map_white_annex.room_names, "white_hospital": map_white_hospital.room_names}
 LANG = ROOT / "src" / "main" / "resources" / "assets" / "polnoch" / "lang"

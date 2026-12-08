@@ -1174,7 +1174,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		ResultsPayload results = context.computeOnClient(client -> ResultsHud.results());
 
 		if (results == null || !results.success() || !"S".equals(results.rating()) || results.players().size() != 1 || !results.players().getFirst().self()
-				|| results.tripwiresTriggered() != 1 || results.tripwiresDisarmed() != 1 || results.tripwiresHung() != 8) {
+				|| results.trapsTriggered() != 1 || results.trapsDisarmed() != 1 || results.trapsHung() != 8) {
 			throw new AssertionError("the results screen must show a won round rated S with one tripwire set off and one cut: " + results);
 		}
 

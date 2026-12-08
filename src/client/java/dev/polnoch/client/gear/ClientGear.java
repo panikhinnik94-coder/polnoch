@@ -245,12 +245,19 @@ public final class ClientGear {
 				}
 			}
 		} else {
+			// Out of play in a round (stage 7): the same keys switch the cameras the player watches; outside, nothing.
+			boolean watching = ClientTrialState.inRound();
+
 			while (nightVisionKey.consumeClick()) {
-				// Only inside a round.
+				if (watching) {
+					send(GearKeyPayload.Key.CAMERA_PREVIOUS);
+				}
 			}
 
 			while (moduleKey.consumeClick()) {
-				// Only inside a round.
+				if (watching) {
+					send(GearKeyPayload.Key.CAMERA_NEXT);
+				}
 			}
 		}
 

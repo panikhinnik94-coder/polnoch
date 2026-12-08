@@ -1,0 +1,110 @@
+package dev.polnoch.trap;
+
+import java.util.List;
+import java.util.Optional;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import dev.polnoch.data.Checks;
+import dev.polnoch.data.PolnochCodecs;
+
+/**
+ * The numbers of a kind of trap (stage 7): content type {@code trap}, files {@code data/<ns>/polnoch/trap/<kind>.json}
+ * (docs/BIBLE.md, «Числа ловушек»). Which fields a kind needs:
+ *
+ * <ul>
+ * <li>{@code bear_trap}: {@code noise} (the snap), {@code damage_percent}, {@code hold_seconds} (a teammate opens it),
+ *     {@code lockpick_seconds} (the trapped player picks it open alone);</li>
+ * <li>{@code gas}: {@code noise} (the hiss), {@code range} (how close sets it off), {@code radius} (of the cloud),
+ *     {@code seconds} (how long the cloud hangs), {@code cloud_seconds} (how long it clouds whoever is in it),
+ *     {@code hold_seconds} (turning the valve shut before it goes);</li>
+ * <li>{@code doll}: {@code noise} (the scream), {@code range} (walking up), {@code crouch_range} (crouching up),
+ *     {@code cooldown_seconds} (between screams), {@code hold_seconds} (silencing it);</li>
+ * <li>{@code bell}: {@code noise} (the ring), {@code hold_seconds} (taking it down);</li>
+ * <li>{@code firecracker}: {@code noise} (the bang), {@code stun_seconds} (the one who set it off), {@code hold_seconds}
+ *     (cutting the wire).</li>
+ * </ul>
+ * A field the kind does not use is an error, as is a missing one it needs.
+ */
+public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Double> range, Optional<Double> crouchRange, Optional<Double> radius,
+		Optional<Double> damagePercent, Optional<Double> holdSeconds, Optional<Double> lockpickSeconds, Optional<Double> seconds,
+		Optional<Double> cloudSeconds, Optional<Double> stunSeconds, Optional<Double> cooldownSeconds) {
+	public static final Codec<TrapDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrapDefinition>mapCodec(instance -> instance.group(
+			PolnochCodecs.field("kind", TrapKind.CODEC).forGetter(TrapDefinition::kind),
+			PolnochCodecs.optional("noise", Codec.DOUBLE).forGetter(TrapDefinition::noise),
+			PolnochCodecs.optional("range", Codec.DOUBLE).forGetter(TrapDefinition::range),
+			PolnochCodecs.optional("crouch_range", Codec.DOUBLE).forGetter(TrapDefinition::crouchRange),
+			PolnochCodecs.optional("radius", Codec.DOUBLE).forGetter(TrapDefinition::radius),
+			PolnochCodecs.optional("damage_percent", Codec.DOUBLE).forGetter(TrapDefinition::damagePercent),
+			PolnochCodecs.optional("hold_seconds", Codec.DOUBLE).forGetter(TrapDefinition::holdSeconds),
+			PolnochCodecs.optional("lockpick_seconds", Codec.DOUBLE).forGetter(TrapDefinition::lockpickSeconds),
+			PolnochCodecs.optional("seconds", Codec.DOUBLE).forGetter(TrapDefinition::seconds),
+			PolnochCodecs.optional("cloud_seconds", Codec.DOUBLE).forGetter(TrapDefinition::cloudSeconds),
+			PolnochCodecs.optional("stun_seconds", Codec.DOUBLE).forGetter(TrapDefinition::stunSeconds),
+			PolnochCodecs.optional("cooldown_seconds", Codec.DOUBLE).forGetter(TrapDefinition::cooldownSeconds)
+	).apply(instance, TrapDefinition::new)));
+
+	/** Rules a codec cannot express: the fields of the kind, and their ranges. */
+	public List<String> validate() {
+		Checks checks = new Checks();
+		List<String> needed = switch (this.kind) {
+			case BEAR_TRAP -> List.of("noise", "damage_percent", "hold_seconds", "lockpick_seconds");
+			case GAS -> List.of("noise", "range", "radius", "seconds", "cloud_seconds", "hold_seconds");
+			case DOLL -> List.of("noise", "range", "crouch_range", "cooldown_seconds", "hold_seconds");
+			case BELL -> List.of("noise", "hold_seconds");
+			case FIRECRACKER -> List.of("noise", "stun_seconds", "hold_seconds");
+		};
+		field(checks, needed, "noise", this.noise, 0, 128);
+		field(checks, needed, "range", this.range, 0.5, 16);
+		field(checks, needed, "crouch_range", this.crouchRange, 0, 16);
+		field(checks, needed, "radius", this.radius, 0.5, 16);
+		field(checks, needed, "damage_percent", this.damagePercent, 0, 100);
+		field(checks, needed, "hold_seconds", this.holdSeconds, 0.1, 30);
+		field(checks, needed, "lockpick_seconds", this.lockpickSeconds, 0.1, 30);
+		field(checks, needed, "seconds", this.seconds, 0.5, 120);
+		field(checks, needed, "cloud_seconds", this.cloudSeconds, 0.5, 120);
+		field(checks, needed, "stun_seconds", this.stunSeconds, 0.1, 30);
+		field(checks, needed, "cooldown_seconds", this.cooldownSeconds, 0.5, 600);
+		this.crouchRange.ifPresent(crouch -> this.range.ifPresent(walk -> checks.atMost("crouch_range", crouch, "range", walk)));
+		return checks.problems();
+	}
+
+	private void field(Checks checks, List<String> needed, String name, Optional<Double> value, double min, double max) {
+		if (needed.contains(name)) {
+			checks.require(value.isPresent(), name, "a " + this.kind.id() + " needs " + name);
+		} else if (value.isPresent()) {
+			checks.problem(name, "is not used by a " + this.kind.id());
+		}
+
+		value.ifPresent(number -> checks.range(name, number, min, max));
+	}
+
+	public double noiseRadius() {
+		return this.noise.orElse(0.0);
+	}
+
+	public int holdTicks() {
+		return ticks(this.holdSeconds.orElse(2.0));
+	}
+
+	public int lockpickTicks() {
+		return ticks(this.lockpickSeconds.orElse(5.0));
+	}
+
+	public int stunTicks() {
+		return ticks(this.stunSeconds.orElse(3.0));
+	}
+
+	public int cooldownTicks() {
+		return ticks(this.cooldownSeconds.orElse(15.0));
+	}
+
+	public int cloudTicks() {
+		return ticks(this.seconds.orElse(10.0));
+	}
+
+	private static int ticks(double seconds) {
+		return Math.max(1, (int) Math.round(seconds * 20));
+	}
+}

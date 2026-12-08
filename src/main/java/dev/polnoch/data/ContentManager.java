@@ -30,6 +30,8 @@ import dev.polnoch.gear.ConsumableDefinition;
 import dev.polnoch.gear.LootTable;
 import dev.polnoch.gear.ModuleDefinition;
 import dev.polnoch.player.HabitDefinition;
+import dev.polnoch.trap.TrapDefinition;
+import dev.polnoch.trial.DifficultyDefinition;
 import dev.polnoch.trial.TrialDefinition;
 
 /**
@@ -68,6 +70,13 @@ public final class ContentManager {
 
 	/** Loot tables by zone and kind of container, with a pool for each difficulty (stage 5). */
 	public static final ContentType<LootTable> LOOT = register(new ContentType<>("loot", LootTable.CODEC, LootTable::validate));
+
+	/** The numbers of each kind of trap (stage 7): bear trap, gas, signal doll, door bell, firecracker. */
+	public static final ContentType<TrapDefinition> TRAP = register(new ContentType<>("trap", TrapDefinition.CODEC, TrapDefinition::validate));
+
+	/** Difficulties of a round (stage 7): easy, normal, hard. */
+	public static final ContentType<DifficultyDefinition> DIFFICULTY = register(new ContentType<>("difficulty", DifficultyDefinition.CODEC,
+			DifficultyDefinition::validate));
 
 	private static volatile ContentReport lastReport = ContentReport.EMPTY;
 

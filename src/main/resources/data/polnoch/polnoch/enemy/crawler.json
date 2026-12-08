@@ -1,0 +1,59 @@
+{
+	"name": "entity.polnoch.crawler",
+	"body": "polnoch:crawler",
+	"tree": "polnoch:crawler",
+	"senses": {
+		"sight_multiplier": 0.5,
+		"field_of_view": 140,
+		"touch_range": 1.2,
+		"hearing_multiplier": 1.3,
+		"hearing_threshold": 0.15
+	},
+	"speeds": {
+		"patrol": 1.4,
+		"search": 2.4,
+		"chase": 4.0
+	},
+	"suspicion": {
+		"alert": 0.3,
+		"investigate": 0.5,
+		"alert_seconds": 1.5,
+		"forget_seconds": 6
+	},
+	"memory": {
+		"chase_seconds": 2.5,
+		"lose_seconds": 8,
+		"search_seconds": 12,
+		"search_radius": 10,
+		"hiding_spots": 0
+	},
+	"doors": {
+		"open_seconds": 1,
+		"break_seconds": 3
+	},
+	"attacks": {
+		"reach": 1.4,
+		"windup_seconds": 0.3,
+		"hit_damage_percent": 25,
+		"hit_cooldown_seconds": 1.5,
+		"grab_cooldown_seconds": 12,
+		"grab_seconds": 4,
+		"struggle_per_press": 0.14,
+		"throw_speed": 0,
+		"throw_damage_percent": 100,
+		"stun_seconds": 2.5,
+		"grab_respite_seconds": 10,
+		"hit_respite_seconds": 2
+	},
+	"behavior": {
+		"opens_doors": false,
+		"breaks_boards": false,
+		"searches_hiding_spots": false,
+		"shouts": false,
+		"follows_blood": false,
+		"climbs": true,
+		"drags": true
+	},
+	"shout_radius": 0,
+	"patrol_pause_seconds": 4
+}
