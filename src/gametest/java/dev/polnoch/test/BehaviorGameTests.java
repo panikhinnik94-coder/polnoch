@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.enemy.BehaviorNode;
 import dev.polnoch.enemy.BehaviorTree;
@@ -65,7 +66,15 @@ public class BehaviorGameTests {
 		helper.assertValueEqual(tree.leafTypes(), BehaviorTree.FALLBACK.leafTypes(), "the fallback tree is the orderly's");
 
 		for (EnemyState state : EnemyState.values()) {
-			helper.assertTrue(tree.serves(state), "the orderly's tree does the state " + state);
+			// The states of a host (stage 15: «гасит свет», «обход палат») are not an orderly's.
+			boolean host = state == EnemyState.BREAKER || state == EnemyState.ROUND;
+			helper.assertValueEqual(tree.serves(state), !host, "the orderly's tree does the state " + state);
+		}
+
+		BehaviorTree shelest = ContentManager.BEHAVIOR_TREE.get(Polnoch.id("shelest")).orElseThrow(() -> helper.assertionException("no tree of Доктор Шелест"));
+
+		for (EnemyState state : EnemyState.values()) {
+			helper.assertTrue(shelest.serves(state), "Доктор Шелест's tree does the state " + state);
 		}
 
 		EnemyDefinition sentry = ContentManager.ENEMY.get(SENTRY).orElseThrow(() -> helper.assertionException("no sentry in the test data pack"));

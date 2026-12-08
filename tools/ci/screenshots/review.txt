@@ -2,6 +2,7 @@
 # "*" prints every frame). Emptied once the stage is accepted and the references are updated from its run.
 prod/slice-lobby
 prod/slice-room
+prod/slice-start
 prod/hospital-shelest-away
 prod/hospital-shelest-lamp
 prod/hospital-ward
@@ -12,3 +13,4 @@ prod/hospital-lift
 prod/hospital-morgue
 pack/slice-lobby
 pack/slice-room
+pack/slice-start

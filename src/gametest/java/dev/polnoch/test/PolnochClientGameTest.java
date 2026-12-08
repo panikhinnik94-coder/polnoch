@@ -1292,17 +1292,18 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("the hospital starts in the reception hall, the team row says " + place);
 		}
 
-		// In the dark: the host walks away east down the main corridor of the wards, his lamp ahead of him.
-		server.runOnServer(s -> HospitalClientChecks.host(s, 64, 33, -90.0F, true));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 56, WhiteHospital.GROUND_Y, 33)), -90.0F, 4.0F);
+		// In the dark, between the fire doors of the main corridor of the wards: the host walks away east, his lamp ahead.
+		server.runOnServer(s -> HospitalClientChecks.host(s, 66, 33, -90.0F, true));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.GROUND_Y, 33)), -90.0F, 4.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client), TIMEOUT_TICKS);
 		context.waitTicks(30);
 		context.takeScreenshot("polnoch-" + variant + "-hospital-shelest-away");
 
-		// His lamp turned on the player (he stands stunned: no chase for the picture).
+		// He stands at his post, the lamp turned on the player fourteen blocks away in the dark: beyond its reach, unseen.
 		server.runOnServer(EnemyClientChecks::clear);
 		server.runOnServer(s -> HospitalClientChecks.host(s, 64, 33, -90.0F, false));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 71, WhiteHospital.GROUND_Y, 33)), 90.0F, 0.0F);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 78, WhiteHospital.GROUND_Y, 33)), 90.0F, 2.0F);
+		context.waitFor(client -> HospitalClientChecks.hostSeen(client), TIMEOUT_TICKS);
 		context.waitTicks(25);
 		context.takeScreenshot("polnoch-" + variant + "-hospital-shelest-lamp");
 		server.runOnServer(EnemyClientChecks::clear);
@@ -1312,7 +1313,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
 		server.runCommand("title @a clear");
 		look(context, server, dimension, me, variant, "hospital-ward", 60, WhiteHospital.GROUND_Y, 27, 180.0F, 6.0F);
-		look(context, server, dimension, me, variant, "hospital-gurney", 86, WhiteHospital.GROUND_Y, 33, 90.0F, 14.0F);
+		look(context, server, dimension, me, variant, "hospital-gurney", 74, WhiteHospital.GROUND_Y, 33, -68.0F, 18.0F);
 
 		// An IV stand walked into: it lies on the floor.
 		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 69, WhiteHospital.GROUND_Y, 27)), 0.0F, 0.0F);
@@ -1876,18 +1877,14 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		/**
 		 * Доктор Шелест at map column (x, z) of the ground floor, looking along {@code yaw}: walking a short route that way
-		 * ({@code walks}), or standing stunned where he is.
+		 * ({@code walks}), or standing at a post.
 		 */
 		static void host(MinecraftServer server, int x, int z, float yaw, boolean walks) {
 			Round round = StealthClientChecks.round(server);
 			BlockPos at = round.toWorld(new BlockPos(x, WhiteHospital.GROUND_Y, z));
-			List<BlockPos> route = walks ? List.of(at.east(6), at.east(20)) : List.of();
-			EnemyBrain brain = round.enemies().spawn(EnemyDefinition.SHELEST, route, Vec3.atBottomCenterOf(at), yaw)
+			List<BlockPos> route = walks ? List.of(at.east(6), at.east(13)) : List.of();
+			round.enemies().spawn(EnemyDefinition.SHELEST, route, Vec3.atBottomCenterOf(at), yaw)
 					.orElseThrow(() -> new AssertionError("Доктор Шелест did not appear"));
-
-			if (!walks) {
-				brain.stun(200);
-			}
 		}
 
 		/** The client has Доктор Шелест's entity, his lamp in his hands. */
