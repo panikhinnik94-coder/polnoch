@@ -29,10 +29,10 @@
    ]
   },
   "pack/body-downed": {
-   "mean": 5.2,
+   "mean": 5.3,
    "share": 2.0,
    "seen": [
-    3.13,
+    3.18,
     0.12
    ]
   },
@@ -61,10 +61,10 @@
    ]
   },
   "pack/body-slide": {
-   "mean": 3.1,
+   "mean": 3.4,
    "share": 2.0,
    "seen": [
-    1.76,
+    1.97,
     0.72
    ]
   },
@@ -148,12 +148,28 @@
     2.12
    ]
   },
+  "pack/gear-brick": {
+   "mean": 5.1,
+   "share": 2.0,
+   "seen": [
+    3.05,
+    0.18
+   ]
+  },
   "pack/gear-cricket": {
    "mean": 7.6,
    "share": 5.3,
    "seen": [
     4.72,
     3.18
+   ]
+  },
+  "pack/gear-dropped": {
+   "mean": 4.4,
+   "share": 2.0,
+   "seen": [
+    2.63,
+    0.22
    ]
   },
   "pack/gear-echo": {
@@ -189,11 +205,11 @@
    ]
   },
   "pack/gear-loadout": {
-   "mean": 3.1,
+   "mean": 3.9,
    "share": 2.0,
    "seen": [
-    1.7,
-    0.0
+    2.27,
+    0.06
    ]
   },
   "pack/gear-lockpick": {
@@ -213,11 +229,11 @@
    ]
   },
   "pack/gear-night-vision-low": {
-   "mean": 30.2,
-   "share": 3.2,
+   "mean": 88.5,
+   "share": 91.0,
    "seen": [
-    19.81,
-    1.82
+    58.68,
+    60.32
    ]
   },
   "pack/gear-search": {
@@ -325,10 +341,10 @@
    ]
   },
   "pack/slice-lobby": {
-   "mean": 3.6,
+   "mean": 4.6,
    "share": 2.0,
    "seen": [
-    2.09,
+    2.71,
     0.0
    ]
   },
@@ -338,6 +354,14 @@
    "seen": [
     3.09,
     1.74
+   ]
+  },
+  "pack/slice-room": {
+   "mean": 3.3,
+   "share": 2.0,
+   "seen": [
+    1.9,
+    0.0
    ]
   },
   "pack/slice-shortcut": {
@@ -365,19 +389,19 @@
    ]
   },
   "pack/slice-tripwire": {
-   "mean": 28.3,
-   "share": 21.2,
+   "mean": 30.1,
+   "share": 24.8,
    "seen": [
-    18.51,
-    13.81
+    19.76,
+    16.22
    ]
   },
   "pack/slice-tripwire-set-off": {
-   "mean": 13.9,
-   "share": 8.6,
+   "mean": 46.7,
+   "share": 52.6,
    "seen": [
-    8.93,
-    5.4
+    30.8,
+    34.76
    ]
   },
   "pack/slice-ward": {
@@ -549,18 +573,18 @@
    ]
   },
   "prod/enemy-dummy": {
-   "mean": 4.2,
+   "mean": 4.6,
    "share": 2.0,
    "seen": [
-    2.5,
+    2.72,
     0.33
    ]
   },
   "prod/enemy-free": {
-   "mean": 6.6,
+   "mean": 6.9,
    "share": 2.5,
    "seen": [
-    4.05,
+    4.26,
     1.35
    ]
   },
@@ -613,11 +637,11 @@
    ]
   },
   "prod/gear-brick": {
-   "mean": 5.0,
+   "mean": 5.3,
    "share": 2.0,
    "seen": [
-    3.0,
-    0.22
+    3.19,
+    0.23
    ]
   },
   "prod/gear-cricket": {
@@ -673,7 +697,7 @@
    "share": 2.0,
    "seen": [
     3.48,
-    0.0
+    0.06
    ]
   },
   "prod/gear-lockpick": {
@@ -693,11 +717,11 @@
    ]
   },
   "prod/gear-night-vision-low": {
-   "mean": 5.0,
-   "share": 2.0,
+   "mean": 22.8,
+   "share": 2.6,
    "seen": [
-    3.0,
-    0.42
+    14.89,
+    1.4
    ]
   },
   "prod/gear-search": {
@@ -733,10 +757,10 @@
    ]
   },
   "prod/gear-spark": {
-   "mean": 14.6,
+   "mean": 15.1,
    "share": 9.2,
    "seen": [
-    9.42,
+    9.76,
     5.81
    ]
   },
@@ -773,10 +797,10 @@
    ]
   },
   "prod/slice-corridor": {
-   "mean": 3.7,
+   "mean": 4.1,
    "share": 2.0,
    "seen": [
-    2.13,
+    2.39,
     0.19
    ]
   },
@@ -836,20 +860,36 @@
     0.32
    ]
   },
-  "prod/slice-tripwire": {
-   "mean": 31.9,
-   "share": 29.6,
+  "prod/slice-stairs": {
+   "mean": 4.2,
+   "share": 2.0,
    "seen": [
-    20.93,
-    19.41
+    2.48,
+    0.02
+   ]
+  },
+  "prod/slice-strongbox": {
+   "mean": 4.2,
+   "share": 2.0,
+   "seen": [
+    2.48,
+    0.03
+   ]
+  },
+  "prod/slice-tripwire": {
+   "mean": 34.0,
+   "share": 37.1,
+   "seen": [
+    22.33,
+    24.38
    ]
   },
   "prod/slice-tripwire-set-off": {
-   "mean": 26.9,
-   "share": 17.2,
+   "mean": 42.7,
+   "share": 49.2,
    "seen": [
-    17.57,
-    11.1
+    28.15,
+    32.44
    ]
   },
   "prod/slice-ward": {
@@ -938,6 +978,14 @@
    "seen": [
     7.31,
     4.04
+   ]
+  },
+  "prod/world": {
+   "mean": 3.2,
+   "share": 2.0,
+   "seen": [
+    1.8,
+    0.0
    ]
   }
  }
