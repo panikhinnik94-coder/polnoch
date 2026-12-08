@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.camera.CameraBlock;
+import dev.polnoch.command.TrialCommand;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
@@ -864,6 +865,8 @@ public class MenagerieGameTests {
 					helper.assertTrue(orderly.definition().speeds().chase() > file.speeds().chase() * 1.05, "faster: " + orderly.definition().speeds());
 					helper.assertTrue(orderly.definition().senses().sightMultiplier() > file.senses().sightMultiplier() * 1.1, "sharper sight");
 					helper.assertTrue(Lobby.difficulties().containsAll(DifficultyDefinition.ORDER), "the lobby offers the three");
+					helper.assertValueEqual(TrialCommand.difficultyId(Identifier.parse("hard")), DifficultyDefinition.HARD,
+							"a command's «hard» is the mod's");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))

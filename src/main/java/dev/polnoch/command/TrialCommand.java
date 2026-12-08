@@ -104,7 +104,7 @@ public final class TrialCommand {
 												.then(Commands.argument("difficulty", IdentifierArgument.id()).suggests(DIFFICULTIES)
 														.executes(context -> start(context, EntityArgument.getPlayers(context, "players"),
 																OptionalLong.of(LongArgumentType.getLong(context, "seed")), true,
-																IdentifierArgument.getId(context, "difficulty"))))))))
+																difficultyId(IdentifierArgument.getId(context, "difficulty")))))))))
 				.then(Commands.literal("difficulty")
 						.requires(admin())
 						.then(Commands.argument("difficulty", IdentifierArgument.id()).suggests(DIFFICULTIES)
@@ -215,10 +215,9 @@ public final class TrialCommand {
 		return manager(context).orElseThrow(() -> new TrialException(Component.translatable("commands.polnoch.trial.not_ready")));
 	}
 
-	/** The round a command is about: by number, else the player's own, else the only one. */
 	/** {@code /polnoch trial difficulty <difficulty> [round]}: the difficulty of a round that still gathers its players (stage 7). */
 	private static int difficulty(CommandContext<CommandSourceStack> context, Integer roundId) {
-		Identifier difficulty = IdentifierArgument.getId(context, "difficulty");
+		Identifier difficulty = difficultyId(IdentifierArgument.getId(context, "difficulty"));
 
 		try {
 			Round round = resolve(context, roundId);
@@ -232,6 +231,7 @@ public final class TrialCommand {
 		}
 	}
 
+	/** The round a command is about: by number, else the player's own, else the only one. */
 	static Round resolve(CommandContext<CommandSourceStack> context, Integer roundId) throws TrialException {
 		TrialManager manager = requireManager(context);
 
@@ -292,6 +292,15 @@ public final class TrialCommand {
 	 */
 	static Identifier trialId(Identifier typed) {
 		if (typed.getNamespace().equals("minecraft") && ContentManager.TRIAL.get(typed).isEmpty()) {
+			return Polnoch.id(typed.getPath());
+		}
+
+		return typed;
+	}
+
+	/** {@code hard} means {@code polnoch:hard}, as a trial's id does ({@link #trialId}). */
+	public static Identifier difficultyId(Identifier typed) {
+		if (typed.getNamespace().equals("minecraft") && ContentManager.DIFFICULTY.get(typed).isEmpty()) {
 			return Polnoch.id(typed.getPath());
 		}
 

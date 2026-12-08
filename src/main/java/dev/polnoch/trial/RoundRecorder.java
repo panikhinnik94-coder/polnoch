@@ -53,7 +53,8 @@ import dev.polnoch.trial.script.TrialEvent;
  * </ul>
  *
  * The host reads the path among the results in the chat. {@code tools/round_report.py} draws a map of the paths and the
- * places of the detections from the file and sums it up. The newest {@value #KEEP} records are kept.
+ * places of the detections from the file and sums it up. The newest {@value #KEEP} records are kept (the system property
+ * {@value #KEEP_PROPERTY} says otherwise: the build's GameTest server keeps them all).
  */
 final class RoundRecorder {
 	/** The version of the format: a change of the lines that breaks a reader raises it. */
@@ -62,6 +63,12 @@ final class RoundRecorder {
 	static final int SAMPLE_EVERY = 5;
 	/** Records kept in the folder; older ones go when a new round starts. */
 	static final int KEEP = 100;
+	/**
+	 * Stage 7: the server GameTests of the build play more rounds than {@link #KEEP}, and CI draws the maps of two of the
+	 * first ones (the bot run and the tick budget test in the block): the build sets this property to keep them all.
+	 */
+	static final String KEEP_PROPERTY = "polnoch.records.keep";
+	private static final int KEPT = Math.max(1, Integer.getInteger(KEEP_PROPERTY, KEEP));
 	static final String DIRECTORY = "polnoch/records";
 	static final String SUFFIX = ".jsonl.gz";
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
@@ -110,7 +117,7 @@ final class RoundRecorder {
 		Polnoch.LOGGER.info("Round #{}: recording into {}", this.round.id(), target.toAbsolutePath().normalize());
 	}
 
-	/** Keeps the newest records: the oldest go so that a new one makes {@value #KEEP}. */
+	/** Keeps the newest records: the oldest go so that a new one makes {@value #KEEP} (or what {@value #KEEP_PROPERTY} says). */
 	private static void prune(Path directory) throws IOException {
 		List<Path> records;
 
@@ -118,7 +125,7 @@ final class RoundRecorder {
 			records = files.filter(path -> path.getFileName().toString().endsWith(SUFFIX)).sorted().toList();
 		}
 
-		for (int i = 0; i <= records.size() - KEEP; i++) {
+		for (int i = 0; i <= records.size() - KEPT; i++) {
 			Files.deleteIfExists(records.get(i));
 		}
 	}
