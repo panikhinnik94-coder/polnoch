@@ -4,5 +4,6 @@
 	"range": 1.5,
 	"radius": 3,
 	"seconds": 10,
-	"cloud_seconds": 8
+	"cloud_seconds": 8,
+	"hold_seconds": 2
 }

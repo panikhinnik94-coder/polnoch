@@ -13,7 +13,8 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Maps known to the mod. Since stage 12 every map is a map package that {@code tools/gen_maps.py} writes ({@link
- * MapPackage}): Полигон-0, the wing, the block and the annex the generator makes. Templates are built once, on first use,
+ * MapPackage}): Полигон-0, the wing, the block, the annex the generator makes, the hospital and «Зверинец» of stage 7.
+ * Templates are built once, on first use,
  * and shared by all rounds.
  */
 public final class TrialMaps {
@@ -26,6 +27,7 @@ public final class TrialMaps {
 		register(WhiteBlock.ID, WhiteBlock::build);
 		register(WhiteAnnex.ID, WhiteAnnex::build);
 		register(WhiteHospital.ID, WhiteHospital::build);
+		register(Menagerie.ID, Menagerie::build);
 	}
 
 	private TrialMaps() {
