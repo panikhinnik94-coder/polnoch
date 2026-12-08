@@ -1198,6 +1198,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientMapEditor.editing() && inInstance(client), TIMEOUT_TICKS);
 		waitForWorld(context, connection, variant);
 		context.waitFor(client -> client.player.isCreative() && client.player.getMainHandItem().is(PolnochItems.DEBUG_MARKER), TIMEOUT_TICKS);
+		// The name of the marker, shown when it came into the hand, fades out first (it would be in some frames and not in others).
+		context.waitTicks(60);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
 		String dimension = server.computeOnServer(EditorClientChecks::dimension);
 
