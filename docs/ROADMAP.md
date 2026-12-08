@@ -19,7 +19,7 @@
 | 4 | ИИ врагов: ядро | ✅ готов: CI зелёный, [релиз v0.0.6](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.0.6) вышел | v0.0.6 |
 | 5 | Снаряжение: ПНВ, модули, расходники, лут | ✅ готов: CI зелёный, [релиз v0.0.7](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.0.7) вышел | v0.0.7 |
 | 6 | Вертикальный срез v0.1 — первая игра с друзьями | ✅ готов: CI зелёный, [релиз v0.1.0](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.1.0) вышел; по первому плейтесту сделана доработка — [релиз v0.2.0](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.2.0) вышел | v0.1.0, v0.2.0 |
-| 7 | Состав врагов и ловушки | ✅ сделан: CI зелёный, ветка ждёт слияния в `main` ([PR #PR_NUMBER](https://github.com/panikhinnik94-coder/polnoch/pull/PR_NUMBER)), после него релиз v0.4.0 — кнопкой; в ветку влито исправление v0.3.1; шёл без гейта плейтеста по решению владельца | v0.4.0 |
+| 7 | Состав врагов и ловушки | ✅ сделан: CI зелёный, ветка ждёт слияния в `main` ([PR #3](https://github.com/panikhinnik94-coder/polnoch/pull/3)), после него релиз v0.4.0 — кнопкой; в ветку влито исправление v0.3.1; шёл без гейта плейтеста по решению владельца | v0.4.0 |
 | 8 | Внешний вид врагов: модели, текстуры, анимации | ⬜ не начат |  |
 | 9 | Атмосфера: тьма, шейдеры, помутнение | ⬜ не начат |  |
 | 10 | Звук и музыка | ⬜ не начат |  |
@@ -576,7 +576,7 @@ polnoch/
 
 **Статус (9 декабря 2026):** сделан — CI зелёный (прогон ветки [RUN_FINAL](https://github.com/panikhinnik94-coder/polnoch/actions/runs/RUN_FINAL)),
 релиз v0.4.0 подготовлен (`mod_version=0.4.0`, раздел `[0.4.0]` в `CHANGELOG.md`). Ветка `stage-7-enemies` ждёт
-слияния в `main` ([PR #PR_NUMBER](https://github.com/panikhinnik94-coder/polnoch/pull/PR_NUMBER)); в неё влито
+слияния в `main` ([PR #3](https://github.com/panikhinnik94-coder/polnoch/pull/3)); в неё влито
 исправление v0.3.1 (PR #2), так что оба PR сливаются в любом порядке; после слияния —
 [Actions → Release](https://github.com/panikhinnik94-coder/polnoch/actions/workflows/release.yml) → «Run workflow» → `0.4.0`.
 «Готово, когда» выполнено: «Зверинец» (`menagerie`, отладочное испытание: загоны врагов, галерея ловушек, две

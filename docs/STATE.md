@@ -17,7 +17,7 @@
 
 **Релиз v0.4.0 подготовлен, но не выпущен, а этап ещё не на `main`.** В `gradle.properties` — `mod_version=0.4.0`,
 в `CHANGELOG.md` — раздел `[0.4.0]`. Ветка `stage-7-enemies` начата от `main` после слияния PR #1 (этап 15);
-открыт [PR #PR_NUMBER](https://github.com/panikhinnik94-coder/polnoch/pull/PR_NUMBER). В ветку влито исправление v0.3.1
+открыт [PR #3](https://github.com/panikhinnik94-coder/polnoch/pull/3). В ветку влито исправление v0.3.1
 ([PR #2](https://github.com/panikhinnik94-coder/polnoch/pull/2), ветка `stage-15-procedure-hints`, ещё не слито):
 так оба PR сливаются без конфликтов в любом порядке. Порядок выпуска на выбор владельца:
 
@@ -119,7 +119,7 @@ Release — [Actions → Release](https://github.com/panikhinnik94-coder/polnoch
 
 ## Не сделано или частично
 
-- **v0.4.0 и исправление v0.3.1 не выпущены, этап 7 не на `main`**: слить PR #2 и (или) PR #PR_NUMBER, потом
+- **v0.4.0 и исправление v0.3.1 не выпущены, этап 7 не на `main`**: слить PR #2 и (или) PR #3, потом
   кнопка Release (порядок — в «Коротко»).
 - **Больницу живые люди проверили только одним заходом владельца** (отзыв в чате про этап 3 «Процедура» — исправлен
   в v0.3.1); в корпус v0.2 не играл никто. Остальное проверено только автотестами: не заблудится ли группа
@@ -257,7 +257,7 @@ Release — [Actions → Release](https://github.com/panikhinnik94-coder/polnoch
   зрения 9 за тик в среднем, лучей света — меньше одного.
 - **Эталонные скриншоты шумят.** Эталоны — 178 кадров: прежние 164 и 14 кадров «Зверинца» (этап 7). Эталоны 0.4.0 —
   кадры прогона [48139975681](https://github.com/panikhinnik94-coder/polnoch/actions/runs/48139975681) (на плашке
-  отладки — «mod 0.4.0 · network protocol 13»), кадры «Зверинца» — прогона [MENAGERIE_RUN](https://github.com/panikhinnik94-coder/polnoch/actions/runs/MENAGERIE_RUN).
+  отладки — «mod 0.4.0 · network protocol 13»), кадры «Зверинца» — прогона [48142750689](https://github.com/panikhinnik94-coder/polnoch/actions/runs/48142750689) (вид оператора — прогона CAMERA_RUN).
   Допуски измерены по прогонам одного кода (три прогона v0.2.0, три этапа 22, два этапа 12 — `48043554794`
   и `48045186735`, у кадров тумана — и третий; кадры больницы, лобби и комнаты — по `48073017704` и `48075879541`,
   кадры «Зверинца» — по `48136755693` и `48139975681`, кроме парада и вида оператора). Кадры с дымом, частицами,
@@ -479,8 +479,8 @@ Release — [Actions → Release](https://github.com/panikhinnik94-coder/polnoch
 
 1. Владелец: выпустить. Либо сначала v0.3.1 — слить [PR #2](https://github.com/panikhinnik94-coder/polnoch/pull/2),
    дождаться зелёного CI на `main`, [Actions → Release](https://github.com/panikhinnik94-coder/polnoch/actions/workflows/release.yml)
-   → «Run workflow» → `0.3.1`, — а потом v0.4.0 тем же путём через [PR #PR_NUMBER](https://github.com/panikhinnik94-coder/polnoch/pull/PR_NUMBER);
-   либо сразу слить PR #PR_NUMBER и выпустить `0.4.0` (исправление v0.3.1 войдёт в неё). Друзьям — та же сборка:
+   → «Run workflow» → `0.3.1`, — а потом v0.4.0 тем же путём через [PR #3](https://github.com/panikhinnik94-coder/polnoch/pull/3);
+   либо сразу слить PR #3 и выпустить `0.4.0` (исправление v0.3.1 войдёт в неё). Друзьям — та же сборка:
    сервер 0.4.0 не пустит клиент 0.3.x (сетевой протокол 13).
 2. Владелец с друзьями: сыграть 2–3 раунда в больнице по
    [PLAYTEST.md](PLAYTEST.md#этап-15--v030-корпус-белый-и-доктор-шелест) (лучше вдвоём-втроём: лебёдку крутят двое)

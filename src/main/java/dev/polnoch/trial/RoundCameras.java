@@ -74,6 +74,8 @@ public final class RoundCameras {
 	static final int CALLED = 2;
 	/** Knocking a fuse out of a panel takes this long. */
 	static final int PANEL_HOLD_TICKS = 30;
+	/** How far in front of the middle of the camera block its eye is (past the lens, which ends 0.375 out). */
+	static final double EYE_OUT = 0.6;
 	/** Defaults of the package's fields. */
 	static final double DEFAULT_FOV = 70.0;
 	static final double DEFAULT_RANGE = 16.0;
@@ -123,7 +125,9 @@ public final class RoundCameras {
 			double sweep = entry.has("sweep") ? entry.get("sweep").getAsDouble() : 0.0;
 			String name = entry.has("name") ? entry.get("name").getAsString() : "";
 			Optional<String> panel = entry.has("panel") ? Optional.of(entry.get("panel").getAsString()) : Optional.empty();
-			Vec3 eye = Vec3.atCenterOf(pos).add(facing.getStepX() * 0.3, 0.06, facing.getStepZ() * 0.3);
+			// The eye hangs just in front of the lens: from inside the housing, its own faces showed at the edge of the
+			// operator's picture whenever the camera turned to a side.
+			Vec3 eye = Vec3.atCenterOf(pos).add(facing.getStepX() * EYE_OUT, 0.06, facing.getStepZ() * EYE_OUT);
 			Camera camera = new Camera(this.cameras.size(), id, pos, eye, yaw, pitch, fov, range, sweep, name, panel);
 			panel.ifPresent(panelId -> this.round.map().object(panelId).map(MapObject::pos).map(this.round::toWorld)
 					.ifPresent(panelPos -> this.panels.computeIfAbsent(panelId, key -> new Panel(key, panelPos)).cameras.add(camera)));
@@ -398,7 +402,12 @@ public final class RoundCameras {
 
 	/** Where an operator looks from (their camera's eye), for their marks. */
 	public Optional<Vec3> viewpoint(UUID player) {
-		return Optional.ofNullable(this.operators.get(player)).map(camera -> camera.eyePos);
+		return watched(player).map(camera -> camera.eyePos);
+	}
+
+	/** The camera an operator watches. */
+	public Optional<Camera> watched(UUID player) {
+		return Optional.ofNullable(this.operators.get(player));
 	}
 
 	/** Whether the entity is the eye of a camera of this round (a player watching it stays on it). */
@@ -517,6 +526,14 @@ public final class RoundCameras {
 
 		public Optional<CameraEye> eye() {
 			return Optional.ofNullable(this.eye);
+		}
+
+		/**
+		 * Where the camera is in its sweep: −1 and 1 at its two ends (where it turns back, hardly moving), 0 in the middle;
+		 * 0 for a camera that does not sweep.
+		 */
+		public double sweepPosition() {
+			return this.sweep <= 0.0 ? 0.0 : Mth.clamp((this.yaw - this.baseYaw) / this.sweep, -1.0, 1.0);
 		}
 
 		/** How long (ticks) the camera has seen the player, all told, since its last alarm. */

@@ -1379,10 +1379,22 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		watch(context, server, dimension, variant, "menagerie-whisperer", 57, 10, 180.0F, 8.0F, PolnochEntities.WHISPERER);
 		watch(context, server, dimension, variant, "menagerie-traps", 30, 23, -90.0F, 25.0F, null);
 
-		// Out of play, the module key: the first camera of the map, framed like a monitor.
+		// Out of play, the module key: the first camera of the map, framed like a monitor. The camera sweeps from side to
+		// side, so the frame is taken at one end of its turn, where it hardly moves (taken at any moment, it showed
+		// another part of the hall in every run).
 		server.runOnServer(s -> MenagerieClientChecks.operate(s, me));
 		context.waitFor(client -> ClientBroadcast.operator().active(), TIMEOUT_TICKS);
 		context.waitTicks(20);
+
+		for (int tick = 0; tick < 400 && !server.computeOnServer(s -> MenagerieClientChecks.cameraTurned(s, me)); tick++) {
+			context.waitTick();
+		}
+
+		if (!server.computeOnServer(s -> MenagerieClientChecks.cameraTurned(s, me))) {
+			throw new AssertionError("the operator's camera never came to the end of its turn");
+		}
+
+		context.waitTicks(4);
 		context.takeScreenshot("polnoch-" + variant + "-menagerie-camera");
 
 		server.runCommand("polnoch trial finish");
@@ -2038,6 +2050,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			if (!StealthClientChecks.round(server).cameras().operating(player.getUUID())) {
 				throw new AssertionError(name + " does not watch a camera");
 			}
+		}
+
+		/** The camera the player watches is at one end of its sweep (the same end in every run). */
+		static boolean cameraTurned(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			return player != null && StealthClientChecks.round(server).cameras().watched(player.getUUID())
+					.map(camera -> camera.sweepPosition() > 0.995).orElse(false);
 		}
 
 		/** The client has an enemy's entity of this type near. */
