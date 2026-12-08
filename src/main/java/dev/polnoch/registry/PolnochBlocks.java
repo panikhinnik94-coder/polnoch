@@ -210,8 +210,7 @@ public final class PolnochBlocks {
 			.strength(3.0F)
 			.noCollision()
 			.noOcclusion()
-			.sound(SoundType.METAL)
-			.pushReaction(PushReaction.BLOCK));
+			.sound(SoundType.METAL));
 
 	/** «Щиток камер»: the fuse panel of a group of cameras; its fuse knocked out puts them out (stage 7). */
 	public static final Block CAMERA_PANEL = register("camera_panel", CameraPanelBlock::new, BlockBehaviour.Properties.of()
@@ -219,8 +218,7 @@ public final class PolnochBlocks {
 			.strength(3.0F)
 			.noCollision()
 			.noOcclusion()
-			.sound(SoundType.METAL)
-			.pushReaction(PushReaction.BLOCK));
+			.sound(SoundType.METAL));
 
 	private PolnochBlocks() {
 	}
