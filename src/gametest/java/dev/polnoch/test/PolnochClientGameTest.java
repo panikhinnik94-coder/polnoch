@@ -1187,9 +1187,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	 * a package that reads back with both; leaving brings the player home with what they had.
 	 */
 	private static void playEditor(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		// Something of the player's own to get back: bedrock, which unlocks no recipe (a recipe toast would cover the frames).
 		server.runCommand("clear @a");
-		server.runCommand("give @a minecraft:emerald 2");
-		context.waitFor(client -> count(client, Items.EMERALD) == 2, TIMEOUT_TICKS);
+		server.runCommand("give @a minecraft:bedrock 2");
+		context.waitFor(client -> count(client, Items.BEDROCK) == 2, TIMEOUT_TICKS);
 		boolean creative = context.computeOnClient(client -> client.player.isCreative());
 
 		// The commands of the editor are the person's own: run as the player.
@@ -1243,7 +1244,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		server.runCommand("execute as @a run polnoch map leave");
 		context.waitFor(client -> !ClientMapEditor.editing() && client.level != null && client.level.dimension() == Level.OVERWORLD, TIMEOUT_TICKS);
-		context.waitFor(client -> count(client, Items.EMERALD) == 2 && count(client, PolnochItems.DEBUG_MARKER) == 0 && client.player.isCreative() == creative,
+		context.waitFor(client -> count(client, Items.BEDROCK) == 2 && count(client, PolnochItems.DEBUG_MARKER) == 0 && client.player.isCreative() == creative,
 				TIMEOUT_TICKS);
 		waitForWorld(context, connection, variant);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
