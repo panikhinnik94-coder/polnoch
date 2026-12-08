@@ -114,20 +114,23 @@ public final class BroadcastHud {
 					Math.max(cy, cy + corner[3] * arm), FRAME);
 		}
 
+		// At the foot of the picture (the trial's panel and «ЭФИР» take the top): «● REC», the camera, the keys.
 		boolean blink = System.currentTimeMillis() / 500L % 2L == 0L;
 		Component name = operator.name().isEmpty() ? Component.literal(operator.id()) : Component.translatable(operator.name());
 		Component title = Component.translatable("hud.polnoch.operator.camera", operator.index(), operator.count(), name);
-		int y = margin + 6;
-		int x = margin + 6;
-
-		if (blink) {
-			graphics.fill(x, y + 1, x + 5, y + 6, RED);
-		}
-
-		graphics.text(font, Component.translatable("hud.polnoch.operator.rec"), x + 8, y, RED, true);
-		graphics.text(font, title, (width - font.width(title)) / 2, y, TEXT, true);
+		Component rec = Component.translatable("hud.polnoch.operator.rec");
 		Component keys = Component.translatable("hud.polnoch.operator.keys", ClientGear.moduleKey().getTranslatedKeyMessage(),
 				ClientGear.nightVisionKey().getTranslatedKeyMessage(), ClientPings.key().getTranslatedKeyMessage());
-		graphics.text(font, keys, (width - font.width(keys)) / 2, height - margin - 6 - font.lineHeight, MUTED, true);
+		int keysY = height - margin - 6 - font.lineHeight;
+		int titleY = keysY - font.lineHeight - 4;
+		int titleX = (width - font.width(title)) / 2;
+
+		if (blink) {
+			graphics.fill(titleX - font.width(rec) - 16, titleY + 1, titleX - font.width(rec) - 11, titleY + 6, RED);
+		}
+
+		graphics.text(font, rec, titleX - font.width(rec) - 8, titleY, RED, true);
+		graphics.text(font, title, titleX, titleY, TEXT, true);
+		graphics.text(font, keys, (width - font.width(keys)) / 2, keysY, MUTED, true);
 	}
 }
