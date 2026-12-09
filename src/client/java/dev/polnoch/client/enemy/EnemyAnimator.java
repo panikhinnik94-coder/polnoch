@@ -23,7 +23,8 @@ import dev.polnoch.enemy.model.Clip;
  *     slows down takes shorter steps, and the steps sound when a foot comes down (the sound keyframes of the clip).</li>
  * <li><b>Every change is a blend.</b> A new base animation (searching, listening, holding someone, stunned ...) fades in
  *     over a quarter of a second from the pose the body had; a gesture (a blow, the shout, a throw) is laid over the
- *     base only where it moves something — a blow while running keeps the legs running — and fades out as it ends.</li>
+ *     base only where it moves something, and fades out as it ends. Its legs (and its shift of the whole body) count only
+ *     as much as the body stands: a blow while running keeps the legs running and the body bobbing.</li>
  * <li><b>A blow lands with the hit.</b> The swing is stretched to the windup the server sent, so its {@code strike}
  *     comes at the moment the hit lands; after it the clip plays at its own speed.</li>
  * <li><b>Nobody moves in step.</b> The idle of every enemy starts at its own point of the loop.</li>
@@ -431,6 +432,7 @@ final class EnemyAnimator {
 		sampleSource(this.base, now, speedNow, phaseNow, this.result);
 		float look = this.base.look;
 		float lean = this.base.walks() ? 1.0F : 0.0F;
+		float stride = this.base.walks() ? weight(speedNow, WALK_FROM, WALK_FULL) : 0.0F;
 
 		if (this.previous != null && now - this.base.start < this.base.fade) {
 			float fade = smooth((now - this.base.start) / this.base.fade);
@@ -439,6 +441,7 @@ final class EnemyAnimator {
 			this.result.copy(this.scratch);
 			look = Mth.lerp(fade, this.previous.look, look);
 			lean = Mth.lerp(fade, this.previous.walks() ? 1.0F : 0.0F, lean);
+			stride = Mth.lerp(fade, this.previous.walks() ? weight(speedNow, WALK_FROM, WALK_FULL) : 0.0F, stride);
 		}
 
 		if (this.gestureClip != null) {
@@ -447,7 +450,7 @@ final class EnemyAnimator {
 			if (weight > 0.0F) {
 				this.layer.reset();
 				this.layer.sample(this.gestureClip, Math.min(gestureLocal(now), this.gestureClip.clip().length()));
-				this.result.overlay(this.layer, weight);
+				this.result.overlay(this.layer, weight, this.index.legs, this.index.body, stride);
 
 				if (this.gesture == EnemyGesture.SCREAM || this.gesture == EnemyGesture.THROW) {
 					look *= 1.0F - weight;

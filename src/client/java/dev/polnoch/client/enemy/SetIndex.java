@@ -22,6 +22,8 @@ final class SetIndex {
 	final int head;
 	final int body;
 	final int torso;
+	/** The bones a gait moves (the legs): a gesture leaves them to the walk while the body is moving. */
+	final boolean[] legs;
 	private final Map<String, Indexed> clips = new HashMap<>();
 
 	/** A clip with its tracks by bone number. */
@@ -41,6 +43,12 @@ final class SetIndex {
 		this.head = this.bones.indexOf("head");
 		this.body = this.bones.indexOf("body");
 		this.torso = this.bones.indexOf("torso");
+		this.legs = new boolean[this.bones.size()];
+
+		for (int i = 0; i < this.legs.length; i++) {
+			String name = this.bones.get(i);
+			this.legs[i] = name.contains("leg") || name.contains("shin");
+		}
 
 		for (Clip clip : set.clips().values()) {
 			List<Integer> numbers = new ArrayList<>();

@@ -101,11 +101,17 @@ final class Pose {
 		}
 	}
 
-	/** {@code other} laid over this pose with {@code weight}, but only what it moves: the rest stays as it is. */
-	void overlay(Pose other, float weight) {
+	/**
+	 * {@code other} laid over this pose with {@code weight}, but only what it moves (the rest stays as it is); the bones
+	 * marked in {@code legs} and the position of {@code root} only as much as the body stands ({@code 1 - stride}): a
+	 * blow or a shout while running keeps the legs running and the body bobbing.
+	 */
+	void overlay(Pose other, float weight, boolean[] legs, int root, float stride) {
 		if (weight <= 0.0F) {
 			return;
 		}
+
+		float standing = weight * (1.0F - Math.clamp(stride, 0.0F, 1.0F));
 
 		for (int bone = 0; bone < this.mask.length; bone++) {
 			byte moved = other.mask[bone];
@@ -115,14 +121,16 @@ final class Pose {
 			}
 
 			int k = bone * 3;
+			float turn = legs[bone] ? standing : weight;
+			float shift = legs[bone] || bone == root ? standing : weight;
 
 			for (int j = k; j < k + 3; j++) {
 				if ((moved & ROTATION) != 0) {
-					this.rotation[j] += (other.rotation[j] - this.rotation[j]) * weight;
+					this.rotation[j] += (other.rotation[j] - this.rotation[j]) * turn;
 				}
 
 				if ((moved & POSITION) != 0) {
-					this.position[j] += (other.position[j] - this.position[j]) * weight;
+					this.position[j] += (other.position[j] - this.position[j]) * shift;
 				}
 
 				if ((moved & SCALE) != 0) {
