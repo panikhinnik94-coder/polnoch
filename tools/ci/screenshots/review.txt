@@ -1,12 +1,3 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line,
 # or a pattern: prod/turntable-*; "*" prints every frame). Emptied once the stage is accepted and the references are
 # updated from its run.
-# Stage 9: frames inside a round whose wide tolerance (smoke, the device's flicker, a door in motion) let the darker
-# picture of the zone pass as "same": their references are still from before stage 9.
-pack/body-mark
-pack/gear-night-vision-low
-prod/body-door-ajar
-prod/gear-fog
-prod/gear-night-vision-low
-prod/slice-tripwire
-prod/trial-start

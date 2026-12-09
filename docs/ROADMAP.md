@@ -21,7 +21,7 @@
 | 6 | Вертикальный срез v0.1 — первая игра с друзьями | ✅ готов: CI зелёный, [релиз v0.1.0](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.1.0) вышел; по первому плейтесту сделана доработка — [релиз v0.2.0](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.2.0) вышел | v0.1.0, v0.2.0 |
 | 7 | Состав врагов и ловушки | ✅ сделан: на `main` ([PR #3](https://github.com/panikhinnik94-coder/polnoch/pull/3) слит), CI зелёный; релиз v0.4.0 — кнопкой (первый запуск упал на нестабильном тесте, исправлен в [PR #4](https://github.com/panikhinnik94-coder/polnoch/pull/4)); шёл без гейта плейтеста по решению владельца | v0.4.0 |
 | 8 | Внешний вид врагов: модели, текстуры, анимации | ✅ готов: CI зелёный, [PR #5](https://github.com/panikhinnik94-coder/polnoch/pull/5) слит, [релиз v0.4.1](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.4.1) вышел; шёл без гейта плейтеста по решению владельца | v0.4.1 |
-| 9 | Атмосфера: тьма, шейдеры, помутнение | ✅ сделан: CI зелёный на ветке `stage-9-atmosphere`, PR в `main`; релиз v0.4.2 — кнопкой; Issues с меткой `playtest` пока нет | v0.4.2 |
+| 9 | Атмосфера: тьма, шейдеры, помутнение | ✅ сделан: CI зелёный на ветке `stage-9-atmosphere`, [PR #6](https://github.com/panikhinnik94-coder/polnoch/pull/6) в `main`; релиз v0.4.2 — кнопкой; Issues с меткой `playtest` пока нет | v0.4.2 |
 | 10 | Звук и музыка | ⬜ не начат |  |
 | 11 | Интерфейс: HUD и экраны | ⬜ не начат | v0.5 |
 | 12 | Генератор карт и редактор | ✅ готов: CI зелёный, [релиз v0.2.2](https://github.com/panikhinnik94-coder/polnoch/releases/tag/v0.2.2) вышел (включает невыпущенную v0.2.1); шёл без гейта плейтеста по решению владельца | v0.2.2 |
