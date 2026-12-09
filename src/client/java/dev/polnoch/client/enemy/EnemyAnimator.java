@@ -92,6 +92,8 @@ final class EnemyAnimator {
 	private float gestureWindup;
 	private float gestureOffset;
 	private float gestureCancel = -1.0F;
+	/** Ticks a cancelled gesture takes to fade out. */
+	private float gestureCancelFade = 2.0F;
 	private int action;
 
 	private String show = "";
@@ -173,12 +175,15 @@ final class EnemyAnimator {
 
 		if (this.gestureClip != null) {
 			boolean stopped = activity == EnemyActivity.STUNNED || activity == EnemyActivity.TRAPPED;
+			// The swing that grabbed gives way to the hold: its follow-through would lean the face into the held player's.
+			boolean caught = this.gesture == EnemyGesture.ATTACK && (activity == EnemyActivity.GRAB || activity == EnemyActivity.DRAG);
 
-			if (stopped && this.gestureCancel < 0.0F) {
+			if ((stopped || caught) && this.gestureCancel < 0.0F) {
 				this.gestureCancel = now;
+				this.gestureCancelFade = stopped ? 2.0F : 4.0F;
 			}
 
-			if (gestureLocal(now) >= this.gestureClip.clip().length() || this.gestureCancel >= 0.0F && now - this.gestureCancel >= 2.0F) {
+			if (gestureLocal(now) >= this.gestureClip.clip().length() || this.gestureCancel >= 0.0F && now - this.gestureCancel >= this.gestureCancelFade) {
 				this.gestureClip = null;
 				this.gesture = null;
 			}
@@ -558,7 +563,7 @@ final class EnemyAnimator {
 		weight = Math.min(weight, (this.gestureClip.clip().length() - local) / GESTURE_OUT);
 
 		if (this.gestureCancel >= 0.0F) {
-			weight = Math.min(weight, 1.0F - (now - this.gestureCancel) / 2.0F);
+			weight = Math.min(weight, 1.0F - (now - this.gestureCancel) / this.gestureCancelFade);
 		}
 
 		return smooth(weight);
