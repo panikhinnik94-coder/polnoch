@@ -192,14 +192,6 @@ jobs:
           python tools/ci/compare_screenshots.py
           build/run/prodClientGameTest/screenshots build/run/packClientGameTest/screenshots
           --print --report build/reports/screenshots.txt
-      # Stage 8: the turntable at full size — every model of the enemies from four sides, in the dark, through night
-      # vision and in key poses, a grab and a throw — to be looked at against the art guide (docs/ART.md).
-      - name: Print the turntable frames at full size
-        if: ${{ !cancelled() }}
-        run: |
-          shopt -s nullglob
-          frames=(build/run/prodClientGameTest/screenshots/*turntable*)
-          if [ ${#frames[@]} -gt 0 ]; then python tools/ci/print_images.py "${frames[@]}"; fi
       - name: Print the diagnostics of a hung client into the log
         if: ${{ !cancelled() }}
         run: python tools/ci/print_images.py build/run/prodClientGameTest/diagnostics build/run/packClientGameTest/diagnostics

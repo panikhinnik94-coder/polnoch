@@ -42,6 +42,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.BodyState;
@@ -1422,7 +1423,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	 * animations. The models are dummies without a mind, each holding a pose ({@code show}); the player stays in play (the
 	 * night vision device is theirs; «Шептун» shows in the light frames because they also have the game's night vision).
 	 * Then, out of play, the player watches from the side as an orderly grabs the test teammate in a pen of the menagerie
-	 * and throws them: the teammate's body moves with its animation (held, then flung).
+	 * and throws them: the teammate's body moves with its animation (held, then flung). The frames are Full HD with the HUD
+	 * hidden, all but the night vision one: its filter is a panel of the HUD, which is laid out for the test window.
 	 */
 	private static void playTurntable(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
@@ -1460,7 +1462,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 				float yaw = TurntableClientChecks.YAWS[view];
 				server.runOnServer(s -> TurntableClientChecks.face(s, yaw));
 				context.waitTicks(12);
-				context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-" + TurntableClientChecks.VIEWS.get(view));
+				TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-" + name + "-" + TurntableClientChecks.VIEWS.get(view));
 			}
 
 			// The dark: only what glows on them shows (and «Шептун» not at all).
@@ -1469,11 +1471,12 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> TurntableClientChecks.lights(s, false));
 			// The light of a few thousand blocks reaches the client in light updates: give them time.
 			context.waitTicks(30);
-			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-dark");
+			TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-" + name + "-dark");
 			context.getInput().pressKey(ClientGear.nightVisionKey());
 			context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 			context.getInput().pressKey(options -> options.keyToggleGui);
 			context.waitTicks(15);
+			// The window's own size: the filter is a panel of the HUD, laid out for the window, not for a larger frame.
 			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-nv");
 			context.getInput().pressKey(options -> options.keyToggleGui);
 			context.getInput().pressKey(ClientGear.nightVisionKey());
@@ -1487,7 +1490,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 				int poses = set;
 				server.runOnServer(s -> TurntableClientChecks.pose(s, index, poses));
 				context.waitTicks(12);
-				context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-pose" + (set + 1));
+				TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-" + name + "-pose" + (set + 1));
 			}
 
 			Polnoch.LOGGER.info("Turntable ({}), {}:\n{}", variant, name, context.computeOnClient(client -> EnemyAnimations.describe()));
@@ -1497,9 +1500,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		server.runCommand("effect clear " + me + " minecraft:night_vision");
 		context.runOnClient(client -> client.options.fov().set(fov));
-		context.getInput().pressKey(options -> options.keyToggleGui);
 
-		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them.
+		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them (the HUD still hidden).
 		server.runCommand("polnoch trial role " + me + " out");
 		context.waitFor(client -> client.player != null && client.player.isSpectator(), TIMEOUT_TICKS);
 		context.waitFor(client -> client.getCameraEntity() != null && client.getCameraEntity() != client.player, TIMEOUT_TICKS);
@@ -1511,9 +1513,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> TurntableClientChecks.teammateGrabbed(s), TIMEOUT_TICKS);
 		context.waitFor(client -> TurntableClientChecks.teammateHeld(client), TIMEOUT_TICKS);
 		context.waitTicks(12);
-		context.takeScreenshot("polnoch-" + variant + "-turntable-grabbed");
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-grabbed");
 		context.waitFor(client -> EnemyAnimations.gestureSeconds(holder, EnemyGesture.THROW) >= 0.3F, TIMEOUT_TICKS);
-		context.takeScreenshot("polnoch-" + variant + "-turntable-thrown");
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-thrown");
+		context.getInput().pressKey(options -> options.keyToggleGui);
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
@@ -2193,6 +2196,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	static final class TurntableClientChecks {
 		static final int FOV = 50;
 		static final float PITCH = 4.0F;
+		/** The frames are looked at against the art guide pixel by pixel: Full HD, not the test window's 854x480. */
+		static final int FILM_WIDTH = 1920;
+		static final int FILM_HEIGHT = 1080;
 		/** The models: a body, or a body and its look ("orderly:rust"). */
 		static final List<List<String>> GROUPS = List.of(
 				List.of("orderly", "orderly:rust", "orderly:silence", "orderly:depth", "orderly:pines"),
@@ -2220,6 +2226,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		private static final double CAMERA_Z = 14.0;
 		private static final double SPACING = 2.3;
 		private static final List<EnemyEntity> SHOWN = new java.util.ArrayList<>();
+
+		/** A frame of the turntable at Full HD (the HUD hidden: its panels are laid out for the window). */
+		static void film(ClientGameTestContext context, String name) {
+			context.takeScreenshot(TestScreenshotOptions.of(name).withSize(FILM_WIDTH, FILM_HEIGHT));
+		}
 
 		private TurntableClientChecks() {
 		}

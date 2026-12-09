@@ -360,21 +360,36 @@ def open_(s: Style) -> Animation:
     return a
 
 
+# The tremor of a held pose: the times (of a scream) and the side each shake goes to.
+SHUDDER = ((0.32, 1), (0.42, -1), (0.52, 1), (0.62, -1), (0.72, 1))
+
+
 def scream(s: Style) -> Animation:
-    """The alarm: the head thrown back past where a head should go, the arms flung wide, the whole body shaking."""
+    """The alarm: a hunch and a breath in, then the body arches back with the head thrown back and to one side, as if
+    the neck gave, and the arms are flung down and back, spread and rigid, the hands clawed; the whole of it shudders.
+    On the way back the head snaps forward first, onto the one it saw. (Arms flung up read as cheering; spread down
+    and back they read as a shriek.)"""
     t = s.slow
     k = lambda v: round(v * t, 3)  # noqa: E731
-    a = Animation("scream", k(1.1))
-    a.rot("head", (0, (0, 0, 0)), (k(0.12), (-46, 0, 0)), (k(0.24), (-44, 7, 4)), (k(0.34), (-48, -7, -4)), (k(0.46), (-43, 6, 3)),
-          (k(0.58), (-47, -6, -3)), (k(0.7), (-44, 4, 2)), (k(1.1), (0, 0, 0)))
-    a.rot("torso", (0, (0, 0, 0)), (k(0.12), (-16, 0, 0)), (k(0.7), (-13, 0, 0)), (k(1.1), (0, 0, 0)))
-    if s.hold_right is None:
-        a.rot("right_arm", (0, arm_rest(s, "right")), (k(0.14), (-22, 0, 62)), (k(0.7), (-26, 4, 66)), (k(1.1), arm_rest(s, "right")))
-        a.rot("right_forearm", (0, (0, 0, 0)), (k(0.14), (-38, 0, 0)), (k(1.1), (0, 0, 0)))
-    a.rot("left_arm", (0, arm_rest(s, "left")), (k(0.14), (-22, 0, -62)), (k(0.7), (-26, -4, -66)), (k(1.1), arm_rest(s, "left")))
-    a.rot("left_forearm", (0, (0, 0, 0)), (k(0.14), (-38, 0, 0)), (k(1.1), (0, 0, 0)))
-    a.pos("body", (0, (0, 0, 0)), (k(0.12), (0, 0.6, 0.6)), (k(0.7), (0, 0.4, 0.4)), (k(1.1), (0, 0, 0)))
-    a.sound(k(0.04), "polnoch:enemy.creak")
+    a = Animation("scream", k(1.2))
+    a.rot("head", (0, (0, 0, 0)), (k(0.1), (16, 0, 0)), (k(0.22), (-54, 4, 14)),
+          *[(k(at), (-50 - 3 * side, 4 + 6 * side, 14 + 4 * side)) for at, side in SHUDDER],
+          (k(0.84), (10, 0, 0)), (k(0.95), (6, 0, 0)), (k(1.2), (0, 0, 0)))
+    a.rot("torso", (0, (0, 0, 0)), (k(0.1), (12, 0, 0)), (k(0.22), (-20, 0, 0)),
+          *[(k(at), (-18 - side, 0, 2 * side)) for at, side in SHUDDER], (k(0.86), (3, 0, 0)), (k(1.2), (0, 0, 0)))
+    for arm, sign in (("right", 1), ("left", -1)):
+        if arm == "right" and s.hold_right is not None:
+            continue
+        out = 48 if arm == "right" else 38  # not quite symmetric
+        a.rot(f"{arm}_arm", (0, arm_rest(s, arm)), (k(0.1), (-18, 0, sign * 3)), (k(0.22), (42, 0, sign * (out + 2))),
+              *[(k(at), (40 + 3 * side * sign, 0, sign * (out + 4 * side))) for at, side in SHUDDER], (k(1.2), arm_rest(s, arm)))
+        a.rot(f"{arm}_forearm", (0, (0, 0, 0)), (k(0.1), (-34, 0, 0)), (k(0.22), (-36, 0, 0)),
+              *[(k(at), (-38 - 8 * side * sign, 0, 0)) for at, side in SHUDDER], (k(1.2), (0, 0, 0)))
+    for leg in ("right", "left"):
+        a.rot(f"{leg}_leg", (0, (0, 0, 0)), (k(0.1), (-10, 0, 0)), (k(0.22), (4, 0, 0)), (k(0.8), (4, 0, 0)), (k(1.2), (0, 0, 0)))
+        a.rot(f"{leg}_shin", (0, (0, 0, 0)), (k(0.1), (18, 0, 0)), (k(0.22), (0, 0, 0)), (k(1.2), (0, 0, 0)))
+    a.pos("body", (0, (0, 0, 0)), (k(0.1), (0, -1.0, -0.4)), (k(0.22), (0, 0.8, 0.6)), (k(0.74), (0, 0.6, 0.5)), (k(1.2), (0, 0, 0)))
+    a.sound(k(0.16), "polnoch:enemy.creak")
     return a
 
 
