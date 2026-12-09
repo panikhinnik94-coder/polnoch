@@ -15,6 +15,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.client.fx.Clouding;
+import dev.polnoch.client.fx.FxSettings;
+import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.gear.GearState;
 import dev.polnoch.gear.Kit;
@@ -27,8 +30,8 @@ import dev.polnoch.net.LockpickPayload;
  * Gear on the screen (stage 5):
  *
  * <ul>
- *     <li><b>night vision</b>: over the world, a green filter with scan lines and dark edges while the device is on; on a
- *     low battery it flickers and drops out (the full shader comes at stage 9);</li>
+ *     <li><b>night vision</b>: since stage 9 a post effect ({@code polnoch:night_vision}); the HUD says the battery is
+ *     going, and draws the old green filter with scan lines and dark edges only when the post effects fall back;</li>
  *     <li><b>the gear panel</b>, bottom left: the device and its battery, the module with its charges and cooldown,
  *     the clouding;</li>
  *     <li><b>the round inventory</b>: a colour mark over each hotbar slot — the hand, the consumable slots, the key
@@ -86,15 +89,26 @@ public final class GearHud {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		long tick = player.level().getGameTime();
+		boolean calm = FxSettings.noFlicker();
 
-		if (state.flicker() && dropout(tick)) {
+		if (ScreenEffects.drawing()) {
+			// Stage 9: the device is a post effect (polnoch:night_vision); the HUD only says the battery is going.
+			if (state.flicker()) {
+				graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24,
+						calm || (tick / 10) % 2 == 0 ? BAD : 0xFF7A2A2A);
+			}
+
+			return;
+		}
+
+		if (state.flicker() && !calm && dropout(tick)) {
 			// The image drops out for a moment: the battery is nearly flat.
 			graphics.fill(0, 0, width, height, 0xD0020802);
 			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24, BAD);
 			return;
 		}
 
-		int tint = state.flicker() && (tick / 3) % 2 == 0 ? 0x4418C838 : 0x5A20E040;
+		int tint = state.flicker() && !calm && (tick / 3) % 2 == 0 ? 0x4418C838 : 0x5A20E040;
 		graphics.fill(0, 0, width, height, tint);
 
 		for (int y = (int) (tick % 3); y < height; y += 3) {
@@ -118,7 +132,7 @@ public final class GearHud {
 			// Always there while the battery is low, blinking between bright and dim.
 			// Above the crosshair: the top of the screen belongs to the trial's panel.
 			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24,
-					(tick / 10) % 2 == 0 ? BAD : 0xFF7A2A2A);
+					calm || (tick / 10) % 2 == 0 ? BAD : 0xFF7A2A2A);
 		}
 	}
 
@@ -333,10 +347,12 @@ public final class GearHud {
 
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		int x1 = (int) Math.round((minX + 1.0) / 2.0 * width);
-		int x2 = (int) Math.round((maxX + 1.0) / 2.0 * width);
-		int y1 = (int) Math.round((1.0 - maxY) / 2.0 * height);
-		int y2 = (int) Math.round((1.0 - minY) / 2.0 * height);
+		// Stage 9: clouded, the frames of «Эхо» drift off what they frame.
+		float[] drift = Clouding.drift((float) (box.minX * 0.37 + box.minY * 0.11 + box.minZ * 0.53), System.nanoTime() / 5.0e7F % 100000.0F);
+		int x1 = (int) Math.round((minX + 1.0) / 2.0 * width + drift[0]);
+		int x2 = (int) Math.round((maxX + 1.0) / 2.0 * width + drift[0]);
+		int y1 = (int) Math.round((1.0 - maxY) / 2.0 * height + drift[1]);
+		int y2 = (int) Math.round((1.0 - minY) / 2.0 * height + drift[1]);
 
 		if (x2 < 0 || x1 > width || y2 < 0 || y1 > height) {
 			return null;

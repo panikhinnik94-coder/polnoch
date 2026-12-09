@@ -170,6 +170,7 @@ jobs:
           --require "Polnoch client initialized"
           --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Polnoch client gametest passed \(variant prod\)"
+          --require "Polnoch post effects applied"
       - name: Download the client mods of the .mrpack
         if: ${{ !cancelled() }}
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
@@ -185,6 +186,7 @@ jobs:
           python tools/check_logs.py build/run/packClientGameTest/logs/latest.log
           --crash-dir build/run/packClientGameTest/crash-reports
           --require "Polnoch client gametest passed \(variant pack\)"
+          --require "Polnoch post effects applied"
       # Only the frames that differ from their reference (tools/ci/screenshots), the new ones and those on the review
       # list are printed into the log (readable through the GitHub API); the table of all frames goes there too.
       - name: Compare screenshots with the references
@@ -249,7 +251,7 @@ jobs:
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 \(0 errors\)"
-          --require "network protocol 14"
+          --require "network protocol 15"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

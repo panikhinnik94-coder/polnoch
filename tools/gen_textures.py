@@ -1397,6 +1397,26 @@ def draw_camera_panel_empty() -> np.ndarray:
     return image
 
 
+def draw_fx_params() -> np.ndarray:
+    """Stage 9: the placeholder of the post effects' numbers (16x2, all zero: every effect "off"). The client registers
+    its own texture at this path and writes the numbers into it every frame; this one only shows if it could not."""
+    return canvas(16, 2, (0, 0, 0, 0))
+
+
+def draw_shadow_skin() -> np.ndarray:
+    """Stage 9: a teammate seen by a clouded player — a black figure, no face, no clothes: near-black with a faint
+    grain, the same over the whole skin (both layers), so the outer layer makes the shadow a little bulkier."""
+    image = canvas(64, 64, hex_color("#0a0a0d"))
+    for y in range(64):
+        for x in range(64):
+            n = noise_at(x, y, 909)
+            if n < 3:
+                image[y, x] = hex_color("#050507")
+            elif n > 13:
+                image[y, x] = hex_color("#121217")
+    return image
+
+
 TEXTURES = [
     Texture("textures/item/debug_marker.png", draw_debug_marker, preview_scale=8),
     Texture("textures/item/fuse.png", draw_fuse, preview_scale=8),
@@ -1456,6 +1476,8 @@ TEXTURES = [
     Texture("textures/block/camera.png", draw_camera, preview_scale=8),
     Texture("textures/block/camera_panel.png", draw_camera_panel, preview_scale=8),
     Texture("textures/block/camera_panel_empty.png", draw_camera_panel_empty, preview_scale=8),
+    Texture("textures/effect/fx_params.png", draw_fx_params, preview_scale=8),
+    Texture("textures/misc/shadow_skin.png", draw_shadow_skin, preview_scale=4),
     Texture("icon.png", draw_icon, preview_scale=1),
 ]
 

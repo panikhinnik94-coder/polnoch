@@ -36,10 +36,13 @@ import dev.polnoch.core.TickBudget;
 public final class LightField {
 	/** The brightest light, as of a block. */
 	public static final int FULL = 15;
+	/** Stage 9: the colour of an ordinary source — white, the client tints nothing. */
+	public static final int WHITE = 0xFFFFFF;
 
 	private final Host host;
 	private final List<Source> sources = new ArrayList<>();
 	private int nextId = 1;
+	private long changes;
 
 	public LightField(Host host) {
 		this.host = host;
@@ -72,8 +75,10 @@ public final class LightField {
 	 * @param halfAngle half the angle of a cone, degrees
 	 * @param range     how far it reaches, blocks
 	 * @param level     its light, 0–15
+	 * @param color     stage 9: the colour of the light as the client tints the picture near it ({@link #WHITE} — none);
+	 *                  the light itself is the same for the visibility whatever its colour
 	 */
-	public record Source(int id, Kind kind, Vec3 pos, Vec3 direction, double halfAngle, double range, int level) {
+	public record Source(int id, Kind kind, Vec3 pos, Vec3 direction, double halfAngle, double range, int level, int color) {
 		/** The light this source gives a place if nothing stands between them; 0 out of its reach. */
 		public int reach(Vec3 point) {
 			double distance = this.pos.distanceTo(point);
@@ -102,22 +107,34 @@ public final class LightField {
 
 	/** A point source: {@code level} at {@code pos}, one less per block, up to {@code range}. */
 	public Source addPoint(Vec3 pos, int level, double range) {
-		return add(new Source(this.nextId++, Kind.POINT, pos, Vec3.ZERO, 0.0, range, Math.clamp(level, 0, FULL)));
+		return addPoint(pos, level, range, WHITE);
+	}
+
+	/** A coloured point source (stage 9: an emergency lamp). */
+	public Source addPoint(Vec3 pos, int level, double range, int color) {
+		return add(new Source(this.nextId++, Kind.POINT, pos, Vec3.ZERO, 0.0, range, Math.clamp(level, 0, FULL), color & WHITE));
 	}
 
 	/** A cone source (a spotlight) at {@code pos} pointing along {@code direction}. */
 	public Source addCone(Vec3 pos, Vec3 direction, double halfAngle, double range, int level) {
 		Vec3 unit = direction.lengthSqr() < 1.0e-9 ? new Vec3(0, 0, 1) : direction.normalize();
-		return add(new Source(this.nextId++, Kind.CONE, pos, unit, Math.clamp(halfAngle, 0.0, 90.0), range, Math.clamp(level, 0, FULL)));
+		return add(new Source(this.nextId++, Kind.CONE, pos, unit, Math.clamp(halfAngle, 0.0, 90.0), range, Math.clamp(level, 0, FULL), WHITE));
 	}
 
 	private Source add(Source source) {
 		this.sources.add(source);
+		this.changes++;
 		return source;
 	}
 
 	public boolean remove(int id) {
-		return this.sources.removeIf(source -> source.id() == id);
+		boolean removed = this.sources.removeIf(source -> source.id() == id);
+
+		if (removed) {
+			this.changes++;
+		}
+
+		return removed;
 	}
 
 	/**
@@ -130,7 +147,8 @@ public final class LightField {
 
 			if (source.id() == id) {
 				Vec3 unit = direction.lengthSqr() < 1.0e-9 ? source.direction() : direction.normalize();
-				this.sources.set(i, new Source(id, source.kind(), pos, unit, source.halfAngle(), source.range(), source.level()));
+				this.sources.set(i, new Source(id, source.kind(), pos, unit, source.halfAngle(), source.range(), source.level(), source.color()));
+				this.changes++;
 				return true;
 			}
 		}
@@ -139,7 +157,19 @@ public final class LightField {
 	}
 
 	public void clear() {
+		if (!this.sources.isEmpty()) {
+			this.changes++;
+		}
+
 		this.sources.clear();
+	}
+
+	/**
+	 * Stage 9: counts every change of the sources (added, moved, removed), so the round sends the players' clients the
+	 * sources only when they changed.
+	 */
+	public long changes() {
+		return this.changes;
 	}
 
 	public List<Source> sources() {

@@ -98,6 +98,14 @@ public final class Concealment {
 
 		/** The light in a block, from the round's light field. */
 		int light(BlockPos pos);
+
+		/**
+		 * Stage 9: whether an enemy hunts the player now ({@link StealthState#HUNT_NONE}, {@code HUNT_SEARCH},
+		 * {@code HUNT_CHASE}); the player's client closes the picture in while it does.
+		 */
+		default int hunted(ServerPlayer player) {
+			return StealthState.HUNT_NONE;
+		}
 	}
 
 	// --- State -------------------------------------------------------------------------------------------
@@ -454,6 +462,6 @@ public final class Concealment {
 		int facing = this.hiding.enclosed() && this.front != null ? this.front.get2DDataValue() : -1;
 		player.setAttached(PolnochAttachments.STEALTH, new StealthState(this.exposure.percent(), this.exposure.light(), facing,
 				(int) Math.round(this.breath * 100), this.holding, this.breathless, this.threat, (int) Math.round(this.lastNoise * 10),
-				this.noiseSerial));
+				this.noiseSerial, this.host.hunted(player)));
 	}
 }

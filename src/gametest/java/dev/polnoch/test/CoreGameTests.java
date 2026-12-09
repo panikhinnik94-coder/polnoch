@@ -38,6 +38,7 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.map.PolygonZero;
+import dev.polnoch.net.LightSourcesPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.LightField;
@@ -85,8 +86,8 @@ public class CoreGameTests {
 		ServerPlayer player = TestPlayers.join(server, "core_systems_a");
 		Round round = start(helper, List.of(player), 4300L);
 		helper.assertValueEqual(round.systems().stream().map(RoundSystem::name).toList(),
-				List.of("bodies", "zones", "objectives", "script", "director", "pings", "senses", "enemies", "gear", "traps", "cameras", "props", "threat",
-						"record"),
+				List.of("bodies", "zones", "objectives", "script", "director", "pings", "senses", "enemies", "gear", "traps", "cameras", "props",
+						"atmosphere", "threat", "record"),
 				"the parts of a round");
 
 		new Scenario(helper)
@@ -140,6 +141,10 @@ public class CoreGameTests {
 					helper.assertTrue(id > 0, "the spotlight is a source of the round");
 					helper.assertValueEqual(round.light().sources().size(), 1, "one source");
 					helper.assertValueEqual(round.light().sources().getFirst().kind(), LightField.Kind.CONE, "a cone");
+					// Stage 9: the clients get the source and light the world with it (the light the visibility is counted by).
+					LightSourcesPayload.Light sent = round.atmosphere().lights().sources().getFirst();
+					helper.assertTrue(sent.cone() && sent.level() == 15 && sent.range() == 24.0F && sent.halfAngle() == 15.0F && sent.color() == LightField.WHITE
+							&& sent.pos().distanceTo(eye) < 1.0e-6, "the spotlight as the clients get it: " + sent);
 					since.set(round.playTicks());
 				})
 				.then("in the beam", () -> concealment(round, player).exposure().light() == LightField.FULL, () -> {
@@ -159,8 +164,11 @@ public class CoreGameTests {
 					round.level().removeBlock(round.toWorld(new BlockPos(30, 2, 23)), false);
 				})
 				.then("lit again", () -> concealment(round, player).exposure().light() == LightField.FULL, () -> {
+					long changes = round.light().changes();
 					int removed = command(server, "polnoch light clear " + round.id(), server.createCommandSourceStack().withSuppressedOutput());
 					helper.assertValueEqual(removed, 1, "/polnoch light clear removes the spotlight");
+					helper.assertTrue(round.light().changes() > changes && round.atmosphere().lights().sources().isEmpty(),
+							"the change goes to the clients: the light is gone");
 				})
 				.then("dark again", () -> concealment(round, player).exposure().light() <= round.balance().visibility().darkLightThreshold(), () -> {
 					helper.assertTrue(Math.abs(concealment(round, player).exposure().value() - dark.get()) < 1.0e-6, "as dark as before the spotlight");

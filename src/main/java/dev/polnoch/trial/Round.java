@@ -54,6 +54,7 @@ import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.debug.DebugMode;
 import dev.polnoch.enemy.Enemies;
 import dev.polnoch.enemy.EnemyBrain;
+import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.gear.Gear;
 import dev.polnoch.gear.Loadout;
 import dev.polnoch.net.GearKeyPayload;
@@ -83,6 +84,7 @@ import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.Senses;
+import dev.polnoch.stealth.StealthState;
 import dev.polnoch.trial.instance.BlockPlacer;
 import dev.polnoch.trial.instance.TrialInstance;
 import dev.polnoch.trial.script.Director;
@@ -128,6 +130,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final RoundNoise noise;
 	private final TickBudget budget = new TickBudget();
 	private final LightField light;
+	private final RoundAtmosphere atmosphere;
 	private final Senses senses;
 	/** The room graph where the instance put the map (stage 12), made when first asked. */
 	private RoomGraph.Placed placedRooms;
@@ -192,6 +195,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.threat = new ThreatDirector(this);
 		this.power = new RoundPower(this);
 		this.props = new RoundProps(this);
+		this.atmosphere = new RoundAtmosphere(this);
 		this.record = new RoundRecorder(this);
 		this.hudPanel = new RoundHud(this);
 		this.resultsBoard = new RoundResults(this);
@@ -219,6 +223,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("traps", this.traps::tick).onPrepare(() -> this.traps.setUp(playersCount())).onStop(this.traps::clear),
 				RoundSystem.of("cameras", this.cameras::tick).onPrepare(this.cameras::setUp).onStop(this.cameras::clear),
 				RoundSystem.of("props", this.props::tick),
+				RoundSystem.of("atmosphere", this.atmosphere::tick).onStop(this.atmosphere::clear),
 				RoundSystem.of("threat", this.threat::tick).onStart(this.threat::start).onStop(this.threat::stop),
 				RoundSystem.of("record", this.record::tick).onStart(this.record::start));
 
@@ -322,6 +327,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** The light of the round (stage 22): the light of the blocks and the sources of {@code /polnoch light}. */
 	public LightField light() {
 		return this.light;
+	}
+
+	/** Stage 9: the picture of the round — the zone's atmosphere, the light sources the clients draw, emergency lights. */
+	public RoundAtmosphere atmosphere() {
+		return this.atmosphere;
 	}
 
 	/** What the playing ticks of the round cost (stage 22): the tick budget test reads it. */
@@ -1171,6 +1181,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		this.pings.sendAll(player);
+		this.atmosphere.enter(player);
 	}
 
 	private void teleportToSpawn(ServerPlayer player, int spawnIndex) {
@@ -1289,6 +1300,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		this.pings.sendAll(player);
+		this.atmosphere.enter(player);
 		post(TrialEvent.of(EventKind.PLAYER_REJOINED, participant.name(), player.getUUID()));
 		broadcast(Component.translatable("message.polnoch.trial.rejoined", player.getName()).withStyle(ChatFormatting.GREEN));
 		Polnoch.LOGGER.info("Round #{}: {} came back (role {})", this.id, participant.name(), participant.role().id());
@@ -1588,6 +1600,31 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public int light(BlockPos pos) {
 		return this.light.at(pos);
+	}
+
+	/**
+	 * Stage 9: whether one of the round's enemies hunts the player — runs at them (a chase, a drop from the ceiling)
+	 * or, having lost them, looks for them where they were.
+	 */
+	@Override
+	public int hunted(ServerPlayer player) {
+		int hunted = StealthState.HUNT_NONE;
+
+		for (EnemyBrain brain : this.enemies.brains()) {
+			EnemyState state = brain.state();
+
+			if (!state.hunting() || brain.target().filter(player.getUUID()::equals).isEmpty()) {
+				continue;
+			}
+
+			if (state == EnemyState.CHASE || state == EnemyState.AMBUSH) {
+				return StealthState.HUNT_CHASE;
+			}
+
+			hunted = StealthState.HUNT_SEARCH;
+		}
+
+		return hunted;
 	}
 
 	/** On their feet and free (a player an enemy holds cannot get into a hiding spot). */

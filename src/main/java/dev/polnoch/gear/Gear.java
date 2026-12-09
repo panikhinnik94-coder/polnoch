@@ -136,10 +136,6 @@ public final class Gear {
 			player.removeEffect(MobEffects.NIGHT_VISION);
 		}
 
-		if (this.cloudedTicks > 0) {
-			player.removeEffect(MobEffects.NAUSEA);
-		}
-
 		this.cloudedTicks = 0;
 		this.boostTicks = 0;
 		removeBoost(player);
@@ -204,8 +200,8 @@ public final class Gear {
 			}
 		}
 
-		if (this.cloudedTicks > 0 && --this.cloudedTicks == 0) {
-			player.removeEffect(MobEffects.NAUSEA);
+		if (this.cloudedTicks > 0) {
+			this.cloudedTicks--;
 		}
 
 		if (this.boostTicks > 0 && --this.boostTicks == 0) {
@@ -339,11 +335,14 @@ public final class Gear {
 
 	// --- Clouding ----------------------------------------------------------------------------------------
 
-	/** Clouds the player for {@code seconds} («Без паники» shortens it). */
+	/**
+	 * Clouds the player for {@code seconds} («Без паники» shortens it). Stage 9: no vanilla nausea any more — the client
+	 * draws the clouding itself from the time left ({@link GearState#clouded()}): the picture swims and doubles, steps
+	 * and whispers that are not there, enemies that are not there, teammates as shadows, marks that drift.
+	 */
 	public void cloud(ServerPlayer player, double seconds, Stats stats) {
 		int ticks = Math.max(1, (int) Math.round(seconds * 20 * stats.get(Stat.CLOUDING_TIME)));
 		this.cloudedTicks = Math.max(this.cloudedTicks, ticks);
-		player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, this.cloudedTicks, 0, true, false, true));
 		publish(player);
 	}
 
@@ -358,7 +357,6 @@ public final class Gear {
 		}
 
 		this.cloudedTicks = 0;
-		player.removeEffect(MobEffects.NAUSEA);
 		publish(player);
 		return true;
 	}

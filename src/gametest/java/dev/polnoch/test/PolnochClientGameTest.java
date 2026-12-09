@@ -51,15 +51,24 @@ import dev.polnoch.body.Motion;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.atmosphere.ClientAtmosphere;
+import dev.polnoch.client.atmosphere.ClientZone;
+import dev.polnoch.client.atmosphere.LampFlicker;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.enemy.EnemyAnimations;
+import dev.polnoch.client.fx.Clouding;
+import dev.polnoch.client.fx.FxParams;
+import dev.polnoch.client.fx.FxSettings;
+import dev.polnoch.client.fx.FxSettingsScreen;
+import dev.polnoch.client.fx.ScreenEffects;
+import dev.polnoch.client.fx.Shake;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.lobby.LobbyScreen;
 import dev.polnoch.client.ping.ClientPings;
@@ -102,6 +111,7 @@ import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.StealthState;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundState;
@@ -129,6 +139,14 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		String variant = System.getProperty("polnoch.test.variant", "dev");
+
+		// Stage 9: the effects as a new player has them, whatever an earlier run left in the config folder. No lamp is
+		// faulty outside the part that tests them: a lamp out at the moment of a screenshot would make the frame differ
+		// from its reference by chance.
+		context.runOnClient(client -> {
+			FxSettings.reset();
+			LampFlicker.forceShare(0.0F);
+		});
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForWorld(context, world.getConnection(), variant);
@@ -159,6 +177,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playGear(context, world.getServer(), world.getConnection(), variant);
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
+			playAtmosphere(context, world.getServer(), world.getConnection(), variant);
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
 			playTurntable(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
@@ -567,6 +586,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.CRATE_X - 2, PolygonZero.CRATE_Z - 1)), -45.0F, 30.0F);
 		context.waitTicks(15);
 		context.takeScreenshot("polnoch-" + variant + "-stealth-crate");
+
+		// Stage 9: the view from inside the crate (between its boards) and from under the cot (below its edge).
+		hideIn(context, server, me, server.computeOnServer(s -> EnemyClientChecks.cell(s, PolygonZero.CRATE_X, 1, PolygonZero.CRATE_Z)), HidingKind.CRATE);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-in-crate");
+		leaveHiding(context, server, me);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.COT_X, PolygonZero.COT_Z - 2)), 0.0F, 30.0F);
+		context.waitTicks(10);
+		hideIn(context, server, me, server.computeOnServer(s -> EnemyClientChecks.cell(s, PolygonZero.COT_X, 1, PolygonZero.COT_Z)), HidingKind.UNDER_BED);
+		context.takeScreenshot("polnoch-" + variant + "-stealth-under-cot");
+		crawlOut(context, server, me, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.COT_X, PolygonZero.COT_Z - 2)));
 
 		// The dark corner of the loading bay, crouching: the eye almost shut.
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 90.0F, 10.0F);
@@ -1345,6 +1374,300 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Stage 9, «Атмосфера: тьма, шейдеры, помутнение», in the hospital (the zone with a look of its own): a frame before
+	 * and after every effect —
+	 * the darkness of the zone with the brightness slider at its brightest (the slider does not help), the spotlight and
+	 * the lamp of Доктор Шелест lighting the corridor (dynamic light from the light field), the lit corridor with the
+	 * zone's grade, faulty lamps that flicker (and do not with «без мерцания»), the emergency lamps of a floor whose breaker
+	 * went down, the night vision device as a post effect (the old HUD filter as "before", a low battery, the same without
+	 * flicker), wounds draining the colour, a blow, a chase, a grab (the camera shakes, and does not with «без тряски»),
+	 * the gas (a teammate as a shadow, a phantom, false sounds, the antidote), the settings of the effects with real clicks
+	 * and the strength at half. The hiding spots (the locker's louvres, the crate, under the cot) are in the stealth part.
+	 */
+	private static void playAtmosphere(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		// The test teammate plays too: to a clouded player it is a shadow.
+		server.runOnServer(s -> TestPlayers.join(s, TEAMMATE));
+		server.runCommand("polnoch trial start white_hospital @a 1509 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		int roundId = server.computeOnServer(s -> StealthClientChecks.round(s).id());
+		context.waitFor(client -> ClientZone.received() && ClientZone.inside(client), TIMEOUT_TICKS);
+		int g = WhiteHospital.GROUND_Y;
+
+		// The darkness, the slider of brightness at its brightest: before (the game's picture) and after.
+		context.runOnClient(client -> {
+			client.options.gamma().set(1.0);
+			ClientZone.release(true);
+			ScreenEffects.disable(true);
+		});
+		look(context, server, dimension, me, variant, "atmo-dark-before", 62, g, 33, -90.0F, 4.0F);
+		context.runOnClient(client -> {
+			ClientZone.release(false);
+			ScreenEffects.disable(false);
+		});
+		context.waitFor(client -> ScreenEffects.applied(), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-dark");
+		float brightness = context.computeOnClient(client -> client.gameRenderer.gameRenderState().lightmapRenderState.brightness);
+
+		if (brightness != 0.0F || !context.computeOnClient(client -> ScreenEffects.active().contains(ScreenEffects.WORLD))) {
+			throw new AssertionError("inside the zone the brightness must be held at the darkest (" + brightness + ") and polnoch:world must run: "
+					+ context.computeOnClient(client -> ScreenEffects.active()));
+		}
+
+		context.runOnClient(client -> client.options.gamma().set(0.5));
+
+		// The spotlight of /polnoch light: the corridor is lit by it, as the visibility is counted.
+		int computes = context.computeOnClient(client -> ClientLights.computes());
+		server.runCommand("execute as " + me + " run polnoch light spot 15 16 40 " + roundId);
+		context.waitFor(client -> ClientLights.computes() > computes && ClientLights.litBlocks() > 40, TIMEOUT_TICKS);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-spot");
+		int spotLit = context.computeOnClient(client -> ClientLights.litBlocks());
+		server.runCommand("polnoch light clear " + roundId);
+		context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
+
+		// The lamp of Доктор Шелест, turned on the player eight blocks down the corridor (between the same fire doors).
+		server.runOnServer(s -> HospitalClientChecks.host(s, 70, 33, 90.0F, false));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33)), -90.0F, 6.0F);
+		context.waitFor(client -> HospitalClientChecks.hostSeen(client) && ClientLights.litBlocks() > 20, TIMEOUT_TICKS);
+		// The lit sections are built again with the lamp's light (as for the host's frames of the hospital part).
+		context.waitTicks(25);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-lamp");
+		server.runOnServer(EnemyClientChecks::clear);
+		context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
+
+		// The power: the corridor lit, the zone's cold grade — before and after.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		context.runOnClient(client -> {
+			ClientZone.release(true);
+			ScreenEffects.disable(true);
+		});
+		look(context, server, dimension, me, variant, "atmo-lit-before", 62, g, 33, -90.0F, 4.0F);
+		context.runOnClient(client -> {
+			ClientZone.release(false);
+			ScreenEffects.disable(false);
+		});
+		context.waitTicks(15);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-lit");
+
+		// Faulty lamps flicker (one lamp in two, for the test); with «без мерцания» they burn.
+		context.runOnClient(client -> LampFlicker.forceShare(0.5F));
+		int flickers = context.computeOnClient(client -> LampFlicker.flickers());
+		context.waitFor(client -> LampFlicker.flickers() > flickers, TIMEOUT_TICKS);
+		context.runOnClient(client -> FxSettings.setNoFlicker(true));
+		context.waitTicks(2);
+		int calm = context.computeOnClient(client -> LampFlicker.flickers());
+		context.waitTicks(100);
+
+		if (context.computeOnClient(client -> LampFlicker.flickers()) != calm || context.computeOnClient(client -> LampFlicker.out()) != 0) {
+			throw new AssertionError("«без мерцания»: no lamp may go out, " + (context.computeOnClient(client -> LampFlicker.flickers()) - calm)
+					+ " did, " + context.computeOnClient(client -> LampFlicker.out()) + " are out");
+		}
+
+		context.runOnClient(client -> {
+			FxSettings.setNoFlicker(false);
+			LampFlicker.forceShare(0.0F);
+		});
+
+		// The breaker of the ground floor goes down: its emergency lamps (dim, red, of the light field).
+		Vec3 emergency = server.computeOnServer(AtmosphereClientChecks::emergencyOnGround);
+		Vec3 stand = server.computeOnServer(s -> AtmosphereClientChecks.standNear(s, emergency));
+		teleport(server, dimension, stand, 0.0F, 0.0F);
+		context.waitTicks(10);
+		lookAt(context, emergency.add(0.0, -1.2, 0.0));
+		context.waitFor(client -> ClientLights.sources().stream().anyMatch(light -> light.color() == 0xFF2614) && ClientLights.litBlocks() > 0,
+				TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-emergency");
+
+		// The night vision device: the old HUD filter ("simple effects") as before, the post effect after, a low battery
+		// with and without flicker.
+		context.runOnClient(client -> FxSettings.setSimple(true));
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision() && ScreenEffects.fallback(), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-nv-before");
+		context.runOnClient(client -> FxSettings.setSimple(false));
+		context.waitFor(client -> ScreenEffects.applied() && ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-nv");
+		server.runCommand("polnoch gear battery " + me + " 8");
+		context.waitFor(client -> ClientGear.state(client.player).flicker(), TIMEOUT_TICKS);
+		context.waitFor(client -> FxParams.get(FxParams.NIGHT, 1) > 0.5F && FxParams.get(FxParams.NIGHT, 2) < 0.5F, TIMEOUT_TICKS);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-nv-low");
+		context.runOnClient(client -> FxSettings.setNoFlicker(true));
+		context.waitTicks(4);
+
+		if (context.computeOnClient(client -> FxParams.get(FxParams.NIGHT, 1) + FxParams.get(FxParams.NIGHT, 2) + FxParams.get(FxParams.NIGHT_2, 1)) > 0.0F) {
+			throw new AssertionError("«без мерцания»: the device on a low battery neither tears nor drops out");
+		}
+
+		context.takeScreenshot("polnoch-" + variant + "-atmo-nv-low-calm");
+		context.runOnClient(client -> FxSettings.setNoFlicker(false));
+		server.runCommand("polnoch gear battery " + me + " 100");
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		server.runOnServer(s -> StealthClientChecks.round(s).power().set("ground", true));
+
+		// Wounds drain the colour: intact, wounded, badly wounded.
+		look(context, server, dimension, me, variant, "atmo-intact", 62, g, 33, -90.0F, 4.0F);
+		server.runCommand("polnoch trial role " + me + " wounded");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::stage).orElse(HealthStage.INTACT) == HealthStage.WOUNDED, TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-wounded");
+		server.runCommand("polnoch trial role " + me + " badly_wounded");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::stage).orElse(HealthStage.INTACT) == HealthStage.BADLY_WOUNDED,
+				TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-badly-wounded");
+
+		// A blow: a red flash.
+		server.runCommand("polnoch trial role " + me + " intact");
+		context.waitTicks(60);
+		int blows = context.computeOnClient(client -> ScreenEffects.blows());
+		float before = context.computeOnClient(client -> client.player.getHealth());
+		server.runCommand("damage " + me + " 3");
+
+		for (int tick = 0; tick < 100 && context.computeOnClient(client -> ScreenEffects.blows()) == blows; tick++) {
+			context.waitTick();
+		}
+
+		if (context.computeOnClient(client -> ScreenEffects.blows()) == blows) {
+			throw new AssertionError("a blow flashes: health " + before + " -> " + context.computeOnClient(client -> client.player.getHealth())
+					+ ", hurt time " + context.computeOnClient(client -> client.player.hurtTime));
+		}
+
+		context.takeScreenshot("polnoch-" + variant + "-atmo-hit");
+		server.runCommand("polnoch trial role " + me + " intact");
+
+		// A chase and a grab: the picture closes in, a flash, the camera shakes.
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
+		context.waitFor(client -> ClientStealth.state(client.player).hunted() == StealthState.HUNT_CHASE, TIMEOUT_TICKS);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-chase");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-grab");
+		float shaking = context.computeOnClient(client -> Shake.now(client.player.tickCount, 0.0F));
+		server.runOnServer(EnemyClientChecks::clear);
+		server.runCommand("polnoch trial role " + me + " intact");
+		context.waitFor(client -> !ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
+
+		if (shaking <= 0.0F) {
+			throw new AssertionError("a grab shakes the camera");
+		}
+
+		// «Без тряски»: the same grab, the camera still.
+		context.runOnClient(client -> FxSettings.setNoShake(true));
+		context.waitTicks(200);
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 66, 33, 90.0F));
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
+		float still = context.computeOnClient(client -> Shake.now(client.player.tickCount, 0.0F));
+		server.runOnServer(EnemyClientChecks::clear);
+		server.runCommand("polnoch trial role " + me + " intact");
+		context.runOnClient(client -> FxSettings.setNoShake(false));
+
+		if (still != 0.0F) {
+			throw new AssertionError("«без тряски»: a grab does not shake the camera, it shook " + still);
+		}
+
+		// The gas: a teammate in front, then the same clouded — a shadow; a phantom; false sounds; the antidote.
+		server.runOnServer(s -> AtmosphereClientChecks.teammateAhead(s, 66, 33));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33)), -90.0F, 4.0F);
+		context.waitFor(client -> client.level.players().stream().anyMatch(player -> player.getName().getString().equals(TEAMMATE)), TIMEOUT_TICKS);
+		context.waitTicks(20);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-teammate");
+		int seen = context.computeOnClient(client -> Clouding.seen());
+		int heard = context.computeOnClient(client -> Clouding.heard());
+		server.runCommand("polnoch gear cloud " + me + " 40");
+		context.waitFor(client -> Clouding.level() > 0.95F && ScreenEffects.active().contains(ScreenEffects.CLOUDING), TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-clouded");
+
+		if (!context.computeOnClient(client -> Clouding.shadows())) {
+			throw new AssertionError("clouded, a teammate is a shadow");
+		}
+
+		context.waitFor(client -> Clouding.phantoms() > 0, 20 * 25);
+		context.waitTicks(3);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-phantom");
+		context.waitFor(client -> Clouding.heard() > heard, 20 * 25);
+		server.runOnServer(s -> AtmosphereClientChecks.cure(s, me));
+		context.waitFor(client -> Clouding.level() == 0.0F && Clouding.phantoms() == 0 && !ScreenEffects.active().contains(ScreenEffects.CLOUDING),
+				TIMEOUT_TICKS);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-antidote");
+		int phantoms = context.computeOnClient(client -> Clouding.seen()) - seen;
+
+		// The settings of the effects: their key, real clicks — strength down to half, no flicker, no shake, simple and
+		// back; wounded at half strength.
+		context.getInput().pressKey(ScreenEffects.settingsKey());
+
+		for (int tick = 0; tick < 40 && !context.computeOnClient(client -> client.gui.screen() instanceof FxSettingsScreen); tick++) {
+			context.waitTick();
+		}
+
+		String opened = context.computeOnClient(client -> client.gui.screen() == null ? "nothing" : client.gui.screen().getClass().getName());
+
+		if (!opened.equals(FxSettingsScreen.class.getName())) {
+			throw new AssertionError("the key of the effects opens their settings, it opened " + opened + " (another key on it?)");
+		}
+
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-settings");
+		context.clickScreenButton(FxSettingsScreen.STRENGTH);
+		context.clickScreenButton(FxSettingsScreen.STRENGTH);
+		context.clickScreenButton(FxSettingsScreen.FLICKER);
+		context.clickScreenButton(FxSettingsScreen.SHAKE);
+		context.clickScreenButton(FxSettingsScreen.SIMPLE);
+		boolean clicked = context.computeOnClient(client -> FxSettings.strength() == 0.5F && FxSettings.noFlicker() && FxSettings.noShake()
+				&& FxSettings.simple() && ScreenEffects.fallback());
+		context.clickScreenButton(FxSettingsScreen.FLICKER);
+		context.clickScreenButton(FxSettingsScreen.SHAKE);
+		context.clickScreenButton(FxSettingsScreen.SIMPLE);
+		context.clickScreenButton(FxSettingsScreen.DONE);
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+
+		if (!clicked || context.computeOnClient(client -> FxSettings.noFlicker() || FxSettings.noShake() || FxSettings.simple())) {
+			throw new AssertionError("the buttons of the settings switch the settings");
+		}
+
+		server.runCommand("polnoch trial role " + me + " wounded");
+		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::stage).orElse(HealthStage.INTACT) == HealthStage.WOUNDED, TIMEOUT_TICKS);
+		context.waitTicks(30);
+		context.takeScreenshot("polnoch-" + variant + "-atmo-strength-half");
+		float half = context.computeOnClient(client -> FxParams.get(FxParams.SENSES, 0));
+		context.runOnClient(client -> FxSettings.reset());
+
+		if (half < 0.12F || half > 0.18F) {
+			throw new AssertionError("wounded at half strength the colour drains half as much (0.15), got " + half);
+		}
+
+		Polnoch.LOGGER.info("Atmosphere ({}): the zone's darkness, a spotlight ({} blocks lit), the host's lamp, the lit corridor, faulty lamps, "
+				+ "emergency lamps, night vision, wounds, a blow, a chase and a grab, the gas ({} phantoms), the settings", variant, spotLit, phantoms);
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+	}
+
+	/**
 	 * Stage 7 on «Зверинец»: the new enemies at posts in their pens — the brute, the listener, the crawler on the ceiling
 	 * of its pen, the whisperer (seen through night vision only) — the orderly of every zone in a row, the trap gallery and
 	 * the «ЭФИР» plate of the threat director; then, dropped out, the view of a camera through its operator's eyes. The
@@ -1447,7 +1770,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		int fov = context.computeOnClient(client -> client.options.fov().get());
 		context.runOnClient(client -> client.options.fov().set(TurntableClientChecks.FOV));
 		// The models alone: no panels, no hand — the key of F1 (the night vision frame shows the device's filter, a part of
-		// the HUD, so the HUD comes back for it).
+		// the HUD, so the HUD comes back for it). Stage 9: the gallery of the art guide shows the models as they are, without
+		// the zone's look and the post effects (its frames are the references of the models; how the enemies look in the
+		// dark of a zone the atmosphere part shows) — no grade, no grain, no red edges of a heart near the dummies.
+		context.runOnClient(client -> {
+			ClientZone.release(true);
+			ScreenEffects.disable(true);
+		});
 		context.getInput().pressKey(options -> options.keyToggleGui);
 		context.waitTicks(40);
 
@@ -1518,7 +1847,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> EnemyAnimations.gestureSeconds(holder, EnemyGesture.THROW) >= 0.3F, TIMEOUT_TICKS);
 		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-thrown");
 		context.getInput().pressKey(options -> options.keyToggleGui);
-		context.runOnClient(client -> client.options.fov().set(fov));
+		context.runOnClient(client -> {
+			client.options.fov().set(fov);
+			ClientZone.release(false);
+			ScreenEffects.disable(false);
+		});
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
@@ -1583,6 +1916,47 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		Vec3 to = context.computeOnClient(client -> client.player.position());
 		return Math.hypot(to.x - from.x, to.z - from.z) / ticks;
+	}
+
+	/** Stage 9: aims at a hiding spot and holds the use button until the player is inside, then lets the view settle. */
+	private static void hideIn(ClientGameTestContext context, TestServerContext server, String me, BlockPos spot, HidingKind kind) {
+		lookAt(context, Vec3.atCenterOf(spot));
+		context.waitTicks(5);
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == kind, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitFor(client -> ClientStealth.hiding(client.player) == kind, TIMEOUT_TICKS);
+		context.waitTicks(15);
+	}
+
+	/** Holds the use button until the player is out of the hiding spot (a locker, a crate). */
+	private static void leaveHiding(ClientGameTestContext context, TestServerContext server, String me) {
+		context.getInput().holdKey(options -> options.keyUse);
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.NONE, TIMEOUT_TICKS);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(10);
+	}
+
+	/**
+	 * Out from under a bed: crawling out ends the hiding (the use button does not). The back key for three seconds; if
+	 * the player is still under it, they are moved out to {@code out}, as the server test does.
+	 */
+	private static void crawlOut(ClientGameTestContext context, TestServerContext server, String me, String dimension, Vec3 out) {
+		context.getInput().holdKey(options -> options.keyDown);
+
+		for (int tick = 0; tick < 60 && server.computeOnServer(s -> StealthClientChecks.hiding(s, me)) != HidingKind.NONE; tick++) {
+			context.waitTick();
+		}
+
+		context.getInput().releaseKey(options -> options.keyDown);
+
+		if (server.computeOnServer(s -> StealthClientChecks.hiding(s, me)) != HidingKind.NONE) {
+			Polnoch.LOGGER.info("Still under the cot after crawling back for 3 s: moved out");
+			teleport(server, dimension, out, 0.0F, 30.0F);
+		}
+
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.NONE, TIMEOUT_TICKS);
+		context.waitTicks(10);
 	}
 
 	/** Turns the camera to a point of the world. */
@@ -2111,6 +2485,82 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		static boolean lit(MinecraftServer server, String section) {
 			return StealthClientChecks.round(server).power().lit(section);
+		}
+	}
+
+	/** Server-side setup of the atmosphere part (stage 9). */
+	static final class AtmosphereClientChecks {
+		private AtmosphereClientChecks() {
+		}
+
+		/**
+		 * The breaker of the ground floor goes down (the floor had light): its emergency lamps come on. Where the first of
+		 * them shines from.
+		 */
+		static Vec3 emergencyOnGround(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			round.power().set("ground", false);
+			List<Integer> ids = round.atmosphere().emergency("ground");
+
+			if (ids.isEmpty()) {
+				throw new AssertionError("the ground floor lost its light and has no emergency lamps");
+			}
+
+			return round.light().sources().stream().filter(source -> source.id() == ids.getFirst()).findFirst()
+					.orElseThrow(() -> new AssertionError("the emergency lamp is not in the light field")).pos();
+		}
+
+		/** Feet two or three blocks from a light, on a floor, where it shines. */
+		static Vec3 standNear(MinecraftServer server, Vec3 light) {
+			Round round = StealthClientChecks.round(server);
+			ServerLevel level = round.level();
+			BlockPos base = BlockPos.containing(light);
+
+			for (int down = 1; down <= 5; down++) {
+				for (int[] side : new int[][] {{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}}) {
+					BlockPos feet = base.offset(side[0], -down, side[1]);
+
+					if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+							&& level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+							&& !level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty()) {
+						return Vec3.atBottomCenterOf(feet);
+					}
+				}
+			}
+
+			throw new AssertionError("no floor near the emergency lamp at " + light);
+		}
+
+		/** An orderly at a post on the ground floor of the hospital, looking along {@code yaw}. */
+		static void orderly(MinecraftServer server, int x, int z, float yaw) {
+			Round round = StealthClientChecks.round(server);
+			BlockPos at = round.toWorld(new BlockPos(x, WhiteHospital.GROUND_Y, z));
+			round.enemies().spawn(EnemyDefinition.ORDERLY, List.of(), Vec3.atBottomCenterOf(at), yaw)
+					.orElseThrow(() -> new AssertionError("the orderly did not appear"));
+		}
+
+		/** The test teammate stands in the corridor of the wards, facing the player. */
+		static void teammateAhead(MinecraftServer server, int x, int z) {
+			Round round = StealthClientChecks.round(server);
+			ServerPlayer mate = server.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate == null) {
+				throw new AssertionError("the test teammate is not on the server");
+			}
+
+			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(x, WhiteHospital.GROUND_Y, z)));
+			TestPlayers.teleport(mate, round.level(), at);
+			mate.snapTo(at.x, at.y, at.z, 90.0F, 0.0F);
+		}
+
+		/** The clouding ends, as an antidote ends it. */
+		static void cure(MinecraftServer server, String name) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			Round round = StealthClientChecks.round(server);
+
+			if (player == null || !round.participant(player.getUUID()).map(participant -> participant.gear().cure(player)).orElse(false)) {
+				throw new AssertionError("the player was not clouded");
+			}
 		}
 	}
 

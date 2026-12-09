@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.trial.RoundState;
 
@@ -133,7 +134,8 @@ public final class ClientAtmosphere {
 	private static void vignette(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 
-		if (!inside(client)) {
+		// Stage 9: the edges sink in the post effect polnoch:world; the HUD draws them only when the effects do not.
+		if (!inside(client) || ScreenEffects.drawing()) {
 			return;
 		}
 
