@@ -25,6 +25,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.body.BodyState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.fx.Clouding;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.ping.PingKind;
 
@@ -177,8 +178,10 @@ public final class PingHud {
 
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		int sx = (int) Math.round((x + 1.0) / 2.0 * width);
-		int sy = (int) Math.round((1.0 - y) / 2.0 * height);
+		// Stage 9: clouded, the marks drift off where they are, each its own way.
+		float[] drift = Clouding.drift((float) (world.x * 0.37 + world.y * 0.11 + world.z * 0.53), System.nanoTime() / 5.0e7F % 100000.0F);
+		int sx = (int) Math.round((x + 1.0) / 2.0 * width + drift[0]);
+		int sy = (int) Math.round((1.0 - y) / 2.0 * height + drift[1]);
 		return new Spot(Math.clamp(sx, MARGIN, width - MARGIN), Math.clamp(sy, MARGIN, height - MARGIN * 2), onScreen);
 	}
 

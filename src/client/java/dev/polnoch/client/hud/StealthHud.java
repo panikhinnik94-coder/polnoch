@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.StealthState;
@@ -177,17 +178,21 @@ public final class StealthHud {
 
 		float shut = Math.clamp(ClientStealth.hiddenFor(partialTick) / ClientStealth.SHUT_TICKS, 0.0F, 1.0F);
 
-		switch (hiding) {
-			case LOCKER -> locker(graphics, shut);
-			case CRATE -> crate(graphics, shut);
-			case UNDER_BED -> underBed(graphics, shut);
-			default -> {
+		// Stage 9: the view from a hiding spot and the beating edges are post effects (polnoch:hiding, polnoch:senses);
+		// the HUD draws them only when the post effects do not.
+		if (!ScreenEffects.drawing()) {
+			switch (hiding) {
+				case LOCKER -> locker(graphics, shut);
+				case CRATE -> crate(graphics, shut);
+				case UNDER_BED -> underBed(graphics, shut);
+				default -> {
+				}
 			}
-		}
 
-		if (state.threat() > 0) {
-			// In the open the edges only hint at it (stage 6); in a hiding spot they throb.
-			pulse(graphics, ClientStealth.sinceBeat(partialTick), state.threat(), hiding.hidden() ? 1.0F : 0.5F);
+			if (state.threat() > 0) {
+				// In the open the edges only hint at it (stage 6); in a hiding spot they throb.
+				pulse(graphics, ClientStealth.sinceBeat(partialTick), state.threat(), hiding.hidden() ? 1.0F : 0.5F);
+			}
 		}
 
 		if (hiding.enclosed()) {

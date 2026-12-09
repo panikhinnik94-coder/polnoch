@@ -23,6 +23,19 @@
 		{"id": "upper", "breaker": "breaker_upper", "lamps": "lamp_u_*", "name": "trial.polnoch.white_hospital.power.upper"},
 		{"id": "lab", "breaker": "breaker_lab", "lamps": "lamp_t_*", "name": "trial.polnoch.white_hospital.power.lab"}
 	],
+	"atmosphere": {
+		"fog_color": "#090d10",
+		"fog_start": 6.0,
+		"fog_end": 34.0,
+		"sky_color": "#020304",
+		"light_tint": "#cfe2ff",
+		"ambient": "#050708",
+		"darkness": 0.7,
+		"tint": "#cbded7",
+		"saturation": 0.72,
+		"flicker": 0.08,
+		"emergency": {"every": 4, "level": 5, "range": 6.0, "color": "#ff2614"}
+	},
 	"stages": [
 		{
 			"id": "rounds",

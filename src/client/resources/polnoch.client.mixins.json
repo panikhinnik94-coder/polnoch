@@ -4,8 +4,14 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AvatarRendererMixin",
+		"BrightnessGetterMixin",
+		"ClientLevelMixin",
+		"EntityRendererMixin",
+		"FogRendererMixin",
 		"GameRendererMixin",
-		"PlayerModelMixin"
+		"LightmapRenderStateExtractorMixin",
+		"PlayerModelMixin",
+		"SkyRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

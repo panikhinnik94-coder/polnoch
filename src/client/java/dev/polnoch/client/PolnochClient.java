@@ -11,9 +11,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.atmosphere.ClientAtmosphere;
+import dev.polnoch.client.atmosphere.ClientZone;
+import dev.polnoch.client.atmosphere.LampFlicker;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
+import dev.polnoch.client.fx.Clouding;
+import dev.polnoch.client.fx.FallbackHud;
+import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.enemy.EnemyAnimations;
 import dev.polnoch.client.enemy.EnemyRenderer;
@@ -31,6 +36,7 @@ import dev.polnoch.client.hud.StealthDebugHud;
 import dev.polnoch.client.hud.StealthHud;
 import dev.polnoch.client.hud.TrialHud;
 import dev.polnoch.client.interaction.ClientInteraction;
+import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.stealth.ClientStealth;
@@ -58,6 +64,12 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientGear.init();
 		ClientLobby.init();
 		ClientAtmosphere.init();
+		// Stage 9: the zone's look, the dynamic light, faulty lamps, the clouding, the post effects.
+		ClientZone.init();
+		ClientLights.init();
+		LampFlicker.init();
+		Clouding.init();
+		ScreenEffects.init();
 		ClientMapEditor.init();
 		ClientBroadcast.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
@@ -77,6 +89,7 @@ public final class PolnochClient implements ClientModInitializer {
 		BodyHud.register();
 		StealthHud.register();
 		GearHud.register();
+		FallbackHud.register();
 		InteractionHud.register();
 		StealthDebugHud.register();
 		EnemyDebugHud.register();

@@ -49,6 +49,7 @@ import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.StealthState;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Rating;
 import dev.polnoch.trial.Round;
@@ -99,6 +100,7 @@ public class EnemyGameTests {
 				})
 				.then("lit", () -> round.playTicks() >= since.get() + 3 && concealment(round, player).exposure().light() == 15, () -> {
 					helper.assertTrue(concealment(round, player).exposure().value() > 0.99, "walking in full light: visibility 1");
+					helper.assertValueEqual(hunted(player), StealthState.HUNT_NONE, "stage 9: nobody hunts the player yet");
 					noises.set((int) round.noiseCount());
 					enemy.set(spawn(round, 20, 15, WEST));
 					since.set(round.playTicks());
@@ -111,13 +113,20 @@ public class EnemyGameTests {
 					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.SHOUT),
 							"the orderly shouted the alarm");
 					helper.assertTrue(enemy.get().awareness(player.getUUID()) >= 1.0, "fully aware");
-					round.finish(RoundOutcome.ABORTED);
 				})
+				// Stage 9: the player's client is told it is hunted (the picture closes in).
+				.then("the player knows", () -> hunted(player) == StealthState.HUNT_CHASE, () -> round.finish(RoundOutcome.ABORTED))
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
 					helper.assertTrue(enemy.get().mob().isRemoved(), "the round removed its enemy");
 					TestPlayers.leave(server, player);
 				})
 				.start();
+	}
+
+	/** Stage 9: whether an enemy hunts the player, as their client is told. */
+	private static int hunted(ServerPlayer player) {
+		StealthState state = player.getAttached(PolnochAttachments.STEALTH);
+		return state == null ? -1 : state.hunted();
 	}
 
 	/**

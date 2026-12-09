@@ -445,13 +445,15 @@ public class GearGameTests {
 					helper.assertTrue(!player.isUsingItem(), "an antidote is refused without clouding");
 					command(helper, "polnoch gear cloud gear_med_a 12");
 					Gear gear = gear(round, player);
-					helper.assertTrue(gear.clouded() && player.hasEffect(MobEffects.NAUSEA), "clouded by the command");
+					// Stage 9: no vanilla nausea — the client draws the clouding from the time left it is told.
+					helper.assertTrue(gear.clouded() && !player.hasEffect(MobEffects.NAUSEA), "clouded by the command, without the game's nausea");
+					helper.assertTrue(player.getAttached(PolnochAttachments.GEAR).clouded() > 0, "the client is told how long the clouding lasts");
 					helper.assertValueEqual(gear.cloudedTicks(), 240, "12 s of clouding");
 					PolnochItems.ANTIDOTE.use(level, player, InteractionHand.MAIN_HAND);
 					helper.assertTrue(player.isUsingItem(), "an antidote is drunk by holding");
 					PolnochItems.ANTIDOTE.finishUsingItem(player.getUseItem(), level, player);
 					player.stopUsingItem();
-					helper.assertTrue(!gear.clouded() && !player.hasEffect(MobEffects.NAUSEA), "an antidote ends clouding");
+					helper.assertTrue(!gear.clouded() && player.getAttached(PolnochAttachments.GEAR).clouded() == 0, "an antidote ends clouding, the client is told");
 					helper.assertValueEqual(count(player, PolnochItems.ANTIDOTE), 0, "the antidote is used up");
 
 					command(helper, "polnoch trial habit gear_med_a no_panic on");
@@ -1064,7 +1066,7 @@ public class GearGameTests {
 				.then("clouded by the gas", () -> gear(round, player).clouded(), () -> {
 					Gear gear = gear(round, player);
 					helper.assertTrue(gear.cloudedTicks() > 230 && gear.cloudedTicks() <= 240, "12 s of clouding: " + gear.cloudedTicks());
-					helper.assertTrue(player.hasEffect(MobEffects.NAUSEA), "the screen swims");
+					helper.assertTrue(!player.hasEffect(MobEffects.NAUSEA), "stage 9: the screen swims on the client, not by the game's nausea");
 					helper.assertValueEqual(player.getAttached(PolnochAttachments.GEAR).clouded() > 0, true, "the client is told");
 					ServerLevel level = round.level();
 					select(player, PolnochItems.ANTIDOTE);

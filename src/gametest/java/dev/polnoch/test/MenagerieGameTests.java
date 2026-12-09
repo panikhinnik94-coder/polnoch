@@ -39,6 +39,7 @@ import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.stealth.HidingKind;
@@ -261,7 +262,9 @@ public class MenagerieGameTests {
 					helper.assertTrue(gas.get().gassing(round.playTicks()), "the cloud hangs");
 				})
 				.then("clouded", () -> SliceGameTests.participant(round, player).gear().clouded(), () -> {
-					helper.assertTrue(player.hasEffect(MobEffects.NAUSEA), "the clouding shows");
+					// Stage 9: the clouding is the client's own picture (the time left goes to it), no vanilla nausea.
+					helper.assertTrue(!player.hasEffect(MobEffects.NAUSEA) && player.getAttached(PolnochAttachments.GEAR).clouded() > 0,
+							"the clouding shows on the client");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))

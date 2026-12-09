@@ -13,6 +13,9 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -44,7 +47,9 @@ import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.MapZone;
+import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteHospital;
+import dev.polnoch.net.AtmospherePayload;
 import dev.polnoch.objective.StageDefinition;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.PlayerRole;
@@ -55,6 +60,7 @@ import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.trial.Atmosphere;
 import dev.polnoch.trial.Rating;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundListener;
@@ -362,6 +368,23 @@ public class HospitalGameTests {
 
 					helper.assertTrue(!lit(round, "lamp_g_1") && !lit(round, "lamp_u_5") && !lit(round, "lamp_t_1"), "every floor is dark");
 					helper.assertTrue(round.power().fused("lab"), "the fuses are in: only the breakers are down");
+					// Stage 9: the floors that had light and lost it light their emergency lamps — every fourth lamp, a dim red
+					// point source of the light field, so the light the players see is the light they are seen by.
+					for (String section : List.of("ground", "upper", "lab")) {
+						int lamps = round.objectsNamed(hospital(helper).power().stream().filter(power -> power.id().equals(section)).findFirst()
+								.orElseThrow().lamps()).size();
+						helper.assertValueEqual(round.atmosphere().emergency(section).size(), (lamps + 3) / 4, "emergency lamps of " + section + " (" + lamps + " lamps)");
+					}
+
+					LightField.Source emergency = round.light().sources().stream()
+							.filter(source -> round.atmosphere().emergency("ground").contains(source.id())).findFirst()
+							.orElseThrow(() -> helper.assertionException("no emergency source in the light field: " + round.light().sources()));
+					helper.assertTrue(emergency.kind() == LightField.Kind.POINT && emergency.level() == 5 && emergency.color() == 0xFF2614,
+							"a dim red point: " + emergency);
+					helper.assertTrue(round.light().at(BlockPos.containing(emergency.pos())) >= 4, "the light under an emergency lamp: "
+							+ round.light().at(BlockPos.containing(emergency.pos())));
+					helper.assertTrue(round.atmosphere().lights().sources().stream().anyMatch(light -> light.id() == emergency.id() && light.color() == 0xFF2614),
+							"the clients are sent the emergency lamps");
 					// The laboratory's breaker, by hand.
 					stand(player, round, 129, T, 35, EAST);
 					holding.set(object(round, "breaker_lab"));
@@ -371,6 +394,8 @@ public class HospitalGameTests {
 					holding.set(null);
 					helper.assertTrue(powered(round, "breaker_lab") && lit(round, "lamp_t_1"), "the breaker is up and the lamps lit");
 					helper.assertTrue(!round.power().lit("ground") && !round.power().lit("upper"), "the other floors stay dark");
+					helper.assertTrue(round.atmosphere().emergency("lab").isEmpty() && !round.atmosphere().emergency("ground").isEmpty(),
+							"the power back puts the laboratory's emergency lamps out; the dark floors keep theirs");
 				})
 				.then("a breath", () -> true, () -> holding.set(object(round, "breaker_lab")))
 				.then("pulled down again", () -> !round.power().lit("lab"), () -> {
@@ -983,6 +1008,53 @@ public class HospitalGameTests {
 			bot.go("exit", () -> cell, () -> Doors.opening(level, bottomDoor).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN,
 					() -> round.role(bot.player().getUUID()).map(role -> !role.inPlay()).orElse(true));
 		}
+	}
+
+	/**
+	 * Stage 9, «свой туман и цвет неба в каждой зоне»: the hospital's own look — its fog, sky, the cold light of its
+	 * lamps, the depth of its darkness, its grade, faulty lamps and emergency lights — what its clients are sent, the
+	 * default of a trial without its own, and the checks of the field.
+	 */
+	@GameTest(environment = ENVIRONMENT)
+	public void atmosphereOfTheZone(GameTestHelper helper) {
+		TrialDefinition hospital = hospital(helper);
+		Atmosphere atmosphere = hospital.atmosphere();
+		helper.assertTrue(atmosphere.fogColor() == 0x090D10 && atmosphere.fogStart() == 6.0 && atmosphere.fogEnd() == 34.0,
+				"the fog of the hospital: " + atmosphere);
+		helper.assertTrue(atmosphere.skyColor().equals(Optional.of(0x020304)) && atmosphere.lightTint().equals(Optional.of(0xCFE2FF))
+				&& atmosphere.ambient().equals(Optional.of(0x050708)), "the sky, the cold lamps and the dark: " + atmosphere);
+		helper.assertTrue(atmosphere.darkness() == 0.7 && atmosphere.tint() == 0xCBDED7 && atmosphere.saturation() == 0.72 && atmosphere.flicker() == 0.08,
+				"the darkness, the grade, the faulty lamps: " + atmosphere);
+		helper.assertValueEqual(atmosphere.emergency(), new Atmosphere.Emergency(4, 5, 6.0, 0xFF2614), "every fourth lamp a dim red emergency light");
+
+		AtmospherePayload payload = AtmospherePayload.of(atmosphere);
+		helper.assertTrue(payload.fogColor() == 0x090D10 && payload.fogEnd() == 34.0F && payload.skyColor() == 0x020304 && payload.lightTint() == 0xCFE2FF
+				&& payload.ambient() == 0x050708 && Math.abs(payload.darkness() - 0.7F) < 1.0e-6F && Math.abs(payload.flicker() - 0.08F) < 1.0e-6F,
+				"what the clients are sent: " + payload);
+
+		TrialDefinition polygon = ContentManager.TRIAL.get(PolygonZero.ID).orElseThrow(() -> helper.assertionException("no Полигон-0"));
+		helper.assertValueEqual(polygon.atmosphere(), Atmosphere.DEFAULT, "a trial without an atmosphere of its own gets the default");
+		AtmospherePayload plain = AtmospherePayload.of(Atmosphere.DEFAULT);
+		helper.assertTrue(plain.lightTint() == -1 && plain.ambient() == -1 && plain.skyColor() == -1 && !Atmosphere.DEFAULT.emergency().on(),
+				"the default keeps the game's lamps, dark and sky and has no emergency lights");
+
+		// Mistakes in the field name it.
+		JsonObject json = TrialDefinition.CODEC.encodeStart(JsonOps.INSTANCE, hospital).getOrThrow().getAsJsonObject();
+		helper.assertTrue(ContentManager.TRIAL.decode(json).problems().isEmpty(), "the hospital re-encoded is valid: " + ContentManager.TRIAL.decode(json).problems());
+		JsonObject wrong = json.deepCopy();
+		JsonObject air = wrong.getAsJsonObject("atmosphere");
+		air.addProperty("fog_start", 40.0);
+		air.addProperty("fog_end", 10.0);
+		air.addProperty("darkness", 2.0);
+		air.getAsJsonObject("emergency").addProperty("level", 0);
+		String problems = String.join(" | ", ContentManager.TRIAL.decode(wrong).problems());
+		helper.assertTrue(problems.contains("atmosphere.fog_end") && problems.contains("atmosphere.darkness") && problems.contains("atmosphere.emergency.level"),
+				"the problems name the fields: " + problems);
+		JsonObject typo = json.deepCopy();
+		typo.getAsJsonObject("atmosphere").addProperty("fog_color", "#zzzzzz");
+		String colour = String.join(" | ", ContentManager.TRIAL.decode(typo).problems());
+		helper.assertTrue(colour.contains("#rrggbb"), "a colour that is not one says so: " + colour);
+		helper.succeed();
 	}
 
 	// --- Helpers ---------------------------------------------------------------------------------------------

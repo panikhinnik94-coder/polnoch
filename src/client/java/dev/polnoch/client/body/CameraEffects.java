@@ -10,11 +10,12 @@ import net.minecraft.util.Mth;
 
 import dev.polnoch.body.BodyState;
 import dev.polnoch.body.HealthStage;
+import dev.polnoch.client.fx.Shake;
 
 /**
  * How the body moves the first-person camera: a limp dips and rolls the view on every step of the bad leg (twice as
  * much when badly wounded), a vault pitches it over the obstacle, a slide leans it, crawling sways it, and an
- * unconscious player's view lies tilted and swims slowly.
+ * unconscious player's view lies tilted and swims slowly. Stage 9: a blow or a grab shakes it ({@link Shake}).
  */
 public final class CameraEffects {
 	private CameraEffects() {
@@ -69,6 +70,15 @@ public final class CameraEffects {
 				roll += strength * 1.4F * step * speed;
 				pitch += strength * 0.9F * Math.max(0.0F, step) * speed;
 			}
+		}
+
+		// Stage 9: a blow or a grab shakes the camera (not with «без тряски»).
+		float[] shake = Shake.offsets(player.tickCount, partialTick, time);
+		roll += shake[0];
+		pitch += shake[1];
+
+		if (shake[2] != 0.0F) {
+			poseStack.rotateDegrees(Axis.YP, shake[2]);
 		}
 
 		if (roll != 0.0F) {

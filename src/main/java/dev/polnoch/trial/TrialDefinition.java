@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.resources.Identifier;
@@ -55,6 +56,8 @@ import dev.polnoch.trap.TrapKind;
  * @param power    power sections (stage 15): groups of the map's lamps with a breaker each, which the script lights
  *                 ({@code power}), players push up and Доктор Шелест pulls down
  * @param threat   stage 7: the traps of stage 7 that hang (by kind) and the threat director of the round
+ * @param atmosphere stage 9: how the zone looks — fog, sky, the colour of its lamps, its darkness, faulty lamps and the
+ *                 emergency lights of a dark section ({@link Atmosphere}); absent — {@link Atmosphere#DEFAULT}
  */
 public record TrialDefinition(
 		Identifier map,
@@ -72,7 +75,8 @@ public record TrialDefinition(
 		Optional<Count> tripwires,
 		boolean debug,
 		List<PowerSection> power,
-		Threat threat
+		Threat threat,
+		Atmosphere atmosphere
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -89,9 +93,24 @@ public record TrialDefinition(
 			PolnochCodecs.optional("enemy_count", Count.CODEC).forGetter(TrialDefinition::enemyCount),
 			PolnochCodecs.optional("tripwires", Count.CODEC).forGetter(TrialDefinition::tripwires),
 			PolnochCodecs.optional("debug", Codec.BOOL, false).forGetter(TrialDefinition::debug),
-			PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(TrialDefinition::power),
-			PolnochCodecs.optional("threat", Threat.CODEC, Threat.NONE).forGetter(TrialDefinition::threat)
-	).apply(instance, TrialDefinition::new)));
+			// A record codec takes at most 16 fields: the staging of the trial (stage 15, 7 and 9) is one flat group of them.
+			Staging.MAP_CODEC.forGetter(TrialDefinition::staging)
+	).apply(instance, (map, name, briefing, balance, timings, stages, timers, triggers, scenes, enemies, loot, enemyCount, tripwires, debug, staging) ->
+			new TrialDefinition(map, name, briefing, balance, timings, stages, timers, triggers, scenes, enemies, loot, enemyCount, tripwires, debug,
+					staging.power(), staging.threat(), staging.atmosphere()))));
+
+	/** The fields of the trial that stage it, read and written at the same level of its file as the others. */
+	private record Staging(List<PowerSection> power, Threat threat, Atmosphere atmosphere) {
+		static final MapCodec<Staging> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(Staging::power),
+				PolnochCodecs.optional("threat", Threat.CODEC, Threat.NONE).forGetter(Staging::threat),
+				PolnochCodecs.optional("atmosphere", Atmosphere.CODEC, Atmosphere.DEFAULT).forGetter(Staging::atmosphere)
+		).apply(instance, Staging::new));
+	}
+
+	private Staging staging() {
+		return new Staging(this.power, this.threat, this.atmosphere);
+	}
 
 	/** Every task of every stage, in order. */
 	public List<TaskDefinition> allTasks() {
@@ -199,6 +218,7 @@ public record TrialDefinition(
 			checks.nested("threat.director", director.validate());
 		});
 
+		checks.nested("atmosphere", this.atmosphere.validate());
 		this.enemyCount.ifPresent(count -> checks.nested("enemy_count", count.validate()));
 		this.tripwires.ifPresent(count -> {
 			checks.nested("tripwires", count.validate());

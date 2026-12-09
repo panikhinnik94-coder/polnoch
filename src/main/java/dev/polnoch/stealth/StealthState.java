@@ -21,10 +21,15 @@ import net.minecraft.network.codec.StreamCodec;
  *                     thirds of it, 3 within a third
  * @param noiseRadius  radius of the player's last noise, in tenths of a block
  * @param noiseSerial  counts the player's noises (the client flashes the noise mark when it changes)
+ * @param hunted       stage 9: whether an enemy hunts the player — {@link #HUNT_NONE}, {@link #HUNT_SEARCH} (it lost them
+ *                     and looks for them) or {@link #HUNT_CHASE} (it runs at them); the client closes the picture in
  */
 public record StealthState(int visibility, int light, int facing, int breath, boolean holding, boolean breathless, int threat, int noiseRadius,
-		int noiseSerial) {
-	public static final StealthState NONE = new StealthState(0, 0, -1, 100, false, false, 0, 0, 0);
+		int noiseSerial, int hunted) {
+	public static final int HUNT_NONE = 0;
+	public static final int HUNT_SEARCH = 1;
+	public static final int HUNT_CHASE = 2;
+	public static final StealthState NONE = new StealthState(0, 0, -1, 100, false, false, 0, 0, 0, HUNT_NONE);
 
 	public static final StreamCodec<ByteBuf, StealthState> STREAM_CODEC = StreamCodec.of(StealthState::write, StealthState::read);
 
@@ -38,11 +43,12 @@ public record StealthState(int visibility, int light, int facing, int breath, bo
 		ByteBufCodecs.VAR_INT.encode(buf, state.threat);
 		ByteBufCodecs.VAR_INT.encode(buf, state.noiseRadius);
 		ByteBufCodecs.VAR_INT.encode(buf, state.noiseSerial);
+		ByteBufCodecs.VAR_INT.encode(buf, state.hunted);
 	}
 
 	private static StealthState read(ByteBuf buf) {
 		return new StealthState(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf) - 1,
 				ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-				ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
+				ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
 	}
 }

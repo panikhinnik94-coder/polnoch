@@ -134,8 +134,9 @@ public final class RoundPower {
 	private void apply(Section section, Optional<UUID> by, int enemy) {
 		ServerLevel level = this.round.level();
 		boolean lit = section.lit();
+		List<RoundObject> lamps = this.round.objectsNamed(section.definition.lamps());
 
-		for (RoundObject lamp : this.round.objectsNamed(section.definition.lamps())) {
+		for (RoundObject lamp : lamps) {
 			BlockState state = level.getBlockState(lamp.pos());
 
 			if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) != lit) {
@@ -151,6 +152,8 @@ public final class RoundPower {
 			}
 		});
 
+		// Stage 9: a section that had light and lost it lights its emergency lamps; the power back puts them out.
+		this.round.atmosphere().powerChanged(section.definition.id(), lamps, lit);
 		Vec3 at = this.round.object(section.definition.breaker()).map(object -> Vec3.atCenterOf(object.pos())).orElse(Vec3.ZERO);
 		EventKind kind = lit ? EventKind.POWER_ON : EventKind.POWER_OFF;
 		TrialEvent event = by.map(player -> TrialEvent.at(kind, section.definition.id(), player, at)).orElseGet(() -> TrialEvent.at(kind, section.definition.id(), at));
