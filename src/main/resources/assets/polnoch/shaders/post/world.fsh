@@ -22,17 +22,20 @@ void main() {
     vec3 color = texture(InSampler, texCoord).rgb;
     float luma = fxLuma(color);
 
-    // The darkness: what is dim sinks into black, what is lit stays as the game drew it.
-    float keep = smoothstep(0.0, 0.35, luma);
+    // The darkness: where no light falls (the game never draws pure black: its darkest is about 0.03 of the full) the
+    // picture sinks into black; the faintest light — a light level of 3 and up — still shows.
+    float keep = smoothstep(0.0, 0.07, luma);
     color *= mix(1.0, keep, world.r);
 
-    // The grade of the zone: its colour and how grey it is.
+    // The grade of the zone: its colour (as a tint: no darker or brighter) and how grey it is.
     luma = fxLuma(color);
     color = mix(vec3(luma), color, world.g * 1.5);
-    color *= mix(vec3(1.0), grade.rgb, grade.a);
+    vec3 tint = grade.rgb / max(fxLuma(grade.rgb), 0.05);
+    color *= mix(vec3(1.0), tint, grade.a);
 
-    // An emergency lamp near: the light it gives is red.
-    color = mix(color, color * emergency.rgb * 1.7 + emergency.rgb * 0.012, emergency.a);
+    // An emergency lamp near: its light is red, and a dim red hangs in the dark around it.
+    color = mix(color, color * emergency.rgb * 1.6, emergency.a);
+    color += emergency.rgb * 0.06 * emergency.a * (1.0 - smoothstep(0.0, 0.25, fxLuma(color)));
 
     // Grain that lives in the dark.
     float noise = fxHash(floor(texCoord * ScreenSize) + vec2(fract(fxSeconds() * 7.31) * 977.0, fract(fxSeconds() * 3.17) * 613.0)) - 0.5;

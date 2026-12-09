@@ -90,8 +90,11 @@ public final class ScreenEffects {
 	private static float emergencyShown;
 	private static int emergencyColor = 0xFF2614;
 	private static int lastHurtTime;
+	/** The player's health at the last tick (−1 before the first): a drop of it is a blow. */
+	private static float lastHealth = -1.0F;
 	private static boolean wasGrabbed;
 	private static long frames;
+	private static int blows;
 
 	private ScreenEffects() {
 	}
@@ -173,6 +176,7 @@ public final class ScreenEffects {
 		if (player == null) {
 			wasGrabbed = false;
 			lastHurtTime = 0;
+			lastHealth = -1.0F;
 			Shake.reset();
 			return;
 		}
@@ -189,14 +193,20 @@ public final class ScreenEffects {
 		BodyState body = ClientBody.state(player).orElse(null);
 		boolean grabbed = body != null && body.grabbed();
 
-		// A blow: a red flash and a kick of the camera.
-		if (player.hurtTime > lastHurtTime && ClientGear.inPlay(player)) {
+		// A blow: a red flash and a kick of the camera. The hurt animation of the game, or the health going down (a hit the
+		// game shows no animation for — within the cooldown of the one before — still hurts).
+		float health = player.getHealth();
+		boolean blow = player.hurtTime > lastHurtTime || lastHealth >= 0.0F && health < lastHealth - 0.01F;
+
+		if (blow && ClientGear.inPlay(player)) {
 			flash = Math.max(flash, 0.75F);
 			flashRed = 1.0F;
 			Shake.kick(0.6F, now);
+			blows++;
 		}
 
 		lastHurtTime = player.hurtTime;
+		lastHealth = health;
 
 		// A grab: a white flash and a hard kick; the hold keeps shaking.
 		if (grabbed && !wasGrabbed) {
@@ -420,6 +430,11 @@ public final class ScreenEffects {
 		} catch (ReflectiveOperationException | LinkageError e) {
 			return false;
 		}
+	}
+
+	/** Blows the player has felt (a flash and a kick each) since the start (the client test). */
+	public static int blows() {
+		return blows;
 	}
 
 	/** Frames drawn since the start (the client test waits for a few after a change). */

@@ -44,8 +44,8 @@ void main() {
     vec3 flash = mix(vec3(1.0, 0.96, 0.92), vec3(0.78, 0.05, 0.03), shock.g);
     color = mix(color, flash, shock.r * (0.45 + 0.35 * smoothstep(0.0, 0.8, r)));
 
-    // Down: the world goes dark.
-    color *= 1.0 - shock.a * 0.6;
+    // Down: the world goes dim (the HUD's own dark red of the unconscious screen is over it).
+    color *= 1.0 - shock.a * 0.35;
 
     fragColor = vec4(max(color, vec3(0.0)), 1.0);
 }

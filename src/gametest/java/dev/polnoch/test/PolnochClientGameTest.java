@@ -140,8 +140,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		String variant = System.getProperty("polnoch.test.variant", "dev");
 
-		// Stage 9: the effects as a new player has them, whatever an earlier run left in the config folder.
-		context.runOnClient(client -> FxSettings.reset());
+		// Stage 9: the effects as a new player has them, whatever an earlier run left in the config folder. No lamp is
+		// faulty outside the part that tests them: a lamp out at the moment of a screenshot would make the frame differ
+		// from its reference by chance.
+		context.runOnClient(client -> {
+			FxSettings.reset();
+			LampFlicker.forceShare(0.0F);
+		});
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForWorld(context, world.getConnection(), variant);
@@ -1433,7 +1438,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> HospitalClientChecks.host(s, 70, 33, 90.0F, false));
 		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 58, g, 33)), -90.0F, 6.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client) && ClientLights.litBlocks() > 20, TIMEOUT_TICKS);
-		context.waitTicks(6);
+		// The lit sections are built again with the lamp's light (as for the host's frames of the hospital part).
+		context.waitTicks(25);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-lamp");
 		server.runOnServer(EnemyClientChecks::clear);
 		context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
@@ -1470,7 +1476,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		context.runOnClient(client -> {
 			FxSettings.setNoFlicker(false);
-			LampFlicker.forceShare(-1.0F);
+			LampFlicker.forceShare(0.0F);
 		});
 
 		// The breaker of the ground floor goes down: its emergency lamps (dim, red, of the light field).
@@ -1481,7 +1487,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		lookAt(context, emergency.add(0.0, -1.2, 0.0));
 		context.waitFor(client -> ClientLights.sources().stream().anyMatch(light -> light.color() == 0xFF2614) && ClientLights.litBlocks() > 0,
 				TIMEOUT_TICKS);
-		context.waitTicks(20);
+		context.waitTicks(30);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-emergency");
 
 		// The night vision device: the old HUD filter ("simple effects") as before, the post effect after, a low battery
@@ -1527,9 +1533,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		// A blow: a red flash.
 		server.runCommand("polnoch trial role " + me + " intact");
-		context.waitTicks(30);
-		server.runCommand("damage " + me + " 1");
-		context.waitFor(client -> client.player.hurtTime > 0, TIMEOUT_TICKS);
+		context.waitTicks(60);
+		int blows = context.computeOnClient(client -> ScreenEffects.blows());
+		float before = context.computeOnClient(client -> client.player.getHealth());
+		server.runCommand("damage " + me + " 3");
+
+		for (int tick = 0; tick < 100 && context.computeOnClient(client -> ScreenEffects.blows()) == blows; tick++) {
+			context.waitTick();
+		}
+
+		if (context.computeOnClient(client -> ScreenEffects.blows()) == blows) {
+			throw new AssertionError("a blow flashes: health " + before + " -> " + context.computeOnClient(client -> client.player.getHealth())
+					+ ", hurt time " + context.computeOnClient(client -> client.player.hurtTime));
+		}
+
 		context.takeScreenshot("polnoch-" + variant + "-atmo-hit");
 		server.runCommand("polnoch trial role " + me + " intact");
 
