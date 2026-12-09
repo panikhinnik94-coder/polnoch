@@ -25,22 +25,22 @@
    "share": 2.0,
    "seen": [
     2.08,
-    0.0
+    0.01
    ]
   },
   "pack/atmo-grab": {
-   "mean": 7.8,
+   "mean": 9.5,
    "share": 2.0,
    "seen": [
-    4.87,
-    0.0
+    6.01,
+    0.01
    ]
   },
   "pack/atmo-hit": {
-   "mean": 3.5,
+   "mean": 7.9,
    "share": 2.0,
    "seen": [
-    2.0,
+    4.94,
     0.0
    ]
   },
@@ -52,11 +52,27 @@
     0.0
    ]
   },
-  "pack/atmo-nv": {
+  "pack/atmo-lamp": {
+   "mean": 4.6,
+   "share": 2.0,
+   "seen": [
+    2.76,
+    0.0
+   ]
+  },
+  "pack/atmo-lit-before": {
    "mean": 3.2,
    "share": 2.0,
    "seen": [
-    1.81,
+    1.83,
+    0.0
+   ]
+  },
+  "pack/atmo-nv": {
+   "mean": 3.3,
+   "share": 2.0,
+   "seen": [
+    1.89,
     0.03
    ]
   },
@@ -613,19 +629,35 @@
    ]
   },
   "prod/atmo-badly-wounded": {
-   "mean": 3.9,
+   "mean": 4.8,
    "share": 2.0,
    "seen": [
-    2.23,
+    2.85,
+    0.05
+   ]
+  },
+  "prod/atmo-chase": {
+   "mean": 3.6,
+   "share": 2.0,
+   "seen": [
+    2.08,
+    0.02
+   ]
+  },
+  "prod/atmo-clouded": {
+   "mean": 3.6,
+   "share": 2.0,
+   "seen": [
+    2.06,
     0.05
    ]
   },
   "prod/atmo-grab": {
-   "mean": 6.7,
-   "share": 2.0,
+   "mean": 11.7,
+   "share": 4.2,
    "seen": [
-    4.14,
-    0.0
+    7.48,
+    2.46
    ]
   },
   "prod/atmo-hit": {
@@ -636,12 +668,36 @@
     0.0
    ]
   },
-  "prod/atmo-nv-low": {
-   "mean": 16.9,
-   "share": 2.4,
+  "prod/atmo-lamp": {
+   "mean": 6.6,
+   "share": 2.0,
    "seen": [
-    10.91,
-    1.25
+    4.06,
+    0.01
+   ]
+  },
+  "prod/atmo-lit-before": {
+   "mean": 3.1,
+   "share": 2.0,
+   "seen": [
+    1.74,
+    0.04
+   ]
+  },
+  "prod/atmo-nv": {
+   "mean": 3.2,
+   "share": 2.0,
+   "seen": [
+    1.77,
+    0.0
+   ]
+  },
+  "prod/atmo-nv-low": {
+   "mean": 17.5,
+   "share": 3.2,
+   "seen": [
+    11.31,
+    1.78
    ]
   },
   "prod/atmo-nv-low-calm": {
@@ -649,7 +705,15 @@
    "share": 2.0,
    "seen": [
     1.82,
-    0.0
+    0.04
+   ]
+  },
+  "prod/atmo-phantom": {
+   "mean": 3.6,
+   "share": 2.0,
+   "seen": [
+    2.07,
+    0.01
    ]
   },
   "prod/body-door-ajar": {
