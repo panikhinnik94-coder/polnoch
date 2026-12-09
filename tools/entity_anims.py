@@ -25,7 +25,9 @@ import math
 from dataclasses import dataclass
 from typing import Callable
 
-from entitylib import Animation, Model
+import numpy as np
+
+from entitylib import Animation, Model, locate
 
 # Sound events of the animations (assets/polnoch/sounds.json): the game's own sound each one points at, its volume and
 # pitch. Stage 10 gives them sounds of their own; the animations do not change.
@@ -123,9 +125,95 @@ def arm_rest(s: Style, side: str, x: float = 0.0, z: float = 0.0) -> tuple[float
 # --- Humanoids -------------------------------------------------------------------------------------------------------
 
 def humanoid_set(m: Model, s: Style) -> list[Animation]:
-    out = [idle(s), gait(s, run=False), gait(s, run=True), search(s), listen(s), alert(s), attack(s), grab(s), throw(s), pull(s),
+    h = hold(m, s)
+    out = [idle(s), gait(s, run=False), gait(s, run=True), search(s), listen(s), alert(s), attack(s), grab(s, h), throw(s, h), pull(s, h),
            open_(s), scream(s), stun(s)]
     return [present(m, a) for a in out]
+
+
+# --- Holding a player ------------------------------------------------------------------------------------------------
+
+# A held player, where the server puts them (Enemies.HOLD_DISTANCE, 0.8 blocks in front): the holder's hands grip their
+# upper arms (pixels: out to each side, up from the floor, forward of the holder's centre) and their eyes look out from
+# 1.62 blocks up. The holder's face is kept FACE_AT pixels in front of its centre, the body moving back for it no more
+# than SHIFT_MAX: the held player sees the whole face from three quarters of a block, not a wall of texture at their nose
+# (with the face at their eyes the camera was in the head).
+GRIP = (6.0, 20.0, 11.5)
+HELD_EYES = (26.0, 12.8)
+FACE_AT = 1.0
+SHIFT_MAX = 6.0
+HOLD_LEAN = -6.0
+
+
+@dataclass
+class Hold:
+    """How a humanoid holds a grabbed player — the base of «grab», the start of «throw», the end of «pull»: the body moved
+    back (pixels), the torso leaned back, the head looking the held player in the eyes, the hands on their upper arms."""
+    shift: float
+    lean: float
+    head: tuple[float, float, float]
+    arms: dict[str, tuple[float, float, float]]
+    forearms: dict[str, tuple[float, float, float]]
+
+
+def _face(m: Model) -> tuple[float, float, float]:
+    """The middle of the face: the front of the largest cube of the head (model space)."""
+    big = max(m.bones["head"].cubes, key=lambda c: c.size[0] * c.size[1] * c.size[2])
+    return big.origin[0] + big.size[0] / 2, big.origin[1] + big.size[1] / 2, big.origin[2]
+
+
+def _fingertips(m: Model, side: str) -> tuple[float, float, float]:
+    """The end of a hand: the bottom of the lowest cube of the forearm (model space)."""
+    low = min(m.bones[f"{side}_forearm"].cubes, key=lambda c: c.origin[1])
+    return low.origin[0] + low.size[0] / 2, low.origin[1], low.origin[2] + low.size[2] / 2
+
+
+def hold(m: Model, s: Style) -> Hold:
+    """The hold of this body, worked out from its model: how far back it stands, where its head looks, and the angles
+    that put its hands on the held player's arms (a search over the shoulder and the elbow)."""
+    lean = HOLD_LEAN
+    pose: dict = {"torso": {"rotation": (lean, 0.0, 0.0)}}
+    face_point = _face(m)
+    face = locate(m, pose, "head", face_point)
+    shift = min(SHIFT_MAX, max(0.0, face[2] - FACE_AT))
+    pose["body"] = {"position": (0.0, 0.0, shift)}
+    face = locate(m, pose, "head", face_point)
+    pitch = math.degrees(math.atan2(face[1] - HELD_EYES[0], HELD_EYES[1] - face[2]))
+    head = (round(float(max(-20.0, min(30.0, pitch))), 1), 0.0, 14.0)
+    arms: dict[str, tuple[float, float, float]] = {}
+    forearms: dict[str, tuple[float, float, float]] = {}
+    for side, sign in (("right", -1.0), ("left", 1.0)):
+        if side == "right" and s.hold_right is not None:
+            continue
+        tip = _fingertips(m, side)
+        target = np.array([sign * GRIP[0], GRIP[1], GRIP[2]])
+
+        def miss(x1: float, y1: float, x2: float) -> float:
+            trial = dict(pose)
+            trial[f"{side}_arm"] = {"rotation": (x1, y1, 0.0)}
+            trial[f"{side}_forearm"] = {"rotation": (x2, 0.0, 0.0)}
+            return float(np.linalg.norm(locate(m, trial, f"{side}_forearm", tip) - target)) + 0.004 * abs(x2) + 0.01 * abs(y1)
+
+        best = min(((miss(x1, y1, x2), x1, y1, x2) for x1 in range(-120, 1, 10) for x2 in range(-120, 1, 10)
+                    for y1 in range(-30, 31, 10)))
+        _, x1, y1, x2 = best
+        for step in (5.0, 2.0, 1.0):
+            improved = True
+            while improved:
+                improved = False
+                for dx1, dy1, dx2 in ((step, 0, 0), (-step, 0, 0), (0, step, 0), (0, -step, 0), (0, 0, step), (0, 0, -step)):
+                    trial = miss(x1 + dx1, y1 + dy1, x2 + dx2)
+                    if trial < best[0] - 1e-6:
+                        best = (trial, x1 + dx1, y1 + dy1, x2 + dx2)
+                        _, x1, y1, x2 = best
+                        improved = True
+        arms[side] = (float(x1), float(y1), 0.0)
+        forearms[side] = (float(x2), 0.0, 0.0)
+    return Hold(round(float(shift), 2), lean, head, arms, forearms)
+
+
+def _plus(base: tuple[float, float, float], delta: tuple[float, float, float]) -> tuple[float, float, float]:
+    return tuple(round(b + d, 2) for b, d in zip(base, delta))  # type: ignore[return-value]
 
 
 def idle(s: Style) -> Animation:
@@ -296,50 +384,70 @@ def attack(s: Style) -> Animation:
     return a
 
 
-def grab(s: Style) -> Animation:
-    """Holding a grabbed player at arm's length: both hands forward and in; it shakes them in uneven jerks and leans its
-    head close."""
+def grab(s: Style, h: Hold) -> Animation:
+    """Holding a grabbed player at arm's length (the hold of the body, see hold()): leaning back, the hands on their
+    arms, the head tilted, looking them in the eyes; it shakes them in uneven jerks, and the head comes closer and
+    tilts the other way, as if to look at them better."""
     a = Animation("grab", 1.6, loop=True)
-    a.rot("right_arm", (0, (-82, 6, -8)), (0.2, (-76, 4, -5)), (0.35, (-86, 8, -10)), (0.8, (-80, 5, -7)), (0.95, (-74, 2, -4)), (1.1, (-85, 7, -9)),
-          (1.6, (-82, 6, -8)))
-    a.rot("left_arm", (0, (-82, -6, 8)), (0.2, (-87, -8, 10)), (0.35, (-77, -4, 6)), (0.8, (-83, -6, 8)), (0.95, (-88, -8, 11)), (1.1, (-78, -4, 6)),
-          (1.6, (-82, -6, 8)))
-    a.rot("right_forearm", (0, (-16, 0, 0)), (0.8, (-12, 0, 0)), (1.6, (-16, 0, 0)))
-    a.rot("left_forearm", (0, (-16, 0, 0)), (0.8, (-20, 0, 0)), (1.6, (-16, 0, 0)))
-    a.rot("torso", (0, (13, 0, 0)), (0.35, (15, 3, 2)), (0.95, (14, -3, -2)), (1.6, (13, 0, 0)))
-    a.rot("head", (0, (16, 0, 0)), (0.5, (20, 8, -8)), (1.0, (18, -6, 6)), (1.6, (16, 0, 0)))
-    a.pos("body", (0, (0, -0.4, 0)), (0.8, (0, -0.6, 0)), (1.6, (0, -0.4, 0)))
+    jerks = ((0, (0, 0, 0)), (0.2, (6, 2, 3)), (0.35, (-4, -2, -2)), (0.8, (2, 1, 1)), (0.95, (8, 3, 3)), (1.1, (-3, -2, -2)), (1.6, (0, 0, 0)))
+    for side, sign in (("right", 1), ("left", -1)):
+        if side not in h.arms:
+            continue
+        a.rot(f"{side}_arm", *[(t, _plus(h.arms[side], (dx * (1 if side == "right" else 0.7), dy * sign, 0))) for t, (dx, dy, _) in jerks])
+        a.rot(f"{side}_forearm", *[(t, _plus(h.forearms[side], (-dz * 2, 0, 0))) for t, (_, _, dz) in jerks])
+    a.rot("torso", (0, (h.lean, 0, 0)), (0.2, (h.lean - 2, 3, 2)), (0.35, (h.lean + 1, -2, -2)), (0.95, (h.lean - 3, -3, 2)),
+          (1.1, (h.lean + 1, 2, -1)), (1.6, (h.lean, 0, 0)))
+    pitch, _, roll = h.head
+    a.rot("head", (0, (pitch, 0, roll)), (0.5, (pitch + 4, 8, roll - 6)), (0.62, (pitch + 2, 6, -roll)), (1.0, (pitch + 5, -6, -roll - 4)),
+          (1.12, (pitch + 3, -4, roll)), (1.6, (pitch, 0, roll)))
+    a.pos("body", (0, (0, -0.4, h.shift)), (0.8, (0, -0.6, h.shift - 0.6)), (1.6, (0, -0.4, h.shift)))
+    a.rot("right_leg", (0, (12, 0, 2)), (1.6, (12, 0, 2)))
+    a.rot("left_leg", (0, (-8, 0, -2)), (1.6, (-8, 0, -2)))
+    a.rot("right_shin", (0, (6, 0, 0)), (1.6, (6, 0, 0)))
+    a.rot("left_shin", (0, (10, 0, 0)), (1.6, (10, 0, 0)))
     return a
 
 
-def throw(s: Style) -> Animation:
-    """Throwing the player away: a heave to one side, then both arms fling up and across, the body following through."""
+def throw(s: Style, h: Hold) -> Animation:
+    """Throwing the player away: from the hold, a heave to one side, then both arms fling up and across, the body
+    following through."""
     t = s.slow
     k = lambda v: round(v * t, 3)  # noqa: E731
     a = Animation("throw", k(0.75))
-    a.rot("right_arm", (0, (-82, 6, -8)), (k(0.2), (-55, 24, 8)), (k(0.34), (-140, -12, 22)), (k(0.44), (-150, -16, 26)), (k(0.75), arm_rest(s, "right")))
-    a.rot("left_arm", (0, (-82, -6, 8)), (k(0.2), (-58, 24, -2)), (k(0.34), (-128, -12, -16)), (k(0.44), (-135, -14, -18)), (k(0.75), arm_rest(s, "left")))
-    a.rot("right_forearm", (0, (-16, 0, 0)), (k(0.2), (-40, 0, 0)), (k(0.34), (-4, 0, 0)), (k(0.75), (0, 0, 0)))
-    a.rot("left_forearm", (0, (-16, 0, 0)), (k(0.2), (-40, 0, 0)), (k(0.34), (-4, 0, 0)), (k(0.75), (0, 0, 0)))
-    a.rot("torso", (0, (13, 0, 0)), (k(0.2), (10, 30, 0)), (k(0.34), (-8, -32, 0)), (k(0.44), (-6, -36, 0)), (k(0.75), (0, 0, 0)))
-    a.rot("head", (0, (16, 0, 0)), (k(0.34), (-12, -12, 0)), (k(0.75), (0, 0, 0)))
-    a.pos("body", (0, (0, -0.4, 0)), (k(0.2), (0, -1.0, 0.5)), (k(0.34), (0, 0.3, -0.8)), (k(0.75), (0, 0, 0)))
+    flung = {"right": ((-55, 24, 8), (-140, -12, 22), (-150, -16, 26)), "left": ((-58, 24, -2), (-128, -12, -16), (-135, -14, -18))}
+    for side in ("right", "left"):
+        if side not in h.arms:
+            continue
+        heave, fling, follow = flung[side]
+        a.rot(f"{side}_arm", (0, h.arms[side]), (k(0.2), heave), (k(0.34), fling), (k(0.44), follow), (k(0.75), arm_rest(s, side)))
+        a.rot(f"{side}_forearm", (0, h.forearms[side]), (k(0.2), (-40, 0, 0)), (k(0.34), (-4, 0, 0)), (k(0.75), (0, 0, 0)))
+    a.rot("torso", (0, (h.lean, 0, 0)), (k(0.2), (10, 30, 0)), (k(0.34), (-8, -32, 0)), (k(0.44), (-6, -36, 0)), (k(0.75), (0, 0, 0)))
+    a.rot("head", (0, h.head), (k(0.34), (-12, -12, 0)), (k(0.75), (0, 0, 0)))
+    a.pos("body", (0, (0, -0.4, h.shift)), (k(0.2), (0, -1.0, h.shift + 0.5)), (k(0.34), (0, 0.3, -0.8)), (k(0.75), (0, 0, 0)))
+    for leg, start in (("right", (12, 0, 2)), ("left", (-8, 0, -2))):
+        a.rot(f"{leg}_leg", (0, start), (k(0.34), (0, 0, 0)), (k(0.75), (0, 0, 0)))
     a.sound(k(0.28), "polnoch:enemy.swish").mark(k(0.3), "strike")
     return a
 
 
-def pull(s: Style) -> Animation:
-    """Pulling someone out of a locker, a crate, from under a bed: a reach in, a yank back with the whole body."""
+def pull(s: Style, h: Hold) -> Animation:
+    """Pulling someone out of a locker, a crate, from under a bed: a reach in, a yank back with the whole body, and the
+    hold (the grab goes on from it)."""
     a = Animation("pull", 0.7)
-    a.rot("right_arm", (0, (-98, 4, -6)), (0.24, (-32, 4, 6)), (0.32, (-28, 4, 6)), (0.7, (-82, 6, -8)))
-    a.rot("left_arm", (0, (-98, -4, 6)), (0.24, (-38, -4, -6)), (0.32, (-34, -4, -6)), (0.7, (-82, -6, 8)))
-    a.rot("right_forearm", (0, (-8, 0, 0)), (0.24, (-50, 0, 0)), (0.7, (-16, 0, 0)))
-    a.rot("left_forearm", (0, (-8, 0, 0)), (0.24, (-50, 0, 0)), (0.7, (-16, 0, 0)))
-    a.rot("torso", (0, (26, 0, 0)), (0.24, (-14, 0, 0)), (0.32, (-16, 0, 0)), (0.7, (13, 0, 0)))
-    a.rot("head", (0, (14, 0, 0)), (0.24, (-8, 0, 0)), (0.7, (16, 0, 0)))
-    a.pos("body", (0, (0, -0.5, -1.2)), (0.24, (0, 0, 1.2)), (0.7, (0, -0.4, 0)))
-    a.rot("right_leg", (0, (-14, 0, 0)), (0.24, (12, 0, 0)), (0.7, (0, 0, 0)))
-    a.rot("right_shin", (0, (18, 0, 0)), (0.24, (4, 0, 0)), (0.7, (0, 0, 0)))
+    reach = {"right": ((-98, 4, -6), (-32, 4, 6), (-28, 4, 6)), "left": ((-98, -4, 6), (-38, -4, -6), (-34, -4, -6))}
+    for side in ("right", "left"):
+        if side not in h.arms:
+            continue
+        into, yank, back = reach[side]
+        a.rot(f"{side}_arm", (0, into), (0.24, yank), (0.32, back), (0.7, h.arms[side]))
+        a.rot(f"{side}_forearm", (0, (-8, 0, 0)), (0.24, (-50, 0, 0)), (0.7, h.forearms[side]))
+    a.rot("torso", (0, (26, 0, 0)), (0.24, (-14, 0, 0)), (0.32, (-16, 0, 0)), (0.7, (h.lean, 0, 0)))
+    a.rot("head", (0, (14, 0, 0)), (0.24, (-8, 0, 0)), (0.7, h.head))
+    a.pos("body", (0, (0, -0.5, -1.2)), (0.24, (0, 0, 1.2)), (0.7, (0, -0.4, h.shift)))
+    a.rot("right_leg", (0, (-14, 0, 0)), (0.24, (12, 0, 0)), (0.7, (12, 0, 2)))
+    a.rot("right_shin", (0, (18, 0, 0)), (0.24, (4, 0, 0)), (0.7, (6, 0, 0)))
+    a.rot("left_leg", (0, (0, 0, 0)), (0.24, (-4, 0, 0)), (0.7, (-8, 0, -2)))
+    a.rot("left_shin", (0, (0, 0, 0)), (0.7, (10, 0, 0)))
     a.sound(0.2, "polnoch:enemy.cloth").mark(0.24, "strike")
     return a
 

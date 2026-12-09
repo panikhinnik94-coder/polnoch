@@ -556,6 +556,41 @@ def build_parts(model: Model) -> list[Part]:
     return [make(bone, (0.0, 24.0, 0.0)) for bone in model.children(None)]
 
 
+def locate(model: Model, pose: dict, bone: str, point: tuple[float, float, float]) -> np.ndarray:
+    """Where a point of a bone (model space: pixels, y up) is in a pose: entity space, pixels — x as in the model, y up
+    from the ground, z forward (the way the body faces)."""
+    target = model.bones[bone]
+
+    def walk(part: Part, matrix: np.ndarray):
+        anim = pose.get(part.name, {})
+        offset = part.offset.copy()
+        if "position" in anim:
+            ax, ay, az = anim["position"]
+            offset += np.array([ax, -ay, az])
+        rotation = part.rotation.copy()
+        if "rotation" in anim:
+            rotation += np.radians(np.array(anim["rotation"]))
+        local = np.eye(4)
+        local[:3, 3] = offset
+        turn = np.eye(4)
+        turn[:3, :3] = rot_zyx(*rotation)
+        m = matrix @ local @ turn
+        if part.name == bone:
+            here = m @ np.array([point[0] - target.pivot[0], target.pivot[1] - point[1], point[2] - target.pivot[2], 1.0])
+            return np.array([here[0], 24.0 - here[1], -here[2]])
+        for child in part.children:
+            found = walk(child, m)
+            if found is not None:
+                return found
+        return None
+
+    for root in build_parts(model):
+        found = walk(root, np.eye(4))
+        if found is not None:
+            return found
+    raise ValueError(f"{model.name}: no bone {bone}")
+
+
 def cube_quads(cube: Cube, low: np.ndarray, size: np.ndarray, tex_w: int, tex_h: int):
     """The six faces of a box as the game builds them (ModelPart.Cube): corners (y down) and their UVs."""
     g = cube.inflate

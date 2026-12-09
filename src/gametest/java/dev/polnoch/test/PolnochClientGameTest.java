@@ -663,7 +663,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		context.takeScreenshot("polnoch-" + variant + "-enemy-chase");
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
-		context.waitTicks(2);
+		// The hold settled (its base animation blends in over a quarter of a second): the orderly's face, eye to eye.
+		context.waitTicks(8);
 		context.takeScreenshot("polnoch-" + variant + "-enemy-grabbed");
 		int pressed = context.computeOnClient(client -> ClientEnemies.presses());
 
@@ -1499,9 +1500,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		server.runCommand("effect clear " + me + " minecraft:night_vision");
-		context.runOnClient(client -> client.options.fov().set(fov));
 
-		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them (the HUD still hidden).
+		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them (the HUD still hidden,
+		// the field of view still narrow).
 		server.runCommand("polnoch trial role " + me + " out");
 		context.waitFor(client -> client.player != null && client.player.isSpectator(), TIMEOUT_TICKS);
 		context.waitFor(client -> client.getCameraEntity() != null && client.getCameraEntity() != client.player, TIMEOUT_TICKS);
@@ -1517,6 +1518,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> EnemyAnimations.gestureSeconds(holder, EnemyGesture.THROW) >= 0.3F, TIMEOUT_TICKS);
 		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-thrown");
 		context.getInput().pressKey(options -> options.keyToggleGui);
+		context.runOnClient(client -> client.options.fov().set(fov));
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
@@ -2208,14 +2210,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		/** The four sides: the front, its right side, the back, its left side (the camera is to the south). */
 		static final List<String> VIEWS = List.of("front", "right", "back", "left");
 		static final float[] YAWS = {0.0F, -90.0F, 180.0F, 90.0F};
-		/** Two frames of key poses for every group, one pose a model: "clip@seconds" (a walk: blocks). */
+		/**
+		 * Two frames of key poses for every group, one pose a model: "clip@seconds" (a walk or a run: blocks walked, just
+		 * past a foot coming down — a stride at its widest, not the legs passing each other).
+		 */
 		static final List<List<List<String>>> POSES = List.of(
-				List.of(List.of("walk@0.48", "attack@0.34", "scream@0.24", "search@0.55", "grab@0.35"),
-						List.of("run@0.7", "open@1.3", "listen@0.7", "stun@0.5", "throw@0.34")),
+				List.of(List.of("walk@0.1", "attack@0.34", "scream@0.3", "search@0.55", "grab@0.35"),
+						List.of("run@0.12", "open@1.3", "listen@0.7", "stun@0.5", "throw@0.34")),
 				List.of(List.of("smash@0.46", "listen@0.7", "attack@0.24", "steal@0.8", "attack@0.24"),
-						List.of("run@0.8", "scream@0.24", "ambush@0.6", "walk@0.45", "run@0.55")),
-				List.of(List.of("walk@0.5", "attack@0.39", "listen@0.7", "scream@0.24", "search@0.55"),
-						List.of("search@0.6", "run@0.8", "scream@0.24", "attack@0.34", "throw@0.4")));
+						List.of("run@0.12", "scream@0.3", "ambush@0.6", "walk@0.45", "run@0.08")),
+				List.of(List.of("walk@0.1", "attack@0.39", "listen@0.7", "scream@0.3", "search@0.55"),
+						List.of("search@0.6", "run@0.12", "scream@0.3", "attack@0.34", "throw@0.4")));
 		private static final int X0 = 72;
 		private static final int X1 = 104;
 		private static final int Z0 = 0;
@@ -2317,7 +2322,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 				Vec3 at = origin.add(first + SPACING * i, 0.0, ROW_Z);
 				enemy.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
-				enemy.face(0.0F);
+				enemy.face(towardCamera(enemy, camera(server)));
 				enemy.setLook(model.length > 1 ? model[1] : EnemyDefinition.DEFAULT_LOOK);
 				enemy.setShow("idle@0");
 				round.level().addFreshEntity(enemy);
@@ -2326,18 +2331,29 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		static void face(MinecraftServer server, float yaw) {
+			Vec3 camera = camera(server);
+
 			for (EnemyEntity enemy : SHOWN) {
-				enemy.face(yaw);
+				enemy.face(towardCamera(enemy, camera) + yaw);
 				enemy.setShow("idle@0");
 			}
+		}
+
+		/**
+		 * The yaw at which a dummy faces the camera: every model of the row is seen from the same side (turned only by
+		 * the yaw of the frame), not from the side the row puts it at.
+		 */
+		private static float towardCamera(EnemyEntity enemy, Vec3 camera) {
+			return (float) Math.toDegrees(Math.atan2(enemy.getX() - camera.x, camera.z - enemy.getZ()));
 		}
 
 		/** A pose for every model of the group (the second list of poses, or the first), from three-quarters. */
 		static void pose(MinecraftServer server, int group, int set) {
 			List<String> poses = POSES.get(group).get(set);
+			Vec3 camera = camera(server);
 
 			for (int i = 0; i < SHOWN.size(); i++) {
-				SHOWN.get(i).face(-30.0F);
+				SHOWN.get(i).face(towardCamera(SHOWN.get(i), camera) - 30.0F);
 				SHOWN.get(i).setShow(poses.get(i));
 			}
 		}
