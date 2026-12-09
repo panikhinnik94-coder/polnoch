@@ -135,5 +135,5 @@
 Клиент (`PolnochClient`): приём пакетов → тело (`ClientBody`) → взаимодействия → метки → скрытность (`ClientStealth`, клавиша
 дыхания) → враги (`ClientEnemies`) → снаряжение (`ClientGear`: клавиши N, R, K) → отрисовщики брошенных предметов,
 приманок; с этапа 8 — аниматоры врагов (`EnemyAnimations`) и рендерер каждого тела врага (`EnemyRenderer`) → панели HUD. С этапа 6 после снаряжения идут лобби (`ClientLobby`, клавиша J) и атмосфера
-(`ClientAtmosphere`), с этапа 9 — вид зоны (`ClientZone`), динамический свет (`ClientLights`), неисправные лампы (`LampFlicker`), помутнение (`Clouding`) и пост-эффекты (`ScreenEffects`, клавиша O), с этапа 12 — разметка редактора (`ClientMapEditor`, панель `MapEditorHud` перед экраном итогов), последней панелью — экран итогов (`ResultsHud`).
+(`ClientAtmosphere`), с этапа 9 — вид зоны (`ClientZone`), динамический свет (`ClientLights`), неисправные лампы (`LampFlicker`), помутнение (`Clouding`) и пост-эффекты (`ScreenEffects`, клавиша U), с этапа 12 — разметка редактора (`ClientMapEditor`, панель `MapEditorHud` перед экраном итогов), последней панелью — экран итогов (`ResultsHud`).
 Конфиг первым, потому что его читают остальные. Клиент (`PolnochClient`) регистрирует приём пакетов и HUD.

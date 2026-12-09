@@ -137,7 +137,7 @@
 (`AvatarRendererMixin`: чёрная кожа `textures/misc/shadow_skin.png`, без имени, без слоёв — ни брони, ни вещей в руках;
 признак — данные состояния рендера `polnoch:shadow`), уплывающие метки (`Clouding.drift` в `PingHud` и рамках «Эха»).
 
-**Настройки** (`fx.FxSettings`, файл `config/polnoch-client.json`; экран `fx.FxSettingsScreen` — клавиша O и кнопка
+**Настройки** (`fx.FxSettings`, файл `config/polnoch-client.json`; экран `fx.FxSettingsScreen` — клавиша U и кнопка
 «Эффекты» в лобби): сила эффектов (100–0 % по кругу), без мерцания, без тряски, простые эффекты. Числа — в BIBLE
 («Числа атмосферы»).
 

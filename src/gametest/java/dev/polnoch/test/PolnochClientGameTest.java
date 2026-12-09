@@ -1434,9 +1434,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch light clear " + roundId);
 		context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
 
-		// The lamp of Доктор Шелест, turned on the corridor.
+		// The lamp of Доктор Шелест, turned on the player eight blocks down the corridor (between the same fire doors).
 		server.runOnServer(s -> HospitalClientChecks.host(s, 70, 33, 90.0F, false));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 58, g, 33)), -90.0F, 6.0F);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33)), -90.0F, 6.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client) && ClientLights.litBlocks() > 20, TIMEOUT_TICKS);
 		// The lit sections are built again with the lamp's light (as for the host's frames of the hospital part).
 		context.waitTicks(25);
@@ -1611,7 +1611,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// The settings of the effects: their key, real clicks — strength down to half, no flicker, no shake, simple and
 		// back; wounded at half strength.
 		context.getInput().pressKey(ScreenEffects.settingsKey());
-		context.waitFor(client -> client.gui.screen() instanceof FxSettingsScreen, TIMEOUT_TICKS);
+
+		for (int tick = 0; tick < 40 && !context.computeOnClient(client -> client.gui.screen() instanceof FxSettingsScreen); tick++) {
+			context.waitTick();
+		}
+
+		String opened = context.computeOnClient(client -> client.gui.screen() == null ? "nothing" : client.gui.screen().getClass().getName());
+
+		if (!opened.equals(FxSettingsScreen.class.getName())) {
+			throw new AssertionError("the key of the effects opens their settings, it opened " + opened + " (another key on it?)");
+		}
+
 		context.waitTicks(5);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-settings");
 		context.clickScreenButton(FxSettingsScreen.STRENGTH);

@@ -101,7 +101,7 @@ public final class ScreenEffects {
 
 	public static void init() {
 		FxSettings.load();
-		settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(SETTINGS_KEY, InputConstants.Type.KEYBOARD, InputConstants.KEY_O,
+		settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(SETTINGS_KEY, InputConstants.Type.KEYBOARD, InputConstants.KEY_U,
 				ClientPings.category()));
 		ClientLifecycleEvents.CLIENT_STARTED.register(FxParams::register);
 		ClientTickEvents.END_CLIENT_TICK.register(ScreenEffects::tick);
@@ -114,7 +114,9 @@ public final class ScreenEffects {
 		});
 	}
 
-	/** The key of the settings of the effects (O). */
+	/**
+	 * The key of the settings of the effects (U: O opens the game's own list of friends in 26.x, the client test found).
+	 */
 	public static KeyMapping settingsKey() {
 		return settingsKey;
 	}
