@@ -23,7 +23,8 @@
 			"dev.polnoch.test.RoomGraphGameTests",
 			"dev.polnoch.test.MapEditorGameTests",
 			"dev.polnoch.test.NightlyGameTests",
-			"dev.polnoch.test.MenagerieGameTests"
+			"dev.polnoch.test.MenagerieGameTests",
+			"dev.polnoch.test.EnemyModelGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

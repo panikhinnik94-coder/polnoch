@@ -22,8 +22,9 @@ the eye would call another picture; a changed line of small text may pass under 
 purpose is still looked at by eye, and its reference is updated (--update) once it is accepted.
 
 Frames a stage changes on purpose are listed in tools/ci/screenshots/review.txt: they are printed whatever their
-difference, until the stage is accepted, the references are updated and the list is emptied. A line "*" prints every
-frame (to look through all of them before updating the references).
+difference, until the stage is accepted, the references are updated and the list is emptied. A line may be a pattern
+(prod/turntable-* prints every frame of the turntable of the prod run); a line "*" prints every frame (to look through
+all of them before updating the references).
 
 The script never fails the job: it reports. Updating references: extract the printed frames of a green run from its
 log (tools/ci/print_images.py --extract LOG DIR: the pictures are named ...compared__polnoch-<variant>-<name>.jpg), look
@@ -34,6 +35,7 @@ frames that were not printed keep theirs. Downloaded screenshots of a run (the a
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import itertools
 import json
 import re
@@ -226,7 +228,7 @@ def compare(directories: list[Path], print_frames: bool, report: Path | None) ->
             continue
         mean, share, diff = difference(small(path), small(reference))
         differs = mean > tolerance["mean"] or share > tolerance["share"]
-        status = "DIFFERS" if differs else "REVIEW" if key in review or "*" in review else "same"
+        status = "DIFFERS" if differs else "REVIEW" if any(fnmatch.fnmatchcase(key, line) for line in review) else "same"
         rows.append((key, status, mean, share, tolerance))
         if status != "same":
             to_print.append((key, path, reference, diff))

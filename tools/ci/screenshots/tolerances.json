@@ -153,7 +153,7 @@
    "share": 2.0,
    "seen": [
     3.05,
-    0.18
+    0.2
    ]
   },
   "pack/gear-cricket": {
@@ -321,7 +321,7 @@
    "share": 2.0,
    "seen": [
     2.09,
-    0.06
+    0.08
    ]
   },
   "pack/slice-alarm": {
@@ -516,6 +516,14 @@
     3.18
    ]
   },
+  "pack/turntable-orderly-nv": {
+   "mean": 4.1,
+   "share": 2.0,
+   "seen": [
+    2.41,
+    0.03
+   ]
+  },
   "prod/body-door-ajar": {
    "mean": 11.6,
    "share": 5.2,
@@ -605,10 +613,10 @@
    ]
   },
   "prod/enemy-dummy": {
-   "mean": 5.5,
+   "mean": 6.6,
    "share": 2.0,
    "seen": [
-    3.36,
+    4.06,
     0.33
    ]
   },
@@ -774,10 +782,10 @@
   },
   "prod/gear-shocker": {
    "mean": 13.3,
-   "share": 6.8,
+   "share": 7.0,
    "seen": [
     8.57,
-    4.21
+    4.35
    ]
   },
   "prod/gear-snare": {
@@ -828,12 +836,28 @@
     0.03
    ]
   },
+  "prod/menagerie-parade": {
+   "mean": 3.5,
+   "share": 2.0,
+   "seen": [
+    2.01,
+    0.02
+   ]
+  },
   "prod/menagerie-traps": {
    "mean": 3.8,
    "share": 2.0,
    "seen": [
     2.18,
     0.03
+   ]
+  },
+  "prod/menagerie-whisperer": {
+   "mean": 3.7,
+   "share": 2.0,
+   "seen": [
+    2.16,
+    0.02
    ]
   },
   "prod/slice-alarm": {
@@ -1042,6 +1066,38 @@
    "seen": [
     11.83,
     6.06
+   ]
+  },
+  "prod/turntable-hosts-nv": {
+   "mean": 4.1,
+   "share": 2.0,
+   "seen": [
+    2.41,
+    0.03
+   ]
+  },
+  "prod/turntable-orderly-nv": {
+   "mean": 4.1,
+   "share": 2.0,
+   "seen": [
+    2.39,
+    0.01
+   ]
+  },
+  "prod/turntable-roster-nv": {
+   "mean": 4.2,
+   "share": 2.0,
+   "seen": [
+    2.48,
+    0.0
+   ]
+  },
+  "prod/turntable-thrown": {
+   "mean": 3.6,
+   "share": 2.0,
+   "seen": [
+    2.09,
+    0.0
    ]
   },
   "prod/world": {

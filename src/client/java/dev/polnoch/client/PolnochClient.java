@@ -2,6 +2,7 @@ package dev.polnoch.client;
 
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.resources.Identifier;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -14,8 +15,8 @@ import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
 import dev.polnoch.client.broadcast.ClientBroadcast;
-import dev.polnoch.client.enemy.CrawlerRenderer;
-import dev.polnoch.client.enemy.OrderlyRenderer;
+import dev.polnoch.client.enemy.EnemyAnimations;
+import dev.polnoch.client.enemy.EnemyRenderer;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.hud.BodyHud;
 import dev.polnoch.client.hud.BroadcastHud;
@@ -33,6 +34,7 @@ import dev.polnoch.client.interaction.ClientInteraction;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.stealth.ClientStealth;
+import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.net.DebugStatePayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.registry.PolnochEntities;
@@ -60,12 +62,13 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientBroadcast.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.GADGET, ThrownItemRenderer::new);
-		EntityRendererRegistry.register(PolnochEntities.ORDERLY, OrderlyRenderer::new);
-		EntityRendererRegistry.register(PolnochEntities.SHELEST, OrderlyRenderer::shelest);
-		EntityRendererRegistry.register(PolnochEntities.BRUTE, OrderlyRenderer::brute);
-		EntityRendererRegistry.register(PolnochEntities.LISTENER, OrderlyRenderer::listener);
-		EntityRendererRegistry.register(PolnochEntities.CRAWLER, CrawlerRenderer::new);
-		EntityRendererRegistry.register(PolnochEntities.WHISPERER, OrderlyRenderer::whisperer);
+		// Stage 8: every enemy body wears its own model, animations and textures (assets/polnoch/bodies/<body>.json).
+		EnemyAnimations.init();
+
+		for (Identifier body : EnemyDefinition.BODIES) {
+			EntityRendererRegistry.register(PolnochEntities.enemyBody(body), context -> EnemyRenderer.of(context, body));
+		}
+
 		EntityRendererRegistry.register(PolnochEntities.CAMERA_EYE, NoopRenderer::new);
 
 		DebugHud.register();

@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:crawler",
+  "animations": "polnoch:crawler",
+  "texture": "polnoch:textures/entity/crawler.png",
+  "glow": "polnoch:textures/entity/crawler_glow.png",
+  "shadow": 0.6
+}

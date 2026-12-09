@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:brute",
+  "animations": "polnoch:brute",
+  "texture": "polnoch:textures/entity/brute.png",
+  "glow": "polnoch:textures/entity/brute_glow.png",
+  "shadow": 0.75
+}

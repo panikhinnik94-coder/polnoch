@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:huntsman",
+  "animations": "polnoch:huntsman",
+  "texture": "polnoch:textures/entity/huntsman.png",
+  "glow": "polnoch:textures/entity/huntsman_glow.png",
+  "shadow": 0.45
+}

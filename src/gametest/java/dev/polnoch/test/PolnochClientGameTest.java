@@ -30,6 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +42,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.BodyState;
@@ -53,6 +55,7 @@ import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.editor.ClientMapEditor;
 import dev.polnoch.client.enemy.ClientEnemies;
+import dev.polnoch.client.enemy.EnemyAnimations;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
 import dev.polnoch.client.hud.PingHud;
@@ -72,6 +75,7 @@ import dev.polnoch.enemy.EnemyActivity;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyEntity;
+import dev.polnoch.enemy.EnemyGesture;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.gear.Loadout;
 import dev.polnoch.gear.Loot;
@@ -156,6 +160,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
+			playTurntable(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
 		}
 
@@ -658,7 +663,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		context.takeScreenshot("polnoch-" + variant + "-enemy-chase");
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
-		context.waitTicks(2);
+		// The hold settled (its base animation blends in over a quarter of a second): the orderly's face, eye to eye.
+		context.waitTicks(8);
 		context.takeScreenshot("polnoch-" + variant + "-enemy-grabbed");
 		int pressed = context.computeOnClient(client -> ClientEnemies.presses());
 
@@ -1411,6 +1417,124 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		Polnoch.LOGGER.info("Menagerie ({}): the brute, the listener, the crawler, the whisperer, the orderly of every zone, the traps, a camera", variant);
 	}
 
+	/**
+	 * Stage 8, «вертушка»: every model of the enemies in a studio built beside «Зверинец» — a grey room lit all through —
+	 * five at a time ({@link TurntableClientChecks#GROUPS}): from the front, its right side, the back and its left side;
+	 * in the dark, where only what glows on them shows; through the night vision device; then in key poses of their
+	 * animations. The models are dummies without a mind, each holding a pose ({@code show}); the player stays in play (the
+	 * night vision device is theirs; «Шептун» shows in the light frames because they also have the game's night vision).
+	 * Then, out of play, the player watches from the side as an orderly grabs the test teammate in a pen of the menagerie
+	 * and throws them: the teammate's body moves with its animation (held, then flung). The frames are Full HD with the HUD
+	 * hidden, all but the night vision one: its filter is a panel of the HUD, which is laid out for the test window.
+	 */
+	private static void playTurntable(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runOnServer(s -> TestPlayers.join(s, TEAMMATE));
+		server.runCommand("polnoch trial start menagerie @a 702 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		server.runOnServer(MenagerieClientChecks::closet);
+		context.waitFor(client -> ClientGear.inPlay(client.player), TIMEOUT_TICKS);
+		server.runOnServer(TurntableClientChecks::build);
+		teleport(server, dimension, server.computeOnServer(TurntableClientChecks::camera), 180.0F, TurntableClientChecks.PITCH);
+		server.runCommand("polnoch gear battery " + me + " 100");
+		int fov = context.computeOnClient(client -> client.options.fov().get());
+		context.runOnClient(client -> client.options.fov().set(TurntableClientChecks.FOV));
+		// The models alone: no panels, no hand — the key of F1 (the night vision frame shows the device's filter, a part of
+		// the HUD, so the HUD comes back for it).
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		context.waitTicks(40);
+
+		for (int group = 0; group < TurntableClientChecks.GROUPS.size(); group++) {
+			int index = group;
+			String name = TurntableClientChecks.GROUP_NAMES.get(group);
+			server.runCommand("effect give " + me + " minecraft:night_vision infinite 0 true");
+			server.runOnServer(s -> TurntableClientChecks.lineup(s, index));
+			int count = TurntableClientChecks.GROUPS.get(group).size();
+			context.waitFor(client -> TurntableClientChecks.seen(client) == count, TIMEOUT_TICKS);
+
+			for (int view = 0; view < TurntableClientChecks.VIEWS.size(); view++) {
+				float yaw = TurntableClientChecks.YAWS[view];
+				server.runOnServer(s -> TurntableClientChecks.face(s, yaw));
+				context.waitTicks(12);
+				TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-" + name + "-" + TurntableClientChecks.VIEWS.get(view));
+			}
+
+			// The dark: only what glows on them shows (and «Шептун» not at all).
+			server.runOnServer(s -> TurntableClientChecks.face(s, 0.0F));
+			server.runCommand("effect clear " + me + " minecraft:night_vision");
+			server.runOnServer(s -> TurntableClientChecks.lights(s, false));
+			// The light of a few thousand blocks reaches the client in light updates: give them time.
+			context.waitTicks(30);
+			TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-" + name + "-dark");
+			context.getInput().pressKey(ClientGear.nightVisionKey());
+			context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+			context.getInput().pressKey(options -> options.keyToggleGui);
+			context.waitTicks(15);
+			// The window's own size: the filter is a panel of the HUD, laid out for the window, not for a larger frame.
+			context.takeScreenshot("polnoch-" + variant + "-turntable-" + name + "-nv");
+			context.getInput().pressKey(options -> options.keyToggleGui);
+			context.getInput().pressKey(ClientGear.nightVisionKey());
+			context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+			server.runOnServer(s -> TurntableClientChecks.lights(s, true));
+			server.runCommand("effect give " + me + " minecraft:night_vision infinite 0 true");
+			context.waitTicks(30);
+
+			// Key poses of their animations, from three-quarters.
+			for (int set = 0; set < 2; set++) {
+				int poses = set;
+				server.runOnServer(s -> TurntableClientChecks.pose(s, index, poses));
+				context.waitTicks(12);
+				TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-" + name + "-pose" + (set + 1));
+			}
+
+			Polnoch.LOGGER.info("Turntable ({}), {}:\n{}", variant, name, context.computeOnClient(client -> EnemyAnimations.describe()));
+			server.runOnServer(TurntableClientChecks::clear);
+			context.waitFor(client -> TurntableClientChecks.seen(client) == 0, TIMEOUT_TICKS);
+		}
+
+		server.runCommand("effect clear " + me + " minecraft:night_vision");
+
+		// Out of play: an orderly grabs the teammate in the whisperer's pen (lit) and throws them (the HUD still hidden,
+		// the field of view still narrow).
+		server.runCommand("polnoch trial role " + me + " out");
+		context.waitFor(client -> client.player != null && client.player.isSpectator(), TIMEOUT_TICKS);
+		context.waitFor(client -> client.getCameraEntity() != null && client.getCameraEntity() != client.player, TIMEOUT_TICKS);
+		server.runOnServer(TurntableClientChecks::demolish);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 61, 1, 5)), 90.0F, 8.0F);
+		context.waitTicks(40);
+		context.waitFor(client -> client.getCameraEntity() == client.player, TIMEOUT_TICKS);
+		int holder = server.computeOnServer(TurntableClientChecks::grabScene);
+		server.waitFor(s -> TurntableClientChecks.teammateGrabbed(s), TIMEOUT_TICKS);
+		context.waitFor(client -> TurntableClientChecks.teammateHeld(client), TIMEOUT_TICKS);
+		context.waitTicks(12);
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-grabbed");
+		context.waitFor(client -> EnemyAnimations.gestureSeconds(holder, EnemyGesture.THROW) >= 0.3F, TIMEOUT_TICKS);
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-thrown");
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		context.runOnClient(client -> client.options.fov().set(fov));
+
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Turntable ({}): {} models from four sides, in the dark and through night vision, in key poses; a grab and a throw",
+				variant, TurntableClientChecks.GROUPS.stream().mapToInt(List::size).sum());
+	}
+
 	/** Puts the player who watches at a cell of the menagerie's floor, waits for an enemy's entity if one is named, takes a screenshot. */
 	private static void watch(ClientGameTestContext context, TestServerContext server, String dimension, String variant, String name, int x, int z,
 			float yaw, float pitch, net.minecraft.world.entity.EntityType<?> enemy) {
@@ -2063,6 +2187,217 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static boolean seen(Minecraft client, net.minecraft.world.entity.EntityType<?> type) {
 			return client.level != null && client.player != null && client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(24.0))
 					.stream().anyMatch(entity -> entity.getType() == type);
+		}
+	}
+
+	/**
+	 * Server-side setup of the turntable (stage 8): a studio built in the instance beside the menagerie's plan (map x 72–104,
+	 * z 0–20; the plan ends at x 63) — light grey walls, a stone floor, the air of the room all light blocks; and dummies of
+	 * every model in a row along x, five at a time, frozen in a pose.
+	 */
+	static final class TurntableClientChecks {
+		static final int FOV = 50;
+		static final float PITCH = 4.0F;
+		/** The frames are looked at against the art guide pixel by pixel: Full HD, not the test window's 854x480. */
+		static final int FILM_WIDTH = 1920;
+		static final int FILM_HEIGHT = 1080;
+		/** The models: a body, or a body and its look ("orderly:rust"). */
+		static final List<List<String>> GROUPS = List.of(
+				List.of("orderly", "orderly:rust", "orderly:silence", "orderly:depth", "orderly:pines"),
+				List.of("brute", "listener", "crawler", "whisperer", "hound"),
+				List.of("shelest", "stoker", "librarian", "machinist", "huntsman"));
+		static final List<String> GROUP_NAMES = List.of("orderly", "roster", "hosts");
+		/** The four sides: the front, its right side, the back, its left side (the camera is to the south). */
+		static final List<String> VIEWS = List.of("front", "right", "back", "left");
+		static final float[] YAWS = {0.0F, -90.0F, 180.0F, 90.0F};
+		/**
+		 * Two frames of key poses for every group, one pose a model: "clip@seconds" (a walk or a run: blocks walked, just
+		 * past a foot coming down — a stride at its widest, not the legs passing each other).
+		 */
+		static final List<List<List<String>>> POSES = List.of(
+				List.of(List.of("walk@0.1", "attack@0.34", "scream@0.3", "search@0.55", "grab@0.35"),
+						List.of("run@0.12", "open@1.3", "listen@0.7", "stun@0.5", "throw@0.34")),
+				List.of(List.of("smash@0.46", "listen@0.7", "attack@0.24", "steal@0.8", "attack@0.24"),
+						List.of("run@0.12", "scream@0.3", "ambush@0.6", "walk@0.45", "run@0.08")),
+				List.of(List.of("walk@0.1", "attack@0.39", "listen@0.7", "scream@0.3", "search@0.55"),
+						List.of("search@0.6", "run@0.12", "scream@0.3", "attack@0.34", "throw@0.4")));
+		private static final int X0 = 72;
+		private static final int X1 = 104;
+		private static final int Z0 = 0;
+		private static final int Z1 = 20;
+		private static final int TOP = 8;
+		/** The row of models and where the camera stands. */
+		private static final double ROW_Z = 6.5;
+		private static final double CAMERA_Z = 14.0;
+		private static final double SPACING = 2.3;
+		private static final List<EnemyEntity> SHOWN = new java.util.ArrayList<>();
+
+		/** A frame of the turntable at Full HD (the HUD hidden: its panels are laid out for the window). */
+		static void film(ClientGameTestContext context, String name) {
+			context.takeScreenshot(TestScreenshotOptions.of(name).withSize(FILM_WIDTH, FILM_HEIGHT));
+		}
+
+		private TurntableClientChecks() {
+		}
+
+		static void build(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			ServerLevel level = round.level();
+			BlockState wall = block("minecraft:light_gray_concrete");
+			BlockState floor = block("minecraft:polished_andesite");
+
+			for (int x = X0; x <= X1; x++) {
+				for (int z = Z0; z <= Z1; z++) {
+					for (int y = 0; y <= TOP; y++) {
+						boolean shell = x == X0 || x == X1 || z == Z0 || z == Z1 || y == TOP;
+						BlockState state = y == 0 ? floor : shell ? wall : light(true);
+						level.setBlock(round.toWorld(new BlockPos(x, y, z)), state, 2);
+					}
+				}
+			}
+		}
+
+		private static BlockState block(String text) {
+			try {
+				return net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
+			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+				throw new AssertionError(text + ": " + e.getMessage(), e);
+			}
+		}
+
+		private static BlockState light(boolean on) {
+			return on ? net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 15)
+					: net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		}
+
+		/** The air of the room: all light, or dark. */
+		static void lights(MinecraftServer server, boolean on) {
+			Round round = StealthClientChecks.round(server);
+
+			for (int x = X0 + 1; x < X1; x++) {
+				for (int z = Z0 + 1; z < Z1; z++) {
+					for (int y = 1; y < TOP; y++) {
+						round.level().setBlock(round.toWorld(new BlockPos(x, y, z)), light(on), 2);
+					}
+				}
+			}
+		}
+
+		/** Takes the studio down again (the instance keeps nothing of it for later rounds). */
+		static void demolish(MinecraftServer server) {
+			clear(server);
+			Round round = StealthClientChecks.round(server);
+
+			for (int x = X0; x <= X1; x++) {
+				for (int z = Z0; z <= Z1; z++) {
+					for (int y = 0; y <= TOP; y++) {
+						round.level().setBlock(round.toWorld(new BlockPos(x, y, z)), light(false), 2);
+					}
+				}
+			}
+		}
+
+		/** Where the camera stands: in front of the middle of the row. */
+		static Vec3 camera(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			Vec3 origin = Vec3.atLowerCornerOf(round.toWorld(new BlockPos(0, 1, 0)));
+			return origin.add((X0 + X1 + 1) / 2.0, 0.0, CAMERA_Z);
+		}
+
+		/** The models of a group in a row, facing the camera, standing still. */
+		static void lineup(MinecraftServer server, int group) {
+			clear(server);
+			Round round = StealthClientChecks.round(server);
+			List<String> models = GROUPS.get(group);
+			Vec3 origin = Vec3.atLowerCornerOf(round.toWorld(new BlockPos(0, 1, 0)));
+			double first = (X0 + X1 + 1) / 2.0 - SPACING * (models.size() - 1) / 2.0;
+
+			for (int i = 0; i < models.size(); i++) {
+				String[] model = models.get(i).split(":");
+				EnemyEntity enemy = PolnochEntities.enemyBody(Polnoch.id(model[0])).create(round.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+
+				if (enemy == null) {
+					throw new AssertionError("no entity for " + models.get(i));
+				}
+
+				Vec3 at = origin.add(first + SPACING * i, 0.0, ROW_Z);
+				enemy.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+				enemy.face(towardCamera(enemy, camera(server)));
+				enemy.setLook(model.length > 1 ? model[1] : EnemyDefinition.DEFAULT_LOOK);
+				enemy.setShow("idle@0");
+				round.level().addFreshEntity(enemy);
+				SHOWN.add(enemy);
+			}
+		}
+
+		static void face(MinecraftServer server, float yaw) {
+			Vec3 camera = camera(server);
+
+			for (EnemyEntity enemy : SHOWN) {
+				enemy.face(towardCamera(enemy, camera) + yaw);
+				enemy.setShow("idle@0");
+			}
+		}
+
+		/**
+		 * The yaw at which a dummy faces the camera: every model of the row is seen from the same side (turned only by
+		 * the yaw of the frame), not from the side the row puts it at.
+		 */
+		private static float towardCamera(EnemyEntity enemy, Vec3 camera) {
+			return (float) Math.toDegrees(Math.atan2(enemy.getX() - camera.x, camera.z - enemy.getZ()));
+		}
+
+		/** A pose for every model of the group (the second list of poses, or the first), from three-quarters. */
+		static void pose(MinecraftServer server, int group, int set) {
+			List<String> poses = POSES.get(group).get(set);
+			Vec3 camera = camera(server);
+
+			for (int i = 0; i < SHOWN.size(); i++) {
+				SHOWN.get(i).face(towardCamera(SHOWN.get(i), camera) - 30.0F);
+				SHOWN.get(i).setShow(poses.get(i));
+			}
+		}
+
+		static void clear(MinecraftServer server) {
+			SHOWN.forEach(EnemyEntity::discard);
+			SHOWN.clear();
+		}
+
+		/** How many dummies of the studio the client has. */
+		static int seen(Minecraft client) {
+			return client.level == null || client.player == null ? -1 : client.level.getEntitiesOfClass(EnemyEntity.class,
+					client.player.getBoundingBox().inflate(24.0), enemy -> !enemy.show().isEmpty()).size();
+		}
+
+		/**
+		 * The teammate in the lit pen of the whisperer, an orderly two blocks north of them looking their way: it sees
+		 * them, comes and grabs them. Returns the orderly's entity id.
+		 */
+		static int grabScene(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			ServerPlayer mate = server.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate == null) {
+				throw new AssertionError("the test teammate is not on the server");
+			}
+
+			Vec3 spot = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(57, 1, 6)));
+			mate.snapTo(spot.x, spot.y, spot.z, 180.0F, 0.0F);
+			// Full light on them: seen at once.
+			round.level().setBlockAndUpdate(round.toWorld(new BlockPos(57, 3, 6)), net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState());
+			BlockPos post = round.toWorld(new BlockPos(57, 1, 3));
+			return round.enemies().spawn(EnemyDefinition.ORDERLY, List.of(post), Vec3.atBottomCenterOf(post), 0.0F)
+					.orElseThrow(() -> new AssertionError("the orderly did not appear")).mob().getId();
+		}
+
+		static boolean teammateGrabbed(MinecraftServer server) {
+			return StealthClientChecks.round(server).enemies().grabbed(TestPlayers.uuid(TEAMMATE));
+		}
+
+		/** The client sees the teammate held. */
+		static boolean teammateHeld(Minecraft client) {
+			return client.level != null && client.level.players().stream().anyMatch(player -> player.getName().getString().equals(TEAMMATE)
+					&& ClientBody.state(player).map(BodyState::grabbed).orElse(false));
 		}
 	}
 

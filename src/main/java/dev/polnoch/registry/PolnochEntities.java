@@ -1,5 +1,10 @@
 package dev.polnoch.registry;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -94,6 +99,54 @@ public final class PolnochEntities {
 					.noLootTable());
 
 	/**
+	 * Stage 8: Кочегар, the host of «Ржавчина» (stage 16) — as broad as «Громила», a furnace in his chest. His body is ready;
+	 * his behaviour comes with his zone. Never saved.
+	 */
+	public static final EntityType<EnemyEntity> STOKER = register("stoker",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.9F, 1.95F)
+					.eyeHeight(1.7F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/** Stage 8: Библиотекарша, the host of «Тишина» (stage 17): tall and thin. Never saved. */
+	public static final EntityType<EnemyEntity> LIBRARIAN = register("librarian",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.6F, 1.95F)
+					.eyeHeight(1.8F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/** Stage 8: Машинист, the host of «Глубина» (stage 18). Never saved. */
+	public static final EntityType<EnemyEntity> MACHINIST = register("machinist",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.7F, 1.95F)
+					.eyeHeight(1.74F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/** Stage 8: Егерь, the host of «Сосны» (stage 19). Never saved. */
+	public static final EntityType<EnemyEntity> HUNTSMAN = register("huntsman",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.6F, 1.95F)
+					.eyeHeight(1.74F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/** Stage 8: a dog of Егерь (stage 19): low and long. Never saved. */
+	public static final EntityType<EnemyEntity> HOUND = register("hound",
+			EntityType.Builder.<EnemyEntity>of(EnemyEntity::new, MobCategory.MONSTER)
+					.sized(0.7F, 0.9F)
+					.eyeHeight(0.75F)
+					.clientTrackingRange(10)
+					.noSave()
+					.noLootTable());
+
+	/**
 	 * The eye of a surveillance camera (stage 7): nothing to see, only a place and a direction a player who dropped out
 	 * looks from when they watch the cameras. Never saved — the round puts its cameras up and takes them down.
 	 */
@@ -118,28 +171,51 @@ public final class PolnochEntities {
 					.noSave()
 					.noLootTable());
 
+	private static final Map<Identifier, EntityType<EnemyEntity>> ENEMY_BODIES = enemyBodies();
+
 	private PolnochEntities() {
 	}
 
-	/** The body of an enemy by the {@code body} of its file: Доктор Шелест and the enemies of stage 7 have their own. */
+	private static Map<Identifier, EntityType<EnemyEntity>> enemyBodies() {
+		Map<Identifier, EntityType<EnemyEntity>> out = new LinkedHashMap<>();
+		out.put(EnemyDefinition.ORDERLY, ORDERLY);
+		out.put(EnemyDefinition.SHELEST, SHELEST);
+		out.put(EnemyDefinition.BRUTE, BRUTE);
+		out.put(EnemyDefinition.LISTENER, LISTENER);
+		out.put(EnemyDefinition.CRAWLER, CRAWLER);
+		out.put(EnemyDefinition.WHISPERER, WHISPERER);
+		out.put(EnemyDefinition.STOKER, STOKER);
+		out.put(EnemyDefinition.LIBRARIAN, LIBRARIAN);
+		out.put(EnemyDefinition.MACHINIST, MACHINIST);
+		out.put(EnemyDefinition.HUNTSMAN, HUNTSMAN);
+		out.put(EnemyDefinition.HOUND, HOUND);
+
+		if (!out.keySet().equals(new LinkedHashSet<>(EnemyDefinition.BODIES))) {
+			throw new IllegalStateException("Every body of EnemyDefinition.BODIES needs an entity type: " + EnemyDefinition.BODIES);
+		}
+
+		return out;
+	}
+
+	/** The body of an enemy by the {@code body} of its file: every body of {@link EnemyDefinition#BODIES} has its own type. */
 	public static EntityType<EnemyEntity> enemyBody(Identifier body) {
-		if (body.equals(EnemyDefinition.SHELEST)) {
-			return SHELEST;
+		return ENEMY_BODIES.getOrDefault(body, ORDERLY);
+	}
+
+	/** The body of an entity type of an enemy, the other way round ({@code polnoch:orderly} ...). */
+	public static Identifier bodyOf(EntityType<?> type) {
+		for (Map.Entry<Identifier, EntityType<EnemyEntity>> entry : ENEMY_BODIES.entrySet()) {
+			if (entry.getValue() == type) {
+				return entry.getKey();
+			}
 		}
 
-		if (body.equals(EnemyDefinition.BRUTE)) {
-			return BRUTE;
-		}
+		return EnemyDefinition.ORDERLY;
+	}
 
-		if (body.equals(EnemyDefinition.LISTENER)) {
-			return LISTENER;
-		}
-
-		if (body.equals(EnemyDefinition.CRAWLER)) {
-			return CRAWLER;
-		}
-
-		return body.equals(EnemyDefinition.WHISPERER) ? WHISPERER : ORDERLY;
+	/** Every enemy body's entity type, in the order of {@link EnemyDefinition#BODIES}. */
+	public static List<EntityType<EnemyEntity>> enemyTypes() {
+		return List.copyOf(ENEMY_BODIES.values());
 	}
 
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -149,12 +225,10 @@ public final class PolnochEntities {
 
 	/** Loads the class (which registers the entity types), gives the enemy its attributes, returns how many types there are. */
 	static int init() {
-		FabricDefaultAttributeRegistry.register(ORDERLY, EnemyEntity.createAttributes());
-		FabricDefaultAttributeRegistry.register(SHELEST, EnemyEntity.createAttributes());
-		FabricDefaultAttributeRegistry.register(BRUTE, EnemyEntity.createAttributes());
-		FabricDefaultAttributeRegistry.register(LISTENER, EnemyEntity.createAttributes());
-		FabricDefaultAttributeRegistry.register(CRAWLER, EnemyEntity.createAttributes());
-		FabricDefaultAttributeRegistry.register(WHISPERER, EnemyEntity.createAttributes());
-		return 9;
+		for (EntityType<EnemyEntity> type : ENEMY_BODIES.values()) {
+			FabricDefaultAttributeRegistry.register(type, EnemyEntity.createAttributes());
+		}
+
+		return ENEMY_BODIES.size() + 3;
 	}
 }

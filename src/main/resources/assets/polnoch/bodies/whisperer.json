@@ -1,0 +1,8 @@
+{
+  "model": "polnoch:whisperer",
+  "animations": "polnoch:whisperer",
+  "texture": "polnoch:textures/entity/whisperer.png",
+  "glow": "polnoch:textures/entity/whisperer_glow.png",
+  "shadow": 0.35,
+  "night_vision_only": true
+}

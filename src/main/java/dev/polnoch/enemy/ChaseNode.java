@@ -74,6 +74,8 @@ final class ChaseNode {
 			brain.windupGrab = brain.grabs() && brain.grabCooldown == 0 && brain.enemies.mayGrab(brain.target);
 			brain.enemies.swingStarted(brain, brain.target, brain.windup);
 			mob.swingForAttack(InteractionHand.MAIN_HAND);
+			// Stage 8: the swing of its animation, stretched to the windup so it lands with the hit.
+			mob.gesture(EnemyGesture.ATTACK, brain.windup);
 			brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.CREAKING_ATTACK, SoundSource.HOSTILE, 1.0F, 0.8F);
 			brain.activity = EnemyActivity.WINDUP;
 		}

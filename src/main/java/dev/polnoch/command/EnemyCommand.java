@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -14,16 +15,22 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.enemy.EnemyEntity;
+import dev.polnoch.enemy.model.AnimationSet;
+import dev.polnoch.enemy.model.EntityModels;
+import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundState;
 import dev.polnoch.trial.TrialException;
@@ -35,6 +42,8 @@ import dev.polnoch.trial.TrialException;
  * spawn [type] [route [round]]   an enemy where you stand, facing your way (a post), or on a patrol route of the map
  * list [round]                   the enemies of the round: state, where, whom they hunt
  * clear [round]                  removes every enemy of the round
+ * pose targets animation [s]     stage 8: the enemies hold an animation, over and over, or stopped at {@code s} seconds
+ *                                ({@code none}: back to what they do) — to look at a model and its moves
  * </pre>
  *
  * Works on the given round, else on your round, else on the only round of the server.
@@ -42,6 +51,11 @@ import dev.polnoch.trial.TrialException;
 public final class EnemyCommand {
 	private static final SuggestionProvider<CommandSourceStack> ENEMIES = (context, builder) ->
 			SharedSuggestionProvider.suggest(ContentManager.ENEMY.entries().keySet().stream().map(Identifier::toString), builder);
+	private static final String NONE = "none";
+	/** Stage 8: every animation any body has, and "none". */
+	private static final SuggestionProvider<CommandSourceStack> ANIMATIONS = (context, builder) -> SharedSuggestionProvider.suggest(
+			java.util.stream.Stream.concat(java.util.stream.Stream.of(NONE),
+					EntityModels.get().animations().values().stream().flatMap(set -> set.clips().keySet().stream())).distinct().sorted(), builder);
 
 	private EnemyCommand() {
 	}
@@ -65,7 +79,54 @@ public final class EnemyCommand {
 				.then(Commands.literal("clear")
 						.executes(context -> clear(context, null))
 						.then(Commands.argument("round", IntegerArgumentType.integer(1))
-								.executes(context -> clear(context, IntegerArgumentType.getInteger(context, "round")))));
+								.executes(context -> clear(context, IntegerArgumentType.getInteger(context, "round")))))
+				.then(Commands.literal("pose")
+						.then(Commands.argument("targets", EntityArgument.entities())
+								.then(Commands.argument("animation", StringArgumentType.word()).suggests(ANIMATIONS)
+										.executes(context -> pose(context, StringArgumentType.getString(context, "animation"), -1.0F))
+										.then(Commands.argument("seconds", FloatArgumentType.floatArg(0.0F, 60.0F))
+												.executes(context -> pose(context, StringArgumentType.getString(context, "animation"),
+														FloatArgumentType.getFloat(context, "seconds")))))));
+	}
+
+	/** Stage 8: an enemy holds an animation (or "none" lets it go). */
+	private static int pose(CommandContext<CommandSourceStack> context, String animation, float seconds) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		int posed = 0;
+
+		for (Entity entity : EntityArgument.getEntities(context, "targets")) {
+			if (!(entity instanceof EnemyEntity enemy)) {
+				continue;
+			}
+
+			if (NONE.equals(animation)) {
+				enemy.setShow("");
+				posed++;
+				continue;
+			}
+
+			Identifier body = PolnochEntities.bodyOf(enemy.getType());
+			Optional<AnimationSet> set = EntityModels.get().animationsOf(body);
+
+			if (set.isEmpty() || !set.get().has(animation)) {
+				String known = set.map(found -> String.join(", ", found.clips().keySet().stream().sorted().toList())).orElse("");
+				source.sendFailure(Component.translatable("commands.polnoch.enemy.pose.unknown", animation, body.toString(), known));
+				return 0;
+			}
+
+			enemy.setShow(seconds < 0 ? animation : animation + "@" + String.format(Locale.ROOT, "%.3f", seconds));
+			posed++;
+		}
+
+		if (posed == 0) {
+			source.sendFailure(Component.translatable("commands.polnoch.enemy.pose.nobody"));
+			return 0;
+		}
+
+		int count = posed;
+		source.sendSuccess(() -> NONE.equals(animation) ? Component.translatable("commands.polnoch.enemy.pose.cleared", count)
+				: Component.translatable("commands.polnoch.enemy.pose.done", count, animation), true);
+		return posed;
 	}
 
 	private static Identifier type(CommandContext<CommandSourceStack> context) {

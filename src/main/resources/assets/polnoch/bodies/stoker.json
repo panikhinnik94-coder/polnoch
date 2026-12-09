@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:stoker",
+  "animations": "polnoch:stoker",
+  "texture": "polnoch:textures/entity/stoker.png",
+  "glow": "polnoch:textures/entity/stoker_glow.png",
+  "shadow": 0.8
+}

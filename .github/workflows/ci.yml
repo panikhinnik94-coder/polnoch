@@ -46,10 +46,14 @@ jobs:
           cache-dependency-path: tools/requirements.txt
       - name: Install Python tools
         run: pip install -r tools/requirements.txt
-      - name: Check generated textures, models, maps and lang files
+      # Stage 8: gen_entities.py --check also draws the previews of every enemy (four sides, the dark, night vision, the
+      # key poses of every animation, the hold through the held player's eyes) into build/previews, printed into the log
+      # further down.
+      - name: Check generated textures, models, enemies, maps and lang files
         run: |
           python tools/gen_textures.py --check
           python tools/gen_models.py --check
+          python tools/gen_entities.py --check
           python tools/gen_maps.py --check
           python tools/check_lang.py
       # Stage 12: the map package, hand edits, the validator and the generator. gen_maps.py --check above prints the
@@ -76,6 +80,7 @@ jobs:
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=6, enemy=8, behavior_tree=8, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 \(0 errors\)"
+          --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_block"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_hospital"
           --require "Bot run of polnoch:white_hospital: seed 15101, 1 bot"
@@ -163,6 +168,7 @@ jobs:
           --crash-dir build/run/prodClientGameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "Polnoch client initialized"
+          --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Polnoch client gametest passed \(variant prod\)"
       - name: Download the client mods of the .mrpack
         if: ${{ !cancelled() }}
@@ -243,7 +249,7 @@ jobs:
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 \(0 errors\)"
-          --require "network protocol 13"
+          --require "network protocol 14"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

@@ -32,6 +32,7 @@ import dev.polnoch.door.Doors;
 import dev.polnoch.enemy.BehaviorNode;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
+import dev.polnoch.enemy.EnemyGesture;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.interaction.InteractionManager;
@@ -407,10 +408,11 @@ public class MenagerieGameTests {
 	/**
 	 * «Громила»: it does not fit through the gap one block wide into its side room (an orderly does), it smashes the
 	 * locker it saw a player get into and takes the player out of the wreck; a stun only slows it and makes it let go.
-	 * The player gets into the locker only once the brute has made them out in the open: it must see them get in, and
-	 * it remembers a sighting for {@code EnemyBrain.ENTER_MEMORY} ticks only. Getting in at once, the player was in the
-	 * locker before the light of the block over them reached the brute's eyes on a fresh server (the release run of
-	 * 0.4.0), and the brute never came.
+	 * The player gets into the locker only once the brute has made them out in the open and turned to look at them: it
+	 * must see them get in, and it remembers a sighting for {@code EnemyBrain.ENTER_MEMORY} ticks only. Getting in at
+	 * once, the player was in the locker before the light of the block over them reached the brute's eyes on a fresh
+	 * server (the release run of 0.4.0); getting in at its first glimpse, the brute at its post was still sweeping its
+	 * head from side to side and sometimes looked away just as the door shut (a run of stage 8), and it never came.
 	 */
 	@GameTest(environment = ENEMIES, maxTicks = 2400)
 	public void bruteSmashesLockersAndKeepsToWideWays(GameTestHelper helper) {
@@ -420,7 +422,6 @@ public class MenagerieGameTests {
 		InteractionManager interactions = SliceGameTests.interactions(helper);
 		AtomicReference<InteractionTarget> holding = new AtomicReference<>();
 		AtomicReference<EnemyBrain> brute = new AtomicReference<>();
-		AtomicReference<Double> awareness = new AtomicReference<>(0.0);
 		Set<EnemyState> states = EnumSet.noneOf(EnemyState.class);
 
 		new Scenario(helper)
@@ -451,11 +452,10 @@ public class MenagerieGameTests {
 					player.setYRot(NORTH);
 				})
 				.then("seen in the open", () -> {
-					// Its awareness of the player grows: it sees them now.
-					double level = brute.get().awareness(player.getUUID());
-					boolean seen = level > awareness.get();
-					awareness.set(level);
-					return seen;
+					// It has made them out and turned to look at them (alert, or coming to check): it stares now, instead of
+					// sweeping its head from side to side at its post — so it sees them get in.
+					EnemyState state = brute.get().state();
+					return state == EnemyState.ALERT || state == EnemyState.INVESTIGATE || state == EnemyState.CHASE;
 				}, () -> holding.set(new InteractionTarget.OfBlock(round.toWorld(LOCKER).above())))
 				.then("shut in", () -> SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.LOCKER, () -> {
 					holding.set(null);
@@ -465,6 +465,7 @@ public class MenagerieGameTests {
 					helper.assertTrue(states.contains(EnemyState.HIDING_SEARCH), "it came to search: " + states);
 					helper.assertTrue(round.level().getBlockState(round.toWorld(LOCKER).above()).isAir(), "both halves are gone");
 					helper.assertTrue(SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, "the player is out in the open");
+					helper.assertTrue(brute.get().mob().gestures(EnemyGesture.SMASH) >= 1, "stage 8: the fists came down on it");
 				})
 				.then("grabbed", () -> round.enemies().grabbed(player.getUUID()), () -> {
 					brute.get().stun(100);
@@ -504,6 +505,7 @@ public class MenagerieGameTests {
 				.then("thrown", () -> events.stream().anyMatch(event -> event.kind() == EventKind.THROWN), () -> {
 					helper.assertTrue(!round.enemies().grabbed(player.getUUID()), "out of its grip");
 					helper.assertTrue(player.getHealth() < player.getMaxHealth(), "the throw hurts");
+					helper.assertValueEqual(brute.get().mob().gestures(EnemyGesture.THROW), 1, "stage 8: the throw was played");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
@@ -658,6 +660,7 @@ public class MenagerieGameTests {
 					helper.assertTrue(Math.abs(battery - 0.6) < 0.05, "it took 40 percent of the charge: " + battery);
 					helper.assertTrue(events.stream().filter(event -> event.kind() == EventKind.STOLEN).allMatch(event -> event.player()
 							.equals(Optional.of(lone.getUUID()))), "from the one alone");
+					helper.assertTrue(whisperer.get().mob().gestures(EnemyGesture.STEAL) >= 1, "stage 8: the snatch was played");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {

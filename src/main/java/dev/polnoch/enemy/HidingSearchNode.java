@@ -66,6 +66,12 @@ final class HidingSearchNode {
 			brain.opened = true;
 		}
 
+		if (brain.definition.behavior().breaksHidingSpots() && spot.kind().enclosed()
+				&& brain.checkTicks == Math.max(2, node.findAtTicks() - brain.smashLead())) {
+			// Stage 8: the fists go up ahead, so they come down on it when it breaks.
+			brain.mob.gesture(EnemyGesture.SMASH, 0);
+		}
+
 		if (brain.checkTicks == node.findAtTicks() && brain.definition.behavior().breaksHidingSpots() && spot.kind().enclosed()) {
 			Optional<ServerPlayer> inside = brain.enemies.occupant(spot);
 			brain.activity = EnemyActivity.SMASH;
@@ -119,6 +125,11 @@ final class HidingSearchNode {
 
 		if (spot.kind().enclosed()) {
 			senses.pullOut(player);
+
+			if (!brain.definition.behavior().breaksHidingSpots()) {
+				// Stage 8: the reach in and the yank out (a smashed spot has nothing left to pull from).
+				brain.mob.gesture(EnemyGesture.PULL, 0);
+			}
 		} else {
 			brain.enemies.host().concealment(player.getUUID()).ifPresent(concealment -> concealment.setSeenEntering(false));
 		}

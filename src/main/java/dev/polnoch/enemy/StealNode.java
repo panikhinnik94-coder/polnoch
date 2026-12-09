@@ -76,6 +76,7 @@ final class StealNode {
 			brain.activity = EnemyActivity.STEAL;
 			brain.lookAt = prey.getEyePosition();
 			brain.enemies.steal(brain, prey);
+			brain.mob.gesture(EnemyGesture.STEAL, 0);
 			EnemyEntity mob = brain.mob;
 			brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.7F, 0.5F);
 			brain.stealRunning = true;

@@ -1,5 +1,7 @@
 package dev.polnoch.client.body;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -10,11 +12,13 @@ import net.minecraft.world.entity.player.Player;
 import dev.polnoch.body.BodyState;
 import dev.polnoch.body.HealthStage;
 import dev.polnoch.body.Motion;
+import dev.polnoch.client.enemy.HeldPlayer;
 
 /**
  * Poses of a player's model seen from outside, on top of the game's own: a wounded player limps on the right leg and
  * holds the right side, a badly wounded one more so; an unconscious one crawls with the head down; a player who
- * helps someone up reaches down with both hands; a vault is a dive with the arms ahead, a slide goes one arm first.
+ * helps someone up reaches down with both hands; a vault is a dive with the arms ahead, a slide goes one arm first;
+ * in an enemy's hands the body moves with the enemy's animation (stage 8, {@link HeldPlayer}).
  */
 public final class BodyAnimations {
 	private static final float LIMP_WOUNDED = 0.5F;
@@ -71,6 +75,24 @@ public final class BodyAnimations {
 			model.rightArm.zRot = 0.0F;
 			model.leftArm.zRot = 0.0F;
 		}
+
+		// Stage 8: in an enemy's hands the body moves with its animation (grabbed, pulled out, thrown, dragged).
+		HeldPlayer.apply(model, player, state, partial(render));
+	}
+
+	/** Stage 8: the whole body of a player in an enemy's hands, turned about the hips (the renderer's setupRotations). */
+	public static void tilt(AvatarRenderState render, PoseStack poseStack) {
+		Player player = player(render);
+		BodyState state = player == null ? null : ClientBody.state(player).orElse(null);
+
+		if (state != null) {
+			HeldPlayer.tilt(player, state, partial(render), poseStack);
+		}
+	}
+
+	/** The part of a tick this frame is past the last one. */
+	private static float partial(AvatarRenderState render) {
+		return render.ageInTicks - (float) Math.floor(render.ageInTicks);
 	}
 
 	/** The right leg hardly bends, the body tips towards it on every step, the right arm holds the side. */

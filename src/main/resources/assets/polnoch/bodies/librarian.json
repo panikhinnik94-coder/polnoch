@@ -1,0 +1,7 @@
+{
+  "model": "polnoch:librarian",
+  "animations": "polnoch:librarian",
+  "texture": "polnoch:textures/entity/librarian.png",
+  "glow": "polnoch:textures/entity/librarian_glow.png",
+  "shadow": 0.4
+}
