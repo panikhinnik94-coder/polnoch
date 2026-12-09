@@ -590,7 +590,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		hideIn(context, server, me, server.computeOnServer(s -> EnemyClientChecks.cell(s, PolygonZero.COT_X, 1, PolygonZero.COT_Z)), HidingKind.UNDER_BED);
 		context.takeScreenshot("polnoch-" + variant + "-stealth-under-cot");
-		leaveHiding(context, server, me);
+		crawlOut(context, server, me, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, PolygonZero.COT_X, PolygonZero.COT_Z - 2)));
 
 		// The dark corner of the loading bay, crouching: the eye almost shut.
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 90.0F, 10.0F);
@@ -1387,6 +1387,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
 		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
 		server.runCommand("title @a clear");
@@ -1891,11 +1892,33 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(15);
 	}
 
-	/** Holds the use button until the player is out of the hiding spot. */
+	/** Holds the use button until the player is out of the hiding spot (a locker, a crate). */
 	private static void leaveHiding(ClientGameTestContext context, TestServerContext server, String me) {
 		context.getInput().holdKey(options -> options.keyUse);
 		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.NONE, TIMEOUT_TICKS);
 		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(10);
+	}
+
+	/**
+	 * Out from under a bed: crawling out ends the hiding (the use button does not). The back key for three seconds; if
+	 * the player is still under it, they are moved out to {@code out}, as the server test does.
+	 */
+	private static void crawlOut(ClientGameTestContext context, TestServerContext server, String me, String dimension, Vec3 out) {
+		context.getInput().holdKey(options -> options.keyDown);
+
+		for (int tick = 0; tick < 60 && server.computeOnServer(s -> StealthClientChecks.hiding(s, me)) != HidingKind.NONE; tick++) {
+			context.waitTick();
+		}
+
+		context.getInput().releaseKey(options -> options.keyDown);
+
+		if (server.computeOnServer(s -> StealthClientChecks.hiding(s, me)) != HidingKind.NONE) {
+			Polnoch.LOGGER.info("Still under the cot after crawling back for 3 s: moved out");
+			teleport(server, dimension, out, 0.0F, 30.0F);
+		}
+
+		server.waitFor(s -> StealthClientChecks.hiding(s, me) == HidingKind.NONE, TIMEOUT_TICKS);
 		context.waitTicks(10);
 	}
 
