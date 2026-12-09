@@ -682,6 +682,104 @@ def render(model: Model, texture: np.ndarray, glow: np.ndarray | None, pose: dic
     return np.clip(image, 0, 255).astype(np.uint8)
 
 
+def render_eyes(model: Model, texture: np.ndarray, glow: np.ndarray | None, pose: dict | None = None, distance: float = 12.8,
+                eye: float = 25.92, pitch: float = 5.0, fov: float = 70.0, width: int = 320, height: int = 180,
+                background=(40, 38, 36)) -> np.ndarray:
+    """The model as someone standing ``distance`` pixels in front of it sees it, eyes ``eye`` pixels up, looking back at
+    it ``pitch`` degrees down, with the game's vertical field of view: what a held player sees (Enemies.HOLD_DISTANCE,
+    1.62 blocks up). A perspective picture, unlike render(); faces behind the eyes are left out."""
+    pose = pose or {}
+    image = np.zeros((height, width, 3), dtype=np.float64)
+    image[:, :] = background
+    depth = np.full((height, width), np.inf)
+    camera = np.array([0.0, eye, distance])
+    cp, sp = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
+    forward = np.array([0.0, -sp, -cp])
+    right = np.array([1.0, 0.0, 0.0])
+    up = np.cross(right, forward)
+    focal = 1.0 / math.tan(math.radians(fov) / 2)
+    aspect = width / height
+    sun = np.array([0.35, 0.8, 0.5])
+    sun = sun / np.linalg.norm(sun)
+
+    def walk(part: Part, matrix: np.ndarray):
+        anim = pose.get(part.name, {})
+        offset = part.offset.copy()
+        if "position" in anim:
+            ax, ay, az = anim["position"]
+            offset += np.array([ax, -ay, az])
+        rotation = part.rotation.copy()
+        if "rotation" in anim:
+            rotation += np.radians(np.array(anim["rotation"]))
+        local = np.eye(4)
+        local[:3, 3] = offset
+        turn = np.eye(4)
+        turn[:3, :3] = rot_zyx(*rotation)
+        m = matrix @ local @ turn
+        for cube, box_low, box_size in part.boxes:
+            for _, verts, uvs in cube_quads(cube, box_low, box_size, model.width, model.height):
+                world = [m @ np.append(p, 1.0) for p in verts]
+                # Entity space, pixels: x, y up from the ground, z forward.
+                world = [np.array([w[0], 24.0 - w[1], -w[2]]) for w in world]
+                normal = np.cross(world[1] - world[0], world[2] - world[0])
+                n = np.linalg.norm(normal)
+                if n < 1e-9:
+                    continue
+                bright = 0.55 + 0.45 * abs(float((normal / n) @ sun))
+                seen = [((w - camera) @ right, (w - camera) @ up, (w - camera) @ forward) for w in world]
+                if any(z < 0.5 for _, _, z in seen):
+                    continue
+                screen = [(x / z * focal / aspect * width / 2 + width / 2, height / 2 - y / z * focal * height / 2, z) for x, y, z in seen]
+                for tri in ((0, 1, 2), (0, 2, 3)):
+                    raster_perspective(image, depth, [screen[i] for i in tri], [uvs[i] for i in tri], texture, glow, bright)
+        for child in part.children:
+            walk(child, m)
+
+    for root in build_parts(model):
+        walk(root, np.eye(4))
+    return np.clip(image, 0, 255).astype(np.uint8)
+
+
+def raster_perspective(image, depth, pts, uvs, texture, glow, bright):
+    """A triangle of render_eyes(): screen x, y and the depth; texture coordinates interpolated for the perspective."""
+    h, w = depth.shape
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    min_x, max_x = max(0, int(math.floor(min(xs)))), min(w - 1, int(math.ceil(max(xs))))
+    min_y, max_y = max(0, int(math.floor(min(ys)))), min(h - 1, int(math.ceil(max(ys))))
+    if min_x > max_x or min_y > max_y:
+        return
+    area = (xs[1] - xs[0]) * (ys[2] - ys[0]) - (xs[2] - xs[0]) * (ys[1] - ys[0])
+    if abs(area) < 1e-9:
+        return
+    gx, gy = np.meshgrid(np.arange(min_x, max_x + 1) + 0.5, np.arange(min_y, max_y + 1) + 0.5)
+    w0 = ((xs[1] - gx) * (ys[2] - gy) - (xs[2] - gx) * (ys[1] - gy)) / area
+    w1 = ((xs[2] - gx) * (ys[0] - gy) - (xs[0] - gx) * (ys[2] - gy)) / area
+    w2 = 1 - w0 - w1
+    inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+    if not inside.any():
+        return
+    inverse = [1.0 / p[2] for p in pts]
+    z = 1.0 / (w0 * inverse[0] + w1 * inverse[1] + w2 * inverse[2])
+    u = (w0 * uvs[0][0] * inverse[0] + w1 * uvs[1][0] * inverse[1] + w2 * uvs[2][0] * inverse[2]) * z
+    v = (w0 * uvs[0][1] * inverse[0] + w1 * uvs[1][1] * inverse[1] + w2 * uvs[2][1] * inverse[2]) * z
+    th, tw = texture.shape[:2]
+    ui = np.clip(np.floor(u).astype(int), 0, tw - 1)
+    vi = np.clip(np.floor(v).astype(int), 0, th - 1)
+    texel = texture[vi, ui]
+    region = depth[min_y:max_y + 1, min_x:max_x + 1]
+    visible = inside & (texel[..., 3] > 25) & (z < region - 1e-9)
+    if not visible.any():
+        return
+    color = texel[..., :3].astype(np.float64) * bright
+    if glow is not None:
+        lit = glow[vi, ui]
+        color = np.where((lit[..., 3] > 25)[..., None], np.maximum(color, lit[..., :3].astype(np.float64)), color)
+    target = image[min_y:max_y + 1, min_x:max_x + 1]
+    target[visible] = color[visible]
+    region[visible] = z[visible]
+
+
 def raster(image, depth, pts, uvs, texture, glow, bright, scale, size, glow_only):
     xs = [p[0] * scale + size / 2 for p in pts]
     ys = [size / 2 - p[1] * scale for p in pts]

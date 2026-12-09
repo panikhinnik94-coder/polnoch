@@ -17,7 +17,8 @@ What it writes (assets/polnoch/):
 
 The designs are tools/entity_art.py, the animations tools/entity_anims.py, the building blocks tools/entitylib.py; the
 art guide they follow is docs/ART.md. Previews (build/previews/entities_*.png): every model from four sides, in the dark
-and through night vision, its sheet, and the key poses of its animations — CI prints them into the log.
+and through night vision, its sheet, the key poses of its animations, and the holds through the held player's eyes —
+CI prints them into the log.
 """
 
 from __future__ import annotations
@@ -216,6 +217,29 @@ def preview_animations(name: str, model: lib.Model, texture: np.ndarray, glow: n
     return np.vstack(rows)
 
 
+# What a held player sees (Enemies.HOLD_DISTANCE 0.8 blocks in front of the holder, eyes 1.62 blocks up), in pixels.
+HELD_DISTANCE = 12.8
+HELD_EYE = 25.92
+
+
+def preview_held(sets: dict[str, list[lib.Animation]], built: dict[str, lib.Model], sheets: dict) -> np.ndarray:
+    """The holds through the held player's eyes: every body that grabs standing up (not the low ones: the crawler drags
+    its player along the floor, the hound bites), at the start of its «grab» and at a jerk. The whole face should be in
+    view, a step away — not a wall of texture, not the inside of a head (docs/ART.md)."""
+    rows = []
+    for body_name, body in BODIES.items():
+        animations = {a.name: a for a in sets[body["animations"]]}
+        model = built[body["model"]]
+        if "grab" not in animations or lib.bounds(model)[1][1] < 24:
+            continue
+        frames = []
+        for t in (0.0, animations["grab"].length * 0.6):
+            frame = lib.render_eyes(model, *sheets[body["model"]], lib.pose_at(animations["grab"], t), distance=HELD_DISTANCE, eye=HELD_EYE)
+            frames.append(label(frame, f"{body_name} held {t:.2f}") if t == 0.0 else frame)
+        rows.append(np.hstack(frames))
+    return np.vstack(rows)
+
+
 def write_previews(built: dict[str, lib.Model], sheets: dict, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     sets = animation_sets(built)
@@ -228,6 +252,7 @@ def write_previews(built: dict[str, lib.Model], sheets: dict, out: Path) -> None
         model = built[body["model"]]
         Image.fromarray(preview_animations(body_name, model, *sheets[body["model"]], sets[body["animations"]])).save(
             out / f"entities_animations_{body_name}.png")
+    Image.fromarray(preview_held(sets, built, sheets)).save(out / "entities_held.png")
     print(f"previews in {out}")
 
 
