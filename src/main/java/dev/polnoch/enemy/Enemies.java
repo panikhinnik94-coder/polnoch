@@ -89,6 +89,12 @@ public final class Enemies {
 	static final int ALARM_TICKS = 100;
 	/** A grabbed player is held this far in front of the enemy. */
 	static final double HOLD_DISTANCE = 0.8;
+	/**
+	 * Where a grabbed player may be held, in order (distance, degrees from where the enemy looks): straight ahead, a little
+	 * to the sides, closer; 0.45 straight ahead if none is free (a tight corner).
+	 */
+	private static final double[][] HOLD_SPOTS = {{HOLD_DISTANCE, 0.0}, {HOLD_DISTANCE, 20.0}, {HOLD_DISTANCE, -20.0}, {HOLD_DISTANCE, 40.0},
+			{HOLD_DISTANCE, -40.0}, {0.65, 0.0}, {0.65, 25.0}, {0.65, -25.0}, {0.55, 0.0}};
 	/** The struggle of a grabbed player fades this much per tick. */
 	static final double STRUGGLE_FADE = 0.004;
 	/** Points of the path the debug overlay shows. */
@@ -1042,29 +1048,53 @@ public final class Enemies {
 		}
 	}
 
-	/** Keeps the player in front of the enemy. */
+	/**
+	 * Keeps the player in front of the enemy: at {@link #HOLD_SPOTS the first free spot} — straight ahead at the hold
+	 * distance if the walls allow, else a little to a side (the enemy turns to them), else closer. Stage 8: at the grab
+	 * exactly there — the holder's animation grips the player's arms and looks them in the eyes at the hold distance
+	 * (closer, the held player's camera is in the holder's face) — and after that only when they are a quarter of a block
+	 * off every free spot, so the turns of the holder's head do not shake them.
+	 */
 	private void hold(Grab grab, ServerPlayer player) {
-		EnemyEntity mob = grab.brain.mob();
-		Vec3 front = mob.position().add(mob.lookDirection().scale(HOLD_DISTANCE));
+		Vec3 first = null;
 
-		if (grab.brain.climbs()) {
-			// Stage 7: a crawler holds its player on their own floor, whatever wall it clings to.
-			front = new Vec3(front.x, player.getY(), front.z);
+		for (double[] spot : HOLD_SPOTS) {
+			Vec3 at = holdSpot(grab, player, spot[0], spot[1]);
+
+			if (!this.host.level().noCollision(player, player.getBoundingBox().move(at.subtract(player.position())))) {
+				continue;
+			}
+
+			if (grab.placed && player.position().distanceTo(at) <= 0.25) {
+				first = player.position();
+				break;
+			}
+
+			if (first == null) {
+				first = at;
+
+				if (!grab.placed) {
+					break;
+				}
+			}
 		}
 
-		if (!this.host.level().noCollision(player, player.getBoundingBox().move(front.subtract(player.position())))) {
-			front = mob.position().add(mob.lookDirection().scale(0.45));
-		}
+		Vec3 to = first != null ? first : holdSpot(grab, player, 0.45, 0.0);
 
-		// Stage 8: at the grab exactly there — the holder's animation grips the player's arms and looks them in the eyes at
-		// this distance (a quarter of a block closer, the held player's camera was in the holder's face) — and after that
-		// only when a quarter of a block off, so the turns of the holder's head do not shake the player.
-		if (player.position().distanceTo(front) > (grab.placed ? 0.25 : 0.02)) {
-			player.teleport(new TeleportTransition(this.host.level(), front, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+		if (player.position().distanceTo(to) > 0.02) {
+			player.teleport(new TeleportTransition(this.host.level(), to, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
 		}
 
 		grab.placed = true;
 		player.setDeltaMovement(Vec3.ZERO);
+	}
+
+	/** A spot {@code distance} in front of the holder, turned {@code degrees} from where it looks. */
+	private static Vec3 holdSpot(Grab grab, ServerPlayer player, double distance, double degrees) {
+		EnemyEntity mob = grab.brain.mob();
+		Vec3 spot = mob.position().add(mob.lookDirection().yRot((float) Math.toRadians(degrees)).scale(distance));
+		// Stage 7: a crawler holds its player on their own floor, whatever wall it clings to.
+		return grab.brain.climbs() ? new Vec3(spot.x, player.getY(), spot.z) : spot;
 	}
 
 	/** The player broke free: the enemy is stunned, the player stumbles away from it. */
