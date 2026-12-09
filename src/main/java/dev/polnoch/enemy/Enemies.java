@@ -237,6 +237,8 @@ public final class Enemies {
 		int ticks;
 		double progress;
 		int lastPress = Integer.MIN_VALUE;
+		/** Put exactly in front of the enemy once (stage 8); then moved only when it is a quarter of a block off. */
+		boolean placed;
 
 		Grab(EnemyBrain brain, UUID player) {
 			this.brain = brain;
@@ -1054,10 +1056,14 @@ public final class Enemies {
 			front = mob.position().add(mob.lookDirection().scale(0.45));
 		}
 
-		if (player.position().distanceTo(front) > 0.25) {
+		// Stage 8: at the grab exactly there — the holder's animation grips the player's arms and looks them in the eyes at
+		// this distance (a quarter of a block closer, the held player's camera was in the holder's face) — and after that
+		// only when a quarter of a block off, so the turns of the holder's head do not shake the player.
+		if (player.position().distanceTo(front) > (grab.placed ? 0.25 : 0.02)) {
 			player.teleport(new TeleportTransition(this.host.level(), front, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
 		}
 
+		grab.placed = true;
 		player.setDeltaMovement(Vec3.ZERO);
 	}
 
