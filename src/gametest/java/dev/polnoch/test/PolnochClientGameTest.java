@@ -1770,7 +1770,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		int fov = context.computeOnClient(client -> client.options.fov().get());
 		context.runOnClient(client -> client.options.fov().set(TurntableClientChecks.FOV));
 		// The models alone: no panels, no hand — the key of F1 (the night vision frame shows the device's filter, a part of
-		// the HUD, so the HUD comes back for it).
+		// the HUD, so the HUD comes back for it). Stage 9: the gallery of the art guide shows the models as they are, without
+		// the zone's look and the post effects (its frames are the references of the models; how the enemies look in the
+		// dark of a zone the atmosphere part shows) — no grade, no grain, no red edges of a heart near the dummies.
+		context.runOnClient(client -> {
+			ClientZone.release(true);
+			ScreenEffects.disable(true);
+		});
 		context.getInput().pressKey(options -> options.keyToggleGui);
 		context.waitTicks(40);
 
@@ -1841,7 +1847,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> EnemyAnimations.gestureSeconds(holder, EnemyGesture.THROW) >= 0.3F, TIMEOUT_TICKS);
 		TurntableClientChecks.film(context, "polnoch-" + variant + "-turntable-thrown");
 		context.getInput().pressKey(options -> options.keyToggleGui);
-		context.runOnClient(client -> client.options.fov().set(fov));
+		context.runOnClient(client -> {
+			client.options.fov().set(fov);
+			ClientZone.release(false);
+			ScreenEffects.disable(false);
+		});
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);

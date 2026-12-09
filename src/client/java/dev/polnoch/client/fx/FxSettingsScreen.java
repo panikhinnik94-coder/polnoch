@@ -1,5 +1,7 @@
 package dev.polnoch.client.fx;
 
+import java.util.List;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -59,35 +61,54 @@ public final class FxSettingsScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		int wide = Math.min(360, this.width - 40);
 		graphics.centeredText(this.font, this.title, this.width / 2, 12, TEXT);
-		graphics.centeredText(this.font, Component.translatable("screen.polnoch.effects.subtitle"), this.width / 2, 24, MUTED);
-		int x = left() + BUTTON_WIDTH + 12;
-		int y = top() + 6;
+		int line = 24;
+
+		for (FormattedCharSequence text : this.font.split(Component.translatable("screen.polnoch.effects.subtitle"), wide)) {
+			graphics.centeredText(this.font, text, this.width / 2, line, MUTED);
+			line += this.font.lineHeight + 1;
+		}
+
+		// Beside each button what it is set to now, in a line or two (a small window has little room on the right).
 		int percent = Math.round(FxSettings.strength() * 100.0F);
-		graphics.text(this.font, Component.translatable("screen.polnoch.effects.strength.value", percent), x, y, percent > 0 ? ON : OFF, true);
-		graphics.text(this.font, Component.translatable(FxSettings.noFlicker() ? "screen.polnoch.effects.flicker.off" : "screen.polnoch.effects.flicker.on"),
-				x, y + ROW, FxSettings.noFlicker() ? OFF : ON, true);
-		graphics.text(this.font, Component.translatable(FxSettings.noShake() ? "screen.polnoch.effects.shake.off" : "screen.polnoch.effects.shake.on"),
-				x, y + ROW * 2, FxSettings.noShake() ? OFF : ON, true);
-		Component simple = Component.translatable(FxSettings.simple() ? "screen.polnoch.effects.simple.on" : "screen.polnoch.effects.simple.off");
-		graphics.text(this.font, simple, x, y + ROW * 3, FxSettings.simple() ? OFF : ON, true);
+		value(graphics, Component.translatable("screen.polnoch.effects.strength.value", percent), 0, percent > 0 ? ON : OFF);
+		value(graphics, Component.translatable(FxSettings.noFlicker() ? "screen.polnoch.effects.flicker.off" : "screen.polnoch.effects.flicker.on"), 1,
+				FxSettings.noFlicker() ? OFF : ON);
+		value(graphics, Component.translatable(FxSettings.noShake() ? "screen.polnoch.effects.shake.off" : "screen.polnoch.effects.shake.on"), 2,
+				FxSettings.noShake() ? OFF : ON);
+		value(graphics, Component.translatable(FxSettings.simple() ? "screen.polnoch.effects.simple.on" : "screen.polnoch.effects.simple.off"), 3,
+				FxSettings.simple() ? OFF : ON);
 
 		// Why the effects fall back, if they do without being asked to.
 		String reason = ScreenEffects.fallbackReason();
-		int line = top() + ROW * 4 + 8;
+		line = top() + ROW * 4 + 6;
 
 		if (reason.equals("iris") || reason.equals("failed")) {
-			for (FormattedCharSequence text : this.font.split(Component.translatable("screen.polnoch.effects.fallback." + reason), Math.min(360, this.width - 40))) {
+			for (FormattedCharSequence text : this.font.split(Component.translatable("screen.polnoch.effects.fallback." + reason), wide)) {
 				graphics.centeredText(this.font, text, this.width / 2, line, OFF);
 				line += this.font.lineHeight + 1;
 			}
 		}
 
-		for (FormattedCharSequence text : this.font.split(Component.translatable("screen.polnoch.effects.hint"), Math.min(360, this.width - 40))) {
+		for (FormattedCharSequence text : this.font.split(Component.translatable("screen.polnoch.effects.hint"), wide)) {
 			graphics.centeredText(this.font, text, this.width / 2, line, MUTED);
 			line += this.font.lineHeight + 1;
 		}
 	}
+
+	/** The value of the setting in {@code row}, right of its button: one line in the middle of it, or two. */
+	private void value(GuiGraphicsExtractor graphics, Component text, int row, int color) {
+		int x = left() + BUTTON_WIDTH + 12;
+		List<FormattedCharSequence> lines = this.font.split(text, Math.max(60, this.width - x - 8));
+		int shown = Math.min(2, lines.size());
+		int y = top() + ROW * row + (20 - shown * (this.font.lineHeight + 1)) / 2 + 1;
+
+		for (int i = 0; i < shown; i++) {
+			graphics.text(this.font, lines.get(i), x, y + i * (this.font.lineHeight + 1), color, true);
+		}
+	}
+
 
 	@Override
 	public void onClose() {

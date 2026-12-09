@@ -1,5 +1,5 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line,
 # or a pattern: prod/turntable-*; "*" prints every frame). Emptied once the stage is accepted and the references are
 # updated from its run.
-prod/slice-lobby
-pack/slice-lobby
+# Stage 9: the frames of the atmosphere part once more, to measure how they differ from run to run (--calibrate).
+*/atmo-*
