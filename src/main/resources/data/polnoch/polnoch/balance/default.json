@@ -47,9 +47,9 @@
 		"full_detection_seconds": 1.2
 	},
 	"night_vision": {
-		"full_charge_seconds": 120,
-		"battery_restore_percent": 40,
-		"flicker_below_percent": 10
+		"full_charge_seconds": 450,
+		"battery_restore_percent": 100,
+		"flicker_below_percent": 5
 	},
 	"downed": {
 		"revive_window_seconds": 60,
