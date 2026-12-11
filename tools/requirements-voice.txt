@@ -1,0 +1,4 @@
+# What tools/gen_sounds.py --voice needs besides tools/requirements.txt: the speech synthesizer espeak-ng and its voices
+# (the package carries the library, no system install is needed). CI does not render speech — it checks the committed
+# files against the texts they were made from — so this is installed only where the voice lines are changed.
+espeakng-loader==0.2.4

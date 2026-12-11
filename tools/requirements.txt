@@ -3,3 +3,5 @@ Pillow==13.0.0
 numpy==2.5.5
 scipy==1.18.1
 nbtlib==2.0.4
+# Stage 10: tools/gen_sounds.py reads and writes OGG Vorbis through libsndfile (the wheel carries the library).
+soundfile==0.14.0
