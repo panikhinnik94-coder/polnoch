@@ -180,9 +180,9 @@
 		{
 			"event": "timer_fired", "id": "hint",
 			"conditions": [{"type": "stage_completed", "stage": "rounds", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint"}]
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint"}]
 		},
-		{"event": "task_completed", "id": "fuses", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.fuses"}]},
+		{"event": "task_completed", "id": "fuses", "actions": [{"type": "say", "line": "announcer.white_hospital.fuses"}]},
 		{
 			"event": "task_completed", "id": "fuse_box_1",
 			"actions": [
@@ -239,19 +239,19 @@
 		{
 			"event": "timer_fired", "id": "hint_card",
 			"conditions": [{"type": "task_completed", "task": "keycard", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_card"}]
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_card"}]
 		},
 		{
 			"event": "timer_fired", "id": "hint_code",
 			"conditions": [{"type": "task_completed", "task": "office_code", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_code"}]
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_code"}]
 		},
 		{
 			"event": "timer_fired", "id": "ward_round", "once": false,
 			"conditions": [{"type": "flag", "flag": "upstairs", "value": false}],
 			"actions": [{"type": "play_scene", "scene": "ward_round"}]
 		},
-		{"event": "task_completed", "id": "keycard", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.keycard"}]},
+		{"event": "task_completed", "id": "keycard", "actions": [{"type": "say", "line": "announcer.white_hospital.keycard"}]},
 		{
 			"event": "zone_entered", "id": "room_stairs_b_upper",
 			"conditions": [{"type": "stage_completed", "stage": "rounds"}],
@@ -266,23 +266,22 @@
 			"event": "task_completed", "id": "office_code",
 			"actions": [
 				{"type": "door", "object": "door_office"},
-				{"type": "sound", "sound": "minecraft:block.iron_door.open", "volume": 0.8, "pitch": 1.2},
 				{"type": "message", "text": "trial.polnoch.white_hospital.msg.office_open", "display": "actionbar"}
 			]
 		},
-		{"event": "task_completed", "id": "records", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.records"}]},
-		{"event": "stage_completed", "id": "files", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.files"}]},
+		{"event": "task_completed", "id": "records", "actions": [{"type": "say", "line": "announcer.white_hospital.records"}]},
+		{"event": "stage_completed", "id": "files", "actions": [{"type": "say", "line": "announcer.white_hospital.files"}]},
 		{"event": "stage_started", "id": "procedure", "actions": [{"type": "start_timer", "timer": "hint_samples"}]},
 		{
 			"event": "timer_fired", "id": "hint_samples",
 			"conditions": [{"type": "task_completed", "task": "samples", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_samples"}]
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_samples"}]
 		},
 		{
 			"event": "task_completed", "id": "samples",
 			"actions": [
 				{"type": "door", "object": "door_wing_upper"},
-				{"type": "message", "text": "trial.polnoch.white_hospital.msg.samples"},
+				{"type": "say", "line": "announcer.white_hospital.samples"},
 				{"type": "start_timer", "timer": "blackout"},
 				{"type": "start_timer", "timer": "hint_lab"}
 			]
@@ -290,21 +289,21 @@
 		{
 			"event": "timer_fired", "id": "hint_lab",
 			"conditions": [{"type": "task_completed", "task": "analyzer", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_lab"}]
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_lab"}]
 		},
 		{"event": "timer_fired", "id": "blackout", "actions": [{"type": "play_scene", "scene": "blackout"}]},
 		{
 			"event": "stage_started", "id": "discharge",
 			"actions": [
 				{"type": "door", "object": "lift_top_door"},
-				{"type": "message", "text": "trial.polnoch.white_hospital.msg.lift"},
+				{"type": "say", "line": "announcer.white_hospital.lift"},
 				{"type": "start_timer", "timer": "hint_lift"}
 			]
 		},
 		{
 			"event": "timer_fired", "id": "hint_lift",
 			"conditions": [{"type": "task_completed", "task": "winch", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.hint_lift"}]
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_lift"}]
 		},
 		{"event": "task_completed", "id": "winch", "actions": [{"type": "play_scene", "scene": "lift"}]},
 		{
@@ -323,8 +322,8 @@
 			"event": "object_used", "id": "note_4", "once": false,
 			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.note.4"}]
 		},
-		{"event": "role_changed", "id": "downed", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.downed"}]},
-		{"event": "noise", "id": "tripwire", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.tripwire"}]},
+		{"event": "role_changed", "id": "downed", "actions": [{"type": "say", "line": "announcer.white_hospital.downed"}]},
+		{"event": "noise", "id": "tripwire", "actions": [{"type": "say", "line": "announcer.white_hospital.tripwire"}]},
 		{"event": "noise", "id": "clatter", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.clatter"}]}
 	],
 	"scenes": {
@@ -334,11 +333,11 @@
 					"at": 0,
 					"actions": [
 						{"type": "message", "text": "trial.polnoch.white_hospital.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.intro.subtitle"},
-						{"type": "sound", "sound": "minecraft:block.note_block.bell", "pitch": 0.6}
+						{"type": "sound", "sound": "polnoch:pa.chime"}
 					]
 				},
-				{"at": 4, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.intro.speaker1"}]},
-				{"at": 10, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.intro.speaker2"}]}
+				{"at": 4, "actions": [{"type": "say", "line": "announcer.white_hospital.scene_intro_speaker1"}]},
+				{"at": 10, "actions": [{"type": "say", "line": "announcer.white_hospital.scene_intro_speaker2"}]}
 			]
 		},
 		"power_on": {
@@ -347,11 +346,10 @@
 					"at": 0,
 					"actions": [
 						{"type": "door", "object": "gate_*"},
-						{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.9, "pitch": 0.6},
 						{"type": "message", "text": "trial.polnoch.white_hospital.msg.power_on", "display": "title", "subtitle": "trial.polnoch.white_hospital.msg.power_on.subtitle"}
 					]
 				},
-				{"at": 4, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.gate"}]},
+				{"at": 4, "actions": [{"type": "say", "line": "announcer.white_hospital.gate"}]},
 				{"at": 8, "actions": [{"type": "play_scene", "scene": "announcement"}]}
 			]
 		},
@@ -360,22 +358,16 @@
 				{
 					"at": 0,
 					"actions": [
-						{"type": "sound", "sound": "minecraft:block.note_block.chime", "volume": 1.2, "pitch": 0.7},
-						{"type": "message", "text": "trial.polnoch.white_hospital.scene.announcement.1"}
+						{"type": "sound", "sound": "polnoch:pa.chime"},
+						{"type": "say", "line": "pa.white_hospital.scene_announcement_1"}
 					]
 				},
-				{
-					"at": 2,
-					"actions": [
-						{"type": "sound", "sound": "minecraft:block.note_block.chime", "volume": 1.2, "pitch": 0.55}
-					]
-				},
-				{"at": 5, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.announcement.2"}]},
+				{"at": 5, "actions": [{"type": "say", "line": "pa.white_hospital.scene_announcement_2"}]},
 				{
 					"at": 9,
 					"actions": [
 						{"type": "spawn_enemy", "enemy": "polnoch:shelest", "route": "shelest_wards"},
-						{"type": "sound", "sound": "minecraft:block.iron_door.close", "volume": 1.0, "pitch": 0.6},
+						{"type": "sound", "sound": "polnoch:gate.close"},
 						{"type": "message", "text": "trial.polnoch.white_hospital.scene.announcement.3", "display": "actionbar"}
 					]
 				}
@@ -386,8 +378,7 @@
 				{
 					"at": 0,
 					"actions": [
-						{"type": "sound", "sound": "minecraft:block.note_block.chime", "volume": 1.0, "pitch": 0.6},
-						{"type": "message", "text": "trial.polnoch.white_hospital.scene.ward_round.1"}
+						{"type": "say", "line": "shelest.white_hospital.scene_ward_round_1"}
 					]
 				},
 				{"at": 2, "actions": [{"type": "enemy_round", "enemy": "polnoch:shelest", "zone": "room_ward"}]}
@@ -400,7 +391,6 @@
 					"actions": [
 						{"type": "set_flag", "flag": "blackout"},
 						{"type": "power", "section": "*", "value": false},
-						{"type": "sound", "sound": "minecraft:block.beacon.deactivate", "volume": 1.2, "pitch": 0.5},
 						{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.blackout.subtitle"}
 					]
 				},
@@ -409,10 +399,10 @@
 					"actions": [
 						{"type": "set_flag", "flag": "blackout", "value": false},
 						{"type": "enemy_route", "enemy": "polnoch:shelest", "route": "shelest_lab"},
-						{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.shelest"}
+						{"type": "say", "line": "shelest.white_hospital.scene_blackout_shelest"}
 					]
 				},
-				{"at": 6, "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.scene.blackout.breakers"}]}
+				{"at": 6, "actions": [{"type": "say", "line": "announcer.white_hospital.scene_blackout_breakers"}]}
 			]
 		},
 		"lift": {
@@ -421,15 +411,14 @@
 					"at": 0,
 					"actions": [
 						{"type": "door", "object": "lift_top_door", "value": false},
-						{"type": "sound", "sound": "minecraft:block.chain.break", "volume": 1.0, "pitch": 0.5},
-						{"type": "sound", "sound": "minecraft:block.anvil.land", "volume": 0.5, "pitch": 0.5}
+						{"type": "sound", "sound": "polnoch:lift.start"}
 					]
 				},
 				{
 					"at": 2,
 					"actions": [
 						{"type": "move_players", "zone": "lift_top", "to": "lift_bottom"},
-						{"type": "sound", "sound": "minecraft:block.anvil.land", "volume": 0.8, "pitch": 0.6}
+						{"type": "sound", "sound": "polnoch:lift.stop"}
 					]
 				},
 				{
@@ -448,8 +437,8 @@
 				{
 					"at": 0,
 					"actions": [
-						{"type": "sound", "sound": "minecraft:block.iron_door.open", "volume": 1.2, "pitch": 0.5},
-						{"type": "message", "text": "trial.polnoch.white_hospital.scene.morgue_chase.1"}
+						{"type": "sound", "sound": "polnoch:gate.open"},
+						{"type": "say", "line": "shelest.white_hospital.scene_morgue_chase_1"}
 					]
 				},
 				{

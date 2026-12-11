@@ -20,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -51,6 +50,7 @@ import dev.polnoch.map.MapTemplate;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trap.BearTrapBlock;
 import dev.polnoch.trap.DoorBellBlock;
@@ -463,8 +463,7 @@ public final class Traps {
 
 		if (wire.firecracker().isPresent()) {
 			TrapDefinition definition = wire.firecracker().get();
-			level.playSound(null, at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 2.0F, 0.8F);
-			level.playSound(null, at, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.BLOCKS, 1.6F, 0.6F);
+			Sfx.play(level, at, Sfx.FIRECRACKER_BANG, SoundSource.BLOCKS);
 			level.sendParticles(ParticleTypes.EXPLOSION, where.x, where.y, where.z, 1, 0.0, 0.0, 0.0, 0.0);
 			level.sendParticles(ParticleTypes.SMOKE, where.x, where.y, where.z, 12, 0.3, 0.2, 0.3, 0.02);
 			this.round.noise(player, NoiseKind.TRAP, definition.noiseRadius(), where);
@@ -476,8 +475,7 @@ public final class Traps {
 			return;
 		}
 
-		level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.6F, 0.7F);
-		level.playSound(null, at, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.BLOCKS, 1.4F, 0.6F);
+		Sfx.play(level, at, Sfx.TRIPWIRE_CLATTER, SoundSource.BLOCKS);
 		this.round.noise(player, NoiseKind.TRIPWIRE, where);
 		this.round.actionBar(player, Component.translatable("message.polnoch.tripwire.triggered"));
 		this.round.post(new TrialEvent(EventKind.TRAP, "tripwire", Optional.of(player.getUUID()), Optional.of(where), -1));
@@ -545,8 +543,7 @@ public final class Traps {
 		}
 
 		Vec3 where = Vec3.atBottomCenterOf(trap.pos);
-		level.playSound(null, trap.pos, SoundEvents.IRON_GOLEM_ATTACK, SoundSource.BLOCKS, 1.4F, 1.5F);
-		level.playSound(null, trap.pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1.2F, 0.8F);
+		Sfx.play(level, trap.pos, Sfx.BEARTRAP_SNAP, SoundSource.BLOCKS);
 		this.round.hurt(player, trap.definition.damagePercent().orElse(0.0));
 		this.round.noise(player, NoiseKind.TRAP, trap.definition.noiseRadius(), where);
 		feet(player, true);
@@ -611,7 +608,7 @@ public final class Traps {
 		letGo(trap, player);
 		this.disarmed++;
 		ServerLevel level = this.round.level();
-		level.playSound(null, trap.pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.8F, 1.2F);
+		Sfx.play(level, trap.pos, Sfx.BEARTRAP_OPEN, SoundSource.BLOCKS);
 		level.setBlock(trap.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 		player.ifPresent(freed -> this.round.actionBar(freed, Component.translatable("message.polnoch.trap.bear_trap.freed", by.getName())));
 
@@ -674,7 +671,7 @@ public final class Traps {
 		trap.cloudUntil = now + trap.definition.cloudTicks();
 		this.triggered++;
 		Vec3 where = Vec3.atBottomCenterOf(trap.pos);
-		this.round.level().playSound(null, trap.pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2F, 0.5F);
+		Sfx.play(this.round.level(), trap.pos, Sfx.GAS_HISS, SoundSource.BLOCKS);
 		this.round.noise(player, NoiseKind.TRAP, trap.definition.noiseRadius(), where);
 		this.round.actionBar(player, Component.translatable("message.polnoch.trap.gas.triggered"));
 		setOff(TrapKind.GAS, player, where);
@@ -713,8 +710,7 @@ public final class Traps {
 
 		Vec3 where = Vec3.atBottomCenterOf(trap.pos).add(0, 0.4, 0);
 		ServerLevel level = this.round.level();
-		level.playSound(null, trap.pos, SoundEvents.GHAST_SCREAM, SoundSource.BLOCKS, 1.6F, 1.6F);
-		level.playSound(null, trap.pos, SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.BLOCKS, 1.0F, 0.5F);
+		Sfx.play(level, trap.pos, Sfx.DOLL_SCREAM, SoundSource.BLOCKS);
 		this.round.noise(player, NoiseKind.TRAP, trap.definition.noiseRadius(), where);
 		this.round.actionBar(player, Component.translatable("message.polnoch.trap.doll.triggered"));
 		setOff(TrapKind.DOLL, player, where);
@@ -755,8 +751,7 @@ public final class Traps {
 
 		Vec3 where = Vec3.atCenterOf(trap.pos);
 		ServerLevel level = this.round.level();
-		level.playSound(null, trap.pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.4F, 1.9F);
-		level.playSound(null, trap.pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 0.8F, 1.6F);
+		Sfx.play(level, trap.pos, Sfx.BELL_RING, SoundSource.BLOCKS);
 		this.round.noise(player, NoiseKind.TRAP, trap.definition.noiseRadius(), where);
 		this.round.actionBar(player, Component.translatable("message.polnoch.trap.bell.triggered"));
 		setOff(TrapKind.BELL, player, where);
@@ -869,7 +864,7 @@ public final class Traps {
 
 		remove(wire);
 		this.disarmed++;
-		this.round.level().playSound(null, wire.line().getFirst(), SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.3F, 1.4F);
+		Sfx.play(this.round.level(), wire.line().getFirst(), Sfx.TRIPWIRE_CUT, SoundSource.BLOCKS);
 		boolean firecracker = wire.firecracker().isPresent();
 		this.round.actionBar(player, Component.translatable(firecracker ? "message.polnoch.trap.firecracker.disarmed" : "message.polnoch.tripwire.disarmed"));
 		this.round.post(new TrialEvent(EventKind.TRAP_DISARMED, firecracker ? TrapKind.FIRECRACKER.id() : "tripwire", Optional.of(player.getUUID()),
@@ -890,12 +885,12 @@ public final class Traps {
 		switch (trap.kind) {
 			case BEAR_TRAP -> {
 				level.setBlock(trap.pos, PolnochBlocks.BEAR_TRAP.defaultBlockState().setValue(BearTrapBlock.OPEN, false), Block.UPDATE_CLIENTS);
-				level.playSound(null, trap.pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 0.4F, 1.4F);
+				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			}
-			case GAS -> level.playSound(null, trap.pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.4F, 1.6F);
+			case GAS -> Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			case DOLL, BELL -> {
 				level.setBlock(trap.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-				level.playSound(null, trap.pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.3F, 0.7F);
+				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			}
 			case FIRECRACKER -> {
 			}

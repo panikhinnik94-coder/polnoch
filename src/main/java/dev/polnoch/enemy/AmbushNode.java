@@ -4,8 +4,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.stealth.Concealment;
@@ -42,8 +40,6 @@ final class AmbushNode {
 			brain.interest = null;
 			brain.setState(EnemyState.AMBUSH, now);
 			brain.mob.setAggressive(true);
-			EnemyEntity mob = brain.mob;
-			brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SPIDER_AMBIENT, SoundSource.HOSTILE, 1.2F, 0.5F);
 		}
 
 		if (brain.state != EnemyState.AMBUSH) {

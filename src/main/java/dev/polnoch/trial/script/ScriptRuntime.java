@@ -103,7 +103,8 @@ public final class ScriptRuntime {
 		switch (action.type()) {
 			case MESSAGE -> message(action);
 			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional)
-					.ifPresent(sound -> this.round.playSoundToAll(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), action.volume(), action.pitch()));
+					.ifPresent(sound -> this.round.playSoundToAll(sound, action.volume(), action.pitch()));
+			case SAY -> action.line().ifPresent(this.round.sound()::say);
 			case START_TIMER -> action.timer().ifPresent(this::startTimer);
 			case STOP_TIMER -> action.timer().ifPresent(this::stopTimer);
 			case SET_FLAG -> action.flag().ifPresent(flag -> this.flags.put(flag, action.value()));

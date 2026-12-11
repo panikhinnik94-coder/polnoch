@@ -135,6 +135,7 @@ final class HidingSearchNode {
 		}
 
 		Polnoch.LOGGER.info("Enemy {} found {} in a {}", brain.kind, player.getName().getString(), spot.kind().id());
+		brain.enemies.host().bark(brain, "found");
 		brain.plan = List.of();
 		brain.revealed = null;
 		brain.startChase(player, now);

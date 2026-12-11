@@ -1,7 +1,5 @@
 package dev.polnoch.enemy;
 
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 
 /**
  * Leaf {@code listen} («слушает», stage 7, «Слухач») of a behavior tree: on its patrol it stops wherever it is and
@@ -20,8 +18,7 @@ final class ListenNode {
 			brain.listenUntil = now + node.listenTicks();
 			brain.listenBoost = node.listenMultiplier();
 			brain.nav.stop();
-			EnemyEntity mob = brain.mob;
-			brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 0.8F, 0.8F);
+			// What it sounds like when it starts to listen is its «listen» line (stage 10, {@code RoundSound}).
 		}
 
 		if (brain.state != EnemyState.LISTEN) {

@@ -113,12 +113,12 @@
 			"event": "timer_fired",
 			"id": "hint",
 			"conditions": [{"type": "task_completed", "task": "fuses", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.hint"}]
+			"actions": [{"type": "say", "line": "announcer.white_block.hint"}]
 		},
 		{
 			"event": "task_completed",
 			"id": "fuses",
-			"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.fuses"}]
+			"actions": [{"type": "say", "line": "announcer.white_block.fuses"}]
 		},
 		{
 			"event": "task_completed",
@@ -140,12 +140,12 @@
 			"event": "timer_fired",
 			"id": "hint_card",
 			"conditions": [{"type": "task_completed", "task": "keycard", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.hint_card"}]
+			"actions": [{"type": "say", "line": "announcer.white_block.hint_card"}]
 		},
 		{
 			"event": "task_completed",
 			"id": "keycard",
-			"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.keycard"}]
+			"actions": [{"type": "say", "line": "announcer.white_block.keycard"}]
 		},
 		{
 			"event": "task_completed",
@@ -161,7 +161,7 @@
 			"once": false,
 			"actions": [
 				{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=true]"},
-				{"type": "sound", "sound": "minecraft:block.bell.use", "volume": 0.6, "pitch": 0.6},
+				{"type": "sound", "sound": "polnoch:alarm.bell"},
 				{"type": "start_timer", "timer": "alarm_dark"}
 			]
 		},
@@ -184,12 +184,12 @@
 		{
 			"event": "role_changed",
 			"id": "downed",
-			"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.downed"}]
+			"actions": [{"type": "say", "line": "announcer.white_block.downed"}]
 		},
 		{
 			"event": "noise",
 			"id": "tripwire",
-			"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.tripwire"}]
+			"actions": [{"type": "say", "line": "announcer.white_block.tripwire"}]
 		}
 	],
 	"scenes": {
@@ -204,16 +204,16 @@
 							"display": "title",
 							"subtitle": "trial.polnoch.white_block.scene.intro.subtitle"
 						},
-						{"type": "sound", "sound": "minecraft:block.note_block.bell", "pitch": 0.6}
+						{"type": "sound", "sound": "polnoch:pa.chime"}
 					]
 				},
 				{
 					"at": 4,
-					"actions": [{"type": "message", "text": "trial.polnoch.white_block.scene.intro.speaker1"}]
+					"actions": [{"type": "say", "line": "announcer.white_block.scene_intro_speaker1"}]
 				},
 				{
 					"at": 10,
-					"actions": [{"type": "message", "text": "trial.polnoch.white_block.scene.intro.speaker2"}]
+					"actions": [{"type": "say", "line": "announcer.white_block.scene_intro_speaker2"}]
 				}
 			]
 		},
@@ -225,7 +225,7 @@
 						{"type": "set_block", "object": "lamp_*", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
 						{"type": "set_block", "object": "lamp_bright_*", "block": "minecraft:waxed_copper_bulb[lit=true]"},
 						{"type": "door", "object": "gate_*"},
-						{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.9, "pitch": 0.6},
+						{"type": "sound", "sound": "polnoch:power.on"},
 						{
 							"type": "message",
 							"text": "trial.polnoch.white_block.msg.power_on",
@@ -236,7 +236,7 @@
 				},
 				{
 					"at": 4,
-					"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.gate"}]
+					"actions": [{"type": "say", "line": "announcer.white_block.gate"}]
 				}
 			]
 		},
@@ -246,7 +246,7 @@
 					"at": 0,
 					"actions": [
 						{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=true]"},
-						{"type": "sound", "sound": "minecraft:block.bell.use", "volume": 1.0, "pitch": 0.5},
+						{"type": "sound", "sound": "polnoch:alarm.bell"},
 						{"type": "noise", "object": "alarm", "amount": 48},
 						{
 							"type": "message",
@@ -258,7 +258,7 @@
 				},
 				{
 					"at": 3,
-					"actions": [{"type": "message", "text": "trial.polnoch.white_block.msg.alarm.speaker"}]
+					"actions": [{"type": "say", "line": "announcer.white_block.alarm_speaker"}]
 				}
 			]
 		}

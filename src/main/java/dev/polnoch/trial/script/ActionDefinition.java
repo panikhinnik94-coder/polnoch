@@ -15,13 +15,17 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
+import dev.polnoch.sound.SoundCatalog;
 
 /**
  * An action run by a trigger or a director scene.
  *
  * <pre>
  * {"type": "message", "text": "lang.key", "display": "chat|actionbar|title", "subtitle": "lang.key"}
- * {"type": "sound", "sound": "minecraft:block.note_block.bell", "volume": 1, "pitch": 1}
+ * {"type": "sound", "sound": "polnoch:pa.chime", "volume": 1, "pitch": 1}
+ * {"type": "say", "line": "announcer.white_hospital.hint"}   someone speaks (stage 10): a voice line of the sound catalog —
+ *                                                            heard, shown as a subtitle and written into the chat; the
+ *                                                            announcer's and the loudspeakers' lines wait for one another
  * {"type": "start_timer", "timer": "hint"}     {"type": "stop_timer", "timer": "hint"}
  * {"type": "set_flag", "flag": "alarm", "value": true}
  * {"type": "complete_task", "task": "switch"}
@@ -81,18 +85,19 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 
 	/**
 	 * The fields of the later actions, in a group of their own (a record codec takes sixteen fields at most): the item
-	 * of {@code give} (stage 3) and those of stage 15 — an enemy, a route, a zone and the zone it leads to, a power
-	 * section.
+	 * of {@code give} (stage 3), those of stage 15 — an enemy, a route, a zone and the zone it leads to, a power
+	 * section — and the voice line of {@code say} (stage 10).
 	 */
 	public record Extra(Optional<Identifier> item, Optional<Identifier> enemy, Optional<String> route, Optional<String> zone, Optional<String> to,
-			Optional<String> section) {
+			Optional<String> section, Optional<String> line) {
 		public static final MapCodec<Extra> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("item", Identifier.CODEC).forGetter(Extra::item),
 				PolnochCodecs.optional("enemy", Identifier.CODEC).forGetter(Extra::enemy),
 				PolnochCodecs.optional("route", Codec.STRING).forGetter(Extra::route),
 				PolnochCodecs.optional("zone", Codec.STRING).forGetter(Extra::zone),
 				PolnochCodecs.optional("to", Codec.STRING).forGetter(Extra::to),
-				PolnochCodecs.optional("section", Codec.STRING).forGetter(Extra::section)
+				PolnochCodecs.optional("section", Codec.STRING).forGetter(Extra::section),
+				PolnochCodecs.optional("line", Codec.STRING).forGetter(Extra::line)
 		).apply(instance, Extra::new));
 	}
 
@@ -120,6 +125,10 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		return this.extra.section();
 	}
 
+	public Optional<String> line() {
+		return this.extra.line();
+	}
+
 	void validate(String path, ScriptRefs refs, Checks checks) {
 		List<String> used = new ArrayList<>(List.of("type"));
 
@@ -134,6 +143,11 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				required(path, "sound", this.sound, checks).ifPresent(id -> checks.require(BuiltInRegistries.SOUND_EVENT.containsKey(id),
 						path + ".sound", "sound " + id + " is not registered"));
 				checks.range(path + ".volume", this.volume, 0, 10).range(path + ".pitch", this.pitch, 0.5, 2);
+			}
+			case SAY -> {
+				used.add("line");
+				required(path, "line", line(), checks).ifPresent(id -> checks.require(SoundCatalog.line(id).isPresent(),
+						path + ".line", "voice line '" + id + "' is not in the sound catalog"));
 			}
 			case START_TIMER, STOP_TIMER -> {
 				used.add("timer");
@@ -232,6 +246,7 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		unused(path, "zone", zone().isPresent(), used, checks);
 		unused(path, "to", to().isPresent(), used, checks);
 		unused(path, "section", section().isPresent(), used, checks);
+		unused(path, "line", line().isPresent(), used, checks);
 	}
 
 	private <T> Optional<T> required(String path, String field, Optional<T> value, Checks checks) {
@@ -251,6 +266,7 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 	public enum Type {
 		MESSAGE,
 		SOUND,
+		SAY,
 		START_TIMER,
 		STOP_TIMER,
 		SET_FLAG,

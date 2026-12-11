@@ -10,11 +10,8 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,6 +19,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.net.BroadcastPayload;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.sound.SoundCue;
 import dev.polnoch.trial.script.EventKind;
 import dev.polnoch.trial.script.TrialEvent;
 
@@ -350,11 +348,10 @@ public final class ThreatDirector {
 		}
 	}
 
-	/** «Диктор» on the air: a line in everyone's chat, a jingle. */
+	/** «Диктор» on the air: the jingle of the broadcast and his line (stage 10: said aloud, in the subtitles and the chat). */
 	private void onAir(String what) {
-		Component line = Component.translatable("message.polnoch.announcer." + what).withStyle(ChatFormatting.GOLD);
-		this.round.broadcast(Component.translatable("message.polnoch.announcer", line));
-		this.round.playSoundToAll(SoundEvents.NOTE_BLOCK_CHIME, 0.7F, what.equals("lull") ? 0.6F : 1.4F);
+		this.round.sound().cue(what.equals("lull") ? SoundCue.BROADCAST_LULL : SoundCue.BROADCAST_PEAK);
+		this.round.sound().say("announcer.on_air." + what);
 		this.round.post(TrialEvent.of(EventKind.ON_AIR, what));
 	}
 

@@ -12,7 +12,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -22,6 +21,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.enemy.Enemies;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.objective.RoundObject;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.instance.BlockPlacer;
 import dev.polnoch.trial.script.EventKind;
@@ -125,8 +125,7 @@ public final class RoundPower {
 		apply(found, Optional.empty(), enemy);
 		ServerLevel level = this.round.level();
 		this.round.object(found.definition.breaker()).ifPresent(object -> {
-			level.playSound(null, object.pos(), SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 1.0F, 0.6F);
-			level.playSound(null, object.pos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0F, 0.7F);
+			Sfx.play(level, object.pos(), Sfx.BREAKER_DOWN, SoundSource.BLOCKS);
 		});
 	}
 
@@ -206,21 +205,19 @@ public final class RoundPower {
 
 	private void toggle(ServerPlayer player, Section section, RoundObject object) {
 		ServerLevel level = this.round.level();
-		level.playSound(null, object.pos(), SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 1.0F, section.up ? 0.6F : 0.8F);
 		this.round.noise(player, NoiseKind.BREAKER, this.round.balance().noiseRadius().breaker(), Vec3.atCenterOf(object.pos()));
 
 		if (!section.fused) {
+			Sfx.play(level, object.pos(), Sfx.BREAKER_DEAD, SoundSource.BLOCKS);
 			this.round.actionBar(player, Component.translatable("message.polnoch.power.no_fuse", Component.translatable(section.definition.name())));
 			this.round.flush();
 			return;
 		}
 
 		section.up = !section.up;
+		// The lever itself; what the floor sounds like getting or losing its light the round tells everyone (stage 10).
+		Sfx.play(level, object.pos(), section.up ? Sfx.BREAKER_UP : Sfx.BREAKER_DOWN, SoundSource.BLOCKS);
 		apply(section, Optional.of(player.getUUID()), -1);
-
-		if (section.up) {
-			level.playSound(null, object.pos(), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8F, 1.2F);
-		}
 
 		// A player's hold ends outside the round's tick: its events are handled at once.
 		this.round.flush();

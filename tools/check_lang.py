@@ -21,7 +21,9 @@ non-empty values and the same %s placeholders, and that every key the mod uses e
   portal kinds of the map editor's overlay;
 - the name of every item (item.polnoch.<id>, or block.polnoch.<id> for the item of a block);
 - stage 8: the name of every entity type (entity.polnoch.<id>, PolnochEntities) and the subtitle of every sound event
-  (assets/polnoch/sounds.json).
+  (assets/polnoch/sounds.json);
+- stage 10: the name of every speaker and the words of every variant of every voice line (the sound catalog,
+  polnoch/sounds/catalog.json).
 """
 
 from __future__ import annotations
@@ -72,6 +74,10 @@ DYNAMIC = [
      ["hud.polnoch.applying.{id}", "message.polnoch.gear.applied.{id}"], {"throw", "stun", "lockpick"}),
     # Stage 12: the map editor names the marker's tool (/polnoch map tool, the editor's panel).
     ("src/main/java/dev/polnoch/editor/EditSession.java", "Tool", ["commands.polnoch.map.tool.{id}"], set()),
+    # Stage 10: the overlay of the sound names the mood of the round, the last accent and the layers of the music.
+    ("src/main/java/dev/polnoch/sound/Mood.java", "Mood", ["hud.polnoch.sound.mood.{id}"], set()),
+    ("src/main/java/dev/polnoch/sound/SoundCue.java", "SoundCue", ["hud.polnoch.sound.cue.{id}"], set()),
+    ("src/client/java/dev/polnoch/client/sound/MusicDirector.java", "Layer", ["hud.polnoch.sound.layer.{id}"], set()),
 ]
 
 # Keys built at run time from string literals of a Java file: (file, regex whose group 1 is the id, key pattern).
@@ -85,9 +91,17 @@ LITERALS = [
 FIXED = {
     "key.category.polnoch.polnoch": "src/client/java/dev/polnoch/client/ping/ClientPings.java (KeyMapping.Category)",
 }
-# Stage 7: what «Диктор» says on the air (ThreatDirector.onAir builds "message.polnoch.announcer.<what>").
-for _what in ("peak", "lull"):
-    FIXED[f"message.polnoch.announcer.{_what}"] = "src/main/java/dev/polnoch/trial/ThreatDirector.java (onAir)"
+# Stage 10: the reverberation of a room (the map packages' reverb_zones, client.sound.Efx.Reverb), the state of the
+# acoustics' effects (Efx.status, ClientAcoustics.effects) and of the microphone (MicInput.status), as the overlay and
+# the settings screen name them.
+for _reverb in ("small", "room", "large", "hall", "corridor", "stairwell"):
+    FIXED[f"hud.polnoch.sound.reverb.{_reverb}"] = "src/client/java/dev/polnoch/client/sound/Efx.java (Reverb)"
+for _status in ("ready", "idle", "no_efx", "failed", "off", "other_mod"):
+    FIXED[f"hud.polnoch.sound.effects.{_status}"] = "src/client/java/dev/polnoch/client/sound/ClientAcoustics.java (effects)"
+    FIXED[f"screen.polnoch.sound.acoustics.{_status}"] = "src/client/java/dev/polnoch/client/sound/SoundSettingsScreen.java (acoustics)"
+for _status in ("off", "idle", "listening", "unavailable", "test"):
+    FIXED[f"hud.polnoch.sound.mic.{_status}"] = "src/client/java/dev/polnoch/client/sound/MicInput.java (status)"
+    FIXED[f"screen.polnoch.sound.microphone.{_status}"] = "src/client/java/dev/polnoch/client/sound/SoundSettingsScreen.java (microphone)"
 # The editor's overlay names the kind of a portal of the room graph (tools/maplib.py room_graph: door, stairs, open, alcove).
 for _kind in ("door", "stairs", "open", "alcove"):
     FIXED[f"hud.polnoch.editor.portal.{_kind}"] = "src/client/java/dev/polnoch/client/hud/MapEditorHud.java (portal kinds)"
@@ -218,6 +232,20 @@ def keys_of_entities_and_sounds(problems: list[tuple[str, str]]) -> dict[str, st
     return used
 
 
+def keys_of_voices() -> dict[str, str]:
+    """Stage 10: who speaks and what every variant of every voice line says (the sound catalog, tools/gen_sounds.py)."""
+    used: dict[str, str] = {}
+    catalog = RESOURCES / "polnoch" / "sounds" / "catalog.json"
+    source = str(catalog.relative_to(ROOT))
+    data = json.loads(catalog.read_text(encoding="utf-8"))
+    for speaker in data["speakers"]:
+        used.setdefault(f"voice.polnoch.speaker.{speaker}", f"{source} (speakers)")
+    for line, entry in data["lines"].items():
+        for variant in range(len(entry["ticks"])):
+            used.setdefault(f"voice.polnoch.{line}.{variant + 1}", f"{source} ({line})")
+    return used
+
+
 def dynamic_keys(problems: list[tuple[str, str]]) -> dict[str, str]:
     used: dict[str, str] = {}
     for file, enum, patterns, skipped in DYNAMIC:
@@ -289,6 +317,8 @@ def main() -> int:
         for key, source in literal_keys(problems).items():
             used.setdefault(key, source)
         for key, source in keys_of_entities_and_sounds(problems).items():
+            used.setdefault(key, source)
+        for key, source in keys_of_voices().items():
             used.setdefault(key, source)
         for key, source in FIXED.items():
             used.setdefault(key, source)

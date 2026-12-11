@@ -14,7 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.ClipContext;
@@ -33,6 +32,7 @@ import dev.polnoch.interaction.Interaction;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.objective.UseResult;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.HidingBlock;
 import dev.polnoch.stealth.block.LockerBlock;
@@ -183,8 +183,7 @@ public final class Senses {
 				.progress((holder, fraction) -> {
 					if (kind.enclosed() && isShut(level, spot)) {
 						setShut(level, spot, false);
-						level.playSound(null, spot, kind == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.BARREL_OPEN, SoundSource.BLOCKS,
-								0.35F, 1.1F);
+						Sfx.play(level, spot, kind == HidingKind.LOCKER ? Sfx.LOCKER_OPEN : Sfx.CRATE_OPEN, SoundSource.BLOCKS);
 					}
 				})
 				.cancel((holder, fraction) -> {
@@ -230,9 +229,10 @@ public final class Senses {
 			this.occupied.put(spot.immutable(), player.getUUID());
 			concealment.get().shutIn(player, body.get(), kind, spot, front, feet);
 			setShut(level, spot, true);
-			level.playSound(null, spot, kind == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.35F, 1.1F);
+			Sfx.play(level, spot, kind == HidingKind.LOCKER ? Sfx.LOCKER_CLOSE : Sfx.CRATE_CLOSE, SoundSource.BLOCKS);
 		} else {
 			concealment.get().tuckUnder(player, body.get(), spot);
+			Sfx.play(level, spot, Sfx.COT_CREAK, SoundSource.BLOCKS);
 		}
 
 		this.host.noise(player, NoiseKind.DOOR, NoiseKind.DOOR.radius(this.host.balance().noiseRadius()), Vec3.atCenterOf(spot));
@@ -272,10 +272,10 @@ public final class Senses {
 		BalanceDefinition.NoiseRadius radii = this.host.balance().noiseRadius();
 
 		if (quiet) {
-			level.playSound(null, spot, kind == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.35F, 1.1F);
+			Sfx.play(level, spot, kind == HidingKind.LOCKER ? Sfx.LOCKER_OPEN : Sfx.CRATE_OPEN, SoundSource.BLOCKS);
 			this.host.noise(player, NoiseKind.DOOR, radii.door(), Vec3.atCenterOf(spot));
 		} else {
-			level.playSound(null, spot, kind == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 1.0F, 0.6F);
+			Sfx.play(level, spot, kind == HidingKind.LOCKER ? Sfx.LOCKER_BURST : Sfx.CRATE_BURST, SoundSource.BLOCKS);
 			this.host.noise(player, NoiseKind.DOOR_SLAM, radii.doorSlam(), Vec3.atCenterOf(spot));
 		}
 
@@ -319,7 +319,7 @@ public final class Senses {
 
 		this.closing.removeIf(close -> close.spot().equals(spot));
 		setShut(level, spot, false);
-		level.playSound(null, spot, block.kind() == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.8F, 0.9F);
+		Sfx.play(level, spot, block.kind() == HidingKind.LOCKER ? Sfx.LOCKER_OPEN : Sfx.CRATE_OPEN, SoundSource.BLOCKS);
 	}
 
 	/** The enemy that looked into a locker or crate shuts it again (whoever it did not find stays inside). */
@@ -332,7 +332,7 @@ public final class Senses {
 		}
 
 		setShut(level, spot, true);
-		level.playSound(null, spot, block.kind() == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.8F, 0.9F);
+		Sfx.play(level, spot, block.kind() == HidingKind.LOCKER ? Sfx.LOCKER_CLOSE : Sfx.CRATE_CLOSE, SoundSource.BLOCKS);
 	}
 
 	/** Who is shut in the locker or crate at {@code spot}. */
@@ -362,7 +362,7 @@ public final class Senses {
 
 	/** Someone is already inside: a knock on the door, and nothing else. */
 	private static void knock(ServerLevel level, BlockPos spot, HidingKind kind) {
-		level.playSound(null, spot, kind == HidingKind.LOCKER ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.4F, 1.5F);
+		Sfx.play(level, Vec3.atCenterOf(spot), kind == HidingKind.LOCKER ? Sfx.LOCKER_RATTLE : Sfx.CRATE_CLOSE, SoundSource.BLOCKS, 0.6F);
 	}
 
 	// --- What enemies ask --------------------------------------------------------------------------------

@@ -35,6 +35,7 @@ import dev.polnoch.net.HoldBreathPayload;
 import dev.polnoch.net.LoadoutPayload;
 import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LockpickInputPayload;
+import dev.polnoch.net.MicLevelPayload;
 import dev.polnoch.net.MovePayload;
 import dev.polnoch.net.PingRequestPayload;
 import dev.polnoch.net.PolnochNetwork;
@@ -130,6 +131,13 @@ public final class TrialManager {
 						.ifPresent(round -> round.onLoadout(context.player(), payload.loadout())));
 		ServerPlayNetworking.registerGlobalReceiver(LobbyRequestPayload.TYPE, (payload, context) ->
 				get(context.server()).ifPresent(manager -> Lobby.handle(manager, context.player(), payload)));
+		// Stage 10: how loud the player's microphone is — a voice noise for the enemies of their round.
+		ServerPlayNetworking.registerGlobalReceiver(MicLevelPayload.TYPE, (payload, context) ->
+				get(context.server()).flatMap(manager -> manager.roundOf(context.player().getUUID()))
+						.ifPresent(round -> {
+							round.sound().micLevel(context.player(), payload.level());
+							round.flush();
+						}));
 		// Objects of a round, unconscious teammates, getting up alone, hiding spots; doors come after (their own provider).
 		InteractionManager.register(new RoundInteractions());
 	}

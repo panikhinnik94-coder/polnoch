@@ -9,7 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -30,6 +29,7 @@ import dev.polnoch.enemy.EnemyEntity;
 import dev.polnoch.gear.GearState;
 import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.registry.PolnochSounds;
+import dev.polnoch.sound.SoundCatalog;
 
 /**
  * The clouding of the gas on the client (stage 9) — what only the clouded player sees and hears, nobody else:
@@ -305,7 +305,10 @@ public final class Clouding {
 			// A whisper at the ear.
 			float yaw = player.getYRot() + (RANDOM.nextBoolean() ? 90.0F : -90.0F);
 			Vec3 ear = player.getEyePosition().add(Vec3.directionFromRotation(0.0F, yaw).scale(1.2));
-			world.playLocalSound(ear.x, ear.y, ear.z, SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.55F, 0.45F + RANDOM.nextFloat() * 0.1F, false);
+			// Stage 10: the voice of «Шептун», without a subtitle — it is not there.
+			SoundCatalog.line("whisperer.whisper").map(line -> PolnochSounds.get(Polnoch.id(line.event(RANDOM.nextInt(line.variants())))))
+					.ifPresent(whisper -> world.playLocalSound(ear.x, ear.y, ear.z, whisper, SoundSource.HOSTILE, 0.7F, 0.95F + RANDOM.nextFloat() * 0.1F,
+							false));
 		}
 	}
 }

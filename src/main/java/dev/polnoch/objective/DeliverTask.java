@@ -3,11 +3,12 @@ package dev.polnoch.objective;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+
+import dev.polnoch.sound.Sfx;
 
 /** Bring {@code count} key items to an object: a right click puts in everything the player carries. */
 final class DeliverTask extends TaskRuntime {
@@ -78,7 +79,7 @@ final class DeliverTask extends TaskRuntime {
 		}
 
 		this.delivered += taken;
-		this.round.level().playSound(null, object.pos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
+		Sfx.play(this.round.level(), object.pos(), Sfx.TASK_DELIVER, SoundSource.BLOCKS);
 		this.round.actionBar(player, Component.translatable("message.polnoch.trial.deliver.done", this.delivered, target()));
 
 		if (this.delivered >= target()) {

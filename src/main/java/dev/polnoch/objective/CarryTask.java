@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -22,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.sound.Sfx;
 
 /**
  * A heavy load carried together. Players grab it with a right click; when enough of them grabbed it
@@ -126,7 +126,7 @@ final class CarryTask extends TaskRuntime {
 		this.carriedTicks = 0;
 		this.lastPosition = Vec3.atBottomCenterOf(object.pos());
 		this.round.level().setBlock(object.pos(), Blocks.AIR.defaultBlockState(), CollectTask.FLAGS);
-		this.round.level().playSound(null, object.pos(), SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1.0F, 0.6F);
+		Sfx.play(this.round.level(), object.pos(), Sfx.CARRY_LIFT, SoundSource.BLOCKS);
 		for (UUID carrier : this.carriers) {
 			this.round.player(carrier).ifPresent(player -> this.round.message(player, Component.translatable("message.polnoch.trial.carry.lifted")));
 		}
@@ -235,7 +235,7 @@ final class CarryTask extends TaskRuntime {
 
 	private void place(BlockPos spot) {
 		this.round.level().setBlock(spot, this.load, CollectTask.FLAGS);
-		this.round.level().playSound(null, spot, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 1.0F, 0.6F);
+		Sfx.play(this.round.level(), spot, Sfx.CARRY_PUT, SoundSource.BLOCKS);
 		this.round.moveObject(objectId(), spot);
 	}
 

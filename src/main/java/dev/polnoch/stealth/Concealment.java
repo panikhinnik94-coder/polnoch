@@ -7,8 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
@@ -26,6 +24,7 @@ import dev.polnoch.body.Motion;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.player.Stat;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.block.CotBlock;
 
 /**
@@ -253,37 +252,8 @@ public final class Concealment {
 		}
 
 		this.host.noise(player, kind, radius, player.position());
-		surfaceSound(player, surface, low);
-	}
-
-	/** Loud floors sound under the feet for everyone near (the game's own footsteps play as well). */
-	private static void surfaceSound(ServerPlayer player, Surface surface, boolean low) {
-		SoundEvent sound;
-		float volume;
-		float pitch;
-
-		switch (surface) {
-			case BROKEN_GLASS -> {
-				sound = SoundEvents.GLASS_BREAK;
-				volume = low ? 0.25F : 0.5F;
-				pitch = 1.7F + player.getRandom().nextFloat() * 0.2F;
-			}
-			case METAL -> {
-				sound = SoundEvents.CHAIN_STEP;
-				volume = low ? 0.4F : 0.8F;
-				pitch = 0.8F;
-			}
-			case WATER -> {
-				sound = SoundEvents.PLAYER_SPLASH;
-				volume = low ? 0.08F : 0.18F;
-				pitch = 1.4F + player.getRandom().nextFloat() * 0.2F;
-			}
-			default -> {
-				return;
-			}
-		}
-
-		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+		Sfx.Gait gait = low ? Sfx.Gait.SNEAK : motion == Exposure.Motion.RUN ? Sfx.Gait.RUN : Sfx.Gait.WALK;
+		Sfx.play(player.level(), player.position(), Sfx.step(surface, gait), SoundSource.PLAYERS);
 	}
 
 	// --- Hiding ------------------------------------------------------------------------------------------
@@ -416,7 +386,7 @@ public final class Concealment {
 				this.holding = false;
 				this.breathless = true;
 				this.host.noise(player, NoiseKind.GASP, NoiseKind.GASP.radius(balance.noiseRadius()), player.getEyePosition());
-				player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_BREATH, SoundSource.PLAYERS, 1.0F, 0.8F);
+				Sfx.play(player.level(), player.getEyePosition(), Sfx.BREATH_GASP, SoundSource.PLAYERS);
 			}
 		} else {
 			this.breath = Math.min(1.0, this.breath + 1.0 / (rules.breathRecoverySeconds() * 20));

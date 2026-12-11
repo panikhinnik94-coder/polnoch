@@ -7,13 +7,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.TrialManager;
 
@@ -59,13 +59,12 @@ public final class Gurneys {
 		BlockPos to = pos.relative(away(pos, by.position()));
 
 		if (!free(level, to)) {
-			level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5F, 1.6F);
+			Sfx.play(level, pos, Sfx.GURNEY_STUCK, SoundSource.BLOCKS);
 			return false;
 		}
 
 		move(level, pos, to, state);
-		level.playSound(null, to, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.8F, 1.3F);
-		level.playSound(null, to, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 1.0F, 0.8F);
+		Sfx.play(level, to, Sfx.GURNEY_ROLL, SoundSource.BLOCKS);
 		noise(level, to, NoiseKind.GURNEY, Optional.of(by), true);
 		return true;
 	}
@@ -89,15 +88,14 @@ public final class Gurneys {
 
 			if (free(level, to)) {
 				move(level, pos, to, state);
-				level.playSound(null, to, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 1.4F);
+				Sfx.play(level, to, Sfx.GURNEY_SHOVE, SoundSource.BLOCKS);
 				noise(level, to, NoiseKind.GURNEY, Optional.empty(), false);
 				return;
 			}
 		}
 
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
-		level.playSound(null, pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, 1.0F, 1.5F);
-		level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.0F, 0.8F);
+		Sfx.play(level, pos, Sfx.GURNEY_CRASH, SoundSource.BLOCKS);
 		noise(level, pos, NoiseKind.GURNEY, Optional.empty(), false);
 	}
 

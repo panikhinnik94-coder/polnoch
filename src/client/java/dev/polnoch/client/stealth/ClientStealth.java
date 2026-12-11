@@ -8,9 +8,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -22,9 +21,11 @@ import dev.polnoch.body.BodyState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.sound.ClientSound;
 import dev.polnoch.net.HoldBreathPayload;
 import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.StealthState;
 
@@ -204,7 +205,7 @@ public final class ClientStealth {
 		beats++;
 		beatAt = ticks;
 		float volume = (0.45F + 0.15F * state.threat()) * (hiding.hidden() ? 1.0F : OPEN_HEARTBEAT_VOLUME);
-		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_HEARTBEAT, state.holding() ? 0.9F : 1.0F, volume));
+		ClientSound.own(client, Sfx.HEART_BEAT, SoundSource.PLAYERS, volume, state.holding() ? 0.94F : 1.0F);
 	}
 
 	private static void reset() {

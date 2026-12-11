@@ -12,7 +12,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -21,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.net.PingPayload;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.Round;
 
 /**
@@ -118,12 +118,13 @@ public final class Pings {
 		this.active.put(player.getUUID(), ping);
 		send(ping, ticks);
 		level.sendParticles(ParticleTypes.GLOW, at.x, at.y + 0.3, at.z, 8, 0.15, 0.25, 0.15, 0.0);
+		// One sound, three heights: a place, an enemy (low), a thing (high).
 		float pitch = switch (kind) {
-			case POINT -> 1.2F;
-			case ENEMY -> 0.6F;
-			case ITEM -> 1.6F;
+			case POINT -> 1.0F;
+			case ENEMY -> 0.75F;
+			case ITEM -> 1.33F;
 		};
-		this.round.playSoundToAll(SoundEvents.NOTE_BLOCK_BELL, 0.6F, pitch);
+		this.round.playSoundToAll(Sfx.UI_PING, 1.0F, pitch);
 		this.round.actionBar(player, Component.translatable("message.polnoch.ping.sent", Component.translatable(kind.langKey())));
 		return Optional.of(ping);
 	}

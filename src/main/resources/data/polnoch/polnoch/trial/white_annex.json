@@ -132,8 +132,8 @@
 			],
 			"actions": [
 				{
-					"type": "message",
-					"text": "trial.polnoch.white_block.msg.hint"
+					"type": "say",
+					"line": "announcer.white_block.hint"
 				}
 			]
 		},
@@ -142,8 +142,8 @@
 			"id": "fuses",
 			"actions": [
 				{
-					"type": "message",
-					"text": "trial.polnoch.white_block.msg.fuses"
+					"type": "say",
+					"line": "announcer.white_block.fuses"
 				}
 			]
 		},
@@ -178,8 +178,8 @@
 			"id": "keycard",
 			"actions": [
 				{
-					"type": "message",
-					"text": "trial.polnoch.white_block.msg.keycard"
+					"type": "say",
+					"line": "announcer.white_block.keycard"
 				}
 			]
 		},
@@ -209,9 +209,7 @@
 				},
 				{
 					"type": "sound",
-					"sound": "minecraft:block.bell.use",
-					"volume": 0.6,
-					"pitch": 0.6
+					"sound": "polnoch:alarm.bell"
 				},
 				{
 					"type": "start_timer",
@@ -251,8 +249,8 @@
 			"id": "downed",
 			"actions": [
 				{
-					"type": "message",
-					"text": "trial.polnoch.white_block.msg.downed"
+					"type": "say",
+					"line": "announcer.white_block.downed"
 				}
 			]
 		},
@@ -261,8 +259,8 @@
 			"id": "tripwire",
 			"actions": [
 				{
-					"type": "message",
-					"text": "trial.polnoch.white_block.msg.tripwire"
+					"type": "say",
+					"line": "announcer.white_block.tripwire"
 				}
 			]
 		}
@@ -281,8 +279,7 @@
 						},
 						{
 							"type": "sound",
-							"sound": "minecraft:block.note_block.bell",
-							"pitch": 0.6
+							"sound": "polnoch:pa.chime"
 						}
 					]
 				},
@@ -290,8 +287,8 @@
 					"at": 4,
 					"actions": [
 						{
-							"type": "message",
-							"text": "trial.polnoch.white_block.scene.intro.speaker1"
+							"type": "say",
+							"line": "announcer.white_block.scene_intro_speaker1"
 						}
 					]
 				},
@@ -299,8 +296,8 @@
 					"at": 10,
 					"actions": [
 						{
-							"type": "message",
-							"text": "trial.polnoch.white_block.scene.intro.speaker2"
+							"type": "say",
+							"line": "announcer.white_block.scene_intro_speaker2"
 						}
 					]
 				}
@@ -318,9 +315,7 @@
 						},
 						{
 							"type": "sound",
-							"sound": "minecraft:block.beacon.power_select",
-							"volume": 0.9,
-							"pitch": 0.6
+							"sound": "polnoch:power.on"
 						},
 						{
 							"type": "message",
@@ -344,9 +339,7 @@
 						},
 						{
 							"type": "sound",
-							"sound": "minecraft:block.bell.use",
-							"volume": 1.0,
-							"pitch": 0.5
+							"sound": "polnoch:alarm.bell"
 						},
 						{
 							"type": "noise",
@@ -365,8 +358,8 @@
 					"at": 3,
 					"actions": [
 						{
-							"type": "message",
-							"text": "trial.polnoch.white_block.msg.alarm.speaker"
+							"type": "say",
+							"line": "announcer.white_block.alarm_speaker"
 						}
 					]
 				}

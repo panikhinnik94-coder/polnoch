@@ -1,0 +1,279 @@
+package dev.polnoch.sound;
+
+import java.util.Locale;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import dev.polnoch.registry.PolnochSounds;
+import dev.polnoch.stealth.Surface;
+
+/**
+ * The sounds of the mod by name (stage 10): one constant per event of the catalog ({@link SoundCatalog},
+ * {@code tools/sound_designs.py} and {@code tools/sound_music.py}). The game's own sounds are not used any more: every
+ * sound of a round is made for it, at the loudness of its kind, and heard as far as its catalog entry says. The list
+ * below is written by hand and checked by a test against the catalog ({@code SoundGameTests.sfxCoversCatalog}).
+ *
+ * <p>A sound of the world is played at its designed loudness (volume 1) with the pitch a little different every time
+ * ({@link #play}): its files already differ, the pitch keeps two of the same from sounding stamped.
+ */
+public final class Sfx {
+	/** How much the pitch of a sound of the world wanders around 1. */
+	public static final float PITCH_SPREAD = 0.05F;
+
+	public static final SoundEvent ALARM_BELL = PolnochSounds.require("alarm.bell");
+
+	public static final SoundEvent AMB_BUZZ = PolnochSounds.require("amb.buzz");
+	public static final SoundEvent AMB_CREAK = PolnochSounds.require("amb.creak");
+	public static final SoundEvent AMB_DARK = PolnochSounds.require("amb.dark");
+	public static final SoundEvent AMB_DRIP = PolnochSounds.require("amb.drip");
+	public static final SoundEvent AMB_LIT = PolnochSounds.require("amb.lit");
+	public static final SoundEvent AMB_PHONE = PolnochSounds.require("amb.phone");
+	public static final SoundEvent AMB_PIPE_GROAN = PolnochSounds.require("amb.pipe_groan");
+	public static final SoundEvent AMB_PIPE_TICK = PolnochSounds.require("amb.pipe_tick");
+	public static final SoundEvent AMB_STATIC = PolnochSounds.require("amb.static");
+	public static final SoundEvent AMB_VENT = PolnochSounds.require("amb.vent");
+	public static final SoundEvent AMB_WIND = PolnochSounds.require("amb.wind");
+
+	public static final SoundEvent BEARTRAP_OPEN = PolnochSounds.require("beartrap.open");
+	public static final SoundEvent BEARTRAP_SNAP = PolnochSounds.require("beartrap.snap");
+
+	public static final SoundEvent BELL_RING = PolnochSounds.require("bell.ring");
+
+	public static final SoundEvent BODY_DOWN = PolnochSounds.require("body.down");
+	public static final SoundEvent BODY_LAND = PolnochSounds.require("body.land");
+	public static final SoundEvent BODY_REVIVE = PolnochSounds.require("body.revive");
+	public static final SoundEvent BODY_SLIDE = PolnochSounds.require("body.slide");
+	public static final SoundEvent BODY_VAULT = PolnochSounds.require("body.vault");
+
+	public static final SoundEvent BOTTLE_SMASH = PolnochSounds.require("bottle.smash");
+
+	public static final SoundEvent BREAKER_DEAD = PolnochSounds.require("breaker.dead");
+	public static final SoundEvent BREAKER_DOWN = PolnochSounds.require("breaker.down");
+	public static final SoundEvent BREAKER_UP = PolnochSounds.require("breaker.up");
+
+	public static final SoundEvent BREATH_BAD = PolnochSounds.require("breath.bad");
+	public static final SoundEvent BREATH_GASP = PolnochSounds.require("breath.gasp");
+	public static final SoundEvent BREATH_HIDING = PolnochSounds.require("breath.hiding");
+	public static final SoundEvent BREATH_HOLD = PolnochSounds.require("breath.hold");
+	public static final SoundEvent BREATH_OUT = PolnochSounds.require("breath.out");
+	public static final SoundEvent BREATH_WOUNDED = PolnochSounds.require("breath.wounded");
+
+	public static final SoundEvent BRICK_BREAK = PolnochSounds.require("brick.break");
+	public static final SoundEvent BRICK_HIT = PolnochSounds.require("brick.hit");
+
+	public static final SoundEvent BROADCAST_LULL = PolnochSounds.require("broadcast.lull");
+	public static final SoundEvent BROADCAST_PEAK = PolnochSounds.require("broadcast.peak");
+
+	public static final SoundEvent CAMERA_ALERT = PolnochSounds.require("camera.alert");
+	public static final SoundEvent CAMERA_OFF = PolnochSounds.require("camera.off");
+
+	public static final SoundEvent CARRY_LIFT = PolnochSounds.require("carry.lift");
+	public static final SoundEvent CARRY_PUT = PolnochSounds.require("carry.put");
+
+	public static final SoundEvent COT_CREAK = PolnochSounds.require("cot.creak");
+
+	public static final SoundEvent CRANK_TURN = PolnochSounds.require("crank.turn");
+
+	public static final SoundEvent CRATE_BURST = PolnochSounds.require("crate.burst");
+	public static final SoundEvent CRATE_CLOSE = PolnochSounds.require("crate.close");
+	public static final SoundEvent CRATE_OPEN = PolnochSounds.require("crate.open");
+
+	public static final SoundEvent DOLL_SCREAM = PolnochSounds.require("doll.scream");
+
+	public static final SoundEvent DOOR_AJAR = PolnochSounds.require("door.ajar");
+	public static final SoundEvent DOOR_BASH = PolnochSounds.require("door.bash");
+	public static final SoundEvent DOOR_BOARD_CREAK = PolnochSounds.require("door.board_creak");
+	public static final SoundEvent DOOR_BREAK = PolnochSounds.require("door.break");
+	public static final SoundEvent DOOR_CLOSE = PolnochSounds.require("door.close");
+	public static final SoundEvent DOOR_KEYCARD = PolnochSounds.require("door.keycard");
+	public static final SoundEvent DOOR_LOCKED = PolnochSounds.require("door.locked");
+	public static final SoundEvent DOOR_OPEN = PolnochSounds.require("door.open");
+	public static final SoundEvent DOOR_SLAM = PolnochSounds.require("door.slam");
+	public static final SoundEvent DOOR_UNBOARD = PolnochSounds.require("door.unboard");
+
+	public static final SoundEvent ENEMY_BONES = PolnochSounds.require("enemy.bones");
+	public static final SoundEvent ENEMY_CLANG = PolnochSounds.require("enemy.clang");
+	public static final SoundEvent ENEMY_CLOTH = PolnochSounds.require("enemy.cloth");
+	public static final SoundEvent ENEMY_CREAK = PolnochSounds.require("enemy.creak");
+	public static final SoundEvent ENEMY_GRAB = PolnochSounds.require("enemy.grab");
+	public static final SoundEvent ENEMY_GROWL = PolnochSounds.require("enemy.growl");
+	public static final SoundEvent ENEMY_HISS = PolnochSounds.require("enemy.hiss");
+	public static final SoundEvent ENEMY_HIT = PolnochSounds.require("enemy.hit");
+	public static final SoundEvent ENEMY_PAW = PolnochSounds.require("enemy.paw");
+	public static final SoundEvent ENEMY_SHEET = PolnochSounds.require("enemy.sheet");
+	public static final SoundEvent ENEMY_SKITTER = PolnochSounds.require("enemy.skitter");
+	public static final SoundEvent ENEMY_SNIFF = PolnochSounds.require("enemy.sniff");
+	public static final SoundEvent ENEMY_STEP = PolnochSounds.require("enemy.step");
+	public static final SoundEvent ENEMY_STEP_BOOT = PolnochSounds.require("enemy.step_boot");
+	public static final SoundEvent ENEMY_STEP_HEAVY = PolnochSounds.require("enemy.step_heavy");
+	public static final SoundEvent ENEMY_STEP_IRON = PolnochSounds.require("enemy.step_iron");
+	public static final SoundEvent ENEMY_STEP_SOFT = PolnochSounds.require("enemy.step_soft");
+	public static final SoundEvent ENEMY_STUN = PolnochSounds.require("enemy.stun");
+	public static final SoundEvent ENEMY_SWISH = PolnochSounds.require("enemy.swish");
+	public static final SoundEvent ENEMY_THROW = PolnochSounds.require("enemy.throw");
+	public static final SoundEvent ENEMY_WINDUP = PolnochSounds.require("enemy.windup");
+
+	public static final SoundEvent FIRECRACKER_BANG = PolnochSounds.require("firecracker.bang");
+
+	public static final SoundEvent GAS_HISS = PolnochSounds.require("gas.hiss");
+
+	public static final SoundEvent GATE_CLOSE = PolnochSounds.require("gate.close");
+	public static final SoundEvent GATE_OPEN = PolnochSounds.require("gate.open");
+
+	public static final SoundEvent GURNEY_CRASH = PolnochSounds.require("gurney.crash");
+	public static final SoundEvent GURNEY_ROLL = PolnochSounds.require("gurney.roll");
+	public static final SoundEvent GURNEY_SHOVE = PolnochSounds.require("gurney.shove");
+	public static final SoundEvent GURNEY_STUCK = PolnochSounds.require("gurney.stuck");
+
+	public static final SoundEvent HEART_BEAT = PolnochSounds.require("heart.beat");
+
+	public static final SoundEvent ITEM_PICKUP = PolnochSounds.require("item.pickup");
+	public static final SoundEvent ITEM_TOSS = PolnochSounds.require("item.toss");
+
+	public static final SoundEvent IV_STAND_CRASH = PolnochSounds.require("iv_stand.crash");
+
+	public static final SoundEvent KEYPAD_FAIL = PolnochSounds.require("keypad.fail");
+	public static final SoundEvent KEYPAD_OK = PolnochSounds.require("keypad.ok");
+	public static final SoundEvent KEYPAD_PRESS = PolnochSounds.require("keypad.press");
+
+	public static final SoundEvent LAMP_FLICKER = PolnochSounds.require("lamp.flicker");
+
+	public static final SoundEvent LIFT_START = PolnochSounds.require("lift.start");
+	public static final SoundEvent LIFT_STOP = PolnochSounds.require("lift.stop");
+
+	public static final SoundEvent LISTENER_CLICK = PolnochSounds.require("listener.click");
+
+	public static final SoundEvent LOCKER_BURST = PolnochSounds.require("locker.burst");
+	public static final SoundEvent LOCKER_CLOSE = PolnochSounds.require("locker.close");
+	public static final SoundEvent LOCKER_OPEN = PolnochSounds.require("locker.open");
+	public static final SoundEvent LOCKER_RATTLE = PolnochSounds.require("locker.rattle");
+	public static final SoundEvent LOCKER_SMASH = PolnochSounds.require("locker.smash");
+
+	public static final SoundEvent LOCKPICK_BREAK = PolnochSounds.require("lockpick.break");
+	public static final SoundEvent LOCKPICK_MISS = PolnochSounds.require("lockpick.miss");
+	public static final SoundEvent LOCKPICK_OPEN = PolnochSounds.require("lockpick.open");
+	public static final SoundEvent LOCKPICK_PIN = PolnochSounds.require("lockpick.pin");
+
+	public static final SoundEvent LOOT_LOCKED = PolnochSounds.require("loot.locked");
+	public static final SoundEvent LOOT_OPEN = PolnochSounds.require("loot.open");
+	public static final SoundEvent LOOT_RUMMAGE = PolnochSounds.require("loot.rummage");
+
+	public static final SoundEvent MODULE_CRICKET = PolnochSounds.require("module.cricket");
+	public static final SoundEvent MODULE_ECHO = PolnochSounds.require("module.echo");
+	public static final SoundEvent MODULE_FOG = PolnochSounds.require("module.fog");
+	public static final SoundEvent MODULE_SNARE_SET = PolnochSounds.require("module.snare_set");
+	public static final SoundEvent MODULE_SNARE_SNAP = PolnochSounds.require("module.snare_snap");
+	public static final SoundEvent MODULE_SPARK = PolnochSounds.require("module.spark");
+	public static final SoundEvent MODULE_VIGOR = PolnochSounds.require("module.vigor");
+
+	public static final SoundEvent MUSIC_CALM = PolnochSounds.require("music.calm");
+	public static final SoundEvent MUSIC_CHASE = PolnochSounds.require("music.chase");
+	public static final SoundEvent MUSIC_DOWNED = PolnochSounds.require("music.downed");
+	public static final SoundEvent MUSIC_HIDING = PolnochSounds.require("music.hiding");
+	public static final SoundEvent MUSIC_SEARCH = PolnochSounds.require("music.search");
+	public static final SoundEvent MUSIC_TENSION = PolnochSounds.require("music.tension");
+
+	public static final SoundEvent NV_DEAD = PolnochSounds.require("nv.dead");
+	public static final SoundEvent NV_HUM = PolnochSounds.require("nv.hum");
+	public static final SoundEvent NV_LOW = PolnochSounds.require("nv.low");
+	public static final SoundEvent NV_OFF = PolnochSounds.require("nv.off");
+	public static final SoundEvent NV_ON = PolnochSounds.require("nv.on");
+
+	public static final SoundEvent PA_CHIME = PolnochSounds.require("pa.chime");
+
+	public static final SoundEvent POWER_OFF = PolnochSounds.require("power.off");
+	public static final SoundEvent POWER_ON = PolnochSounds.require("power.on");
+
+	public static final SoundEvent SHOCKER_ZAP = PolnochSounds.require("shocker.zap");
+
+	public static final SoundEvent STEP_CARPET = PolnochSounds.require("step.carpet");
+	public static final SoundEvent STEP_GLASS = PolnochSounds.require("step.glass");
+	public static final SoundEvent STEP_METAL = PolnochSounds.require("step.metal");
+	public static final SoundEvent STEP_PLAIN = PolnochSounds.require("step.plain");
+	public static final SoundEvent STEP_SHARDS = PolnochSounds.require("step.shards");
+	public static final SoundEvent STEP_WATER = PolnochSounds.require("step.water");
+
+	public static final SoundEvent STINGER_CLEAR = PolnochSounds.require("stinger.clear");
+	public static final SoundEvent STINGER_DOWN = PolnochSounds.require("stinger.down");
+	public static final SoundEvent STINGER_GRAB = PolnochSounds.require("stinger.grab");
+	public static final SoundEvent STINGER_HEARD = PolnochSounds.require("stinger.heard");
+	public static final SoundEvent STINGER_LOSE = PolnochSounds.require("stinger.lose");
+	public static final SoundEvent STINGER_LOST = PolnochSounds.require("stinger.lost");
+	public static final SoundEvent STINGER_REVIVE = PolnochSounds.require("stinger.revive");
+	public static final SoundEvent STINGER_SPOTTED = PolnochSounds.require("stinger.spotted");
+	public static final SoundEvent STINGER_STAGE = PolnochSounds.require("stinger.stage");
+	public static final SoundEvent STINGER_TASK = PolnochSounds.require("stinger.task");
+	public static final SoundEvent STINGER_TEAMMATE_DOWN = PolnochSounds.require("stinger.teammate_down");
+	public static final SoundEvent STINGER_WIN = PolnochSounds.require("stinger.win");
+
+	public static final SoundEvent TASK_COLLECT = PolnochSounds.require("task.collect");
+	public static final SoundEvent TASK_DELIVER = PolnochSounds.require("task.deliver");
+
+	public static final SoundEvent THROW_SWING = PolnochSounds.require("throw.swing");
+
+	public static final SoundEvent TRAP_DISARM = PolnochSounds.require("trap.disarm");
+
+	public static final SoundEvent TRIPWIRE_CLATTER = PolnochSounds.require("tripwire.clatter");
+	public static final SoundEvent TRIPWIRE_CUT = PolnochSounds.require("tripwire.cut");
+
+	public static final SoundEvent UI_MIC = PolnochSounds.require("ui.mic");
+	public static final SoundEvent UI_PING = PolnochSounds.require("ui.ping");
+	public static final SoundEvent UI_STAMP = PolnochSounds.require("ui.stamp");
+
+	public static final SoundEvent USE_ANTIDOTE = PolnochSounds.require("use.antidote");
+	public static final SoundEvent USE_BANDAGE = PolnochSounds.require("use.bandage");
+	public static final SoundEvent USE_BANDAGE_DONE = PolnochSounds.require("use.bandage_done");
+	public static final SoundEvent USE_BATTERY = PolnochSounds.require("use.battery");
+	public static final SoundEvent USE_BATTERY_DONE = PolnochSounds.require("use.battery_done");
+	public static final SoundEvent USE_SYRINGE = PolnochSounds.require("use.syringe");
+
+	public static final SoundEvent WHISPERER_STEAL = PolnochSounds.require("whisperer.steal");
+
+	private Sfx() {
+	}
+
+	/** How a player moves, for the sound of a footstep. */
+	public enum Gait {
+		SNEAK,
+		WALK,
+		RUN;
+
+		public String id() {
+			return this.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/** The catalog's name of a floor ({@code step.<name>}). */
+	public static String surfaceName(Surface surface) {
+		return surface == Surface.BROKEN_GLASS ? "shards" : surface.id();
+	}
+
+	/** A footstep on {@code surface}: the quieter the gait, the nearer it is heard ({@code step.metal.run}). */
+	public static SoundEvent step(Surface surface, Gait gait) {
+		return PolnochSounds.require("step." + surfaceName(surface) + "." + gait.id());
+	}
+
+	/** A sound of the world at a block, for everyone near. */
+	public static void play(Level level, BlockPos pos, SoundEvent sound, SoundSource source) {
+		play(level, Vec3.atCenterOf(pos), sound, source, 1.0F);
+	}
+
+	/** A sound of the world at a point, for everyone near. */
+	public static void play(Level level, Vec3 at, SoundEvent sound, SoundSource source) {
+		play(level, at, sound, source, 1.0F);
+	}
+
+	/** A sound of the world at a point, quieter than designed ({@code volume} below 1). */
+	public static void play(Level level, Vec3 at, SoundEvent sound, SoundSource source, float volume) {
+		level.playSound(null, at.x, at.y, at.z, sound, source, volume, pitch(level));
+	}
+
+	/** A pitch near 1. */
+	public static float pitch(Level level) {
+		return 1.0F - PITCH_SPREAD + level.getRandom().nextFloat() * 2.0F * PITCH_SPREAD;
+	}
+}

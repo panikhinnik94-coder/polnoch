@@ -1,5 +1,6 @@
 {
 	"name": "entity.polnoch.listener",
+	"voice": "listener",
 	"body": "polnoch:listener",
 	"tree": "polnoch:listener",
 	"senses": {

@@ -39,6 +39,7 @@ import dev.polnoch.client.interaction.ClientInteraction;
 import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.sound.ClientSound;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.net.DebugStatePayload;
@@ -70,6 +71,8 @@ public final class PolnochClient implements ClientModInitializer {
 		LampFlicker.init();
 		Clouding.init();
 		ScreenEffects.init();
+		// Stage 10: the music that follows the round, the voices and their subtitles, the acoustics, the microphone.
+		ClientSound.init();
 		ClientMapEditor.init();
 		ClientBroadcast.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);

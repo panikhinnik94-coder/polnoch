@@ -83,7 +83,7 @@ import dev.polnoch.trial.TrialManager;
 /**
  * Server GameTests of stage 5, gear: the numbers of habits, consumables, modules and loot tables against the Bible; the
  * night vision device's battery draining by time (and slower with «Экономный»), flickering when low, off when empty,
- * a battery putting 40 % back; consumables applied by holding and stopped by damage; every module with its cooldown,
+ * a battery putting the whole charge back; consumables applied by holding and stopped by damage; every module with its cooldown,
  * charges and effect; the lock pick's game on the side door; the round inventory (slots, empty hands, overflow to the
  * floor, picking up when there is room, «Запасливый»); searching containers by holding, with noise; loot that a seed
  * decides; the loadout chosen before the start; the radio room's gas. Rounds of Полигон-0 run with
@@ -118,9 +118,9 @@ public class GearGameTests {
 	@GameTest
 	public void gearMatchesBible(GameTestHelper helper) {
 		BalanceDefinition balance = balance(helper);
-		assertClose(helper, balance.nightVision().fullChargeSeconds(), 120.0, "100 % of the battery lasts 120 s");
-		helper.assertValueEqual(balance.nightVision().batteryRestorePercent(), 40, "a battery gives 40 %");
-		helper.assertValueEqual(balance.nightVision().flickerBelowPercent(), 10, "the image flickers at 10 %");
+		assertClose(helper, balance.nightVision().fullChargeSeconds(), 450.0, "100 % of the battery lasts 450 s");
+		helper.assertValueEqual(balance.nightVision().batteryRestorePercent(), 100, "a battery gives the whole charge back");
+		helper.assertValueEqual(balance.nightVision().flickerBelowPercent(), 5, "the image flickers at 5 %");
 		helper.assertValueEqual(balance.gear().consumableSlots(), 3, "up to 3 consumables");
 
 		// Habits: the Bible's twelve.
@@ -303,9 +303,9 @@ public class GearGameTests {
 	}
 
 	/**
-	 * «Батарея тратится по времени»: the device drains 1/120 of the battery a second while on, ×0.75 with «Экономный»;
-	 * at 10 % and below the effect is short (the image flickers); empty, it goes off and cannot go on; a battery, held for
-	 * 1 s, puts 40 % back.
+	 * «Батарея тратится по времени»: the device drains 1/450 of the battery a second while on, ×0.75 with «Экономный»;
+	 * at 5 % and below the effect is short (the image flickers); empty, it goes off and cannot go on; a battery, held for
+	 * 1 s, puts the whole charge back.
 	 */
 	@GameTest(maxTicks = 400)
 	public void nightVisionDrainsBattery(GameTestHelper helper) {
@@ -334,7 +334,7 @@ public class GearGameTests {
 				.then("on for 2 s", () -> round.playTicks() >= since.get() + 40, () -> {
 					Gear gear = gear(round, player);
 					int ticks = round.playTicks() - since.get();
-					assertClose(helper, charge.get() - gear.battery(), ticks / 2400.0, "1/120 of the battery a second (" + ticks + " ticks)");
+					assertClose(helper, charge.get() - gear.battery(), ticks / 9000.0, "1/450 of the battery a second (" + ticks + " ticks)");
 					command(helper, "polnoch trial habit gear_nv_a thrifty on");
 					since.set(round.playTicks());
 					charge.set(gear.battery());
@@ -342,10 +342,10 @@ public class GearGameTests {
 				.then("on for 2 s with «Экономный»", () -> round.playTicks() >= since.get() + 40, () -> {
 					Gear gear = gear(round, player);
 					int ticks = round.playTicks() - since.get();
-					assertClose(helper, charge.get() - gear.battery(), ticks / 2400.0 * 0.75, "«Экономный» drains 25 % less (" + ticks + " ticks)");
+					assertClose(helper, charge.get() - gear.battery(), ticks / 9000.0 * 0.75, "«Экономный» drains 25 % less (" + ticks + " ticks)");
 
-					gear.setBattery(player, 0.09);
-					helper.assertTrue(gear.low(), "9 % is low");
+					gear.setBattery(player, 0.04);
+					helper.assertTrue(gear.low(), "4 % is low");
 					MobEffectInstance effect = player.getEffect(MobEffects.NIGHT_VISION);
 					helper.assertTrue(effect != null && !effect.isInfiniteDuration() && effect.getDuration() <= 160,
 							"a low battery gives a short effect, so the image flickers: " + effect);
@@ -368,7 +368,7 @@ public class GearGameTests {
 					helper.assertValueEqual(player.getUseItemRemainingTicks(), 20, "a battery takes 1 s");
 					PolnochItems.BATTERY.finishUsingItem(player.getUseItem(), level, player);
 					player.stopUsingItem();
-					assertClose(helper, gear.battery(), 0.4, "a battery gives 40 %");
+					assertClose(helper, gear.battery(), 1.0, "a battery gives the whole charge back");
 					helper.assertValueEqual(count(player, PolnochItems.BATTERY), 0, "the battery is used up");
 					round.onGearKey(player, GearKeyPayload.Key.NIGHT_VISION);
 					helper.assertTrue(gear.nightVision(), "with a battery it goes on again");
