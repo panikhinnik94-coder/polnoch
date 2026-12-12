@@ -44,8 +44,7 @@
 	"amb.dark": {
 		"sounds": [
 			{
-				"name": "polnoch:amb/dark_1",
-				"stream": true
+				"name": "polnoch:amb/dark_1"
 			}
 		]
 	},
@@ -73,8 +72,7 @@
 	"amb.lit": {
 		"sounds": [
 			{
-				"name": "polnoch:amb/lit_1",
-				"stream": true
+				"name": "polnoch:amb/lit_1"
 			}
 		]
 	},

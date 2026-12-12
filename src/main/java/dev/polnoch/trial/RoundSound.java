@@ -55,7 +55,7 @@ import dev.polnoch.trial.script.TrialEvent;
  */
 public final class RoundSound {
 	/** The moods are looked at this often, ticks. */
-	static final int MOOD_EVERY = 4;
+	public static final int MOOD_EVERY = 4;
 	/** An enemy this near adds to the tension whatever it knows, blocks (a floor apart counts double). */
 	public static final double NEAR = 16.0;
 	/** The tension of an enemy that looks into something the player did. */
@@ -63,9 +63,9 @@ public final class RoundSound {
 	/** The tension changed by this much: the client is told. */
 	static final float TENSION_STEP = 0.08F;
 	/** How long a mood holds before a calmer one may replace it, ticks. */
-	static final int HOLD_CHASE = 30;
-	static final int HOLD_SEARCH = 50;
-	static final int HOLD_TENSION = 60;
+	public static final int HOLD_CHASE = 30;
+	public static final int HOLD_SEARCH = 50;
+	public static final int HOLD_TENSION = 60;
 	/** A player is told that an enemy heard them at most this often, ticks. */
 	static final int HEARD_EVERY = 160;
 	/** The pause between two lines of the voices with no place, ticks. */
@@ -86,7 +86,7 @@ public final class RoundSound {
 	static final int ROLL_EVERY = 1300;
 	static final int ROLL_SPREAD = 700;
 	/** The microphone makes a noise at most this often, ticks. */
-	static final int MIC_EVERY = 6;
+	public static final int MIC_EVERY = 6;
 	/** The same accent of the power goes out at most once in this many ticks (a script switches several sections at once). */
 	static final int POWER_EVERY = 10;
 	/** What the part remembers of what was said, lines (tests and the debug overlay read it). */
@@ -542,7 +542,7 @@ public final class RoundSound {
 	/**
 	 * A line of the script. A voice with no place (the announcer, the loudspeakers) waits for its turn on the air; a
 	 * host's line is said by the host where it stands when a player is near enough to hear it — otherwise on the air
-	 * too. The line is in everyone's chat when it is said.
+	 * too. The line is in everyone's chat when it is said. A line that already waits for the air is not asked for twice.
 	 */
 	public void say(String lineId) {
 		Optional<SoundCatalog.Line> line = SoundCatalog.line(lineId);
@@ -570,8 +570,11 @@ public final class RoundSound {
 		}
 
 		// Nobody is near enough to hear the host where it stands (or it is not in the round yet): its voice comes over
-		// the loudspeakers, like the announcer's.
-		this.air.addLast(line.get());
+		// the loudspeakers, like the announcer's. The same line does not wait twice: three players down within seconds
+		// are one remark.
+		if (this.air.stream().noneMatch(waiting -> waiting.id().equals(lineId))) {
+			this.air.addLast(line.get());
+		}
 	}
 
 	/**

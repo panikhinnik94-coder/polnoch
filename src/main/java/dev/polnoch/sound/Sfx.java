@@ -15,7 +15,8 @@ import dev.polnoch.stealth.Surface;
  * The sounds of the mod by name (stage 10): one constant per event of the catalog ({@link SoundCatalog},
  * {@code tools/sound_designs.py} and {@code tools/sound_music.py}). The game's own sounds are not used any more: every
  * sound of a round is made for it, at the loudness of its kind, and heard as far as its catalog entry says. The list
- * below is written by hand and checked by a test against the catalog ({@code SoundGameTests.sfxCoversCatalog}).
+ * below is written by hand and checked against the catalog both ways: by {@code tools/gen_sounds.py --check} and by a
+ * test ({@code SoundGameTests.catalogIsRegistered}).
  *
  * <p>A sound of the world is played at its designed loudness (volume 1) with the pitch a little different every time
  * ({@link #play}): its files already differ, the pitch keeps two of the same from sounding stamped.

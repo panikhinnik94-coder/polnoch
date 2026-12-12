@@ -33,6 +33,7 @@ import fnmatch
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 from pathlib import Path
@@ -52,6 +53,9 @@ CATALOG = RESOURCES / "polnoch" / "sounds" / "catalog.json"
 MANIFEST = ROOT / "tools" / "sounds_manifest.json"
 LANG_DIR = ASSETS / "lang"
 PREVIEWS = BUILD / "previews" / "sounds"
+# The sheet --check draws for the log of the build: the layers of the music and the accents between them.
+OVERVIEW = ("music.calm", "music.tension", "music.search", "music.chase", "music.hiding", "music.downed", "stinger.heard", "stinger.spotted",
+            "stinger.lost", "stinger.clear", "stinger.grab", "stinger.down")
 LANG_PREFIXES = ("subtitles.polnoch.", "voice.polnoch.")
 QUALITY = {"music": 0.45, "bed": 0.4}
 DEFAULT_QUALITY = 0.5
@@ -273,11 +277,52 @@ def problems_of_catalog() -> list[str]:
         for action in actions_of(json.loads(file.read_text(encoding="utf-8"))):
             if action.get("type") == "sound":
                 sound = str(action.get("sound", ""))
-                if sound.startswith("polnoch:") and sound[len("polnoch:"):] not in by_name:
+                if not sound.startswith("polnoch:"):
+                    problems.append(f"{file.name}: plays {sound}: a round has its own sounds only")
+                elif sound[len("polnoch:"):] not in by_name:
                     problems.append(f"{file.name}: plays {sound}, which is not in the catalog")
             if action.get("type") == "say" and str(action.get("line", "")) not in voice_lines.ids():
                 problems.append(f"{file.name}: says «{action.get('line')}», which is not a voice line")
     problems += voice_lines.problems()
+    problems += problems_of_code(by_name)
+    return problems
+
+
+def problems_of_code(by_name: dict[str, Sound]) -> list[str]:
+    """What the game's code names: the constants of Sfx, the accents, the layers of the music, the voices of the enemies."""
+    problems = []
+    java = ROOT / "src" / "main" / "java" / "dev" / "polnoch"
+    client = ROOT / "src" / "client" / "java" / "dev" / "polnoch" / "client"
+    named: dict[str, str] = {}
+    for file, pattern in ((java / "sound" / "Sfx.java", r'PolnochSounds\.require\("([a-z0-9_.]+)"\)'),
+                          (java / "sound" / "SoundCue.java", r'^\t[A-Z_]+\("([a-z0-9_.]+)"\)'),
+                          (client / "sound" / "MusicDirector.java", r'^\t\t[A-Z_]+\("([a-z0-9_.]+)"')):
+        if not file.exists():
+            problems.append(f"{file.relative_to(ROOT)}: is missing")
+            continue
+        for name in re.findall(pattern, file.read_text(encoding="utf-8"), re.M):
+            named[name] = file.name
+            if name not in by_name:
+                problems.append(f"{file.name}: names the sound {name}, which is not in the catalog")
+    # Every sound of the catalog has its constant; a footstep of a floor and a gait is found by name (Sfx.step).
+    for sound in SOUNDS:
+        if sound.name not in named and not re.fullmatch(r"step\.[a-z]+\.(sneak|walk|run)", sound.name):
+            problems.append(f"{sound.name}: no constant in Sfx.java plays it")
+    # What an enemy says at a moment: the moments the round knows must be lines of some voice, and a voice an enemy
+    # file names must be one that speaks from a place.
+    speakers = {speaker for speaker, entry in voice_lines.SPEAKERS.items() if entry.positional}
+    cues = {line.id.split(".", 1)[1] for line in voice_lines.all_lines() if line.speaker in speakers and line.id.count(".") == 1}
+    round_sound = java / "trial" / "RoundSound.java"
+    if round_sound.exists():
+        text = round_sound.read_text(encoding="utf-8")
+        for cue in sorted(set(re.findall(r'bark\([a-z]+, "([a-z_]+)"\)', text)) | set(re.findall(r'-> "([a-z_]+)";', text))
+                          | set(re.findall(r'\? "([a-z_]+)" : null', text))):
+            if cue not in cues:
+                problems.append(f"RoundSound.java: an enemy says «{cue}», which no voice has")
+    for file in sorted((RESOURCES / "data").glob("*/polnoch/enemy/*.json")):
+        voice = json.loads(file.read_text(encoding="utf-8")).get("voice")
+        if voice is not None and voice not in speakers:
+            problems.append(f"{file.name}: the voice «{voice}» is not a speaker with a place")
     return problems
 
 
@@ -428,6 +473,7 @@ def check() -> int:
     for file in sorted(on_disk - set(by_file) - set(voice_files)):
         problems.append((f"sounds/{file}.ogg", "nothing plays this file"))
     worst = 0.0
+    overview = {}
     for file, (sound, variant) in sorted(by_file.items()):
         if file not in on_disk:
             continue
@@ -435,6 +481,8 @@ def check() -> int:
         data, rate = sl.read_audio(SOUND_DIR / f"{file}.ogg")
         problems += [(name, problem) for problem in file_problems(data, rate, sound.kind, manifest["files"].get(file), sound.reach > 0)]
         fresh = render(sound, variant)
+        if sound.name in OVERVIEW and variant == 0:
+            overview[sound.name] = (sound, variant, data, describe(data, sound.kind, rate))
         if abs(len(fresh) - len(data)) > max(64, 0.02 * len(fresh)):
             problems.append((name, f"is {len(data) / rate:.3f} s long, the generator makes {len(fresh) / sl.SR:.3f} s"))
             continue
@@ -455,13 +503,15 @@ def check() -> int:
             problems.append((str(path.relative_to(ROOT)), "differs from what the generator writes: run python tools/gen_sounds.py"))
     for file, message in problems:
         annotate("error", message, file)
+    # What the states of the game sound like, as the files on the disk have it: one sheet for the log of the build.
+    if all(name in overview for name in OVERVIEW):
+        sheet("the sound of each state (the files of the mod)", [overview[name] for name in OVERVIEW], PREVIEWS / "overview.png")
     if problems:
         print(f"{len(problems)} sound problem(s)")
         return 1
     files = len(by_file) + len(voice_files)
     print(f"sounds OK: {len(SOUNDS)} events and {len(voice_lines.all_lines())} voice lines in {files} files; every file is within "
-          f"{sl.TOLERANCE:g} LU of the loudness of its kind and under {sl.PEAK_CEILING:g} dBFS; rendered again, the farthest is {worst:.2f} dB "
-          f"from its file")
+          f"{sl.TOLERANCE:g} LU of the loudness of its kind and does not clip; rendered again, the farthest is {worst:.2f} dB from its file")
     return 0
 
 

@@ -2,6 +2,9 @@ package dev.polnoch.client.sound;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import org.joml.Matrix3x2fStack;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -18,6 +21,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.sound.Mood;
 import dev.polnoch.sound.SoundCue;
 
 /**
@@ -25,13 +29,16 @@ import dev.polnoch.sound.SoundCue;
  *
  * <ul>
  * <li><b>subtitles</b> of the voices ({@link ClientVoice}): «Санитар: Кто здесь?» for a voice with words, «[Громила
- *     ворчит]» for one without, in a dark plate over the hotbar's messages; the last second of a line fades;</li>
- * <li><b>the microphone</b>, while it is on in a round: a short meter in the bottom left corner with a notch at the
- *     threshold — it turns orange while the enemies are being told of the player's voice;</li>
- * <li><b>«звуковая картина»</b>, the overlay of the sound (the debug mode, or its switch in the sound settings): the
- *     mood and the tension the round sent, the layers of the music as bars, the last accent, the room and its
- *     reverberation, how the last sound of the world reached the ears. It is how the sound is checked by eye — in the
- *     playtest and in the screenshots of the client test.</li>
+ *     ворчит]» for one without — a dark plate in the column right of the hotbar, where the game's own subtitles are and
+ *     nothing of the HUD is (the hints under the crosshair and over the hotbar stay readable); the last second of a
+ *     line fades;</li>
+ * <li><b>the microphone</b>, while it is on in a round: a short meter right of the hotbar with a notch at the threshold
+ *     — it turns orange while the enemies are being told of the player's voice;</li>
+ * <li><b>«звуковая картина»</b>, the overlay of the sound (the debug mode, or its switch in the sound settings), in
+ *     small print at the left edge: the mood and the tension the round sent, the layers of the music as bars, the last
+ *     accent, the room and its reverberation, how the last sound of the world reached the ears, the last line, the
+ *     microphone. It is how the sound is checked by eye — in the playtest and in the screenshots of the client
+ *     test.</li>
  * </ul>
  */
 public final class SoundHud {
@@ -45,10 +52,20 @@ public final class SoundHud {
 	private static final int BAR = 0xFF7FD67F;
 	private static final int BAR_HOT = 0xFFE08A5A;
 	private static final int NOTCH = 0xFFFFFFFF;
-	/** The bottom of the subtitles, from the bottom of the screen: over the messages of the hotbar and the hints. */
-	private static final int SUBTITLES_BOTTOM = 96;
-	private static final int SUBTITLES_WIDTH = 300;
-	private static final int PANEL_WIDTH = 176;
+	/** The bottom of the subtitles, from the bottom of the screen: the row of the hotbar and of the microphone stays clear. */
+	private static final int SUBTITLES_BOTTOM = 28;
+	/** The column of the subtitles is no narrower and no wider than this. */
+	private static final int SUBTITLES_MIN = 96;
+	private static final int SUBTITLES_MAX = 200;
+	/** With the game's own subtitles on, they have the corner: ours stand this much higher. */
+	private static final int GAME_SUBTITLES = 52;
+	/** The overlay is drawn in small print. */
+	private static final float PANEL_SCALE = 0.5F;
+	/** The bottom of the overlay, from the bottom of the screen: over the lines of the gear. */
+	private static final int PANEL_BOTTOM = 52;
+	/** A layer of the music in the overlay: its name and its bar. */
+	private static final int LAYER_LABEL = 66;
+	private static final int LAYER_BAR = 40;
 
 	private static boolean overlay;
 
@@ -76,7 +93,7 @@ public final class SoundHud {
 		}
 
 		if (SoundSettings.subtitles()) {
-			subtitles(graphics, minecraft.font);
+			subtitles(graphics, minecraft);
 		}
 
 		if (!ClientTrialState.inRound()) {
@@ -88,7 +105,7 @@ public final class SoundHud {
 		}
 
 		if (overlay || ClientDebugState.isEnabled()) {
-			panel(graphics, minecraft);
+			panel(graphics, minecraft.font);
 		}
 	}
 
@@ -105,24 +122,34 @@ public final class SoundHud {
 		return name.append(Component.literal(": ").withStyle(ChatFormatting.GRAY)).append(subtitle.text().copy().withStyle(ChatFormatting.WHITE));
 	}
 
-	private static void subtitles(GuiGraphicsExtractor graphics, Font font) {
+	/** How wide the column of the subtitles is on a screen this wide: what is left right of the hotbar. */
+	public static int subtitlesWidth(int guiWidth) {
+		return Math.clamp(guiWidth / 2 - 95 - 12, SUBTITLES_MIN, SUBTITLES_MAX);
+	}
+
+	private static void subtitles(GuiGraphicsExtractor graphics, Minecraft minecraft) {
 		List<ClientVoice.Subtitle> subtitles = ClientVoice.subtitles();
 
 		if (subtitles.isEmpty()) {
 			return;
 		}
 
-		int width = Math.min(SUBTITLES_WIDTH, graphics.guiWidth() - 40);
+		Font font = minecraft.font;
+		int width = subtitlesWidth(graphics.guiWidth());
 		List<FormattedCharSequence> lines = new ArrayList<>();
 		List<Integer> alphas = new ArrayList<>();
+		List<Boolean> firsts = new ArrayList<>();
 
 		for (ClientVoice.Subtitle subtitle : subtitles) {
 			long left = subtitle.until() - ClientVoice.ticks();
 			int alpha = (int) Math.clamp(left * 255L / 16L, 40L, 255L);
+			boolean first = true;
 
 			for (FormattedCharSequence line : font.split(line(subtitle), width)) {
 				lines.add(line);
 				alphas.add(alpha);
+				firsts.add(first);
+				first = false;
 			}
 		}
 
@@ -133,25 +160,34 @@ public final class SoundHud {
 			widest = Math.max(widest, font.width(line));
 		}
 
-		int bottom = graphics.guiHeight() - SUBTITLES_BOTTOM;
+		int bottom = graphics.guiHeight() - SUBTITLES_BOTTOM - (minecraft.options.showSubtitles().get() ? GAME_SUBTITLES : 0);
 		int top = bottom - lines.size() * step;
-		int middle = graphics.guiWidth() / 2;
-		graphics.fill(middle - widest / 2 - 5, top - 3, middle + widest / 2 + 5, bottom + 1, PLATE);
+		int right = graphics.guiWidth() - 4;
+		int left = right - widest - 10;
+		graphics.fill(left, top - 3, right, bottom + 1, PLATE);
 
 		for (int i = 0; i < lines.size(); i++) {
-			graphics.centeredText(font, lines.get(i), middle, top + i * step, alphas.get(i) << 24 | 0xFFFFFF);
+			int y = top + i * step;
+
+			if (firsts.get(i)) {
+				// A mark at the first line of each voice: two lines of one speaker are not two speakers.
+				graphics.fill(left, y - 1, left + 2, y + font.lineHeight, SPEAKER);
+			}
+
+			graphics.text(font, lines.get(i), left + 6, y, alphas.get(i) << 24 | 0xFFFFFF, true);
 		}
 	}
 
 	// --- The microphone ---------------------------------------------------------------------------------
 
 	private static void microphone(GuiGraphicsExtractor graphics, Font font) {
-		int x = 6;
-		int y = graphics.guiHeight() - 14;
+		// Right of the hotbar, at the bottom: under the column of the subtitles.
+		int x = graphics.guiWidth() / 2 + 99;
+		int y = graphics.guiHeight() - 10;
 		int width = 54;
 		boolean heard = MicInput.heard();
 		Component label = Component.translatable(heard ? "hud.polnoch.sound.mic.heard" : "hud.polnoch.sound.mic");
-		graphics.text(font, label, x, y - font.lineHeight - 1, heard ? BAR_HOT : MUTED, true);
+		graphics.text(font, label, x, y - font.lineHeight - 2, heard ? BAR_HOT : MUTED, true);
 		meter(graphics, x, y, width, 4, MicInput.level(), SoundSettings.threshold(), heard);
 	}
 
@@ -165,51 +201,96 @@ public final class SoundHud {
 
 	// --- The overlay ------------------------------------------------------------------------------------
 
-	private static void panel(GuiGraphicsExtractor graphics, Minecraft minecraft) {
-		Font font = minecraft.font;
-		int step = font.lineHeight + 1;
+	/** The colour of a mood in the overlay: the calmer, the greener. */
+	private static int moodColor(Mood mood) {
+		return switch (mood) {
+			case CALM -> 0xFF7FD67F;
+			case TENSION -> 0xFFE8C547;
+			case SEARCH -> 0xFFE8A547;
+			case CHASE, GRABBED -> 0xFFE0533D;
+			case DOWNED -> 0xFFA0A0A0;
+		};
+	}
+
+	/** The lines of the overlay under the bars of the music, each with its colour. */
+	static List<Component> report() {
 		List<Component> lines = new ArrayList<>();
-		lines.add(Component.translatable("hud.polnoch.sound.mood", Component.translatable("hud.polnoch.sound.mood." + MusicDirector.mood().id()),
-				Math.round(MusicDirector.tension() * 100.0F)));
 		SoundCue cue = MusicDirector.lastCue();
 		lines.add(cue == null ? Component.translatable("hud.polnoch.sound.cue.none")
 				: Component.translatable("hud.polnoch.sound.cue", Component.translatable("hud.polnoch.sound.cue." + cue.id()), MusicDirector.sinceCue() / 20));
 		String room = ClientAcoustics.room();
-		lines.add(Component.translatable("hud.polnoch.sound.room", room.isEmpty() ? Component.translatable("hud.polnoch.sound.room.none")
-				: Component.literal(room), Component.translatable("hud.polnoch.sound.reverb." + ClientAcoustics.reverb())));
+		lines.add(Component.translatable("hud.polnoch.sound.room", Component.translatable("hud.polnoch.sound.reverb." + ClientAcoustics.reverb()),
+				room.isEmpty() ? Component.translatable("hud.polnoch.sound.room.none") : Component.literal(room.startsWith("room_") ? room.substring(5) : room)));
 		lines.add(Component.translatable("hud.polnoch.sound.acoustics", Component.translatable("hud.polnoch.sound.effects."
-				+ ClientAcoustics.effects().replace(' ', '_')), ClientAcoustics.started(), ClientAcoustics.bent(), ClientAcoustics.muffled()));
-		ClientAcoustics.last().ifPresent(heard -> lines.add(heard.cost() < 1000.0
-				? Component.translatable("hud.polnoch.sound.last", String.format("%.1f", heard.cost()), String.format("%.1f", heard.direct()),
-						heard.portals(), Math.round(heard.gainHf() * 100.0F))
-				: Component.translatable("hud.polnoch.sound.last.unheard", String.format("%.1f", heard.direct()))));
+				+ ClientAcoustics.effects().replace(' ', '_')), ClientAcoustics.started()));
+		lines.add(Component.translatable("hud.polnoch.sound.through", ClientAcoustics.bent(), ClientAcoustics.muffled()));
+		ClientAcoustics.last().ifPresent(heard -> {
+			if (heard.cost() < 1000.0) {
+				lines.add(Component.translatable("hud.polnoch.sound.last", String.format(Locale.ROOT, "%.1f", heard.cost()),
+						String.format(Locale.ROOT, "%.1f", heard.direct())));
+				lines.add(Component.translatable("hud.polnoch.sound.last.detail", heard.portals(), Math.round(heard.gainHf() * 100.0F)));
+			} else {
+				lines.add(Component.translatable("hud.polnoch.sound.last.unheard", String.format(Locale.ROOT, "%.1f", heard.direct())));
+			}
+		});
 		List<String> said = ClientVoice.heard();
-		lines.add(Component.translatable("hud.polnoch.sound.voice", said.isEmpty() ? "—" : said.getLast(), ClientVoice.lines()));
+		lines.add(Component.translatable("hud.polnoch.sound.voice", said.isEmpty() ? "—" : said.getLast()));
 
 		if (SoundSettings.microphone()) {
 			lines.add(Component.translatable("hud.polnoch.sound.mic.state", Component.translatable("hud.polnoch.sound.mic." + MicInput.status()),
 					Math.round(MicInput.level() * 100.0F), Math.round(SoundSettings.threshold() * 100.0F)));
 		}
 
-		MusicDirector.Layer[] layers = MusicDirector.Layer.values();
-		int height = 6 + (1 + layers.length + lines.size()) * step + 2;
-		int x = 4;
-		int y = Math.max(4, graphics.guiHeight() / 2 - height / 2);
-		graphics.fill(x, y, x + PANEL_WIDTH, y + height, PLATE);
-		int row = y + 4;
-		graphics.text(font, Component.translatable(MusicDirector.on() ? "hud.polnoch.sound.title" : "hud.polnoch.sound.title.off"), x + 4, row, SPEAKER, true);
-		row += step;
+		return lines;
+	}
 
-		for (MusicDirector.Layer layer : layers) {
-			boolean leading = MusicDirector.on() && MusicDirector.leading() == layer && MusicDirector.gain(layer) > 0.01F;
-			graphics.text(font, Component.translatable("hud.polnoch.sound.layer." + layer.id()), x + 4, row, leading ? TEXT : MUTED, true);
-			meter(graphics, x + 78, row + 2, PANEL_WIDTH - 86, 4, MusicDirector.gain(layer), MusicDirector.target(layer), leading);
-			row += step;
-		}
+	private static void panel(GuiGraphicsExtractor graphics, Font font) {
+		int step = font.lineHeight + 1;
+		Mood mood = MusicDirector.mood();
+		Component title = Component.translatable(MusicDirector.on() ? "hud.polnoch.sound.title" : "hud.polnoch.sound.title.off");
+		Component state = Component.translatable("hud.polnoch.sound.mood", Component.translatable("hud.polnoch.sound.mood." + mood.id()),
+				Math.round(MusicDirector.tension() * 100.0F));
+		List<Component> lines = report();
+		MusicDirector.Layer[] layers = MusicDirector.Layer.values();
+		int layerRows = (layers.length + 1) / 2;
+		int column = LAYER_LABEL + LAYER_BAR + 8;
+		int width = Math.max(column * 2, Math.max(font.width(title), font.width(state)));
 
 		for (Component line : lines) {
-			graphics.text(font, font.split(line, PANEL_WIDTH - 8).getFirst(), x + 4, row, TEXT, true);
+			width = Math.max(width, font.width(line));
+		}
+
+		width += 10;
+		int height = 6 + (2 + layerRows + lines.size()) * step + 2;
+		Matrix3x2fStack pose = graphics.pose();
+		pose.pushMatrix();
+		pose.translate(4, Math.max(4.0F, graphics.guiHeight() - PANEL_BOTTOM - height * PANEL_SCALE));
+		pose.scale(PANEL_SCALE, PANEL_SCALE);
+		graphics.fill(0, 0, width, height, PLATE);
+		graphics.fill(0, 0, 2, height, moodColor(mood));
+		int row = 4;
+		graphics.text(font, title, 6, row, SPEAKER, true);
+		row += step;
+		graphics.text(font, state, 6, row, moodColor(mood), true);
+		row += step;
+
+		// The layers of the music, two in a row: how loud each is now, and a notch where it is going.
+		for (int i = 0; i < layers.length; i++) {
+			MusicDirector.Layer layer = layers[i];
+			int x = 6 + (i % 2) * column;
+			int y = row + (i / 2) * step;
+			boolean leading = MusicDirector.on() && MusicDirector.leading() == layer && MusicDirector.gain(layer) > 0.01F;
+			graphics.text(font, Component.translatable("hud.polnoch.sound.layer." + layer.id()), x, y, leading ? TEXT : MUTED, true);
+			meter(graphics, x + LAYER_LABEL, y + 2, LAYER_BAR, 4, MusicDirector.gain(layer), MusicDirector.target(layer), leading);
+		}
+
+		row += layerRows * step;
+
+		for (Component line : lines) {
+			graphics.text(font, line, 6, row, TEXT, true);
 			row += step;
 		}
+
+		pose.popMatrix();
 	}
 }

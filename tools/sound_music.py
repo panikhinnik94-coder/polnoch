@@ -592,8 +592,10 @@ def amb_buzz(rng, variant):
     return sl.reverb(sl.bandpass(buzz, 90.0, 1600.0) * sl.env_bell(n, 0.5, 0.28), 1.2, 0.4, rng, bright=0.3)
 
 
-add("amb.lit", amb_lit, "bed", 1, 1.0, 0.0, stream=True)
-add("amb.dark", amb_dark, "bed", 1, 1.0, 0.0, stream=True)
+# The beds are loaded whole, not streamed: the game has eight streams at once, and the six layers of the music may all
+# be fading at the same moment.
+add("amb.lit", amb_lit, "bed", 1, 1.0, 0.0)
+add("amb.dark", amb_dark, "bed", 1, 1.0, 0.0)
 add("amb.drip", amb_drip, "amb", 4, 0.8, 16.0, "Капает вода", "Water drips")
 add("amb.pipe_groan", amb_pipe_groan, "amb", 3, 0.8, 24.0, "Стонут трубы", "Pipes groan")
 add("amb.pipe_tick", amb_pipe_tick, "amb", 3, 0.7, 16.0, "Щёлкает остывающая труба", "A cooling pipe ticks")
