@@ -1,5 +1,6 @@
 {
 	"name": "entity.polnoch.shelest",
+	"voice": "shelest",
 	"senses": {
 		"sight_multiplier": 0.9,
 		"field_of_view": 100,

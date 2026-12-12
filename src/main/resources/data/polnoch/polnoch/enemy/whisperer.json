@@ -1,5 +1,6 @@
 {
 	"name": "entity.polnoch.whisperer",
+	"voice": "whisperer",
 	"body": "polnoch:whisperer",
 	"tree": "polnoch:whisperer",
 	"senses": {

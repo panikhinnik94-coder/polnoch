@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -16,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.TrialManager;
 
@@ -104,8 +104,8 @@ public final class Doors {
 	 * A sound at the door and, inside a round, a noise for the trial (its radius comes from the balance). Outside rounds
 	 * doors are just quiet blocks.
 	 */
-	public static void sound(ServerLevel level, BlockPos lower, SoundEvent sound, float volume, float pitch, NoiseKind noise, ServerPlayer by) {
-		level.playSound(null, lower, sound, SoundSource.BLOCKS, volume, pitch);
+	public static void sound(ServerLevel level, BlockPos lower, SoundEvent sound, NoiseKind noise, ServerPlayer by) {
+		Sfx.play(level, centre(lower), sound, SoundSource.BLOCKS);
 
 		if (noise != null) {
 			TrialManager.get(level.getServer()).flatMap(manager -> manager.roundIn(level)).ifPresent(round -> {
@@ -117,21 +117,16 @@ public final class Doors {
 
 	/** The quiet creak of a door moved slowly by hand. */
 	static void creak(ServerLevel level, BlockPos lower, ServerPlayer by) {
-		sound(level, lower, SoundEvents.WOODEN_DOOR_OPEN, 0.6F, 0.65F, NoiseKind.DOOR, by);
+		sound(level, lower, Sfx.DOOR_AJAR, NoiseKind.DOOR, by);
 	}
 
 	/** A door pushed open or slammed shut: a bang the whole floor hears. */
 	static void bang(ServerLevel level, BlockPos lower, boolean open, ServerPlayer by) {
-		sound(level, lower, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8F, open ? 1.2F : 0.9F, NoiseKind.DOOR_SLAM, by);
-		level.playSound(null, lower, open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
+		sound(level, lower, Sfx.DOOR_SLAM, NoiseKind.DOOR_SLAM, by);
 	}
 
 	static void rattle(ServerLevel level, BlockPos lower) {
-		level.playSound(null, lower, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.8F, 0.9F);
-	}
-
-	static SoundEvent quietClose() {
-		return SoundEvents.WOODEN_DOOR_CLOSE;
+		Sfx.play(level, centre(lower), Sfx.DOOR_LOCKED, SoundSource.BLOCKS);
 	}
 
 	/** Which way along the door the hinge pulls (for tests and debugging): the opening ends here. */

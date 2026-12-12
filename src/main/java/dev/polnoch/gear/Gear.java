@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -18,6 +17,7 @@ import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.player.Stat;
 import dev.polnoch.player.Stats;
+import dev.polnoch.sound.Sfx;
 
 /**
  * The gear of one player in a round, on the server (stage 5): the night vision device «Филин» and its battery, the
@@ -181,7 +181,7 @@ public final class Gear {
 
 			if (this.battery <= 0.0) {
 				setNightVision(player, false);
-				player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.COPPER_BULB_TURN_OFF, SoundSource.PLAYERS, 0.6F, 0.6F);
+				Sfx.play(player.level(), player.getEyePosition(), Sfx.NV_DEAD, SoundSource.PLAYERS);
 			} else if (low() && this.ticks % 40 == 0) {
 				applyNightVision(player, false);
 			}
@@ -226,8 +226,7 @@ public final class Gear {
 	public boolean toggleNightVision(ServerPlayer player) {
 		boolean on = !this.nightVision && this.battery > 0.0;
 		setNightVision(player, on);
-		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), on ? SoundEvents.SPYGLASS_USE : SoundEvents.SPYGLASS_STOP_USING,
-				SoundSource.PLAYERS, 0.7F, 1.4F);
+		Sfx.play(player.level(), player.getEyePosition(), on ? Sfx.NV_ON : Sfx.NV_OFF, SoundSource.PLAYERS);
 		return on;
 	}
 

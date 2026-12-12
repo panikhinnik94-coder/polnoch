@@ -8,7 +8,6 @@ import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -18,6 +17,7 @@ import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.objective.RoundObject;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.instance.BlockPlacer;
 
 /**
@@ -98,7 +98,7 @@ public final class RoundObjects {
 				}
 
 				Doors.set(level, object.pos(), open ? DoorOpening.OPEN : DoorOpening.CLOSED);
-				level.playSound(null, object.pos(), open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
+				Sfx.play(level, Doors.centre(object.pos()), open ? Sfx.DOOR_OPEN : Sfx.DOOR_CLOSE, SoundSource.BLOCKS);
 				return;
 			}
 
@@ -110,7 +110,7 @@ public final class RoundObjects {
 				}
 			}
 
-			level.playSound(null, object.pos(), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
+			Sfx.play(level, object.pos(), open ? Sfx.GATE_OPEN : Sfx.GATE_CLOSE, SoundSource.BLOCKS);
 		});
 	}
 

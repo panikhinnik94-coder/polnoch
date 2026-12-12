@@ -1,5 +1,6 @@
 {
 	"name": "entity.polnoch.orderly",
+	"voice": "orderly",
 	"senses": {
 		"sight_multiplier": 1.0,
 		"field_of_view": 120,

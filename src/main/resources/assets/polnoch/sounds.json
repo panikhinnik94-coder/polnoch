@@ -1,167 +1,4013 @@
 {
-  "enemy.bones": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.skeleton.step",
-        "type": "event",
-        "volume": 0.45,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.bones"
-  },
-  "enemy.clang": {
-    "sounds": [
-      {
-        "name": "minecraft:block.anvil.land",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.5
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.clang"
-  },
-  "enemy.cloth": {
-    "sounds": [
-      {
-        "name": "minecraft:item.armor.equip_leather",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 0.65
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.cloth"
-  },
-  "enemy.creak": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.creaking.twitch",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.75
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.creak"
-  },
-  "enemy.growl": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.ravager.ambient",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.45
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.growl"
-  },
-  "enemy.hiss": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.spider.ambient",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.55
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.hiss"
-  },
-  "enemy.paw": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.wolf.step",
-        "type": "event",
-        "volume": 0.55,
-        "pitch": 0.7
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.paw"
-  },
-  "enemy.skitter": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.spider.step",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 1.4
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.skitter"
-  },
-  "enemy.sniff": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.sniff",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.3
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.sniff"
-  },
-  "enemy.step": {
-    "sounds": [
-      {
-        "name": "minecraft:block.stone.step",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.72
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.step"
-  },
-  "enemy.step_boot": {
-    "sounds": [
-      {
-        "name": "minecraft:block.wood.step",
-        "type": "event",
-        "volume": 0.55,
-        "pitch": 0.65
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.step_boot"
-  },
-  "enemy.step_heavy": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.ravager.step",
-        "type": "event",
-        "volume": 0.55,
-        "pitch": 0.7
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.step_heavy"
-  },
-  "enemy.step_iron": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.iron_golem.step",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.step_iron"
-  },
-  "enemy.step_soft": {
-    "sounds": [
-      {
-        "name": "minecraft:block.wool.step",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 0.75
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.step_soft"
-  },
-  "enemy.swish": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 0.55
-      }
-    ],
-    "subtitle": "subtitles.polnoch.enemy.swish"
-  }
+	"alarm.bell": {
+		"sounds": [
+			{
+				"name": "polnoch:alarm/bell_1",
+				"attenuation_distance": 48
+			}
+		],
+		"subtitle": "subtitles.polnoch.alarm.bell"
+	},
+	"amb.buzz": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/buzz_1",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:amb/buzz_2",
+				"volume": 0.6
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.buzz"
+	},
+	"amb.creak": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/creak_1",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:amb/creak_2",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:amb/creak_3",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.creak"
+	},
+	"amb.dark": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/dark_1"
+			}
+		]
+	},
+	"amb.drip": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/drip_1",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:amb/drip_2",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:amb/drip_3",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:amb/drip_4",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.drip"
+	},
+	"amb.lit": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/lit_1"
+			}
+		]
+	},
+	"amb.phone": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/phone_1",
+				"volume": 0.6,
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.phone"
+	},
+	"amb.pipe_groan": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/pipe_groan_1",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:amb/pipe_groan_2",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:amb/pipe_groan_3",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.pipe_groan"
+	},
+	"amb.pipe_tick": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/pipe_tick_1",
+				"volume": 0.7
+			},
+			{
+				"name": "polnoch:amb/pipe_tick_2",
+				"volume": 0.7
+			},
+			{
+				"name": "polnoch:amb/pipe_tick_3",
+				"volume": 0.7
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.pipe_tick"
+	},
+	"amb.static": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/static_1",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:amb/static_2",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:amb/static_3",
+				"volume": 0.6
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.static"
+	},
+	"amb.vent": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/vent_1",
+				"volume": 0.7,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:amb/vent_2",
+				"volume": 0.7,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:amb/vent_3",
+				"volume": 0.7,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.vent"
+	},
+	"amb.wind": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/wind_1",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:amb/wind_2",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:amb/wind_3",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.wind"
+	},
+	"beartrap.open": {
+		"sounds": [
+			{
+				"name": "polnoch:beartrap/open_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.beartrap.open"
+	},
+	"beartrap.snap": {
+		"sounds": [
+			{
+				"name": "polnoch:beartrap/snap_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:beartrap/snap_2",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.beartrap.snap"
+	},
+	"bell.ring": {
+		"sounds": [
+			{
+				"name": "polnoch:bell/ring_1",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:bell/ring_2",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.bell.ring"
+	},
+	"body.down": {
+		"sounds": [
+			{
+				"name": "polnoch:body/down_1"
+			},
+			{
+				"name": "polnoch:body/down_2"
+			}
+		],
+		"subtitle": "subtitles.polnoch.body.down"
+	},
+	"body.land": {
+		"sounds": [
+			{
+				"name": "polnoch:body/land_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:body/land_2",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:body/land_3",
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.body.land"
+	},
+	"body.revive": {
+		"sounds": [
+			{
+				"name": "polnoch:body/revive_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:body/revive_2",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.body.revive"
+	},
+	"body.slide": {
+		"sounds": [
+			{
+				"name": "polnoch:body/slide_1",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:body/slide_2",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:body/slide_3",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.body.slide"
+	},
+	"body.vault": {
+		"sounds": [
+			{
+				"name": "polnoch:body/vault_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:body/vault_2",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:body/vault_3",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.body.vault"
+	},
+	"bottle.smash": {
+		"sounds": [
+			{
+				"name": "polnoch:bottle/smash_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:bottle/smash_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:bottle/smash_3",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.bottle.smash"
+	},
+	"breaker.dead": {
+		"sounds": [
+			{
+				"name": "polnoch:breaker/dead_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.breaker.dead"
+	},
+	"breaker.down": {
+		"sounds": [
+			{
+				"name": "polnoch:breaker/down_1",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.breaker.down"
+	},
+	"breaker.up": {
+		"sounds": [
+			{
+				"name": "polnoch:breaker/up_1",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.breaker.up"
+	},
+	"breath.bad": {
+		"sounds": [
+			{
+				"name": "polnoch:breath/bad_1",
+				"volume": 0.9
+			}
+		]
+	},
+	"breath.gasp": {
+		"sounds": [
+			{
+				"name": "polnoch:breath/gasp_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:breath/gasp_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:breath/gasp_3",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.breath.gasp"
+	},
+	"breath.hiding": {
+		"sounds": [
+			{
+				"name": "polnoch:breath/hiding_1",
+				"volume": 0.7
+			}
+		]
+	},
+	"breath.hold": {
+		"sounds": [
+			{
+				"name": "polnoch:breath/hold_1",
+				"volume": 0.7
+			},
+			{
+				"name": "polnoch:breath/hold_2",
+				"volume": 0.7
+			}
+		],
+		"subtitle": "subtitles.polnoch.breath.hold"
+	},
+	"breath.out": {
+		"sounds": [
+			{
+				"name": "polnoch:breath/out_1",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:breath/out_2",
+				"volume": 0.6
+			}
+		],
+		"subtitle": "subtitles.polnoch.breath.out"
+	},
+	"breath.wounded": {
+		"sounds": [
+			{
+				"name": "polnoch:breath/wounded_1",
+				"volume": 0.8
+			}
+		]
+	},
+	"brick.break": {
+		"sounds": [
+			{
+				"name": "polnoch:brick/break_1"
+			},
+			{
+				"name": "polnoch:brick/break_2"
+			}
+		],
+		"subtitle": "subtitles.polnoch.brick.break"
+	},
+	"brick.hit": {
+		"sounds": [
+			{
+				"name": "polnoch:brick/hit_1",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:brick/hit_2",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:brick/hit_3",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.brick.hit"
+	},
+	"broadcast.lull": {
+		"sounds": [
+			{
+				"name": "polnoch:broadcast/lull_1",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.broadcast.lull"
+	},
+	"broadcast.peak": {
+		"sounds": [
+			{
+				"name": "polnoch:broadcast/peak_1",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.broadcast.peak"
+	},
+	"camera.alert": {
+		"sounds": [
+			{
+				"name": "polnoch:camera/alert_1",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.camera.alert"
+	},
+	"camera.off": {
+		"sounds": [
+			{
+				"name": "polnoch:camera/off_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.camera.off"
+	},
+	"carry.lift": {
+		"sounds": [
+			{
+				"name": "polnoch:carry/lift_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.carry.lift"
+	},
+	"carry.put": {
+		"sounds": [
+			{
+				"name": "polnoch:carry/put_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.carry.put"
+	},
+	"cot.creak": {
+		"sounds": [
+			{
+				"name": "polnoch:cot/creak_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:cot/creak_2",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.cot.creak"
+	},
+	"crank.turn": {
+		"sounds": [
+			{
+				"name": "polnoch:crank/turn_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:crank/turn_2",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:crank/turn_3",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.crank.turn"
+	},
+	"crate.burst": {
+		"sounds": [
+			{
+				"name": "polnoch:crate/burst_1",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:crate/burst_2",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.crate.burst"
+	},
+	"crate.close": {
+		"sounds": [
+			{
+				"name": "polnoch:crate/close_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:crate/close_2",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.crate.close"
+	},
+	"crate.open": {
+		"sounds": [
+			{
+				"name": "polnoch:crate/open_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:crate/open_2",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.crate.open"
+	},
+	"doll.scream": {
+		"sounds": [
+			{
+				"name": "polnoch:doll/scream_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:doll/scream_2",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.doll.scream"
+	},
+	"door.ajar": {
+		"sounds": [
+			{
+				"name": "polnoch:door/ajar_1",
+				"volume": 0.9,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:door/ajar_2",
+				"volume": 0.9,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:door/ajar_3",
+				"volume": 0.9,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.ajar"
+	},
+	"door.bash": {
+		"sounds": [
+			{
+				"name": "polnoch:door/bash_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:door/bash_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:door/bash_3",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.bash"
+	},
+	"door.board_creak": {
+		"sounds": [
+			{
+				"name": "polnoch:door/board_creak_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:door/board_creak_2",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:door/board_creak_3",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.board_creak"
+	},
+	"door.break": {
+		"sounds": [
+			{
+				"name": "polnoch:door/break_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:door/break_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.break"
+	},
+	"door.close": {
+		"sounds": [
+			{
+				"name": "polnoch:door/close_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:door/close_2",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:door/close_3",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.close"
+	},
+	"door.keycard": {
+		"sounds": [
+			{
+				"name": "polnoch:door/keycard_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.keycard"
+	},
+	"door.locked": {
+		"sounds": [
+			{
+				"name": "polnoch:door/locked_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:door/locked_2",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:door/locked_3",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.locked"
+	},
+	"door.open": {
+		"sounds": [
+			{
+				"name": "polnoch:door/open_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:door/open_2",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:door/open_3",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.open"
+	},
+	"door.slam": {
+		"sounds": [
+			{
+				"name": "polnoch:door/slam_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:door/slam_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:door/slam_3",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.slam"
+	},
+	"door.unboard": {
+		"sounds": [
+			{
+				"name": "polnoch:door/unboard_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:door/unboard_2",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.door.unboard"
+	},
+	"enemy.bones": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/bones_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:enemy/bones_2",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:enemy/bones_3",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:enemy/bones_4",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.bones"
+	},
+	"enemy.clang": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/clang_1",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:enemy/clang_2",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:enemy/clang_3",
+				"volume": 0.8,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.clang"
+	},
+	"enemy.cloth": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/cloth_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:enemy/cloth_2",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:enemy/cloth_3",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.cloth"
+	},
+	"enemy.creak": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/creak_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/creak_2",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/creak_3",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/creak_4",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.creak"
+	},
+	"enemy.grab": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/grab_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/grab_2",
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.grab"
+	},
+	"enemy.growl": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/growl_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:enemy/growl_2",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:enemy/growl_3",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.growl"
+	},
+	"enemy.hiss": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/hiss_1",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:enemy/hiss_2",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:enemy/hiss_3",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.hiss"
+	},
+	"enemy.hit": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/hit_1",
+				"volume": 0.9
+			},
+			{
+				"name": "polnoch:enemy/hit_2",
+				"volume": 0.9
+			},
+			{
+				"name": "polnoch:enemy/hit_3",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.hit"
+	},
+	"enemy.paw": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/paw_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/paw_2",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/paw_3",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/paw_4",
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.paw"
+	},
+	"enemy.sheet": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/sheet_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:enemy/sheet_2",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.sheet"
+	},
+	"enemy.skitter": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/skitter_1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:enemy/skitter_2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:enemy/skitter_3",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:enemy/skitter_4",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:enemy/skitter_5",
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.skitter"
+	},
+	"enemy.sniff": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/sniff_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/sniff_2",
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.sniff"
+	},
+	"enemy.step": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/step_1"
+			},
+			{
+				"name": "polnoch:enemy/step_2"
+			},
+			{
+				"name": "polnoch:enemy/step_3"
+			},
+			{
+				"name": "polnoch:enemy/step_4"
+			},
+			{
+				"name": "polnoch:enemy/step_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.step"
+	},
+	"enemy.step_boot": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/step_boot_1"
+			},
+			{
+				"name": "polnoch:enemy/step_boot_2"
+			},
+			{
+				"name": "polnoch:enemy/step_boot_3"
+			},
+			{
+				"name": "polnoch:enemy/step_boot_4"
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.step_boot"
+	},
+	"enemy.step_heavy": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/step_heavy_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:enemy/step_heavy_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:enemy/step_heavy_3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:enemy/step_heavy_4",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.step_heavy"
+	},
+	"enemy.step_iron": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/step_iron_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:enemy/step_iron_2",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:enemy/step_iron_3",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:enemy/step_iron_4",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.step_iron"
+	},
+	"enemy.step_soft": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/step_soft_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/step_soft_2",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/step_soft_3",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/step_soft_4",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.step_soft"
+	},
+	"enemy.stun": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/stun_1",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:enemy/stun_2",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.stun"
+	},
+	"enemy.swish": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/swish_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:enemy/swish_2",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:enemy/swish_3",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.swish"
+	},
+	"enemy.throw": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/throw_1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:enemy/throw_2",
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.throw"
+	},
+	"enemy.windup": {
+		"sounds": [
+			{
+				"name": "polnoch:enemy/windup_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/windup_2",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:enemy/windup_3",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.enemy.windup"
+	},
+	"firecracker.bang": {
+		"sounds": [
+			{
+				"name": "polnoch:firecracker/bang_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:firecracker/bang_2",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.firecracker.bang"
+	},
+	"gas.hiss": {
+		"sounds": [
+			{
+				"name": "polnoch:gas/hiss_1",
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.gas.hiss"
+	},
+	"gate.close": {
+		"sounds": [
+			{
+				"name": "polnoch:gate/close_1",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.gate.close"
+	},
+	"gate.open": {
+		"sounds": [
+			{
+				"name": "polnoch:gate/open_1",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.gate.open"
+	},
+	"gurney.crash": {
+		"sounds": [
+			{
+				"name": "polnoch:gurney/crash_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.gurney.crash"
+	},
+	"gurney.roll": {
+		"sounds": [
+			{
+				"name": "polnoch:gurney/roll_1",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:gurney/roll_2",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.gurney.roll"
+	},
+	"gurney.shove": {
+		"sounds": [
+			{
+				"name": "polnoch:gurney/shove_1",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:gurney/shove_2",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.gurney.shove"
+	},
+	"gurney.stuck": {
+		"sounds": [
+			{
+				"name": "polnoch:gurney/stuck_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.gurney.stuck"
+	},
+	"heart.beat": {
+		"sounds": [
+			{
+				"name": "polnoch:heart/beat_1"
+			},
+			{
+				"name": "polnoch:heart/beat_2"
+			},
+			{
+				"name": "polnoch:heart/beat_3"
+			}
+		],
+		"subtitle": "subtitles.polnoch.heart.beat"
+	},
+	"item.pickup": {
+		"sounds": [
+			{
+				"name": "minecraft:entity.item.pickup",
+				"type": "event",
+				"volume": 0.35,
+				"pitch": 0.7
+			}
+		],
+		"subtitle": "subtitles.polnoch.item.pickup"
+	},
+	"item.toss": {
+		"sounds": [
+			{
+				"name": "polnoch:item/toss_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:item/toss_2",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.item.toss"
+	},
+	"iv_stand.crash": {
+		"sounds": [
+			{
+				"name": "polnoch:iv_stand/crash_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:iv_stand/crash_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.iv_stand.crash"
+	},
+	"keypad.fail": {
+		"sounds": [
+			{
+				"name": "polnoch:keypad/fail_1",
+				"volume": 0.8,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.keypad.fail"
+	},
+	"keypad.ok": {
+		"sounds": [
+			{
+				"name": "polnoch:keypad/ok_1",
+				"volume": 0.8,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.keypad.ok"
+	},
+	"keypad.press": {
+		"sounds": [
+			{
+				"name": "polnoch:keypad/press_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:keypad/press_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:keypad/press_3",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:keypad/press_4",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.keypad.press"
+	},
+	"lamp.flicker": {
+		"sounds": [
+			{
+				"name": "polnoch:lamp/flicker_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:lamp/flicker_2",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:lamp/flicker_3",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:lamp/flicker_4",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.lamp.flicker"
+	},
+	"lift.start": {
+		"sounds": [
+			{
+				"name": "polnoch:lift/start_1",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.lift.start"
+	},
+	"lift.stop": {
+		"sounds": [
+			{
+				"name": "polnoch:lift/stop_1",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.lift.stop"
+	},
+	"listener.click": {
+		"sounds": [
+			{
+				"name": "polnoch:listener/click_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:listener/click_2",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:listener/click_3",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.listener.click"
+	},
+	"locker.burst": {
+		"sounds": [
+			{
+				"name": "polnoch:locker/burst_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:locker/burst_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.locker.burst"
+	},
+	"locker.close": {
+		"sounds": [
+			{
+				"name": "polnoch:locker/close_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:locker/close_2",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:locker/close_3",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.locker.close"
+	},
+	"locker.open": {
+		"sounds": [
+			{
+				"name": "polnoch:locker/open_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:locker/open_2",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:locker/open_3",
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.locker.open"
+	},
+	"locker.rattle": {
+		"sounds": [
+			{
+				"name": "polnoch:locker/rattle_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:locker/rattle_2",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.locker.rattle"
+	},
+	"locker.smash": {
+		"sounds": [
+			{
+				"name": "polnoch:locker/smash_1",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:locker/smash_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.locker.smash"
+	},
+	"lockpick.break": {
+		"sounds": [
+			{
+				"name": "polnoch:lockpick/break_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.lockpick.break"
+	},
+	"lockpick.miss": {
+		"sounds": [
+			{
+				"name": "polnoch:lockpick/miss_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:lockpick/miss_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:lockpick/miss_3",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.lockpick.miss"
+	},
+	"lockpick.open": {
+		"sounds": [
+			{
+				"name": "polnoch:lockpick/open_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.lockpick.open"
+	},
+	"lockpick.pin": {
+		"sounds": [
+			{
+				"name": "polnoch:lockpick/pin_1",
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:lockpick/pin_2",
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:lockpick/pin_3",
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:lockpick/pin_4",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.lockpick.pin"
+	},
+	"loot.locked": {
+		"sounds": [
+			{
+				"name": "polnoch:loot/locked_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:loot/locked_2",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.loot.locked"
+	},
+	"loot.open": {
+		"sounds": [
+			{
+				"name": "polnoch:loot/open_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:loot/open_2",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.loot.open"
+	},
+	"loot.rummage": {
+		"sounds": [
+			{
+				"name": "polnoch:loot/rummage_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:loot/rummage_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:loot/rummage_3",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:loot/rummage_4",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.loot.rummage"
+	},
+	"module.cricket": {
+		"sounds": [
+			{
+				"name": "polnoch:module/cricket_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:module/cricket_2",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:module/cricket_3",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.cricket"
+	},
+	"module.echo": {
+		"sounds": [
+			{
+				"name": "polnoch:module/echo_1",
+				"volume": 0.8,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.echo"
+	},
+	"module.fog": {
+		"sounds": [
+			{
+				"name": "polnoch:module/fog_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:module/fog_2",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.fog"
+	},
+	"module.snare_set": {
+		"sounds": [
+			{
+				"name": "polnoch:module/snare_set_1",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.snare_set"
+	},
+	"module.snare_snap": {
+		"sounds": [
+			{
+				"name": "polnoch:module/snare_snap_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.snare_snap"
+	},
+	"module.spark": {
+		"sounds": [
+			{
+				"name": "polnoch:module/spark_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:module/spark_2",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.spark"
+	},
+	"module.vigor": {
+		"sounds": [
+			{
+				"name": "polnoch:module/vigor_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.module.vigor"
+	},
+	"music.calm": {
+		"sounds": [
+			{
+				"name": "polnoch:music/calm_1",
+				"stream": true
+			}
+		]
+	},
+	"music.chase": {
+		"sounds": [
+			{
+				"name": "polnoch:music/chase_1",
+				"stream": true
+			}
+		]
+	},
+	"music.downed": {
+		"sounds": [
+			{
+				"name": "polnoch:music/downed_1",
+				"stream": true
+			}
+		]
+	},
+	"music.hiding": {
+		"sounds": [
+			{
+				"name": "polnoch:music/hiding_1",
+				"stream": true
+			}
+		]
+	},
+	"music.search": {
+		"sounds": [
+			{
+				"name": "polnoch:music/search_1",
+				"stream": true
+			}
+		]
+	},
+	"music.tension": {
+		"sounds": [
+			{
+				"name": "polnoch:music/tension_1",
+				"stream": true
+			}
+		]
+	},
+	"nv.dead": {
+		"sounds": [
+			{
+				"name": "polnoch:nv/dead_1",
+				"volume": 0.8,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.nv.dead"
+	},
+	"nv.hum": {
+		"sounds": [
+			{
+				"name": "polnoch:nv/hum_1",
+				"volume": 0.5
+			}
+		]
+	},
+	"nv.low": {
+		"sounds": [
+			{
+				"name": "polnoch:nv/low_1",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.nv.low"
+	},
+	"nv.off": {
+		"sounds": [
+			{
+				"name": "polnoch:nv/off_1",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.nv.off"
+	},
+	"nv.on": {
+		"sounds": [
+			{
+				"name": "polnoch:nv/on_1",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.nv.on"
+	},
+	"pa.chime": {
+		"sounds": [
+			{
+				"name": "polnoch:pa/chime_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.pa.chime"
+	},
+	"power.off": {
+		"sounds": [
+			{
+				"name": "polnoch:power/off_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.power.off"
+	},
+	"power.on": {
+		"sounds": [
+			{
+				"name": "polnoch:power/on_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.power.on"
+	},
+	"shocker.zap": {
+		"sounds": [
+			{
+				"name": "polnoch:shocker/zap_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:shocker/zap_2",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.shocker.zap"
+	},
+	"step.carpet": {
+		"sounds": [
+			{
+				"name": "polnoch:step/carpet_1",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:step/carpet_2",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:step/carpet_3",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:step/carpet_4",
+				"volume": 0.6
+			},
+			{
+				"name": "polnoch:step/carpet_5",
+				"volume": 0.6
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.carpet"
+	},
+	"step.carpet.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/carpet_1",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/carpet_2",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/carpet_3",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/carpet_4",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/carpet_5",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.carpet.run"
+	},
+	"step.carpet.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/carpet_1",
+				"volume": 0.132,
+				"attenuation_distance": 3
+			},
+			{
+				"name": "polnoch:step/carpet_2",
+				"volume": 0.132,
+				"attenuation_distance": 3
+			},
+			{
+				"name": "polnoch:step/carpet_3",
+				"volume": 0.132,
+				"attenuation_distance": 3
+			},
+			{
+				"name": "polnoch:step/carpet_4",
+				"volume": 0.132,
+				"attenuation_distance": 3
+			},
+			{
+				"name": "polnoch:step/carpet_5",
+				"volume": 0.132,
+				"attenuation_distance": 3
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.carpet.sneak"
+	},
+	"step.carpet.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/carpet_1",
+				"volume": 0.36,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/carpet_2",
+				"volume": 0.36,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/carpet_3",
+				"volume": 0.36,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/carpet_4",
+				"volume": 0.36,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/carpet_5",
+				"volume": 0.36,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.carpet.walk"
+	},
+	"step.glass": {
+		"sounds": [
+			{
+				"name": "polnoch:step/glass_1"
+			},
+			{
+				"name": "polnoch:step/glass_2"
+			},
+			{
+				"name": "polnoch:step/glass_3"
+			},
+			{
+				"name": "polnoch:step/glass_4"
+			},
+			{
+				"name": "polnoch:step/glass_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.glass"
+	},
+	"step.glass.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/glass_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/glass_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/glass_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/glass_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/glass_5",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.glass.run"
+	},
+	"step.glass.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/glass_1",
+				"volume": 0.253,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/glass_2",
+				"volume": 0.253,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/glass_3",
+				"volume": 0.253,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/glass_4",
+				"volume": 0.253,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/glass_5",
+				"volume": 0.253,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.glass.sneak"
+	},
+	"step.glass.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/glass_1",
+				"volume": 0.69,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/glass_2",
+				"volume": 0.69,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/glass_3",
+				"volume": 0.69,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/glass_4",
+				"volume": 0.69,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/glass_5",
+				"volume": 0.69,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.glass.walk"
+	},
+	"step.metal": {
+		"sounds": [
+			{
+				"name": "polnoch:step/metal_1"
+			},
+			{
+				"name": "polnoch:step/metal_2"
+			},
+			{
+				"name": "polnoch:step/metal_3"
+			},
+			{
+				"name": "polnoch:step/metal_4"
+			},
+			{
+				"name": "polnoch:step/metal_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.metal"
+	},
+	"step.metal.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/metal_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:step/metal_2",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:step/metal_3",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:step/metal_4",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:step/metal_5",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.metal.run"
+	},
+	"step.metal.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/metal_1",
+				"volume": 0.275,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/metal_2",
+				"volume": 0.275,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/metal_3",
+				"volume": 0.275,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/metal_4",
+				"volume": 0.275,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/metal_5",
+				"volume": 0.275,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.metal.sneak"
+	},
+	"step.metal.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/metal_1",
+				"volume": 0.75,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/metal_2",
+				"volume": 0.75,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/metal_3",
+				"volume": 0.75,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/metal_4",
+				"volume": 0.75,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/metal_5",
+				"volume": 0.75,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.metal.walk"
+	},
+	"step.plain": {
+		"sounds": [
+			{
+				"name": "polnoch:step/plain_1"
+			},
+			{
+				"name": "polnoch:step/plain_2"
+			},
+			{
+				"name": "polnoch:step/plain_3"
+			},
+			{
+				"name": "polnoch:step/plain_4"
+			},
+			{
+				"name": "polnoch:step/plain_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.plain"
+	},
+	"step.plain.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/plain_1"
+			},
+			{
+				"name": "polnoch:step/plain_2"
+			},
+			{
+				"name": "polnoch:step/plain_3"
+			},
+			{
+				"name": "polnoch:step/plain_4"
+			},
+			{
+				"name": "polnoch:step/plain_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.plain.run"
+	},
+	"step.plain.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/plain_1",
+				"volume": 0.22,
+				"attenuation_distance": 5
+			},
+			{
+				"name": "polnoch:step/plain_2",
+				"volume": 0.22,
+				"attenuation_distance": 5
+			},
+			{
+				"name": "polnoch:step/plain_3",
+				"volume": 0.22,
+				"attenuation_distance": 5
+			},
+			{
+				"name": "polnoch:step/plain_4",
+				"volume": 0.22,
+				"attenuation_distance": 5
+			},
+			{
+				"name": "polnoch:step/plain_5",
+				"volume": 0.22,
+				"attenuation_distance": 5
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.plain.sneak"
+	},
+	"step.plain.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/plain_1",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/plain_2",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/plain_3",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/plain_4",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:step/plain_5",
+				"volume": 0.6,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.plain.walk"
+	},
+	"step.shards": {
+		"sounds": [
+			{
+				"name": "polnoch:step/shards_1"
+			},
+			{
+				"name": "polnoch:step/shards_2"
+			},
+			{
+				"name": "polnoch:step/shards_3"
+			},
+			{
+				"name": "polnoch:step/shards_4"
+			},
+			{
+				"name": "polnoch:step/shards_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.shards"
+	},
+	"step.shards.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/shards_1",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "polnoch:step/shards_2",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "polnoch:step/shards_3",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "polnoch:step/shards_4",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "polnoch:step/shards_5",
+				"attenuation_distance": 22
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.shards.run"
+	},
+	"step.shards.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/shards_1",
+				"volume": 0.308,
+				"attenuation_distance": 7
+			},
+			{
+				"name": "polnoch:step/shards_2",
+				"volume": 0.308,
+				"attenuation_distance": 7
+			},
+			{
+				"name": "polnoch:step/shards_3",
+				"volume": 0.308,
+				"attenuation_distance": 7
+			},
+			{
+				"name": "polnoch:step/shards_4",
+				"volume": 0.308,
+				"attenuation_distance": 7
+			},
+			{
+				"name": "polnoch:step/shards_5",
+				"volume": 0.308,
+				"attenuation_distance": 7
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.shards.sneak"
+	},
+	"step.shards.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/shards_1",
+				"volume": 0.84,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:step/shards_2",
+				"volume": 0.84,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:step/shards_3",
+				"volume": 0.84,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:step/shards_4",
+				"volume": 0.84,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:step/shards_5",
+				"volume": 0.84,
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.shards.walk"
+	},
+	"step.water": {
+		"sounds": [
+			{
+				"name": "polnoch:step/water_1"
+			},
+			{
+				"name": "polnoch:step/water_2"
+			},
+			{
+				"name": "polnoch:step/water_3"
+			},
+			{
+				"name": "polnoch:step/water_4"
+			},
+			{
+				"name": "polnoch:step/water_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.water"
+	},
+	"step.water.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/water_1",
+				"attenuation_distance": 19
+			},
+			{
+				"name": "polnoch:step/water_2",
+				"attenuation_distance": 19
+			},
+			{
+				"name": "polnoch:step/water_3",
+				"attenuation_distance": 19
+			},
+			{
+				"name": "polnoch:step/water_4",
+				"attenuation_distance": 19
+			},
+			{
+				"name": "polnoch:step/water_5",
+				"attenuation_distance": 19
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.water.run"
+	},
+	"step.water.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/water_1",
+				"volume": 0.264,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/water_2",
+				"volume": 0.264,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/water_3",
+				"volume": 0.264,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/water_4",
+				"volume": 0.264,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/water_5",
+				"volume": 0.264,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.water.sneak"
+	},
+	"step.water.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/water_1",
+				"volume": 0.72,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/water_2",
+				"volume": 0.72,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/water_3",
+				"volume": 0.72,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/water_4",
+				"volume": 0.72,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:step/water_5",
+				"volume": 0.72,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.water.walk"
+	},
+	"stinger.clear": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/clear_1",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.clear"
+	},
+	"stinger.down": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/down_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.down"
+	},
+	"stinger.grab": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/grab_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.grab"
+	},
+	"stinger.heard": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/heard_1",
+				"volume": 0.7
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.heard"
+	},
+	"stinger.lose": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/lose_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.lose"
+	},
+	"stinger.lost": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/lost_1",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.lost"
+	},
+	"stinger.revive": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/revive_1",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.revive"
+	},
+	"stinger.spotted": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/spotted_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.spotted"
+	},
+	"stinger.stage": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/stage_1",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.stage"
+	},
+	"stinger.task": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/task_1",
+				"volume": 0.7
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.task"
+	},
+	"stinger.teammate_down": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/teammate_down_1",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.teammate_down"
+	},
+	"stinger.win": {
+		"sounds": [
+			{
+				"name": "polnoch:stinger/win_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.stinger.win"
+	},
+	"task.collect": {
+		"sounds": [
+			{
+				"name": "polnoch:task/collect_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:task/collect_2",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.task.collect"
+	},
+	"task.deliver": {
+		"sounds": [
+			{
+				"name": "polnoch:task/deliver_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:task/deliver_2",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.task.deliver"
+	},
+	"throw.swing": {
+		"sounds": [
+			{
+				"name": "polnoch:throw/swing_1",
+				"volume": 0.9,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:throw/swing_2",
+				"volume": 0.9,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:throw/swing_3",
+				"volume": 0.9,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.throw.swing"
+	},
+	"trap.disarm": {
+		"sounds": [
+			{
+				"name": "polnoch:trap/disarm_1",
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:trap/disarm_2",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.trap.disarm"
+	},
+	"tripwire.clatter": {
+		"sounds": [
+			{
+				"name": "polnoch:tripwire/clatter_1",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:tripwire/clatter_2",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:tripwire/clatter_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.tripwire.clatter"
+	},
+	"tripwire.cut": {
+		"sounds": [
+			{
+				"name": "polnoch:tripwire/cut_1",
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:tripwire/cut_2",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.tripwire.cut"
+	},
+	"ui.mic": {
+		"sounds": [
+			{
+				"name": "polnoch:ui/mic_1"
+			}
+		]
+	},
+	"ui.ping": {
+		"sounds": [
+			{
+				"name": "polnoch:ui/ping_1"
+			}
+		],
+		"subtitle": "subtitles.polnoch.ui.ping"
+	},
+	"ui.stamp": {
+		"sounds": [
+			{
+				"name": "polnoch:ui/stamp_1",
+				"volume": 0.9
+			}
+		],
+		"subtitle": "subtitles.polnoch.ui.stamp"
+	},
+	"use.antidote": {
+		"sounds": [
+			{
+				"name": "polnoch:use/antidote_1",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:use/antidote_2",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.use.antidote"
+	},
+	"use.bandage": {
+		"sounds": [
+			{
+				"name": "polnoch:use/bandage_1",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:use/bandage_2",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:use/bandage_3",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.use.bandage"
+	},
+	"use.bandage_done": {
+		"sounds": [
+			{
+				"name": "polnoch:use/bandage_done_1",
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.use.bandage_done"
+	},
+	"use.battery": {
+		"sounds": [
+			{
+				"name": "polnoch:use/battery_1",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:use/battery_2",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.use.battery"
+	},
+	"use.battery_done": {
+		"sounds": [
+			{
+				"name": "polnoch:use/battery_done_1",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.use.battery_done"
+	},
+	"use.syringe": {
+		"sounds": [
+			{
+				"name": "polnoch:use/syringe_1",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:use/syringe_2",
+				"volume": 0.9,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.use.syringe"
+	},
+	"voice.announcer.on_air.lull.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/on_air_lull_1"
+			}
+		]
+	},
+	"voice.announcer.on_air.peak.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/on_air_peak_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.alarm_speaker.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_alarm_speaker_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.downed.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_downed_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.fuses.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_fuses_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.gate.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_gate_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.hint.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_hint_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.hint_card.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_hint_card_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.keycard.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_keycard_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.scene_intro_speaker1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_scene_intro_speaker1_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.scene_intro_speaker2.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_scene_intro_speaker2_1"
+			}
+		]
+	},
+	"voice.announcer.white_block.tripwire.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_block_tripwire_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.downed.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_downed_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.files.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_files_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.fuses.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_fuses_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.gate.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_gate_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.hint.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_hint_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.hint_card.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_hint_card_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.hint_code.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_hint_code_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.hint_lab.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_hint_lab_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.hint_lift.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_hint_lift_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.hint_samples.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_hint_samples_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.keycard.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_keycard_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.lift.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_lift_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.records.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_records_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.samples.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_samples_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.scene_blackout_breakers.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_scene_blackout_breakers_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.scene_intro_speaker1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_scene_intro_speaker1_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.scene_intro_speaker2.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_scene_intro_speaker2_1"
+			}
+		]
+	},
+	"voice.announcer.white_hospital.tripwire.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_hospital_tripwire_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.alarm_speaker.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_alarm_speaker_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.downed.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_downed_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.fuses.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_fuses_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.hint.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_hint_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.keycard.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_keycard_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.record.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_record_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.scene_intro_speaker1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_scene_intro_speaker1_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.scene_intro_speaker2.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_scene_intro_speaker2_1"
+			}
+		]
+	},
+	"voice.announcer.white_wing.tripwire.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/announcer/white_wing_tripwire_1"
+			}
+		]
+	},
+	"voice.brute.alert.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/alert_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.alert.1"
+	},
+	"voice.brute.alert.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/alert_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.alert.2"
+	},
+	"voice.brute.alert.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/alert_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.alert.3"
+	},
+	"voice.brute.chase.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/chase_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.chase.1"
+	},
+	"voice.brute.chase.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/chase_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.chase.2"
+	},
+	"voice.brute.chase.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/chase_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.chase.3"
+	},
+	"voice.brute.grab.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/grab_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.grab.1"
+	},
+	"voice.brute.grab.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/grab_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.grab.2"
+	},
+	"voice.brute.lost.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/lost_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.lost.1"
+	},
+	"voice.brute.lost.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/lost_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.lost.2"
+	},
+	"voice.brute.spotted.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/spotted_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.spotted.1"
+	},
+	"voice.brute.spotted.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/spotted_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.spotted.2"
+	},
+	"voice.brute.stunned.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/stunned_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.stunned.1"
+	},
+	"voice.brute.stunned.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/brute/stunned_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.brute.stunned.2"
+	},
+	"voice.crawler.alert.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/alert_1",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.alert.1"
+	},
+	"voice.crawler.alert.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/alert_2",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.alert.2"
+	},
+	"voice.crawler.alert.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/alert_3",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.alert.3"
+	},
+	"voice.crawler.flee.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/flee_1",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.flee.1"
+	},
+	"voice.crawler.flee.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/flee_2",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.flee.2"
+	},
+	"voice.crawler.spotted.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/spotted_1",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.spotted.1"
+	},
+	"voice.crawler.spotted.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/crawler/spotted_2",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "voice.polnoch.crawler.spotted.2"
+	},
+	"voice.listener.alert.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/alert_1",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.alert.1"
+	},
+	"voice.listener.alert.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/alert_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.alert.2"
+	},
+	"voice.listener.alert.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/alert_3",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.alert.3"
+	},
+	"voice.listener.listen.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/listen_1",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.listen.1"
+	},
+	"voice.listener.listen.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/listen_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.listen.2"
+	},
+	"voice.listener.spotted.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/spotted_1",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.spotted.1"
+	},
+	"voice.listener.spotted.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/listener/spotted_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "voice.polnoch.listener.spotted.2"
+	},
+	"voice.orderly.alert.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/alert_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.alert.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/alert_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.alert.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/alert_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.alert.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/alert_4",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.chase.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/chase_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.chase.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/chase_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.chase.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/chase_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.chase.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/chase_4",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.found.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/found_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.found.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/found_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.give_up.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/give_up_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.give_up.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/give_up_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.give_up.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/give_up_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.grab.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/grab_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.grab.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/grab_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.hiding_search.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/hiding_search_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.hiding_search.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/hiding_search_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.hiding_search.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/hiding_search_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.idle.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/idle_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.idle.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/idle_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.idle.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/idle_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.idle.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/idle_4",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.idle.5": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/idle_5",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.idle.6": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/idle_6",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.investigate.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/investigate_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.investigate.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/investigate_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.investigate.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/investigate_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.lost.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/lost_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.lost.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/lost_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.lost.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/lost_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.roll_answer.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/roll_answer_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.roll_answer.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/roll_answer_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.roll_answer.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/roll_answer_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.roll_call.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/roll_call_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.roll_call.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/roll_call_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.roll_call.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/roll_call_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.search.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/search_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.search.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/search_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.search.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/search_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.search.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/search_4",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.spotted.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/spotted_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.spotted.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/spotted_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.spotted.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/spotted_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.spotted.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/spotted_4",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.stunned.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/stunned_1",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.orderly.stunned.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/orderly/stunned_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"voice.pa.white_hospital.scene_announcement_1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/pa/white_hospital_scene_announcement_1_1"
+			}
+		]
+	},
+	"voice.pa.white_hospital.scene_announcement_2.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/pa/white_hospital_scene_announcement_2_1"
+			}
+		]
+	},
+	"voice.polygon.polygon_0.downed.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/polygon/polygon_0_downed_1"
+			}
+		]
+	},
+	"voice.polygon.polygon_0.hint.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/polygon/polygon_0_hint_1"
+			}
+		]
+	},
+	"voice.polygon.polygon_0.power_on.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/polygon/polygon_0_power_on_1"
+			}
+		]
+	},
+	"voice.polygon.polygon_0.scene_intro_speaker1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/polygon/polygon_0_scene_intro_speaker1_1"
+			}
+		]
+	},
+	"voice.polygon.polygon_0.scene_intro_speaker2.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/polygon/polygon_0_scene_intro_speaker2_1"
+			}
+		]
+	},
+	"voice.shelest.alert.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/alert_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.alert.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/alert_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.alert.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/alert_3",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.breaker.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/breaker_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.breaker.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/breaker_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.chase.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/chase_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.chase.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/chase_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.chase.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/chase_3",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.found.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/found_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.found.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/found_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.give_up.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/give_up_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.give_up.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/give_up_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.grab.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/grab_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.grab.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/grab_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.hiding_search.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/hiding_search_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.hiding_search.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/hiding_search_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.idle.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/idle_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.idle.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/idle_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.idle.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/idle_3",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.idle.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/idle_4",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.investigate.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/investigate_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.investigate.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/investigate_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.lost.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/lost_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.lost.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/lost_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.search.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/search_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.search.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/search_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.search.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/search_3",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.spotted.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/spotted_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.spotted.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/spotted_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.spotted.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/spotted_3",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.white_hospital.scene_blackout_shelest.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/white_hospital_scene_blackout_shelest_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.white_hospital.scene_morgue_chase_1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/white_hospital_scene_morgue_chase_1_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.shelest.white_hospital.scene_ward_round_1.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/shelest/white_hospital_scene_ward_round_1_1",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"voice.whisperer.steal.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/steal_1",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"voice.whisperer.steal.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/steal_2",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"voice.whisperer.whisper.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/whisper_1",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"voice.whisperer.whisper.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/whisper_2",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"voice.whisperer.whisper.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/whisper_3",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"voice.whisperer.whisper.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/whisper_4",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"voice.whisperer.whisper.5": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/whisperer/whisper_5",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"whisperer.steal": {
+		"sounds": [
+			{
+				"name": "polnoch:whisperer/steal_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:whisperer/steal_2",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.whisperer.steal"
+	}
 }

@@ -117,7 +117,7 @@
 			"event": "timer_fired",
 			"id": "hint",
 			"conditions": [{"type": "task_completed", "task": "fuses", "value": false}],
-			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.hint"}]
+			"actions": [{"type": "say", "line": "polygon.polygon_0.hint"}]
 		},
 		{
 			"event": "task_completed",
@@ -131,8 +131,8 @@
 			"event": "stage_completed",
 			"id": "power",
 			"actions": [
-				{"type": "message", "text": "trial.polnoch.polygon_0.msg.power_on"},
-				{"type": "sound", "sound": "minecraft:block.beacon.power_select", "volume": 0.8, "pitch": 0.7}
+				{"type": "say", "line": "polygon.polygon_0.power_on"},
+				{"type": "sound", "sound": "polnoch:power.on"}
 			]
 		},
 		{
@@ -141,7 +141,7 @@
 			"once": false,
 			"actions": [
 				{"type": "damage", "amount": 35},
-				{"type": "sound", "sound": "minecraft:block.redstone_torch.burnout", "pitch": 0.8}
+				{"type": "sound", "sound": "polnoch:shocker.zap", "object": "shock_panel"}
 			]
 		},
 		{
@@ -152,7 +152,7 @@
 		{
 			"event": "role_changed",
 			"id": "downed",
-			"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.msg.downed"}]
+			"actions": [{"type": "say", "line": "polygon.polygon_0.downed"}]
 		},
 		{
 			"event": "zone_entered",
@@ -185,16 +185,16 @@
 					"at": 0,
 					"actions": [
 						{"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.polygon_0.scene.intro.subtitle"},
-						{"type": "sound", "sound": "minecraft:block.note_block.bell", "pitch": 0.6}
+						{"type": "sound", "sound": "polnoch:pa.chime"}
 					]
 				},
 				{
 					"at": 4,
-					"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.speaker1"}]
+					"actions": [{"type": "say", "line": "polygon.polygon_0.scene_intro_speaker1"}]
 				},
 				{
 					"at": 9,
-					"actions": [{"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.speaker2"}]
+					"actions": [{"type": "say", "line": "polygon.polygon_0.scene_intro_speaker2"}]
 				}
 			]
 		}

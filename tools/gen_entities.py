@@ -13,7 +13,8 @@ What it writes (assets/polnoch/):
     textures/entity/<model>.png          the texture of a model; <model>_glow.png — what glows (eyes, lamps), drawn at full
                                          brightness over the model, seen in the dark
     bodies/<body>.json                   which model, animations and textures an entity type of the game wears (per look)
-    sounds.json                          the sound events the animations play (each points at a sound of the game)
+
+The sounds the animations play (entity_anims.SOUNDS) are made by tools/gen_sounds.py since stage 10.
 
 The designs are tools/entity_art.py, the animations tools/entity_anims.py, the building blocks tools/entitylib.py; the
 art guide they follow is docs/ART.md. Previews (build/previews/entities_*.png): every model from four sides, in the dark
@@ -91,16 +92,6 @@ def body_json(name: str, body: dict, glows: dict[str, bool]) -> dict:
     return out
 
 
-def sounds_json() -> dict:
-    out = {}
-    for name, (event, volume, pitch) in sorted(anims.SOUNDS.items()):
-        out[name] = {
-            "sounds": [{"name": event, "type": "event", "volume": volume, "pitch": pitch}],
-            "subtitle": f"subtitles.polnoch.{name}",
-        }
-    return out
-
-
 def files() -> tuple[dict[Path, str], dict[Path, np.ndarray], list[str], dict, dict]:
     """Everything the generator writes: text files, images, and the problems the checks found."""
     built = models()
@@ -129,7 +120,6 @@ def files() -> tuple[dict[Path, str], dict[Path, np.ndarray], list[str], dict, d
         texts[ASSETS / "bodies" / f"{body_name}.json"] = lib.dumps(body_json(body_name, body, glows))
         for model_name in [body["model"], *body.get("looks", {}).values()]:
             problems += lib.check(built[model_name], sets[body["animations"]], anims.sound_ids())
-    texts[ASSETS / "sounds.json"] = lib.dumps(sounds_json())
     return texts, images, problems, built, sheets
 
 

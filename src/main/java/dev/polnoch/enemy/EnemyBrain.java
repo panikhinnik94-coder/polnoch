@@ -16,8 +16,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
@@ -266,6 +264,11 @@ public final class EnemyBrain {
 	/** The point it is interested in (alert, check). */
 	public Optional<Vec3> interest() {
 		return Optional.ofNullable(this.interest).map(Interest::point);
+	}
+
+	/** Who made what it is interested in (stage 10: the round tells that player an enemy has heard them). */
+	public Optional<UUID> interestOf() {
+		return Optional.ofNullable(this.interest).map(Interest::who);
 	}
 
 	/** How aware it is of the player, 0–1 (1: spotted). */
@@ -643,7 +646,7 @@ public final class EnemyBrain {
 		this.whisperAt = now + WHISPER_EVERY + this.enemies.random().nextInt(WHISPER_EVERY / 2);
 
 		if (playerNear(WHISPER_RANGE)) {
-			level().playSound(null, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ(), SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.45F, 0.45F);
+			this.enemies.host().bark(this, "whisper");
 		}
 	}
 
@@ -1040,15 +1043,9 @@ public final class EnemyBrain {
 			this.enemies.releaseClaims(this);
 		}
 
-		switch (next) {
-			case ALERT -> level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WARDEN_LISTENING, SoundSource.HOSTILE, 0.7F, 1.3F);
-			case LOST -> level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 0.8F, 1.2F);
-			default -> {
-			}
-		}
-
 		if (next != previous) {
-			// On the round's bus: the record of the round keeps what each enemy did and where (stage 22).
+			// On the round's bus: the record of the round keeps what each enemy did and where (stage 22), and the enemy
+			// says what its voice has for the new state (stage 10, {@code RoundSound}).
 			this.enemies.host().post(TrialEvent.at(EventKind.ENEMY_STATE, next.id(), this.mob.position()).by(this.mob.getId()));
 		}
 	}

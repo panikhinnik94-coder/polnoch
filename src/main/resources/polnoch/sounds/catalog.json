@@ -1,0 +1,1457 @@
+{
+	"events": {
+		"alarm.bell": {
+			"reach": 48.0,
+			"ticks": 57
+		},
+		"amb.buzz": {
+			"reach": 16.0,
+			"ticks": 46
+		},
+		"amb.creak": {
+			"reach": 24.0,
+			"ticks": 39
+		},
+		"amb.dark": {
+			"reach": 0.0,
+			"ticks": 480
+		},
+		"amb.drip": {
+			"reach": 16.0,
+			"ticks": 35
+		},
+		"amb.lit": {
+			"reach": 0.0,
+			"ticks": 400
+		},
+		"amb.phone": {
+			"reach": 32.0,
+			"ticks": 66
+		},
+		"amb.pipe_groan": {
+			"reach": 24.0,
+			"ticks": 78
+		},
+		"amb.pipe_tick": {
+			"reach": 16.0,
+			"ticks": 36
+		},
+		"amb.static": {
+			"reach": 16.0,
+			"ticks": 34
+		},
+		"amb.vent": {
+			"reach": 20.0,
+			"ticks": 46
+		},
+		"amb.wind": {
+			"reach": 24.0,
+			"ticks": 94
+		},
+		"beartrap.open": {
+			"reach": 10.0,
+			"ticks": 15
+		},
+		"beartrap.snap": {
+			"reach": 20.0,
+			"ticks": 16
+		},
+		"bell.ring": {
+			"reach": 24.0,
+			"ticks": 31
+		},
+		"body.down": {
+			"reach": 16.0,
+			"ticks": 15
+		},
+		"body.land": {
+			"reach": 12.0,
+			"ticks": 6
+		},
+		"body.revive": {
+			"reach": 10.0,
+			"ticks": 15
+		},
+		"body.slide": {
+			"reach": 14.0,
+			"ticks": 18
+		},
+		"body.vault": {
+			"reach": 10.0,
+			"ticks": 9
+		},
+		"bottle.smash": {
+			"reach": 24.0,
+			"ticks": 18
+		},
+		"breaker.dead": {
+			"reach": 12.0,
+			"ticks": 6
+		},
+		"breaker.down": {
+			"reach": 16.0,
+			"ticks": 22
+		},
+		"breaker.up": {
+			"reach": 16.0,
+			"ticks": 23
+		},
+		"breath.bad": {
+			"reach": 0.0,
+			"ticks": 132
+		},
+		"breath.gasp": {
+			"reach": 8.0,
+			"ticks": 20
+		},
+		"breath.hiding": {
+			"reach": 0.0,
+			"ticks": 192
+		},
+		"breath.hold": {
+			"reach": 0.0,
+			"ticks": 7
+		},
+		"breath.out": {
+			"reach": 0.0,
+			"ticks": 14
+		},
+		"breath.wounded": {
+			"reach": 0.0,
+			"ticks": 160
+		},
+		"brick.break": {
+			"reach": 16.0,
+			"ticks": 14
+		},
+		"brick.hit": {
+			"reach": 24.0,
+			"ticks": 10
+		},
+		"broadcast.lull": {
+			"reach": 0.0,
+			"ticks": 35
+		},
+		"broadcast.peak": {
+			"reach": 0.0,
+			"ticks": 25
+		},
+		"camera.alert": {
+			"reach": 24.0,
+			"ticks": 19
+		},
+		"camera.off": {
+			"reach": 12.0,
+			"ticks": 13
+		},
+		"carry.lift": {
+			"reach": 10.0,
+			"ticks": 11
+		},
+		"carry.put": {
+			"reach": 12.0,
+			"ticks": 7
+		},
+		"cot.creak": {
+			"reach": 8.0,
+			"ticks": 10
+		},
+		"crank.turn": {
+			"reach": 20.0,
+			"ticks": 20
+		},
+		"crate.burst": {
+			"reach": 24.0,
+			"ticks": 13
+		},
+		"crate.close": {
+			"reach": 10.0,
+			"ticks": 8
+		},
+		"crate.open": {
+			"reach": 10.0,
+			"ticks": 10
+		},
+		"doll.scream": {
+			"reach": 32.0,
+			"ticks": 42
+		},
+		"door.ajar": {
+			"reach": 8.0,
+			"ticks": 11
+		},
+		"door.bash": {
+			"reach": 24.0,
+			"ticks": 11
+		},
+		"door.board_creak": {
+			"reach": 10.0,
+			"ticks": 11
+		},
+		"door.break": {
+			"reach": 24.0,
+			"ticks": 22
+		},
+		"door.close": {
+			"reach": 10.0,
+			"ticks": 14
+		},
+		"door.keycard": {
+			"reach": 10.0,
+			"ticks": 12
+		},
+		"door.locked": {
+			"reach": 8.0,
+			"ticks": 12
+		},
+		"door.open": {
+			"reach": 10.0,
+			"ticks": 19
+		},
+		"door.slam": {
+			"reach": 24.0,
+			"ticks": 12
+		},
+		"door.unboard": {
+			"reach": 20.0,
+			"ticks": 22
+		},
+		"enemy.bones": {
+			"reach": 10.0,
+			"ticks": 8
+		},
+		"enemy.clang": {
+			"reach": 24.0,
+			"ticks": 21
+		},
+		"enemy.cloth": {
+			"reach": 8.0,
+			"ticks": 8
+		},
+		"enemy.creak": {
+			"reach": 12.0,
+			"ticks": 10
+		},
+		"enemy.grab": {
+			"reach": 12.0,
+			"ticks": 9
+		},
+		"enemy.growl": {
+			"reach": 20.0,
+			"ticks": 23
+		},
+		"enemy.hiss": {
+			"reach": 16.0,
+			"ticks": 19
+		},
+		"enemy.hit": {
+			"reach": 16.0,
+			"ticks": 5
+		},
+		"enemy.paw": {
+			"reach": 12.0,
+			"ticks": 5
+		},
+		"enemy.sheet": {
+			"reach": 10.0,
+			"ticks": 14
+		},
+		"enemy.skitter": {
+			"reach": 14.0,
+			"ticks": 6
+		},
+		"enemy.sniff": {
+			"reach": 12.0,
+			"ticks": 9
+		},
+		"enemy.step": {
+			"reach": 16.0,
+			"ticks": 6
+		},
+		"enemy.step_boot": {
+			"reach": 16.0,
+			"ticks": 7
+		},
+		"enemy.step_heavy": {
+			"reach": 24.0,
+			"ticks": 10
+		},
+		"enemy.step_iron": {
+			"reach": 20.0,
+			"ticks": 6
+		},
+		"enemy.step_soft": {
+			"reach": 12.0,
+			"ticks": 5
+		},
+		"enemy.stun": {
+			"reach": 14.0,
+			"ticks": 16
+		},
+		"enemy.swish": {
+			"reach": 10.0,
+			"ticks": 7
+		},
+		"enemy.throw": {
+			"reach": 14.0,
+			"ticks": 8
+		},
+		"enemy.windup": {
+			"reach": 12.0,
+			"ticks": 6
+		},
+		"firecracker.bang": {
+			"reach": 32.0,
+			"ticks": 22
+		},
+		"gas.hiss": {
+			"reach": 14.0,
+			"ticks": 55
+		},
+		"gate.close": {
+			"reach": 32.0,
+			"ticks": 53
+		},
+		"gate.open": {
+			"reach": 32.0,
+			"ticks": 49
+		},
+		"gurney.crash": {
+			"reach": 28.0,
+			"ticks": 22
+		},
+		"gurney.roll": {
+			"reach": 14.0,
+			"ticks": 16
+		},
+		"gurney.shove": {
+			"reach": 24.0,
+			"ticks": 21
+		},
+		"gurney.stuck": {
+			"reach": 10.0,
+			"ticks": 6
+		},
+		"heart.beat": {
+			"reach": 0.0,
+			"ticks": 7
+		},
+		"item.pickup": {
+			"reach": 8.0
+		},
+		"item.toss": {
+			"reach": 8.0,
+			"ticks": 6
+		},
+		"iv_stand.crash": {
+			"reach": 24.0,
+			"ticks": 22
+		},
+		"keypad.fail": {
+			"reach": 12.0,
+			"ticks": 12
+		},
+		"keypad.ok": {
+			"reach": 12.0,
+			"ticks": 14
+		},
+		"keypad.press": {
+			"reach": 8.0,
+			"ticks": 2
+		},
+		"lamp.flicker": {
+			"reach": 10.0,
+			"ticks": 6
+		},
+		"lift.start": {
+			"reach": 32.0,
+			"ticks": 44
+		},
+		"lift.stop": {
+			"reach": 32.0,
+			"ticks": 32
+		},
+		"listener.click": {
+			"reach": 20.0,
+			"ticks": 20
+		},
+		"locker.burst": {
+			"reach": 24.0,
+			"ticks": 21
+		},
+		"locker.close": {
+			"reach": 10.0,
+			"ticks": 13
+		},
+		"locker.open": {
+			"reach": 10.0,
+			"ticks": 12
+		},
+		"locker.rattle": {
+			"reach": 12.0,
+			"ticks": 15
+		},
+		"locker.smash": {
+			"reach": 28.0,
+			"ticks": 29
+		},
+		"lockpick.break": {
+			"reach": 8.0,
+			"ticks": 5
+		},
+		"lockpick.miss": {
+			"reach": 8.0,
+			"ticks": 5
+		},
+		"lockpick.open": {
+			"reach": 8.0,
+			"ticks": 8
+		},
+		"lockpick.pin": {
+			"reach": 6.0,
+			"ticks": 1
+		},
+		"loot.locked": {
+			"reach": 10.0,
+			"ticks": 9
+		},
+		"loot.open": {
+			"reach": 10.0,
+			"ticks": 9
+		},
+		"loot.rummage": {
+			"reach": 8.0,
+			"ticks": 8
+		},
+		"module.cricket": {
+			"reach": 20.0,
+			"ticks": 8
+		},
+		"module.echo": {
+			"reach": 12.0,
+			"ticks": 26
+		},
+		"module.fog": {
+			"reach": 20.0,
+			"ticks": 33
+		},
+		"module.snare_set": {
+			"reach": 6.0,
+			"ticks": 7
+		},
+		"module.snare_snap": {
+			"reach": 20.0,
+			"ticks": 9
+		},
+		"module.spark": {
+			"reach": 20.0,
+			"ticks": 17
+		},
+		"module.vigor": {
+			"reach": 12.0,
+			"ticks": 24
+		},
+		"music.calm": {
+			"reach": 0.0,
+			"ticks": 640
+		},
+		"music.chase": {
+			"reach": 0.0,
+			"ticks": 512
+		},
+		"music.downed": {
+			"reach": 0.0,
+			"ticks": 400
+		},
+		"music.hiding": {
+			"reach": 0.0,
+			"ticks": 400
+		},
+		"music.search": {
+			"reach": 0.0,
+			"ticks": 384
+		},
+		"music.tension": {
+			"reach": 0.0,
+			"ticks": 480
+		},
+		"nv.dead": {
+			"reach": 8.0,
+			"ticks": 13
+		},
+		"nv.hum": {
+			"reach": 0.0,
+			"ticks": 80
+		},
+		"nv.low": {
+			"reach": 0.0,
+			"ticks": 4
+		},
+		"nv.off": {
+			"reach": 6.0,
+			"ticks": 9
+		},
+		"nv.on": {
+			"reach": 6.0,
+			"ticks": 12
+		},
+		"pa.chime": {
+			"reach": 0.0,
+			"ticks": 54
+		},
+		"power.off": {
+			"reach": 0.0,
+			"ticks": 48
+		},
+		"power.on": {
+			"reach": 0.0,
+			"ticks": 52
+		},
+		"shocker.zap": {
+			"reach": 20.0,
+			"ticks": 9
+		},
+		"step.carpet": {
+			"reach": 16.0,
+			"ticks": 4
+		},
+		"step.carpet.run": {
+			"reach": 9.6,
+			"ticks": 4
+		},
+		"step.carpet.sneak": {
+			"reach": 3.0,
+			"ticks": 4
+		},
+		"step.carpet.walk": {
+			"reach": 6.0,
+			"ticks": 4
+		},
+		"step.glass": {
+			"reach": 16.0,
+			"ticks": 4
+		},
+		"step.glass.run": {
+			"reach": 18.4,
+			"ticks": 4
+		},
+		"step.glass.sneak": {
+			"reach": 5.75,
+			"ticks": 4
+		},
+		"step.glass.walk": {
+			"reach": 11.5,
+			"ticks": 4
+		},
+		"step.metal": {
+			"reach": 16.0,
+			"ticks": 8
+		},
+		"step.metal.run": {
+			"reach": 20.0,
+			"ticks": 8
+		},
+		"step.metal.sneak": {
+			"reach": 6.25,
+			"ticks": 8
+		},
+		"step.metal.walk": {
+			"reach": 12.5,
+			"ticks": 8
+		},
+		"step.plain": {
+			"reach": 16.0,
+			"ticks": 5
+		},
+		"step.plain.run": {
+			"reach": 16.0,
+			"ticks": 5
+		},
+		"step.plain.sneak": {
+			"reach": 5.0,
+			"ticks": 5
+		},
+		"step.plain.walk": {
+			"reach": 10.0,
+			"ticks": 5
+		},
+		"step.shards": {
+			"reach": 16.0,
+			"ticks": 6
+		},
+		"step.shards.run": {
+			"reach": 22.4,
+			"ticks": 6
+		},
+		"step.shards.sneak": {
+			"reach": 7.0,
+			"ticks": 6
+		},
+		"step.shards.walk": {
+			"reach": 14.0,
+			"ticks": 6
+		},
+		"step.water": {
+			"reach": 16.0,
+			"ticks": 9
+		},
+		"step.water.run": {
+			"reach": 19.2,
+			"ticks": 9
+		},
+		"step.water.sneak": {
+			"reach": 6.0,
+			"ticks": 9
+		},
+		"step.water.walk": {
+			"reach": 12.0,
+			"ticks": 9
+		},
+		"stinger.clear": {
+			"reach": 0.0,
+			"ticks": 81
+		},
+		"stinger.down": {
+			"reach": 0.0,
+			"ticks": 64
+		},
+		"stinger.grab": {
+			"reach": 0.0,
+			"ticks": 22
+		},
+		"stinger.heard": {
+			"reach": 0.0,
+			"ticks": 38
+		},
+		"stinger.lose": {
+			"reach": 0.0,
+			"ticks": 88
+		},
+		"stinger.lost": {
+			"reach": 0.0,
+			"ticks": 46
+		},
+		"stinger.revive": {
+			"reach": 0.0,
+			"ticks": 54
+		},
+		"stinger.spotted": {
+			"reach": 0.0,
+			"ticks": 36
+		},
+		"stinger.stage": {
+			"reach": 0.0,
+			"ticks": 54
+		},
+		"stinger.task": {
+			"reach": 0.0,
+			"ticks": 23
+		},
+		"stinger.teammate_down": {
+			"reach": 0.0,
+			"ticks": 63
+		},
+		"stinger.win": {
+			"reach": 0.0,
+			"ticks": 92
+		},
+		"task.collect": {
+			"reach": 8.0,
+			"ticks": 5
+		},
+		"task.deliver": {
+			"reach": 12.0,
+			"ticks": 13
+		},
+		"throw.swing": {
+			"reach": 8.0,
+			"ticks": 6
+		},
+		"trap.disarm": {
+			"reach": 6.0,
+			"ticks": 5
+		},
+		"tripwire.clatter": {
+			"reach": 28.0,
+			"ticks": 28
+		},
+		"tripwire.cut": {
+			"reach": 6.0,
+			"ticks": 4
+		},
+		"ui.mic": {
+			"reach": 0.0,
+			"ticks": 1
+		},
+		"ui.ping": {
+			"reach": 0.0,
+			"ticks": 7
+		},
+		"ui.stamp": {
+			"reach": 0.0,
+			"ticks": 9
+		},
+		"use.antidote": {
+			"reach": 6.0,
+			"ticks": 13
+		},
+		"use.bandage": {
+			"reach": 6.0,
+			"ticks": 8
+		},
+		"use.bandage_done": {
+			"reach": 6.0,
+			"ticks": 6
+		},
+		"use.battery": {
+			"reach": 6.0,
+			"ticks": 5
+		},
+		"use.battery_done": {
+			"reach": 6.0,
+			"ticks": 7
+		},
+		"use.syringe": {
+			"reach": 6.0,
+			"ticks": 10
+		},
+		"whisperer.steal": {
+			"reach": 8.0,
+			"ticks": 14
+		}
+	},
+	"speakers": {
+		"announcer": {
+			"reach": 0.0,
+			"positional": false
+		},
+		"pa": {
+			"reach": 0.0,
+			"positional": false
+		},
+		"polygon": {
+			"reach": 0.0,
+			"positional": false
+		},
+		"shelest": {
+			"reach": 32.0,
+			"positional": true
+		},
+		"orderly": {
+			"reach": 24.0,
+			"positional": true
+		},
+		"whisperer": {
+			"reach": 12.0,
+			"positional": true
+		},
+		"brute": {
+			"reach": 28.0,
+			"positional": true
+		},
+		"listener": {
+			"reach": 24.0,
+			"positional": true
+		},
+		"crawler": {
+			"reach": 20.0,
+			"positional": true
+		}
+	},
+	"lines": {
+		"announcer.on_air.lull": {
+			"speaker": "announcer",
+			"ticks": [
+				71
+			],
+			"speech": true
+		},
+		"announcer.on_air.peak": {
+			"speaker": "announcer",
+			"ticks": [
+				52
+			],
+			"speech": true
+		},
+		"announcer.white_block.alarm_speaker": {
+			"speaker": "announcer",
+			"ticks": [
+				180
+			],
+			"speech": true
+		},
+		"announcer.white_block.downed": {
+			"speaker": "announcer",
+			"ticks": [
+				103
+			],
+			"speech": true
+		},
+		"announcer.white_block.fuses": {
+			"speaker": "announcer",
+			"ticks": [
+				104
+			],
+			"speech": true
+		},
+		"announcer.white_block.gate": {
+			"speaker": "announcer",
+			"ticks": [
+				143
+			],
+			"speech": true
+		},
+		"announcer.white_block.hint": {
+			"speaker": "announcer",
+			"ticks": [
+				101
+			],
+			"speech": true
+		},
+		"announcer.white_block.hint_card": {
+			"speaker": "announcer",
+			"ticks": [
+				117
+			],
+			"speech": true
+		},
+		"announcer.white_block.keycard": {
+			"speaker": "announcer",
+			"ticks": [
+				137
+			],
+			"speech": true
+		},
+		"announcer.white_block.scene_intro_speaker1": {
+			"speaker": "announcer",
+			"ticks": [
+				120
+			],
+			"speech": true
+		},
+		"announcer.white_block.scene_intro_speaker2": {
+			"speaker": "announcer",
+			"ticks": [
+				133
+			],
+			"speech": true
+		},
+		"announcer.white_block.tripwire": {
+			"speaker": "announcer",
+			"ticks": [
+				105
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.downed": {
+			"speaker": "announcer",
+			"ticks": [
+				103
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.files": {
+			"speaker": "announcer",
+			"ticks": [
+				232
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.fuses": {
+			"speaker": "announcer",
+			"ticks": [
+				80
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.gate": {
+			"speaker": "announcer",
+			"ticks": [
+				102
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.hint": {
+			"speaker": "announcer",
+			"ticks": [
+				152
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.hint_card": {
+			"speaker": "announcer",
+			"ticks": [
+				106
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.hint_code": {
+			"speaker": "announcer",
+			"ticks": [
+				147
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.hint_lab": {
+			"speaker": "announcer",
+			"ticks": [
+				208
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.hint_lift": {
+			"speaker": "announcer",
+			"ticks": [
+				109
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.hint_samples": {
+			"speaker": "announcer",
+			"ticks": [
+				171
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.keycard": {
+			"speaker": "announcer",
+			"ticks": [
+				133
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.lift": {
+			"speaker": "announcer",
+			"ticks": [
+				167
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.records": {
+			"speaker": "announcer",
+			"ticks": [
+				74
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.samples": {
+			"speaker": "announcer",
+			"ticks": [
+				246
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.scene_blackout_breakers": {
+			"speaker": "announcer",
+			"ticks": [
+				149
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.scene_intro_speaker1": {
+			"speaker": "announcer",
+			"ticks": [
+				125
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.scene_intro_speaker2": {
+			"speaker": "announcer",
+			"ticks": [
+				132
+			],
+			"speech": true
+		},
+		"announcer.white_hospital.tripwire": {
+			"speaker": "announcer",
+			"ticks": [
+				92
+			],
+			"speech": true
+		},
+		"announcer.white_wing.alarm_speaker": {
+			"speaker": "announcer",
+			"ticks": [
+				118
+			],
+			"speech": true
+		},
+		"announcer.white_wing.downed": {
+			"speaker": "announcer",
+			"ticks": [
+				104
+			],
+			"speech": true
+		},
+		"announcer.white_wing.fuses": {
+			"speaker": "announcer",
+			"ticks": [
+				86
+			],
+			"speech": true
+		},
+		"announcer.white_wing.hint": {
+			"speaker": "announcer",
+			"ticks": [
+				93
+			],
+			"speech": true
+		},
+		"announcer.white_wing.keycard": {
+			"speaker": "announcer",
+			"ticks": [
+				83
+			],
+			"speech": true
+		},
+		"announcer.white_wing.record": {
+			"speaker": "announcer",
+			"ticks": [
+				110
+			],
+			"speech": true
+		},
+		"announcer.white_wing.scene_intro_speaker1": {
+			"speaker": "announcer",
+			"ticks": [
+				120
+			],
+			"speech": true
+		},
+		"announcer.white_wing.scene_intro_speaker2": {
+			"speaker": "announcer",
+			"ticks": [
+				129
+			],
+			"speech": true
+		},
+		"announcer.white_wing.tripwire": {
+			"speaker": "announcer",
+			"ticks": [
+				105
+			],
+			"speech": true
+		},
+		"brute.alert": {
+			"speaker": "brute",
+			"ticks": [
+				14,
+				14,
+				15
+			],
+			"speech": false
+		},
+		"brute.chase": {
+			"speaker": "brute",
+			"ticks": [
+				21,
+				23,
+				21
+			],
+			"speech": false
+		},
+		"brute.grab": {
+			"speaker": "brute",
+			"ticks": [
+				33,
+				29
+			],
+			"speech": false
+		},
+		"brute.lost": {
+			"speaker": "brute",
+			"ticks": [
+				13,
+				13
+			],
+			"speech": false
+		},
+		"brute.spotted": {
+			"speaker": "brute",
+			"ticks": [
+				31,
+				33
+			],
+			"speech": false
+		},
+		"brute.stunned": {
+			"speaker": "brute",
+			"ticks": [
+				19,
+				20
+			],
+			"speech": false
+		},
+		"crawler.alert": {
+			"speaker": "crawler",
+			"ticks": [
+				14,
+				19,
+				15
+			],
+			"speech": false
+		},
+		"crawler.flee": {
+			"speaker": "crawler",
+			"ticks": [
+				19,
+				16
+			],
+			"speech": false
+		},
+		"crawler.spotted": {
+			"speaker": "crawler",
+			"ticks": [
+				15,
+				17
+			],
+			"speech": false
+		},
+		"listener.alert": {
+			"speaker": "listener",
+			"ticks": [
+				12,
+				12,
+				12
+			],
+			"speech": false
+		},
+		"listener.listen": {
+			"speaker": "listener",
+			"ticks": [
+				37,
+				38
+			],
+			"speech": false
+		},
+		"listener.spotted": {
+			"speaker": "listener",
+			"ticks": [
+				13,
+				13
+			],
+			"speech": false
+		},
+		"orderly.alert": {
+			"speaker": "orderly",
+			"ticks": [
+				15,
+				16,
+				11,
+				11
+			],
+			"speech": true
+		},
+		"orderly.chase": {
+			"speaker": "orderly",
+			"ticks": [
+				13,
+				24,
+				18,
+				15
+			],
+			"speech": true
+		},
+		"orderly.found": {
+			"speaker": "orderly",
+			"ticks": [
+				17,
+				12
+			],
+			"speech": true
+		},
+		"orderly.give_up": {
+			"speaker": "orderly",
+			"ticks": [
+				13,
+				37,
+				11
+			],
+			"speech": true
+		},
+		"orderly.grab": {
+			"speaker": "orderly",
+			"ticks": [
+				12,
+				10
+			],
+			"speech": true
+		},
+		"orderly.hiding_search": {
+			"speaker": "orderly",
+			"ticks": [
+				14,
+				35,
+				23
+			],
+			"speech": true
+		},
+		"orderly.idle": {
+			"speaker": "orderly",
+			"ticks": [
+				24,
+				38,
+				22,
+				32,
+				33,
+				32
+			],
+			"speech": true
+		},
+		"orderly.investigate": {
+			"speaker": "orderly",
+			"ticks": [
+				14,
+				22,
+				15
+			],
+			"speech": true
+		},
+		"orderly.lost": {
+			"speaker": "orderly",
+			"ticks": [
+				13,
+				9,
+				21
+			],
+			"speech": true
+		},
+		"orderly.roll_answer": {
+			"speaker": "orderly",
+			"ticks": [
+				28,
+				11,
+				21
+			],
+			"speech": true
+		},
+		"orderly.roll_call": {
+			"speaker": "orderly",
+			"ticks": [
+				28,
+				29,
+				26
+			],
+			"speech": true
+		},
+		"orderly.search": {
+			"speaker": "orderly",
+			"ticks": [
+				28,
+				25,
+				27,
+				16
+			],
+			"speech": true
+		},
+		"orderly.spotted": {
+			"speaker": "orderly",
+			"ticks": [
+				11,
+				12,
+				12,
+				14
+			],
+			"speech": true
+		},
+		"orderly.stunned": {
+			"speaker": "orderly",
+			"ticks": [
+				8,
+				7
+			],
+			"speech": true
+		},
+		"pa.white_hospital.scene_announcement_1": {
+			"speaker": "pa",
+			"ticks": [
+				123
+			],
+			"speech": true
+		},
+		"pa.white_hospital.scene_announcement_2": {
+			"speaker": "pa",
+			"ticks": [
+				98
+			],
+			"speech": true
+		},
+		"polygon.polygon_0.downed": {
+			"speaker": "polygon",
+			"ticks": [
+				111
+			],
+			"speech": true
+		},
+		"polygon.polygon_0.hint": {
+			"speaker": "polygon",
+			"ticks": [
+				99
+			],
+			"speech": true
+		},
+		"polygon.polygon_0.power_on": {
+			"speaker": "polygon",
+			"ticks": [
+				67
+			],
+			"speech": true
+		},
+		"polygon.polygon_0.scene_intro_speaker1": {
+			"speaker": "polygon",
+			"ticks": [
+				93
+			],
+			"speech": true
+		},
+		"polygon.polygon_0.scene_intro_speaker2": {
+			"speaker": "polygon",
+			"ticks": [
+				74
+			],
+			"speech": true
+		},
+		"shelest.alert": {
+			"speaker": "shelest",
+			"ticks": [
+				22,
+				27,
+				21
+			],
+			"speech": true
+		},
+		"shelest.breaker": {
+			"speaker": "shelest",
+			"ticks": [
+				26,
+				23
+			],
+			"speech": true
+		},
+		"shelest.chase": {
+			"speaker": "shelest",
+			"ticks": [
+				46,
+				41,
+				24
+			],
+			"speech": true
+		},
+		"shelest.found": {
+			"speaker": "shelest",
+			"ticks": [
+				19,
+				24
+			],
+			"speech": true
+		},
+		"shelest.give_up": {
+			"speaker": "shelest",
+			"ticks": [
+				37,
+				15
+			],
+			"speech": true
+		},
+		"shelest.grab": {
+			"speaker": "shelest",
+			"ticks": [
+				43,
+				23
+			],
+			"speech": true
+		},
+		"shelest.hiding_search": {
+			"speaker": "shelest",
+			"ticks": [
+				16,
+				45
+			],
+			"speech": true
+		},
+		"shelest.idle": {
+			"speaker": "shelest",
+			"ticks": [
+				21,
+				47,
+				27,
+				28
+			],
+			"speech": true
+		},
+		"shelest.investigate": {
+			"speaker": "shelest",
+			"ticks": [
+				22,
+				30
+			],
+			"speech": true
+		},
+		"shelest.lost": {
+			"speaker": "shelest",
+			"ticks": [
+				43,
+				21
+			],
+			"speech": true
+		},
+		"shelest.search": {
+			"speaker": "shelest",
+			"ticks": [
+				32,
+				30,
+				40
+			],
+			"speech": true
+		},
+		"shelest.spotted": {
+			"speaker": "shelest",
+			"ticks": [
+				33,
+				26,
+				28
+			],
+			"speech": true
+		},
+		"shelest.white_hospital.scene_blackout_shelest": {
+			"speaker": "shelest",
+			"ticks": [
+				79
+			],
+			"speech": true
+		},
+		"shelest.white_hospital.scene_morgue_chase_1": {
+			"speaker": "shelest",
+			"ticks": [
+				55
+			],
+			"speech": true
+		},
+		"shelest.white_hospital.scene_ward_round_1": {
+			"speaker": "shelest",
+			"ticks": [
+				82
+			],
+			"speech": true
+		},
+		"whisperer.steal": {
+			"speaker": "whisperer",
+			"ticks": [
+				17,
+				17
+			],
+			"speech": true
+		},
+		"whisperer.whisper": {
+			"speaker": "whisperer",
+			"ticks": [
+				17,
+				21,
+				25,
+				18,
+				28
+			],
+			"speech": true
+		}
+	}
+}

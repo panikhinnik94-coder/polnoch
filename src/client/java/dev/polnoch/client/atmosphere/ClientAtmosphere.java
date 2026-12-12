@@ -9,7 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
@@ -21,6 +20,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.net.TrialHudPayload;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.RoundState;
 
 /**
@@ -28,8 +28,8 @@ import dev.polnoch.trial.RoundState;
  *
  * <ul>
  * <li><b>sounds of the building</b>: every 12–30 seconds something drips, hums or creaks somewhere near the player —
- *     vanilla sounds played low and slow. None of them is a sound the game uses to tell the player something (steps,
- *     doors, glass): the building may frighten, it does not lie;</li>
+ *     since stage 10 the building's own sounds, carried through the rooms like any other. None of them is a sound the
+ *     game uses to tell the player something (steps, doors, glass): the building may frighten, it does not lie;</li>
  * <li><b>the vignette</b>: the edges of the picture are darkened while the player is inside the pavilion.</li>
  * </ul>
  * The heartbeat near an enemy is the stealth's ({@code ClientStealth}, {@code StealthHud}).
@@ -44,14 +44,17 @@ public final class ClientAtmosphere {
 	private static final int PAUSE_MAX = 600;
 	private static final int STRIPS = 14;
 
+	/** Stage 10: the building's own sounds ({@code tools/sound_music.py}, the {@code amb.*} events). */
 	private static final List<Ambient> SOUNDS = List.of(
-			new Ambient(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 0.9F, 0.5F, 0.8F, 5),
-			new Ambient(SoundEvents.AMBIENT_CAVE.value(), 0.55F, 0.5F, 0.7F, 3),
-			new Ambient(SoundEvents.BEACON_AMBIENT, 0.5F, 0.5F, 0.6F, 3),
-			new Ambient(SoundEvents.CHAIN_STEP, 0.6F, 0.5F, 0.6F, 3),
-			new Ambient(SoundEvents.VAULT_AMBIENT, 0.6F, 0.5F, 0.6F, 2),
-			new Ambient(SoundEvents.BELL_RESONATE, 0.35F, 0.5F, 0.55F, 1),
-			new Ambient(SoundEvents.ELDER_GUARDIAN_AMBIENT, 0.3F, 0.5F, 0.55F, 1));
+			new Ambient(Sfx.AMB_DRIP, 1.0F, 0.92F, 1.08F, 5),
+			new Ambient(Sfx.AMB_PIPE_TICK, 1.0F, 0.94F, 1.06F, 4),
+			new Ambient(Sfx.AMB_PIPE_GROAN, 1.0F, 0.92F, 1.04F, 3),
+			new Ambient(Sfx.AMB_VENT, 1.0F, 0.95F, 1.05F, 3),
+			new Ambient(Sfx.AMB_CREAK, 1.0F, 0.92F, 1.06F, 3),
+			new Ambient(Sfx.AMB_BUZZ, 1.0F, 0.96F, 1.04F, 2),
+			new Ambient(Sfx.AMB_WIND, 1.0F, 0.94F, 1.04F, 2),
+			new Ambient(Sfx.AMB_STATIC, 1.0F, 0.96F, 1.04F, 1),
+			new Ambient(Sfx.AMB_PHONE, 1.0F, 1.0F, 1.0F, 1));
 
 	private static final RandomSource RANDOM = RandomSource.create();
 	private static int wait = -1;
@@ -63,7 +66,7 @@ public final class ClientAtmosphere {
 	/**
 	 * A sound of the building.
 	 *
-	 * @param sound    the vanilla sound
+	 * @param sound    the sound
 	 * @param volume   how loud
 	 * @param pitchMin the lowest pitch
 	 * @param pitchMax the highest pitch

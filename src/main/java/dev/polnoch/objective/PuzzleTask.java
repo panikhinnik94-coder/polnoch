@@ -6,8 +6,9 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+
+import dev.polnoch.sound.Sfx;
 
 /**
  * A code lock: press the buttons in the right order. The order comes from the round seed; the note
@@ -58,14 +59,15 @@ final class PuzzleTask extends TaskRuntime {
 			this.entered++;
 
 			if (this.entered >= this.code.size()) {
-				this.round.level().playSound(null, object.pos(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.4F);
+				Sfx.play(this.round.level(), object.pos(), Sfx.KEYPAD_OK, SoundSource.BLOCKS);
 				complete(player);
 			} else {
+				Sfx.play(this.round.level(), object.pos(), Sfx.KEYPAD_PRESS, SoundSource.BLOCKS);
 				this.round.actionBar(player, Component.translatable("message.polnoch.trial.puzzle.progress", this.entered, this.code.size()));
 			}
 		} else {
 			this.entered = object.id().equals(this.code.getFirst()) ? 1 : 0;
-			this.round.level().playSound(null, object.pos(), SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 1.0F, 0.7F);
+			Sfx.play(this.round.level(), object.pos(), Sfx.KEYPAD_FAIL, SoundSource.BLOCKS);
 			this.round.actionBar(player, Component.translatable("message.polnoch.trial.puzzle.wrong"));
 		}
 

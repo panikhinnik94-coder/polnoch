@@ -11,6 +11,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 
 import dev.polnoch.client.fx.FxSettingsScreen;
+import dev.polnoch.client.sound.SoundSettingsScreen;
 import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LobbyStatePayload;
 
@@ -97,11 +98,15 @@ public final class LobbyScreen extends Screen {
 		}
 
 		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.close"), pressed -> onClose())
-				.bounds(this.width / 2 - 104, this.height - 28, 100, 20)
+				.bounds(this.width / 2 - 156, this.height - 28, 100, 20)
 				.build());
-		// Stage 9: the settings of the effects (also by their own key, O).
+		// Stage 9: the settings of the effects (also by their own key, U).
 		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.effects"), pressed -> this.minecraft.gui.setScreen(new FxSettingsScreen(this)))
-				.bounds(this.width / 2 + 4, this.height - 28, 100, 20)
+				.bounds(this.width / 2 - 50, this.height - 28, 100, 20)
+				.build());
+		// Stage 10: the settings of the sound (also by their own key, Y).
+		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.sound"), pressed -> this.minecraft.gui.setScreen(new SoundSettingsScreen(this)))
+				.bounds(this.width / 2 + 56, this.height - 28, 100, 20)
 				.build());
 	}
 

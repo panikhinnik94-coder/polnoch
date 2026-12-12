@@ -3,8 +3,6 @@ package dev.polnoch.enemy;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -45,8 +43,7 @@ final class FleeNode {
 		brain.mob.setAggressive(false);
 		brain.fleeTo = darkest(brain);
 		brain.fleeUntil = now + node.fleeTicks();
-		EnemyEntity mob = brain.mob;
-		brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SPIDER_AMBIENT, SoundSource.HOSTILE, 1.0F, 0.6F);
+		// Its hiss at the light is its «flee» line (stage 10, {@code RoundSound}).
 	}
 
 	/** The point of its route with the least light, the farther the better among equals; null without a route. */

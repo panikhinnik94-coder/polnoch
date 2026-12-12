@@ -4,8 +4,9 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+
+import dev.polnoch.sound.Sfx;
 
 /**
  * Leaf {@code ward_round} («обход палат», stage 15) of a host's behavior tree: the script orders a round of a ward
@@ -33,7 +34,7 @@ final class WardRoundNode {
 			if (status == EnemyNavigator.Status.ARRIVED && brain.stateTicks > 1) {
 				brain.checkTicks = 1;
 				brain.nav.stop();
-				brain.level().playSound(null, bed.spot(), SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.HOSTILE, 0.6F, 0.7F);
+				Sfx.play(brain.level(), bed.spot(), Sfx.ENEMY_SHEET, SoundSource.HOSTILE);
 			} else if (status == EnemyNavigator.Status.FAILED) {
 				brain.planIndex++;
 			}

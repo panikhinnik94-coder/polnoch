@@ -18,7 +18,6 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -41,6 +40,7 @@ import dev.polnoch.map.RoomGraph;
 import dev.polnoch.net.EnemyDebugPayload;
 import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.LightField;
@@ -204,6 +204,13 @@ public final class Enemies {
 		 * enough, otherwise a thing from the pockets. Nothing by default (a round without gear).
 		 */
 		default void steal(ServerPlayer player, EnemyDefinition.Steal steal) {
+		}
+
+		/**
+		 * An enemy says what its voice has for a moment (stage 10): {@code found}, {@code whisper}... What it says when its
+		 * state changes the round hears on its bus. Silent by default (a round without sound, an enemy without a voice).
+		 */
+		default void bark(EnemyBrain brain, String cue) {
 		}
 	}
 
@@ -405,7 +412,7 @@ public final class Enemies {
 		this.spots.removeIf(known -> known.spot().equals(pos));
 		this.claims.remove(pos);
 		this.host.noise(Vec3.atCenterOf(pos), NoiseKind.DOOR_SLAM, this.host.balance().noiseRadius().doorSlam(), Optional.empty());
-		level.playSound(null, pos, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 1.2F, 0.6F);
+		Sfx.play(level, pos, spot.kind() == HidingKind.LOCKER ? Sfx.LOCKER_SMASH : Sfx.CRATE_BURST, SoundSource.HOSTILE);
 		Polnoch.LOGGER.info("Enemy {} smashed a {} at {}", brain.kind(), spot.kind().id(), pos.toShortString());
 	}
 
@@ -884,7 +891,7 @@ public final class Enemies {
 		EnemyEntity mob = brain.mob();
 		Noise noise = this.host.noise(mob.getEyePosition(), NoiseKind.SHOUT, brain.definition().shoutRadius(), Optional.empty());
 		this.alarms.put(noise.serial(), new Alarm(brain, target.getUUID(), target.position(), now()));
-		this.host.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.9F, 1.6F);
+		// The shout itself is the enemy's «spotted» line (stage 10: the round says it when it hears of the detection).
 		mob.gesture(EnemyGesture.SCREAM, 0);
 	}
 
@@ -984,7 +991,7 @@ public final class Enemies {
 		player.setSprinting(false);
 		this.host.body(player.getUUID()).ifPresent(body -> body.setGrabbed(player, brain.mob().getId(), 0.0));
 		InteractionManager.get(player).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.grabbed"));
-		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ZOMBIE_INFECT, SoundSource.HOSTILE, 1.0F, 0.7F);
+		Sfx.play(this.host.level(), player.position().add(0.0, 1.0, 0.0), Sfx.ENEMY_GRAB, SoundSource.HOSTILE);
 		hold(grab, player);
 		post(EventKind.GRABBED, brain, player);
 		return true;
@@ -1105,7 +1112,7 @@ public final class Enemies {
 		Vec3 away = player.position().subtract(mob.position()).multiply(1, 0, 1);
 		away = away.lengthSqr() < 1e-4 ? mob.lookDirection() : away.normalize();
 		push(player, away.scale(0.6).add(0, 0.25, 0));
-		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.0F, 1.2F);
+		Sfx.play(this.host.level(), mob.position().add(0.0, 1.0, 0.0), Sfx.ENEMY_STUN, SoundSource.HOSTILE);
 		Polnoch.LOGGER.info("{} broke free from enemy {}", player.getName().getString(), grab.brain.kind());
 		post(EventKind.BROKE_FREE, grab.brain, player);
 	}
@@ -1115,7 +1122,7 @@ public final class Enemies {
 		release(grab);
 		EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
 		push(player, grab.brain.mob().lookDirection().scale(attacks.throwSpeed()).add(0, 0.35, 0));
-		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.0F, 0.6F);
+		Sfx.play(this.host.level(), player.position().add(0.0, 1.0, 0.0), Sfx.ENEMY_THROW, SoundSource.HOSTILE);
 		grab.brain.thrown();
 		post(EventKind.THROWN, grab.brain, player);
 		this.host.hurt(player, attacks.throwDamagePercent());
@@ -1129,7 +1136,7 @@ public final class Enemies {
 	private void takeAway(Grab grab, ServerPlayer player) {
 		release(grab);
 		EnemyDefinition.Attacks attacks = grab.brain.definition().attacks();
-		this.host.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SPIDER_AMBIENT, SoundSource.HOSTILE, 1.2F, 0.4F);
+		Sfx.play(this.host.level(), player.position().add(0.0, 1.0, 0.0), Sfx.ENEMY_THROW, SoundSource.HOSTILE);
 		grab.brain.thrown();
 		grab.brain.dragDone();
 		post(EventKind.THROWN, grab.brain, player);

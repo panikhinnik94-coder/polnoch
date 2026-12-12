@@ -1,5 +1,6 @@
 {
 	"name": "entity.polnoch.crawler",
+	"voice": "crawler",
 	"body": "polnoch:crawler",
 	"tree": "polnoch:crawler",
 	"senses": {

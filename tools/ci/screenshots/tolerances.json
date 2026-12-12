@@ -53,11 +53,11 @@
    ]
   },
   "pack/atmo-lamp": {
-   "mean": 4.6,
+   "mean": 7.6,
    "share": 2.0,
    "seen": [
-    2.76,
-    0.0
+    4.76,
+    0.03
    ]
   },
   "pack/atmo-lit-before": {
@@ -93,11 +93,11 @@
    ]
   },
   "pack/atmo-nv-low-calm": {
-   "mean": 3.2,
+   "mean": 5.5,
    "share": 2.0,
    "seen": [
-    1.78,
-    0.0
+    3.34,
+    0.04
    ]
   },
   "pack/atmo-phantom": {
@@ -229,10 +229,10 @@
    ]
   },
   "pack/enemy-search": {
-   "mean": 9.3,
+   "mean": 12.8,
    "share": 4.6,
    "seen": [
-    5.85,
+    8.23,
     2.72
    ]
   },
@@ -548,6 +548,46 @@
     1.45
    ]
   },
+  "pack/sound-chase": {
+   "mean": 4.9,
+   "share": 2.0,
+   "seen": [
+    2.95,
+    0.75
+   ]
+  },
+  "pack/sound-downed": {
+   "mean": 9.1,
+   "share": 2.2,
+   "seen": [
+    5.73,
+    1.16
+   ]
+  },
+  "pack/sound-heard": {
+   "mean": 4.6,
+   "share": 2.0,
+   "seen": [
+    2.72,
+    0.67
+   ]
+  },
+  "pack/sound-mic": {
+   "mean": 3.2,
+   "share": 2.0,
+   "seen": [
+    1.78,
+    0.18
+   ]
+  },
+  "pack/sound-tension": {
+   "mean": 4.2,
+   "share": 2.0,
+   "seen": [
+    2.49,
+    0.21
+   ]
+  },
   "pack/stealth-cots": {
    "mean": 5.3,
    "share": 4.7,
@@ -620,6 +660,14 @@
     3.18
    ]
   },
+  "pack/turntable-grabbed": {
+   "mean": 5.2,
+   "share": 2.0,
+   "seen": [
+    3.16,
+    0.0
+   ]
+  },
   "pack/turntable-orderly-nv": {
    "mean": 4.1,
    "share": 2.0,
@@ -669,11 +717,11 @@
    ]
   },
   "prod/atmo-lamp": {
-   "mean": 6.6,
+   "mean": 7.6,
    "share": 2.0,
    "seen": [
-    4.06,
-    0.01
+    4.76,
+    0.03
    ]
   },
   "prod/atmo-lit-before": {
@@ -701,10 +749,10 @@
    ]
   },
   "prod/atmo-nv-low-calm": {
-   "mean": 3.2,
+   "mean": 5.5,
    "share": 2.0,
    "seen": [
-    1.82,
+    3.36,
     0.04
    ]
   },
@@ -821,18 +869,18 @@
    ]
   },
   "prod/enemy-grabbed": {
-   "mean": 6.9,
+   "mean": 8.9,
    "share": 2.0,
    "seen": [
-    4.3,
-    0.82
+    5.63,
+    0.85
    ]
   },
   "prod/enemy-overlay": {
    "mean": 6.8,
    "share": 2.0,
    "seen": [
-    4.18,
+    4.21,
     0.42
    ]
   },
@@ -869,10 +917,10 @@
    ]
   },
   "prod/gear-brick": {
-   "mean": 5.4,
+   "mean": 8.7,
    "share": 2.0,
    "seen": [
-    3.3,
+    5.46,
     0.69
    ]
   },
@@ -1180,6 +1228,38 @@
     0.09
    ]
   },
+  "prod/sound-chase": {
+   "mean": 4.9,
+   "share": 2.0,
+   "seen": [
+    2.95,
+    0.75
+   ]
+  },
+  "prod/sound-downed": {
+   "mean": 9.1,
+   "share": 2.2,
+   "seen": [
+    5.73,
+    1.16
+   ]
+  },
+  "prod/sound-heard": {
+   "mean": 4.6,
+   "share": 2.0,
+   "seen": [
+    2.72,
+    0.67
+   ]
+  },
+  "prod/sound-tension": {
+   "mean": 4.2,
+   "share": 2.0,
+   "seen": [
+    2.49,
+    0.21
+   ]
+  },
   "prod/stealth-cots": {
    "mean": 4.2,
    "share": 2.0,
@@ -1258,6 +1338,14 @@
    "seen": [
     11.83,
     6.06
+   ]
+  },
+  "prod/turntable-grabbed": {
+   "mean": 5.2,
+   "share": 2.0,
+   "seen": [
+    3.16,
+    0.0
    ]
   },
   "prod/turntable-hosts-nv": {

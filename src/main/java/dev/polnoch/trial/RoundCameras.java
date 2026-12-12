@@ -18,7 +18,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -36,6 +35,7 @@ import dev.polnoch.net.OperatorPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochEntities;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.Senses;
 import dev.polnoch.trial.script.EventKind;
 import dev.polnoch.trial.script.TrialEvent;
@@ -233,8 +233,7 @@ public final class RoundCameras {
 		camera.meters.clear();
 		this.alarms++;
 		ServerLevel level = this.round.level();
-		level.playSound(null, camera.pos, SoundEvents.TRIAL_SPAWNER_DETECT_PLAYER, SoundSource.BLOCKS, 1.6F, 0.7F);
-		level.playSound(null, camera.pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.8F);
+		Sfx.play(level, camera.eyePos, Sfx.CAMERA_ALERT, SoundSource.BLOCKS);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, camera.eyePos.x, camera.eyePos.y, camera.eyePos.z, 6, 0.1, 0.1, 0.1, 0.02);
 		this.round.enemies().cameraAlarm(camera.eyePos, player, CALL_RADIUS, CALLED);
 		this.round.actionBar(player, Component.translatable("message.polnoch.camera.spotted"));
@@ -278,8 +277,7 @@ public final class RoundCameras {
 			level.setBlock(panel.pos, state.setValue(CameraPanelBlock.FUSE, false), Block.UPDATE_CLIENTS);
 		}
 
-		level.playSound(null, panel.pos, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 1.0F, 0.6F);
-		level.playSound(null, panel.pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.7F, 1.6F);
+		Sfx.play(level, panel.pos, Sfx.CAMERA_OFF, SoundSource.BLOCKS);
 		Vec3 at = Vec3.atCenterOf(panel.pos);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.05);
 

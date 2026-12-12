@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -46,6 +45,7 @@ import dev.polnoch.player.Habit;
 import dev.polnoch.player.HabitDefinition;
 import dev.polnoch.player.Stat;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 
 /**
@@ -243,7 +243,7 @@ public final class RoundGear {
 					item.setItem(stack);
 				}
 
-				player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1.4F);
+				Sfx.play(player.level(), player.position().add(0.0, 1.0, 0.0), Sfx.ITEM_PICKUP, SoundSource.PLAYERS);
 			}
 		}
 	}
@@ -277,11 +277,11 @@ public final class RoundGear {
 		Identifier item = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		stack.shrink(1);
 		ServerLevel world = player.level();
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), switch (effect) {
-			case HEAL -> SoundEvents.ARMOR_EQUIP_LEATHER.value();
-			case CURE -> SoundEvents.HONEY_DRINK.value();
-			default -> SoundEvents.COPPER_BULB_TURN_ON;
-		}, SoundSource.PLAYERS, 0.8F, 1.1F);
+		Sfx.play(world, player.position().add(0.0, 1.0, 0.0), switch (effect) {
+			case HEAL -> item.equals(BuiltInRegistries.ITEM.getKey(PolnochItems.SYRINGE)) ? Sfx.USE_SYRINGE : Sfx.USE_BANDAGE_DONE;
+			case CURE -> Sfx.USE_ANTIDOTE;
+			default -> Sfx.USE_BATTERY_DONE;
+		}, SoundSource.PLAYERS);
 
 		if (definition.get().noise() > 0) {
 			this.round.noise(player.position(), NoiseKind.GEAR, definition.get().noise(), Optional.of(player.getUUID()));
@@ -337,7 +337,7 @@ public final class RoundGear {
 		ServerLevel world = player.level();
 		Vec3 at = brain.mob().getBoundingBox().getCenter();
 		world.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.3, at.z, 24, 0.3, 0.5, 0.3, 0.15);
-		world.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.35F, 2.0F);
+		Sfx.play(world, at, Sfx.SHOCKER_ZAP, SoundSource.PLAYERS);
 
 		if (shocker.noise() > 0) {
 			this.round.noise(at, NoiseKind.GEAR, shocker.noise(), Optional.of(player.getUUID()));
@@ -364,7 +364,7 @@ public final class RoundGear {
 		Lockpicking game = participant.gear().lockpicking();
 		game.start(lower, this.round.seed(), balance().gear().lockpick(), participant.body().stat(Stat.LOCKPICK_ZONE));
 		InteractionManager.get(player).ifPresent(manager -> manager.interrupt(player, "message.polnoch.lockpick.started"));
-		player.level().playSound(null, lower, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.5F, 1.6F);
+		Sfx.play(player.level(), Vec3.atCenterOf(lower), Sfx.LOCKPICK_MISS, SoundSource.BLOCKS, 0.6F);
 		PolnochNetwork.send(player, game.payload(Lockpicking.Result.NONE));
 	}
 
@@ -395,7 +395,8 @@ public final class RoundGear {
 		BalanceDefinition.Lockpick rules = balance().gear().lockpick();
 
 		switch (result) {
-			case PIN -> world.playSound(null, lock, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.BLOCKS, 0.8F, 1.6F + game.pin() * 0.1F);
+			// Each pin a little higher than the last: the lock is heard opening.
+			case PIN -> world.playSound(null, lock, Sfx.LOCKPICK_PIN, SoundSource.BLOCKS, 1.0F, 0.9F + game.pin() * 0.07F);
 			case OPEN -> {
 				if (StrongboxBlock.locked(world, lock)) {
 					StrongboxBlock.unlock(world, lock);
@@ -403,12 +404,12 @@ public final class RoundGear {
 					Doors.setLock(world, lock, DoorLock.NONE);
 				}
 
-				world.playSound(null, lock, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.7F, 1.5F);
+				Sfx.play(world, lock, Sfx.LOCKPICK_OPEN, SoundSource.BLOCKS);
 				player.sendOverlayMessage(Component.translatable("message.polnoch.lockpick.open"));
 				Polnoch.LOGGER.info("Round #{}: {} picked the lock at {}", this.round.id(), player.getName().getString(), lock.toShortString());
 			}
 			case MISS, BROKEN -> {
-				world.playSound(null, lock, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.9F, 0.9F);
+				Sfx.play(world, lock, Sfx.LOCKPICK_MISS, SoundSource.BLOCKS);
 
 				if (rules.noise() > 0) {
 					this.round.noise(Vec3.atCenterOf(lock), NoiseKind.GEAR, rules.noise(), Optional.of(player.getUUID()));
@@ -416,7 +417,7 @@ public final class RoundGear {
 
 				if (result == Lockpicking.Result.BROKEN) {
 					useUp(player, PolnochItems.LOCKPICK);
-					world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 0.8F, 1.3F);
+					Sfx.play(world, lock, Sfx.LOCKPICK_BREAK, SoundSource.PLAYERS);
 					player.sendOverlayMessage(Component.translatable("message.polnoch.lockpick.broken"));
 				}
 			}
@@ -490,7 +491,7 @@ public final class RoundGear {
 		item.setDeltaMovement(player.getLookAngle().scale(TOSS_SPEED).add(0, 0.1, 0));
 		player.level().addFreshEntity(item);
 		this.tossed.put(item.getUUID(), player.getUUID());
-		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 0.6F);
+		Sfx.play(player.level(), player.getEyePosition(), Sfx.ITEM_TOSS, SoundSource.PLAYERS);
 		player.sendOverlayMessage(Component.translatable("message.polnoch.gear.dropped", name));
 	}
 

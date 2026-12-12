@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
+import dev.polnoch.sound.SoundCatalog;
 
 /**
  * An enemy: content type {@code enemy}, files {@code data/<namespace>/polnoch/enemy/<name>.json}. The file
@@ -34,6 +35,9 @@ import dev.polnoch.data.PolnochCodecs;
  * @param lamp     a lamp it carries (stage 15, Доктор Шелест): its beam lights the players and sees into hiding spots
  * @param look     how it looks (stage 7): the orderly's dress of a zone ({@link #LOOKS}); a trial may give its own
  * @param steal    what it steals (stage 7, «Шептун»): battery charge, or a thing from a player's pockets
+ * @param voice    whose voice it speaks with (stage 10): a speaker of the sound catalog ({@code orderly}, {@code shelest},
+ *                 {@code brute}...) — its lines {@code <voice>.<moment>} are what it says when it hears, spots, loses,
+ *                 searches; silent by default
  */
 public record EnemyDefinition(
 		String name,
@@ -50,7 +54,8 @@ public record EnemyDefinition(
 		Identifier body,
 		Optional<Lamp> lamp,
 		String look,
-		Optional<Steal> steal
+		Optional<Steal> steal,
+		Optional<String> voice
 ) {
 	/** «Санитар», the enemy of Полигон-0. */
 	public static final Identifier ORDERLY = Polnoch.id("orderly");
@@ -98,7 +103,8 @@ public record EnemyDefinition(
 			PolnochCodecs.optional("body", Identifier.CODEC, ORDERLY).forGetter(EnemyDefinition::body),
 			PolnochCodecs.optional("lamp", Lamp.CODEC).forGetter(EnemyDefinition::lamp),
 			PolnochCodecs.optional("look", Codec.STRING, DEFAULT_LOOK).forGetter(EnemyDefinition::look),
-			PolnochCodecs.optional("steal", Steal.CODEC).forGetter(EnemyDefinition::steal)
+			PolnochCodecs.optional("steal", Steal.CODEC).forGetter(EnemyDefinition::steal),
+			PolnochCodecs.optional("voice", Codec.STRING).forGetter(EnemyDefinition::voice)
 	).apply(instance, EnemyDefinition::new)));
 
 	/** Rules a codec cannot express. Every message starts with the JSON path of the field. */
@@ -157,6 +163,8 @@ public record EnemyDefinition(
 		checks.require(LOOKS.contains(this.look), "look", "must be one of " + LOOKS + ", got '" + this.look + "'");
 		this.steal.ifPresent(steal -> checks.range("steal.battery_percent", steal.batteryPercent(), 1, 100)
 				.range("steal.min_battery_percent", steal.minBatteryPercent(), 0, 100));
+		this.voice.ifPresent(voice -> checks.require(SoundCatalog.speaker(voice).map(SoundCatalog.Speaker::positional).orElse(false), "voice",
+				"must be a speaker of the sound catalog whose voice has a place, got '" + voice + "'"));
 		this.lamp.ifPresent(lamp -> checks.range("lamp.level", lamp.level(), 1, 15)
 				.range("lamp.range", lamp.range(), 1, 32)
 				.range("lamp.half_angle", lamp.halfAngle(), 5, 80)
@@ -356,6 +364,7 @@ public record EnemyDefinition(
 		}
 
 		return new EnemyDefinition(this.name, this.senses.scaled(sight, hearing), this.speeds.scaled(speed), this.suspicion, this.memory, this.doors,
-				this.attacks, this.behavior, this.shoutRadius, this.patrolPauseSeconds, this.tree, this.body, this.lamp, this.look, this.steal);
+				this.attacks, this.behavior, this.shoutRadius, this.patrolPauseSeconds, this.tree, this.body, this.lamp, this.look, this.steal,
+				this.voice);
 	}
 }

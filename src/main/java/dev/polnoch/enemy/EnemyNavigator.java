@@ -5,7 +5,6 @@ import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -14,6 +13,7 @@ import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.prop.Gurneys;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 
 /**
@@ -382,7 +382,7 @@ final class EnemyNavigator {
 		this.doorTicks--;
 
 		if (this.breaking && this.doorTicks % KNOCK_EVERY == 0 && this.doorTicks > 0) {
-			Doors.sound(level, this.door, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.0F, 0.8F + level.getRandom().nextFloat() * 0.2F, NoiseKind.DOOR_SLAM, null);
+			Doors.sound(level, this.door, Sfx.DOOR_BASH, NoiseKind.DOOR_SLAM, null);
 		}
 
 		if (this.doorTicks > 0) {
@@ -392,13 +392,13 @@ final class EnemyNavigator {
 		if (this.breaking) {
 			Doors.setLock(level, this.door, DoorLock.NONE);
 			Doors.set(level, this.door, DoorOpening.OPEN);
-			Doors.sound(level, this.door, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.0F, 0.9F, NoiseKind.DOOR_SLAM, null);
+			Doors.sound(level, this.door, Sfx.DOOR_BREAK, NoiseKind.DOOR_SLAM, null);
 		} else if (this.hunting) {
 			Doors.set(level, this.door, DoorOpening.OPEN);
-			Doors.sound(level, this.door, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8F, 1.2F, NoiseKind.DOOR_SLAM, null);
+			Doors.sound(level, this.door, Sfx.DOOR_SLAM, NoiseKind.DOOR_SLAM, null);
 		} else {
 			Doors.set(level, this.door, DoorOpening.OPEN);
-			Doors.sound(level, this.door, SoundEvents.WOODEN_DOOR_OPEN, 0.6F, 0.65F, NoiseKind.DOOR, null);
+			Doors.sound(level, this.door, Sfx.DOOR_OPEN, NoiseKind.DOOR, null);
 		}
 
 		this.door = null;

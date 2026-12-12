@@ -29,7 +29,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -79,6 +78,7 @@ import dev.polnoch.ping.Pings;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PlayerSnapshot;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.Noise;
@@ -146,6 +146,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final RoundPower power;
 	private final RoundProps props;
 	private final RoundRecorder record;
+	/** Stage 10: the sound of the round — the moods of its players, the accents, the voices. */
+	private final RoundSound sound;
 	private final RoundHud hudPanel;
 	private final RoundResults resultsBoard;
 	private final List<RoundSystem> systems;
@@ -196,6 +198,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.power = new RoundPower(this);
 		this.props = new RoundProps(this);
 		this.atmosphere = new RoundAtmosphere(this);
+		this.sound = new RoundSound(this);
 		this.record = new RoundRecorder(this);
 		this.hudPanel = new RoundHud(this);
 		this.resultsBoard = new RoundResults(this);
@@ -225,10 +228,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("props", this.props::tick),
 				RoundSystem.of("atmosphere", this.atmosphere::tick).onStop(this.atmosphere::clear),
 				RoundSystem.of("threat", this.threat::tick).onStart(this.threat::start).onStop(this.threat::stop),
+				RoundSystem.of("sound", this.sound::tick).onStart(this.sound::start).onStop(this.sound::stop),
 				RoundSystem.of("record", this.record::tick).onStart(this.record::start));
 
 		this.events.subscribe(this.script::onEvent);
 		this.events.subscribe(this.threat::onEvent);
+		this.events.subscribe(this.sound::onEvent);
 		this.events.subscribe(event -> this.manager.eventPosted(this, event));
 		this.events.subscribe(this.record::event);
 	}
@@ -332,6 +337,17 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** Stage 9: the picture of the round — the zone's atmosphere, the light sources the clients draw, emergency lights. */
 	public RoundAtmosphere atmosphere() {
 		return this.atmosphere;
+	}
+
+	/** Stage 10: the sound of the round — the moods of its players, the accents, the voices. */
+	public RoundSound sound() {
+		return this.sound;
+	}
+
+	/** An enemy says what its voice has for a moment (stage 10). */
+	@Override
+	public void bark(EnemyBrain brain, String cue) {
+		this.sound.bark(brain, cue);
 	}
 
 	/** What the playing ticks of the round cost (stage 22): the tick budget test reads it. */
@@ -1044,12 +1060,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		setState(RoundState.FINALE);
 		showTitle(Component.translatable("trial.polnoch.finale." + result.id() + ".title"),
 				Component.translatable("trial.polnoch.finale." + result.id() + ".subtitle"));
-		playSoundToAll(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(result.success() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.BEACON_DEACTIVATE),
-				1.0F, result.success() ? 0.7F : 0.5F);
+		this.sound.finished(result.success());
 	}
 
 	private void tickFinale() {
 		this.director.tick();
+		this.sound.tickFinale();
 
 		if (stateOver(this.timings.finaleSeconds())) {
 			this.results = this.resultsBoard.count();
@@ -1182,6 +1198,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.pings.sendAll(player);
 		this.atmosphere.enter(player);
+		this.sound.enter(player);
 	}
 
 	private void teleportToSpawn(ServerPlayer player, int spawnIndex) {
@@ -1301,6 +1318,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.pings.sendAll(player);
 		this.atmosphere.enter(player);
+		this.sound.enter(player);
 		post(TrialEvent.of(EventKind.PLAYER_REJOINED, participant.name(), player.getUUID()));
 		broadcast(Component.translatable("message.polnoch.trial.rejoined", player.getName()).withStyle(ChatFormatting.GREEN));
 		Polnoch.LOGGER.info("Round #{}: {} came back (role {})", this.id, participant.name(), participant.role().id());
@@ -1417,7 +1435,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 			broadcast(Component.translatable("message.polnoch.trial.revived", by.getName(), target.getName()).withStyle(ChatFormatting.GREEN));
 		}
 
-		target.level().playSound(null, target.blockPosition(), SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.PLAYERS, 1.0F, 0.8F);
+		Sfx.play(target.level(), target.position().add(0.0, 0.5, 0.0), Sfx.BODY_REVIVE, SoundSource.PLAYERS);
 		flush();
 	}
 
@@ -1689,7 +1707,6 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 
 		Gear gear = participant.gear();
-		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.8F, 0.6F);
 
 		if (gear.battery() * 100.0 >= steal.minBatteryPercent()) {
 			gear.setBattery(player, Math.max(0.0, gear.battery() - steal.batteryPercent() / 100.0));
@@ -1860,7 +1877,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		if (to == HealthStage.DOWNED) {
 			broadcast(Component.translatable("message.polnoch.trial.downed", player.getName()).withStyle(ChatFormatting.RED));
-			player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_BIG_FALL, SoundSource.PLAYERS, 1.0F, 0.7F);
+			Sfx.play(player.level(), player.position().add(0.0, 0.3, 0.0), Sfx.BODY_DOWN, SoundSource.PLAYERS);
 		} else if (to.ordinal() > from.ordinal()) {
 			actionBar(player, Component.translatable("message.polnoch.trial.hurt." + to.id()).withStyle(ChatFormatting.RED));
 		}
@@ -1933,9 +1950,12 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		}
 	}
 
-	public void playSoundToAll(Holder<SoundEvent> sound, float volume, float pitch) {
+	/** A sound for every player of the round, where each of them stands (a signal, the script's sounds). */
+	public void playSoundToAll(SoundEvent sound, float volume, float pitch) {
+		Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound);
+
 		for (ServerPlayer player : connectedPlayers()) {
-			player.connection.send(new ClientboundSoundPacket(sound, SoundSource.MASTER, player.getX(), player.getY(), player.getZ(), volume, pitch,
+			player.connection.send(new ClientboundSoundPacket(holder, SoundSource.MASTER, player.getX(), player.getEyeY(), player.getZ(), volume, pitch,
 					player.getRandom().nextLong()));
 		}
 	}

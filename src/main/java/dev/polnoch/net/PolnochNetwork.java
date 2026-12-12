@@ -25,7 +25,7 @@ import dev.polnoch.Polnoch;
  * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
  */
 public final class PolnochNetwork {
-	public static final int PROTOCOL_VERSION = 15;
+	public static final int PROTOCOL_VERSION = 16;
 	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
 	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
 
@@ -55,6 +55,10 @@ public final class PolnochNetwork {
 		PayloadTypeRegistry.clientboundPlay().register(BroadcastPayload.TYPE, BroadcastPayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AtmospherePayload.TYPE, AtmospherePayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LightSourcesPayload.TYPE, LightSourcesPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MoodPayload.TYPE, MoodPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SoundCuePayload.TYPE, SoundCuePayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(VoiceLinePayload.TYPE, VoiceLinePayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(AcousticsPayload.TYPE, AcousticsPayload.STREAM_CODEC);
 
 		// Client → server
 		PayloadTypeRegistry.serverboundPlay().register(MovePayload.TYPE, MovePayload.STREAM_CODEC);
@@ -66,6 +70,7 @@ public final class PolnochNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(LockpickInputPayload.TYPE, LockpickInputPayload.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LoadoutPayload.TYPE, LoadoutPayload.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LobbyRequestPayload.TYPE, LobbyRequestPayload.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MicLevelPayload.TYPE, MicLevelPayload.STREAM_CODEC);
 	}
 
 	public static String versionString() {
