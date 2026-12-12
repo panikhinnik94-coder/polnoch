@@ -162,6 +162,7 @@ public final class ClientVoice {
 		}
 	}
 
+	/** Everybody falls silent and the subtitles go: the connection is over, or the player came into another round. */
 	static void reset(Minecraft client) {
 		for (SoundInstance sound : SPEAKING.values()) {
 			client.getSoundManager().stop(sound);

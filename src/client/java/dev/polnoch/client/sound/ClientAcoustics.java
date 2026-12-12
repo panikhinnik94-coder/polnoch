@@ -142,7 +142,12 @@ public final class ClientAcoustics {
 			Polnoch.LOGGER.info("Sound Physics Remastered is installed: the mod's own acoustics stay off");
 		}
 
-		ClientPlayNetworking.registerGlobalReceiver(AcousticsPayload.TYPE, (received, context) -> set(received));
+		ClientPlayNetworking.registerGlobalReceiver(AcousticsPayload.TYPE, (received, context) -> {
+			set(received);
+			// The player came into a pavilion: nobody of the round before is still speaking there, and none of its
+			// words stay on the screen (a line said as that round ended would otherwise open this one).
+			ClientVoice.reset(context.client());
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> reset());
 		ClientTickEvents.END_CLIENT_TICK.register(ClientAcoustics::tick);
 	}

@@ -1750,11 +1750,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		// The announcer opens the trial (the script's own `say`): the line on the air, its subtitle under the plate of the
 		// broadcast, the music a step back under the voice. The listener is in the corridor by then (the ears follow the
-		// camera a frame or two after a teleport): the frame names its echo.
-		awaitSound(context, "the announcer opens the trial and the music steps back", client -> ClientVoice.onAir() && MusicDirector.duck() < 0.65F
-				&& ClientAcoustics.room().equals("room_corridor_b_main")
-				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith("announcer.white_hospital.scene_intro_speaker")
-						&& subtitle.entity() < 0));
+		// camera a frame or two after a teleport): the frame names its echo. Nothing else is on the screen: what was said
+		// as the round before ended (the part before this one finished seconds ago) went with that round.
+		String intro = "announcer.white_hospital.scene_intro_speaker";
+		awaitSound(context, "the announcer opens the trial, alone on the screen, and the music steps back", client -> ClientVoice.onAir()
+				&& MusicDirector.duck() < 0.65F && ClientAcoustics.room().equals("room_corridor_b_main")
+				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith(intro) && subtitle.entity() < 0)
+				&& ClientVoice.subtitles().stream().allMatch(subtitle -> subtitle.line().startsWith(intro)));
 		server.runCommand("title @a clear");
 		context.waitTicks(2);
 		context.takeScreenshot("polnoch-" + variant + "-sound-announcer");

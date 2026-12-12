@@ -1,3 +1,5 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line,
 # or a pattern: prod/turntable-*; "*" prints every frame). Emptied once the stage is accepted and the references are
 # updated from its run.
+# Stage 10: the announcer alone on the screen (a line of the round before used to linger in the corner).
+*/sound-announcer
