@@ -1,3 +1,11 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line,
 # or a pattern: prod/turntable-*; "*" prints every frame). Emptied once the stage is accepted and the references are
 # updated from its run.
+# Stage 10: the frames of the sound part; the lobby with its «Sound» button; the frames of the debug mode, which now
+# show the overlay of the sound; the low battery of the night vision device (the owner's numbers: 5 % is low now).
+*/sound-*
+*/slice-lobby
+*/enemy-*
+*/stealth-debug
+*/atmo-nv-low*
+*/gear-night-vision-low

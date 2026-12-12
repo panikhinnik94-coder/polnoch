@@ -29,9 +29,9 @@ import dev.polnoch.sound.SoundCue;
  *
  * <ul>
  * <li><b>subtitles</b> of the voices ({@link ClientVoice}): «Санитар: Кто здесь?» for a voice with words, «[Громила
- *     ворчит]» for one without — a dark plate in the column right of the hotbar, where the game's own subtitles are and
- *     nothing of the HUD is (the hints under the crosshair and over the hotbar stay readable); the last second of a
- *     line fades;</li>
+ *     ворчит]» for one without — a dark plate in the top right corner, under the plate «ЭФИР»: the transcript of the
+ *     broadcast. Nothing of the HUD is there, so the hints under the crosshair and over the hotbar stay readable, and
+ *     the game's own subtitles keep their corner at the bottom; the last second of a line fades;</li>
  * <li><b>the microphone</b>, while it is on in a round: a short meter right of the hotbar with a notch at the threshold
  *     — it turns orange while the enemies are being told of the player's voice;</li>
  * <li><b>«звуковая картина»</b>, the overlay of the sound (the debug mode, or its switch in the sound settings), in
@@ -52,13 +52,11 @@ public final class SoundHud {
 	private static final int BAR = 0xFF7FD67F;
 	private static final int BAR_HOT = 0xFFE08A5A;
 	private static final int NOTCH = 0xFFFFFFFF;
-	/** The bottom of the subtitles, from the bottom of the screen: the row of the hotbar and of the microphone stays clear. */
-	private static final int SUBTITLES_BOTTOM = 28;
-	/** The column of the subtitles is no narrower and no wider than this. */
-	private static final int SUBTITLES_MIN = 96;
+	/** The top of the subtitles: under the plate «ЭФИР» of the top right corner. */
+	private static final int SUBTITLES_TOP = 24;
+	/** The lines of the subtitles are no narrower and no wider than this. */
+	private static final int SUBTITLES_MIN = 120;
 	private static final int SUBTITLES_MAX = 200;
-	/** With the game's own subtitles on, they have the corner: ours stand this much higher. */
-	private static final int GAME_SUBTITLES = 52;
 	/** The overlay is drawn in small print. */
 	private static final float PANEL_SCALE = 0.5F;
 	/** The bottom of the overlay, from the bottom of the screen: over the lines of the gear. */
@@ -122,9 +120,9 @@ public final class SoundHud {
 		return name.append(Component.literal(": ").withStyle(ChatFormatting.GRAY)).append(subtitle.text().copy().withStyle(ChatFormatting.WHITE));
 	}
 
-	/** How wide the column of the subtitles is on a screen this wide: what is left right of the hotbar. */
+	/** How wide a line of the subtitles may be on a screen this wide: the right half, clear of the crosshair's column. */
 	public static int subtitlesWidth(int guiWidth) {
-		return Math.clamp(guiWidth / 2 - 95 - 12, SUBTITLES_MIN, SUBTITLES_MAX);
+		return Math.clamp(guiWidth / 2 - 24, SUBTITLES_MIN, SUBTITLES_MAX);
 	}
 
 	private static void subtitles(GuiGraphicsExtractor graphics, Minecraft minecraft) {
@@ -160,14 +158,13 @@ public final class SoundHud {
 			widest = Math.max(widest, font.width(line));
 		}
 
-		int bottom = graphics.guiHeight() - SUBTITLES_BOTTOM - (minecraft.options.showSubtitles().get() ? GAME_SUBTITLES : 0);
-		int top = bottom - lines.size() * step;
+		int top = SUBTITLES_TOP;
 		int right = graphics.guiWidth() - 4;
 		int left = right - widest - 10;
-		graphics.fill(left, top - 3, right, bottom + 1, PLATE);
+		graphics.fill(left, top, right, top + lines.size() * step + 5, PLATE);
 
 		for (int i = 0; i < lines.size(); i++) {
-			int y = top + i * step;
+			int y = top + 3 + i * step;
 
 			if (firsts.get(i)) {
 				// A mark at the first line of each voice: two lines of one speaker are not two speakers.
@@ -181,7 +178,7 @@ public final class SoundHud {
 	// --- The microphone ---------------------------------------------------------------------------------
 
 	private static void microphone(GuiGraphicsExtractor graphics, Font font) {
-		// Right of the hotbar, at the bottom: under the column of the subtitles.
+		// Right of the hotbar, at the bottom.
 		int x = graphics.guiWidth() / 2 + 99;
 		int y = graphics.guiHeight() - 10;
 		int width = 54;
