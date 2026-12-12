@@ -83,10 +83,10 @@ import dev.polnoch.trial.TrialManager;
 /**
  * Server GameTests of stage 5, gear: the numbers of habits, consumables, modules and loot tables against the Bible; the
  * night vision device's battery draining by time (and slower with «Экономный»), flickering when low, off when empty,
- * a battery putting the whole charge back; consumables applied by holding and stopped by damage; every module with its cooldown,
- * charges and effect; the lock pick's game on the side door; the round inventory (slots, empty hands, overflow to the
- * floor, picking up when there is room, «Запасливый»); searching containers by holding, with noise; loot that a seed
- * decides; the loadout chosen before the start; the radio room's gas. Rounds of Полигон-0 run with
+ * a battery putting the whole charge back; consumables applied by holding and stopped by damage; every module with its
+ * cooldown, charges and effect; the lock pick's game on the side door; the round inventory (slots, empty hands,
+ * overflow to the floor, picking up when there is room, «Запасливый»); searching containers by holding, with noise;
+ * loot that a seed decides; the loadout chosen before the start; the radio room's gas. Rounds of Полигон-0 run with
  * {@link RoundOptions#instant}; enemies are brought in by the tests.
  */
 public class GearGameTests {
@@ -111,9 +111,10 @@ public class GearGameTests {
 	private static final Identifier CRACKED_BRICK = Polnoch.id("cracked_brick");
 
 	/**
-	 * The numbers of gear match the Bible: the night vision device (120 s, +40 %, flicker at 10 %), 3 consumable slots,
-	 * the 12 habits with their modifiers, the 8 consumables, the 6 modules with the base and three upgrades each, the
-	 * loot tables of Полигон-0. Habits stack; a loadout is cut down to what is allowed.
+	 * The numbers of gear match the Bible: the night vision device (450 s, a battery gives the whole charge back,
+	 * flicker at 5 %), 3 consumable slots, the 12 habits with their modifiers, the 8 consumables, the 6 modules with
+	 * the base and three upgrades each, the loot tables of Полигон-0. Habits stack; a loadout is cut down to what is
+	 * allowed.
 	 */
 	@GameTest
 	public void gearMatchesBible(GameTestHelper helper) {
