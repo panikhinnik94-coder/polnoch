@@ -33,7 +33,9 @@ jobs:
   night:
     name: Bots against the orderlies
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    # The four nights take from 2 h 40 min to some 3 h 20 min, by the speed of the runner: at three hours two runs
+    # of the first five were cut off in the middle of the last night, with nothing wrong in them.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
