@@ -53,11 +53,11 @@
    ]
   },
   "pack/atmo-lamp": {
-   "mean": 4.6,
+   "mean": 7.6,
    "share": 2.0,
    "seen": [
-    2.76,
-    0.0
+    4.76,
+    0.03
    ]
   },
   "pack/atmo-lit-before": {
@@ -660,6 +660,14 @@
     3.18
    ]
   },
+  "pack/turntable-grabbed": {
+   "mean": 5.2,
+   "share": 2.0,
+   "seen": [
+    3.16,
+    0.0
+   ]
+  },
   "pack/turntable-orderly-nv": {
    "mean": 4.1,
    "share": 2.0,
@@ -709,11 +717,11 @@
    ]
   },
   "prod/atmo-lamp": {
-   "mean": 6.6,
+   "mean": 7.6,
    "share": 2.0,
    "seen": [
-    4.06,
-    0.01
+    4.76,
+    0.03
    ]
   },
   "prod/atmo-lit-before": {
@@ -1220,14 +1228,6 @@
     0.09
    ]
   },
-  "prod/sound-announcer": {
-   "mean": 4.1,
-   "share": 2.2,
-   "seen": [
-    2.4,
-    1.12
-   ]
-  },
   "prod/sound-chase": {
    "mean": 4.9,
    "share": 2.0,
@@ -1338,6 +1338,14 @@
    "seen": [
     11.83,
     6.06
+   ]
+  },
+  "prod/turntable-grabbed": {
+   "mean": 5.2,
+   "share": 2.0,
+   "seen": [
+    3.16,
+    0.0
    ]
   },
   "prod/turntable-hosts-nv": {
