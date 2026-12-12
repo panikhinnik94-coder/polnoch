@@ -75,9 +75,9 @@ public class PolnochGameTests {
 		helper.assertValueEqual(balance.visibility().crouchMultiplier(), 0.5, "visibility.crouch_multiplier");
 		helper.assertValueEqual(balance.visibility().coverMultiplier(), 0.2, "visibility.cover_multiplier");
 		helper.assertValueEqual(balance.visibility().fullDetectionSeconds(), 1.2, "visibility.full_detection_seconds");
-		helper.assertValueEqual(balance.nightVision().fullChargeSeconds(), 120.0, "night_vision.full_charge_seconds");
-		helper.assertValueEqual(balance.nightVision().batteryRestorePercent(), 40, "night_vision.battery_restore_percent");
-		helper.assertValueEqual(balance.nightVision().flickerBelowPercent(), 10, "night_vision.flicker_below_percent");
+		helper.assertValueEqual(balance.nightVision().fullChargeSeconds(), 450.0, "night_vision.full_charge_seconds");
+		helper.assertValueEqual(balance.nightVision().batteryRestorePercent(), 100, "night_vision.battery_restore_percent");
+		helper.assertValueEqual(balance.nightVision().flickerBelowPercent(), 5, "night_vision.flicker_below_percent");
 		helper.assertValueEqual(balance.downed().reviveWindowSeconds(), 60.0, "downed.revive_window_seconds");
 		helper.assertValueEqual(balance.downed().reviveDurationSeconds(), 4.0, "downed.revive_duration_seconds");
 		helper.assertValueEqual(balance.downed().healthAfterRevivePercent(), 30, "downed.health_after_revive_percent");
