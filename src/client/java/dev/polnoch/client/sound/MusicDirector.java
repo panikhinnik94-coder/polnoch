@@ -187,6 +187,11 @@ public final class MusicDirector {
 			moodChanges++;
 		}
 
+		if (payload.playing() && !playing) {
+			// A new round: the accent the last one ended with is not this round's news.
+			lastCue = null;
+		}
+
 		mood = payload.mood();
 		tension = payload.tension();
 		playing = payload.playing();

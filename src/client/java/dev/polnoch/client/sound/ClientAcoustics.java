@@ -34,6 +34,7 @@ import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.map.TrialMaps;
 import dev.polnoch.net.AcousticsPayload;
+import dev.polnoch.sound.SoundCatalog;
 import dev.polnoch.stealth.RoomSound;
 import dev.polnoch.trial.instance.InstancePool;
 
@@ -257,8 +258,15 @@ public final class ClientAcoustics {
 		}
 
 		Sound sound = instance.getSound();
+		Identifier id = instance.getIdentifier();
 
 		if (sound == null) {
+			return;
+		}
+
+		// A sound of the mod with no place — a signal of the script, a ping — comes over the network at the player's own
+		// head: it is not a sound of the room.
+		if (id.getNamespace().equals(Polnoch.MOD_ID) && SoundCatalog.event(id.getPath()).map(event -> event.reach() <= 0.0F).orElse(false)) {
 			return;
 		}
 
