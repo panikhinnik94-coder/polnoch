@@ -10,6 +10,11 @@ reads the assets Loom has downloaded (`./gradlew downloadAssets`) and prints two
 
     FILE   <path under sounds/> <seconds> <channels> <rate> <LUFS integrated> <LUFS of the loudest 400 ms>
            <true peak, dBFS> <spectral centroid, Hz> <% of the energy under 250 Hz> <% above 4 kHz>
+           p=<the loudest 400 ms when played at pitch 0.5,0.6,0.7,0.8, LUFS>
+           b=<the energy of the octaves around 63 Hz ... 8 kHz, dB under the whole>
+           flat=<spectral flatness 100 Hz-8 kHz, 0 a pure tone ... 1 noise> tone=<the strongest frequency, Hz>/<dB over
+           the median of the spectrum> att=<ms from the start of the sound to its peak> act=<seconds within 30 dB of the
+           peak> on=<onsets> crest=<peak over RMS, dB>
     EVENT  <event id> = <file>[*volume][@pitch][w<weight>][~<attenuation distance>][stream][event] ...
 
 Only names and measurements are printed, never the audio. With prefixes, only the files and events under them
@@ -19,6 +24,7 @@ Only names and measurements are printed, never the audio. With prefixes, only th
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -73,6 +79,58 @@ def spectrum_of(x: np.ndarray, rate: int) -> tuple[float, float, float]:
     return centroid, 100.0 * float(power[freqs < 250.0].sum()) / total, 100.0 * float(power[freqs > 4000.0].sum()) / total
 
 
+PITCHES = (0.5, 0.6, 0.7, 0.8)
+OCTAVES = (63, 125, 250, 500, 1000, 2000, 4000, 8000)
+
+
+def shape_of(x: np.ndarray, rate: int) -> str:
+    """What a file is like besides its loudness: where its energy sits, how tonal it is, how it starts and how long it lasts."""
+    from scipy import signal
+
+    mono = x.mean(axis=1) if x.ndim == 2 else x
+    if len(mono) < 256:
+        return "p=- b=- flat=- tone=-/- att=- act=- on=- crest=-"
+    pitched = ",".join(f"{sl.momentary_max(x, int(round(rate * pitch))):.1f}" for pitch in PITCHES)
+
+    freqs, power = signal.welch(mono, rate, nperseg=min(4096, len(mono)))
+    total = float(power.sum()) + 1e-30
+    bands = []
+    for centre in OCTAVES:
+        inside = (freqs >= centre / math.sqrt(2.0)) & (freqs < centre * math.sqrt(2.0))
+        bands.append(f"{min(99.0, -10.0 * math.log10(float(power[inside].sum()) / total + 1e-30)):.0f}")
+    band = (freqs >= 100.0) & (freqs <= 8000.0)
+    part = power[band] + 1e-30
+    flatness = float(np.exp(np.mean(np.log(part))) / np.mean(part))
+    audible = freqs >= 40.0
+    strongest = int(np.argmax(power[audible]))
+    tone = float(freqs[audible][strongest])
+    over = 10.0 * math.log10(float(power[audible][strongest]) / (float(np.median(part)) + 1e-30) + 1e-30)
+
+    # The envelope: RMS of 5 ms windows.
+    hop = max(1, int(rate * 0.005))
+    frames = len(mono) // hop
+    envelope = np.sqrt(np.mean(mono[:frames * hop].reshape(frames, hop) ** 2, axis=1)) + 1e-9
+    peak_at = int(np.argmax(envelope))
+    peak = float(envelope[peak_at])
+    heard = np.nonzero(envelope > peak * 0.1)[0]
+    attack = (peak_at - int(heard[0])) * 5.0
+    within = np.nonzero(envelope > peak * 10.0 ** (-30.0 / 20.0))[0]
+    active = (int(within[-1]) - int(within[0]) + 1) * 0.005
+    level = 20.0 * np.log10(envelope / peak)
+    onsets, last = 0, -100
+    for i in range(1, frames - 1):
+        if level[i] < -25.0 or level[i] < level[i - 1] or level[i] < level[i + 1] or i - last < 12:
+            continue
+        if level[i] - float(np.min(level[max(0, i - 16):i])) >= 10.0:
+            onsets += 1
+            last = i
+    body_part = mono[int(within[0]) * hop:(int(within[-1]) + 1) * hop]
+    rms = float(np.sqrt(np.mean(body_part ** 2))) + 1e-12
+    crest = 20.0 * math.log10(float(np.max(np.abs(mono))) / rms + 1e-12)
+    return (f"p={pitched} b={','.join(bands)} flat={flatness:.3f} tone={tone:.0f}/{over:.0f} att={attack:.0f} act={active:.2f}"
+            f" on={onsets} crest={crest:.0f}")
+
+
 def main() -> int:
     prefixes = tuple(sys.argv[1:])
     objects_dir, objects = find_index()
@@ -117,7 +175,7 @@ def main() -> int:
     files = sorted(name[len("minecraft/sounds/"):-len(".ogg")] for name in objects
                    if name.startswith("minecraft/sounds/") and name.endswith(".ogg"))
     print()
-    print("FILES  name seconds channels rate lufs_integrated lufs_momentary peak_dbfs centroid_hz low% high%")
+    print("FILES  name seconds channels rate lufs_integrated lufs_momentary peak_dbfs centroid_hz low% high% p= b= flat= tone= att= act= on= crest=")
     measured = 0
     for name in files:
         if prefixes and not name.startswith(prefixes) and name not in used:
@@ -138,7 +196,7 @@ def main() -> int:
         channels = 1 if data.ndim == 1 else data.shape[1]
         centroid, low, high = spectrum_of(data, rate)
         print(f"FILE {name} {len(data) / rate:.3f} {channels} {rate} {sl.loudness(data, rate):.1f} {sl.momentary_max(data, rate):.1f}"
-              f" {sl.true_peak(data):.1f} {centroid:.0f} {low:.0f} {high:.0f}", flush=measured % 200 == 0)
+              f" {sl.true_peak(data):.1f} {centroid:.0f} {low:.0f} {high:.0f} {shape_of(data, rate)}", flush=measured % 200 == 0)
         measured += 1
     print()
     print(f"{len(events)} events, {len(files)} files, {measured} measured")
