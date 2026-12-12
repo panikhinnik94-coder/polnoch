@@ -3,7 +3,9 @@ package dev.polnoch.client.sound;
 import java.util.Optional;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 
 import dev.polnoch.body.BodyState;
@@ -21,8 +23,9 @@ import dev.polnoch.trial.instance.InstancePool;
  * What the player's own state sounds like (stage 10) — loops with no place, heard by the player alone:
  *
  * <ul>
- * <li><b>the building</b>: the hum of the mains where there is light and the wind in the ducts where it is dark, one
- *     fading into the other with the light at the player — a floor that lost its power is heard at once;</li>
+ * <li><b>the building</b>: the hum of the mains where lamps burn and the wind in the ducts where they do not, one
+ *     fading into the other with the brightest light within a few steps of the player — a floor that lost its power is
+ *     heard at once, and a spot between two lamps of a lit corridor still hums;</li>
  * <li><b>the breath</b>: quick and held back in a hiding spot (silent while the breath is held: an inhale when it is
  *     taken, an exhale when it is let go); laboured when wounded, rattling when badly wounded;</li>
  * <li><b>the night vision device</b>: its thin hum while it is on, and a tick when the battery is low.</li>
@@ -30,9 +33,12 @@ import dev.polnoch.trial.instance.InstancePool;
  * The heartbeat near an enemy is the stealth's ({@code ClientStealth}); the music is {@link MusicDirector}'s.
  */
 public final class StateSounds {
-	/** Light at the player from which the building hums, and below which the wind takes over. */
+	/** The brightest light near the player from which the building hums, and below which the wind takes over. */
 	private static final int LIT = 9;
 	private static final int DARK = 4;
+	/** The light around the player is looked at this often, ticks, and this far to each side, blocks. */
+	private static final int LOOK_EVERY = 10;
+	private static final int LOOK_RANGE = 4;
 	/** The low battery ticks this often, ticks. */
 	private static final int LOW_EVERY = 30;
 
@@ -45,6 +51,7 @@ public final class StateSounds {
 	private static boolean held;
 	private static long ticks;
 	private static int breaths;
+	private static int light;
 
 	private StateSounds() {
 	}
@@ -52,6 +59,11 @@ public final class StateSounds {
 	/** Inhales and exhales of the held breath played so far. */
 	public static int breaths() {
 		return breaths;
+	}
+
+	/** The brightest light of the blocks within a few steps of the player, 0–15, as it was last looked at. */
+	public static int light() {
+		return light;
 	}
 
 	/** How loud the bed of the lit building is now, 0–1. */
@@ -72,6 +84,27 @@ public final class StateSounds {
 	/** How loud the hum of the night vision device is now, 0–1. */
 	public static float hum() {
 		return hum == null ? 0.0F : hum.gain();
+	}
+
+	/**
+	 * The brightest light of the blocks around the player's head: the light of the lamps themselves, not of whatever
+	 * shines on the player (the lamp of a host, a spotlight and the emergency lamps are sources of the light field, not
+	 * of the blocks: in a blackout they do not bring the hum back).
+	 */
+	private static int lightAround(ClientLevel level, LocalPlayer player) {
+		BlockPos eye = BlockPos.containing(player.getEyePosition());
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		int brightest = 0;
+
+		for (int dy = 0; dy <= 2; dy++) {
+			for (int dx = -LOOK_RANGE; dx <= LOOK_RANGE; dx += 2) {
+				for (int dz = -LOOK_RANGE; dz <= LOOK_RANGE; dz += 2) {
+					brightest = Math.max(brightest, level.getMaxLocalRawBrightness(cursor.set(eye.getX() + dx, eye.getY() + dy, eye.getZ() + dz)));
+				}
+			}
+		}
+
+		return brightest;
 	}
 
 	static void reset(Minecraft client) {
@@ -117,8 +150,12 @@ public final class StateSounds {
 		boolean hidden = ClientStealth.hiding(player).hidden();
 		HealthStage stage = body.map(BodyState::stage).orElse(HealthStage.INTACT);
 
-		// The building: the mains where it is light, the wind in the ducts where it is dark.
-		float darkness = Math.clamp((LIT - stealth.light()) / (float) (LIT - DARK), 0.0F, 1.0F);
+		// The building: the mains where lamps burn near, the wind in the ducts where they do not.
+		if (ticks % LOOK_EVERY == 0) {
+			light = lightAround(client.level, player);
+		}
+
+		float darkness = Math.clamp((LIT - light) / (float) (LIT - DARK), 0.0F, 1.0F);
 		lit.tick(client, spectating ? 0.5F : 1.0F - darkness, 0.6F);
 		dark.tick(client, spectating ? 0.5F : darkness, 0.7F);
 

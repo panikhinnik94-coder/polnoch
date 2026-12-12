@@ -7,7 +7,7 @@
 `.github/workflows/ci.yml` на каждый пуш (кроме веток `probe/**`), три job:
 
 1. **build** — проверка обёртки Gradle; `tools/gen_textures.py --check`, `tools/gen_models.py --check`, с этапа 8 — `tools/gen_entities.py --check` (модели, текстуры и анимации врагов; превью каждой модели и её анимаций — в лог), `tools/gen_maps.py --check` и `tools/check_lang.py`;
-   с этапа 12 — `tools/test_maps.py` (тесты инструментов карт); `./gradlew build`
+   с этапа 12 — `tools/test_maps.py` (тесты инструментов карт); с этапа 10 — `tools/gen_sounds.py --check` (звуки: каждый файл на месте, громкость своего вида, заново отрендеренный звук совпадает с файлом; лист «шесть слоёв музыки и шесть акцентов» — в лог) и `tools/test_sounds.py` (тесты звуковых инструментов); `./gradlew build`
    (компиляция и серверные GameTest с JUnit-отчётом); `tools/check_logs.py` по логу GameTest; с этапа 12 — сводка ночного
    прогона сборки (`tools/nightly_report.py --expect 3`: один сид флигеля в каждой манере, в отчёт job); с этапа 22 —
    карты двух записанных раундов (прогон бота по корпусу, сид 7101, и тест бюджета тика, сид 2201): `tools/round_report.py`
@@ -30,8 +30,8 @@
 behavior_tree=2`); сервер GameTest — строки бюджета тика `Tick budget with 4 players and 10 enemies on
 polnoch:white_block` и (этап 15) `… on polnoch:white_hospital`, прогон бота по больнице (этап 15) `Bot run of
 polnoch:white_hospital: seed 15101, 1 bot` и (этап 12) итог ночного прогона `The night of polnoch:white_annex: 3
-rounds`; серверный пакет — `network protocol 14` (этап 8); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
-11 bodies, 15 models, 11 animation sets (0 problems)`; клиент — `Polnoch client gametest passed (variant prod|pack)`.
+rounds`; серверный пакет — `network protocol 16` (этап 10); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
+11 bodies, 15 models, 11 animation sets (0 problems)`; клиент — `Polnoch client gametest passed (variant prod|pack)`, с этапа 9 — `Polnoch post effects applied`, с этапа 10 — `Polnoch acoustics ready` (фильтр и реверберация OpenAL EFX завелись) и итог звуковой части теста `Sound (prod|pack): calm, the power, tension…`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.
 Пуш в ветку `probe/**` (или кнопка Run workflow с текстом запроса) печатает в лог сигнатуры классов Minecraft 26.3
@@ -46,7 +46,7 @@ Minecraft. Иначе `setup-gradle` находит уже созданный `~
 запросы повторяет, а в `gradle.properties` попыток больше, чем по умолчанию: 6 вместо 3, с паузами 2–32 с.
 
 Клиент в CI запускается через `tools/ci/client-test.sh`: Xvfb с 24-битным экраном, Mesa (OpenGL и Vulkan на процессоре),
-звук OpenAL в режиме «без устройства» (`ALSOFT_DRIVERS=null`), сторож с дампом потоков и снимком экрана при зависании.
+звук OpenAL в режиме «без устройства» (`ALSOFT_DRIVERS=null`: звуковой движок игры работает целиком — каналы, фильтры, реверберация, — только в колонки ничего не идёт; микрофона у такого устройства нет, клиентский тест подаёт его уровень сам), сторож с дампом потоков и снимком экрана при зависании.
 Под Xvfb игре не достаётся GLX-визуал, поэтому она работает на Vulkan (lavapipe). Превью текстур и карт, карты записанных
 раундов, снимки сторожа и — с этапа 22 — отличившиеся от эталонов скриншоты печатаются в лог job
 (`tools/ci/print_images.py`): артефакты из песочницы Claude не скачиваются, а логи читаются через API.

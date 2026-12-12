@@ -2859,8 +2859,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 						.append(MusicDirector.sounding(layer) ? "*" : "");
 			}
 
-			text.append(" | last cue ").append(MusicDirector.lastCue()).append(" of ").append(MusicDirector.cues()).append(" | beds lit ")
-					.append(StateSounds.lit()).append(" dark ").append(StateSounds.dark()).append(" breath ").append(StateSounds.hidingBreath())
+			text.append(" | last cue ").append(MusicDirector.lastCue()).append(" of ").append(MusicDirector.cues()).append(" | light ")
+					.append(StateSounds.light()).append(" beds lit ").append(StateSounds.lit()).append(" dark ").append(StateSounds.dark())
+					.append(" breath ").append(StateSounds.hidingBreath())
 					.append(" | room '").append(ClientAcoustics.room()).append("' reverb ").append(ClientAcoustics.reverb()).append(" effects ")
 					.append(ClientAcoustics.effects()).append(ClientAcoustics.active(client) ? "" : " (inactive)").append(" sounds ")
 					.append(ClientAcoustics.started()).append(" silenced ").append(ClientAcoustics.silenced()).append(" last ")
