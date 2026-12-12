@@ -221,7 +221,8 @@ public final class SoundHud {
 		lines.add(Component.translatable("hud.polnoch.sound.acoustics", Component.translatable("hud.polnoch.sound.effects."
 				+ ClientAcoustics.effects().replace(' ', '_')), ClientAcoustics.started()));
 		lines.add(Component.translatable("hud.polnoch.sound.through", ClientAcoustics.bent(), ClientAcoustics.muffled()));
-		ClientAcoustics.last().ifPresent(heard -> {
+		// The last sound of the world in this round, always in two lines: the panel does not jump when the first one comes.
+		ClientAcoustics.last().ifPresentOrElse(heard -> {
 			// Which sound it was: the mod's by its name in the catalog, the game's own by its full name.
 			String name = heard.sound().getNamespace().equals(Polnoch.MOD_ID) ? heard.sound().getPath() : heard.sound().toString();
 
@@ -233,6 +234,9 @@ public final class SoundHud {
 				lines.add(Component.translatable("hud.polnoch.sound.last.name", name));
 				lines.add(Component.translatable("hud.polnoch.sound.last.unheard", String.format(Locale.ROOT, "%.1f", heard.direct())));
 			}
+		}, () -> {
+			lines.add(Component.translatable("hud.polnoch.sound.last.name", "—"));
+			lines.add(Component.translatable("hud.polnoch.sound.last.none"));
 		});
 		List<String> said = ClientVoice.heard();
 		lines.add(Component.translatable("hud.polnoch.sound.voice", said.isEmpty() ? "—" : said.getLast()));

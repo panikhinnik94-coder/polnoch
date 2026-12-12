@@ -1150,6 +1150,7 @@
 	"hud.polnoch.sound.last": "Звук: %1$s · %2$s бл. (по прямой %3$s)",
 	"hud.polnoch.sound.last.detail": "Проёмов на пути: %1$s · верхов: %2$s %%",
 	"hud.polnoch.sound.last.name": "Звук: %s",
+	"hud.polnoch.sound.last.none": "В этом раунде звуков мира ещё не было",
 	"hud.polnoch.sound.last.unheard": "Не дошёл (по прямой %s бл.)",
 	"hud.polnoch.sound.voice": "Реплика: %1$s",
 	"hud.polnoch.sound.mic": "микрофон",

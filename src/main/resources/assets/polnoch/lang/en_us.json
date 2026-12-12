@@ -1150,6 +1150,7 @@
 	"hud.polnoch.sound.last": "Sound: %1$s · %2$s bl. (straight %3$s)",
 	"hud.polnoch.sound.last.detail": "Doorways on the way: %1$s · highs: %2$s %%",
 	"hud.polnoch.sound.last.name": "Sound: %s",
+	"hud.polnoch.sound.last.none": "No sound of the world in this round yet",
 	"hud.polnoch.sound.last.unheard": "Did not reach (straight %s bl.)",
 	"hud.polnoch.sound.voice": "Line: %1$s",
 	"hud.polnoch.sound.mic": "microphone",

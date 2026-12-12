@@ -165,7 +165,7 @@ public final class ClientAcoustics {
 		return reverb.name();
 	}
 
-	/** Sounds of the world the acoustics have looked at. */
+	/** Sounds of the world the acoustics have looked at in this round. */
 	public static int started() {
 		return started;
 	}
@@ -180,7 +180,7 @@ public final class ClientAcoustics {
 		return muffled;
 	}
 
-	/** The game's own footsteps that were not played. */
+	/** The game's own footsteps that were not played in this round. */
 	public static int silenced() {
 		return silenced;
 	}
@@ -190,7 +190,7 @@ public final class ClientAcoustics {
 		return TRACKED.size();
 	}
 
-	/** How the last sound of the world was heard, if any was. */
+	/** How the last sound of the world was heard, if any was in this round. */
 	public static Optional<Heard> last() {
 		return Optional.ofNullable(last);
 	}
@@ -331,6 +331,13 @@ public final class ClientAcoustics {
 		payload = received;
 		REVERB_BY_ROOM.clear();
 		rooms = null;
+		// A new round: what the overlay tells of the sounds — how many, how the last one came — starts over.
+		LAST_BY_SOUND.clear();
+		last = null;
+		started = 0;
+		bent = 0;
+		muffled = 0;
+		silenced = 0;
 		Identifier id = Identifier.tryParse(received.map());
 		Optional<MapTemplate> map = id == null ? Optional.empty() : TrialMaps.get(id);
 
