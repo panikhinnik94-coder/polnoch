@@ -116,6 +116,7 @@ public final class RoundSound {
 	private int powerOnAt = -POWER_EVERY;
 	private int powerOffAt = -POWER_EVERY;
 	private boolean playing;
+	private boolean airMuted;
 	private int said;
 	private int micNoises;
 
@@ -185,6 +186,19 @@ public final class RoundSound {
 	/** Whether a voice with no place — the announcer, a loudspeaker — is speaking now. */
 	public boolean onAir() {
 		return this.ticks < this.airBusyUntil - AIR_GAP;
+	}
+
+	/**
+	 * The client test: while muted, the voices with no place say nothing new — the lines that wait are dropped and the
+	 * script's next ones are not taken (the line being said is said to its end). A frame of an enemy's words is then a
+	 * frame of those words alone.
+	 */
+	public void muteAir(boolean muted) {
+		this.airMuted = muted;
+
+		if (muted) {
+			this.air.clear();
+		}
 	}
 
 	/** How many voice noises the players' microphones made. */
@@ -577,7 +591,7 @@ public final class RoundSound {
 		// Nobody is near enough to hear the host where it stands (or it is not in the round yet): its voice comes over
 		// the loudspeakers, like the announcer's. The same line does not wait twice: three players down within seconds
 		// are one remark.
-		if (this.air.stream().noneMatch(waiting -> waiting.id().equals(lineId))) {
+		if (!this.airMuted && this.air.stream().noneMatch(waiting -> waiting.id().equals(lineId))) {
 			this.air.addLast(line.get());
 		}
 	}

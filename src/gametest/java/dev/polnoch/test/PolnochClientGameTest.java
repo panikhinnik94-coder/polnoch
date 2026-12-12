@@ -1690,14 +1690,15 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 	/**
 	 * Stage 10, «Звук и музыка», in the hospital (its rooms have reverberations of their own). What the round says the
-	 * player's situation is, the client's music follows, with a frame of the overlay of the sound for each: calm in the
-	 * dark; the power on (the accents of the stage and of the power, the mains instead of the wind); tension with an
-	 * orderly near; «услышали» when it turns to the player's voice and says so (the subtitles); a chase with its accent
-	 * and the orderly's shout; a search when the player is gone, and «отбой» when the orderly is; the breath in a locker;
-	 * everything far away when unconscious. Then the announcer (the music steps back under the voice), the acoustics (a
-	 * slam behind the closed door of the ward comes in through the doorway, muffled; through the open door, clear; into
-	 * a locker, dull), the round's own footsteps instead of the game's, the microphone as a noise (fed by the test: CI has
-	 * no device) and the settings of the sound with real clicks.
+	 * player's situation is, the client's music follows, with a frame of the overlay of the sound for each. First what
+	 * needs no enemy, while the script of the trial has its say: the announcer's own words of the intro (the subtitle, the
+	 * music a step back under the voice); calm in the dark; the power on (the accents of the stage and of the power, the
+	 * mains instead of the wind); the acoustics (a slam behind the closed door of the ward comes in through the doorway,
+	 * muffled; through the open door, clear; into a locker, dull); the round's own footsteps instead of the game's; the
+	 * breath in a locker; everything far away when unconscious; the microphone as a noise (fed by the test: CI has no
+	 * device). Then an orderly: tension with it near; «услышали» when it turns to the player's voice and says so (the
+	 * subtitles); a chase with its accent and the orderly's shout; a search when the player is gone, and «отбой» when the
+	 * orderly is. Last, the settings of the sound with real clicks, and the end of the round.
 	 */
 	private static void playSound(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
@@ -1712,6 +1713,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			client.options.chatVisibility().set(ChatVisiblity.HIDDEN);
 			SoundHud.setOverlay(true);
+			SoundSettings.setSubtitles(true);
 		});
 		server.runCommand("title @a clear");
 		String dimension = server.computeOnServer(StealthClientChecks::dimension);
@@ -1723,9 +1725,19 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		MusicDirector.Layer chase = MusicDirector.Layer.CHASE;
 		MusicDirector.Layer hiding = MusicDirector.Layer.HIDING;
 		MusicDirector.Layer downed = MusicDirector.Layer.DOWNED;
+		teleport(server, dimension, corridor, -90.0F, 4.0F);
+
+		// The announcer opens the trial (the script's own `say`): the line on the air, its subtitle under the plate of the
+		// broadcast, the music a step back under the voice.
+		awaitSound(context, "the announcer opens the trial and the music steps back", client -> ClientVoice.onAir() && MusicDirector.duck() < 0.65F
+				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith("announcer.white_hospital.scene_intro_speaker")
+						&& subtitle.entity() < 0));
+		server.runCommand("title @a clear");
+		context.waitTicks(2);
+		context.takeScreenshot("polnoch-" + variant + "-sound-announcer");
+		context.runOnClient(client -> SoundSettings.setSubtitles(false));
 
 		// Calm, in the dark between the fire doors of the wards' corridor: the low pad, the wind in the ducts.
-		teleport(server, dimension, corridor, -90.0F, 4.0F);
 		awaitSound(context, "calm in the dark corridor", client -> MusicDirector.on() && MusicDirector.mood() == Mood.CALM
 				&& MusicDirector.gain(calm) > 0.95F && MusicDirector.sounding(calm) && MusicDirector.leading() == calm && MusicDirector.gain(chase) == 0.0F
 				&& ClientAcoustics.active(client) && ClientAcoustics.room().equals("room_corridor_b_main") && ClientAcoustics.reverb().equals("corridor")
@@ -1748,78 +1760,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("a stage done is one accent, not one more for each of its tasks");
 		}
 
-		// Tension: an orderly eight blocks away, its back turned. Nobody knows about the player, and the music already does.
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 70, 33, -90.0F));
-		awaitSound(context, "tension with an orderly near", client -> MusicDirector.mood() == Mood.TENSION && MusicDirector.gain(tense) > 0.55F
-				&& MusicDirector.leading() == tense && EnemyClientChecks.orderlySeen(client));
-		float near = context.computeOnClient(client -> MusicDirector.tension());
-
-		if (near < 0.3F || near > 0.55F || context.computeOnClient(client -> ClientStealth.state(client.player).hunted()) != StealthState.HUNT_NONE) {
-			throw new AssertionError("an orderly eight blocks away that knows nothing is a tension of 0.4, not a hunt: " + soundPicture(context));
-		}
-
-		context.waitTicks(10);
-		context.takeScreenshot("polnoch-" + variant + "-sound-tension");
-
-		// The player speaks: the orderly hears, says so and turns — the accent «услышали», its line in the subtitles.
-		context.runOnClient(client -> SoundSettings.setSubtitles(true));
-		server.waitFor(SoundClientChecks::airFree, TIMEOUT_TICKS);
-		int heard = context.computeOnClient(client -> MusicDirector.cues(SoundCue.HEARD));
-		int spotted = context.computeOnClient(client -> MusicDirector.cues(SoundCue.SPOTTED));
-		int lines = context.computeOnClient(client -> ClientVoice.lines());
-		server.runCommand("polnoch trial voice " + me + " 0.6");
-		awaitSound(context, "the orderly heard the voice and said so", client -> MusicDirector.cues(SoundCue.HEARD) == heard + 1
-				&& ClientVoice.lines() > lines && ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith("orderly.")));
-		context.takeScreenshot("polnoch-" + variant + "-sound-heard");
-		String said = context.computeOnClient(client -> ClientVoice.heard().getLast());
-
-		if (!said.equals("orderly.alert") && !said.equals("orderly.investigate")) {
-			throw new AssertionError("an orderly that hears a voice says it heard something, it said " + said);
-		}
-
-		// An orderly that looks their way from seven blocks (as in the atmosphere part): the chase at once, its accent, the
-		// orderly's shout.
-		server.runOnServer(EnemyClientChecks::clear);
-		awaitSound(context, "the first orderly's words are off the screen", client -> ClientVoice.subtitles().isEmpty());
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
-		awaitSound(context, "a chase", client -> MusicDirector.mood() == Mood.CHASE && MusicDirector.cues(SoundCue.SPOTTED) == spotted + 1
-				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("orderly.spotted") && subtitle.entity() >= 0));
-		context.takeScreenshot("polnoch-" + variant + "-sound-chase");
-		// Gone before it gets there: to the floor above.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.UPPER_Y, 33)), -90.0F, 4.0F);
-		awaitSound(context, "the layer of the chase leads", client -> MusicDirector.gain(chase) > 0.9F && MusicDirector.leading() == chase
-				&& MusicDirector.sounding(chase));
-		int lost = context.computeOnClient(client -> MusicDirector.cues(SoundCue.LOST));
-		awaitSound(context, "a search: the orderly lost the player", client -> MusicDirector.mood() == Mood.SEARCH
-				&& MusicDirector.cues(SoundCue.LOST) == lost + 1 && MusicDirector.gain(search) > 0.9F && MusicDirector.leading() == search
-				&& MusicDirector.gain(chase) < 0.3F);
-		context.waitTicks(5);
-		context.takeScreenshot("polnoch-" + variant + "-sound-search");
-		context.runOnClient(client -> SoundSettings.setSubtitles(false));
-
-		// The orderly is gone: the search holds a moment, then «отбой», and calm again.
-		int clear = context.computeOnClient(client -> MusicDirector.cues(SoundCue.CLEAR));
-		server.runOnServer(EnemyClientChecks::clear);
-		awaitSound(context, "all clear", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.cues(SoundCue.CLEAR) == clear + 1
-				&& MusicDirector.gain(search) < 0.05F && MusicDirector.gain(calm) > 0.9F);
-
-		// In a locker of the corridor: the music all but leaves, the player's own quick breath stays.
-		BlockPos locker = server.computeOnServer(s -> EnemyClientChecks.cell(s, 63, g, 31));
-		teleport(server, dimension, Vec3.atBottomCenterOf(locker.south()), 180.0F, 0.0F);
-		context.waitTicks(10);
-		hideIn(context, server, me, locker.above(), HidingKind.LOCKER);
-		awaitSound(context, "hidden in a locker", client -> MusicDirector.gain(hiding) > 0.7F && MusicDirector.gain(calm) < 0.4F
-				&& MusicDirector.leading() == hiding && StateSounds.hidingBreath() > 0.9F);
-		context.takeScreenshot("polnoch-" + variant + "-sound-hiding");
-
-		// A slam in the ward behind its closed door, heard from inside the locker: through the doorway, and dull.
-		ClientAcoustics.Heard shutIn = slam(context, server);
-		leaveHiding(context, server, me);
-		awaitSound(context, "out of the locker", client -> MusicDirector.gain(hiding) < 0.05F && StateSounds.hidingBreath() < 0.05F);
-
-		// The same slam heard in the corridor: through the doorway of the ward, muffled by its door.
-		teleport(server, dimension, corridor, -90.0F, 4.0F);
-		context.waitTicks(10);
+		// A slam in the ward, heard in the corridor: through the doorway of the ward, muffled by its closed door.
 		ClientAcoustics.Heard shut = slam(context, server);
 		context.waitTicks(5);
 		context.takeScreenshot("polnoch-" + variant + "-sound-acoustics");
@@ -1828,14 +1769,14 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		ClientAcoustics.Heard open = slam(context, server);
 		server.runOnServer(s -> SoundClientChecks.wardDoor(s, DoorOpening.CLOSED));
+		context.waitTicks(10);
 		String effects = context.computeOnClient(client -> ClientAcoustics.effects());
 		int filtered = context.computeOnClient(client -> ClientAcoustics.filtered());
 
 		if (shut.portals() != 1 || open.portals() != 1 || shut.blocked() < 3.0 || open.blocked() != 0.0 || Math.abs(shut.cost() - open.cost() - shut.blocked()) > 0.01
-				|| open.cost() < open.direct() + 0.5 || open.gainHf() < 0.6F || shut.gainHf() > open.gainHf() * 0.6F || shutIn.gainHf() > shut.gainHf() * 0.6F
-				|| shutIn.portals() != 1) {
-			throw new AssertionError("a slam in the ward comes into the corridor through its doorway — clear with the door open, muffled with it shut, "
-					+ "dull inside a locker: open " + open + ", shut " + shut + ", in the locker " + shutIn);
+				|| open.cost() < open.direct() + 0.5 || open.gainHf() < 0.6F || shut.gainHf() > open.gainHf() * 0.6F) {
+			throw new AssertionError("a slam in the ward comes into the corridor through its doorway — clear with the door open, muffled with it shut: "
+					+ "open " + open + ", shut " + shut);
 		}
 
 		if (!effects.equals("ready") || filtered == 0) {
@@ -1856,18 +1797,28 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("a walking player's step is a walking step, heard " + step);
 		}
 
-		// The announcer: the line on the air, its subtitle, the music a step back under the voice.
-		teleport(server, dimension, corridor, -90.0F, 4.0F);
-		context.runOnClient(client -> SoundSettings.setSubtitles(true));
-		server.waitFor(SoundClientChecks::airFree, TIMEOUT_TICKS);
-		server.runOnServer(s -> StealthClientChecks.round(s).sound().say("announcer.white_hospital.hint"));
-		awaitSound(context, "the announcer speaks and the music steps back", client -> ClientVoice.onAir() && MusicDirector.duck() < 0.65F
-				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("announcer.white_hospital.hint") && subtitle.entity() < 0));
-		context.takeScreenshot("polnoch-" + variant + "-sound-announcer");
-		awaitSound(context, "the announcer has finished", client -> !ClientVoice.onAir() && MusicDirector.duck() > 0.95F && ClientVoice.subtitles().isEmpty());
-		context.runOnClient(client -> SoundSettings.setSubtitles(false));
+		// In a locker of the corridor: the music all but leaves, the player's own quick breath stays, and the slam in the
+		// ward is dull.
+		BlockPos locker = server.computeOnServer(s -> EnemyClientChecks.cell(s, 63, g, 31));
+		teleport(server, dimension, Vec3.atBottomCenterOf(locker.south()), 180.0F, 0.0F);
+		context.waitTicks(10);
+		hideIn(context, server, me, locker.above(), HidingKind.LOCKER);
+		awaitSound(context, "hidden in a locker", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.gain(hiding) > 0.7F
+				&& MusicDirector.gain(calm) < 0.4F && MusicDirector.leading() == hiding && StateSounds.hidingBreath() > 0.9F);
+		context.takeScreenshot("polnoch-" + variant + "-sound-hiding");
+		ClientAcoustics.Heard shutIn = slam(context, server);
+
+		if (shutIn.portals() != 1 || shutIn.gainHf() > shut.gainHf() * 0.6F) {
+			throw new AssertionError("shut in a locker a player hears everything dull: " + shutIn + " against " + shut + " in the corridor");
+		}
+
+		leaveHiding(context, server, me);
+		awaitSound(context, "out of the locker", client -> MusicDirector.gain(hiding) < 0.05F && StateSounds.hidingBreath() < 0.05F
+				&& MusicDirector.gain(calm) > 0.9F);
 
 		// Unconscious: everything far away, the accent of going down.
+		teleport(server, dimension, corridor, -90.0F, 4.0F);
+		context.waitTicks(10);
 		int down = context.computeOnClient(client -> MusicDirector.cues(SoundCue.DOWN));
 		server.runCommand("polnoch trial role " + me + " downed");
 		awaitSound(context, "unconscious", client -> MusicDirector.mood() == Mood.DOWNED && MusicDirector.cues(SoundCue.DOWN) == down + 1
@@ -1880,7 +1831,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		server.runCommand("polnoch trial role " + me + " intact");
-		awaitSound(context, "on the feet again", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.gain(downed) < 0.05F);
+		awaitSound(context, "on the feet again", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.gain(downed) < 0.05F
+				&& MusicDirector.gain(calm) > 0.9F);
 
 		// The microphone as a noise: the test feeds the meter (CI has no device), the loudness goes to the server, the
 		// round makes a voice of it.
@@ -1917,6 +1869,68 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			MicInput.feed(0.0F, 0);
 		});
 
+		// Tension: an orderly eight blocks away, its back turned. Nobody knows about the player, and the music already does.
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 70, 33, -90.0F));
+		awaitSound(context, "tension with an orderly near", client -> MusicDirector.mood() == Mood.TENSION && MusicDirector.gain(tense) > 0.55F
+				&& MusicDirector.leading() == tense && EnemyClientChecks.orderlySeen(client));
+		float near = context.computeOnClient(client -> MusicDirector.tension());
+
+		if (near < 0.3F || near > 0.55F || context.computeOnClient(client -> ClientStealth.state(client.player).hunted()) != StealthState.HUNT_NONE) {
+			throw new AssertionError("an orderly eight blocks away that knows nothing is a tension of 0.4, not a hunt: " + soundPicture(context));
+		}
+
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-sound-tension");
+
+		// The player speaks: the orderly hears, says so and turns — the accent «услышали», its line in the subtitles. The
+		// script of the trial keeps off the air meanwhile: the frames are of the orderly's words alone.
+		server.runOnServer(s -> StealthClientChecks.round(s).sound().muteAir(true));
+		server.waitFor(SoundClientChecks::airFree, TIMEOUT_TICKS);
+		awaitSound(context, "the air is silent and the music is back", client -> !ClientVoice.onAir() && ClientVoice.subtitles().isEmpty()
+				&& MusicDirector.duck() > 0.95F);
+		context.runOnClient(client -> SoundSettings.setSubtitles(true));
+		int heard = context.computeOnClient(client -> MusicDirector.cues(SoundCue.HEARD));
+		int spotted = context.computeOnClient(client -> MusicDirector.cues(SoundCue.SPOTTED));
+		int lines = context.computeOnClient(client -> ClientVoice.lines());
+		server.runCommand("polnoch trial voice " + me + " 0.6");
+		awaitSound(context, "the orderly heard the voice and said so", client -> MusicDirector.cues(SoundCue.HEARD) == heard + 1
+				&& ClientVoice.lines() > lines && ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith("orderly.")));
+		context.takeScreenshot("polnoch-" + variant + "-sound-heard");
+		String said = context.computeOnClient(client -> ClientVoice.heard().getLast());
+
+		if (!said.equals("orderly.alert") && !said.equals("orderly.investigate")) {
+			throw new AssertionError("an orderly that hears a voice says it heard something, it said " + said);
+		}
+
+		// An orderly that looks their way from seven blocks (as in the atmosphere part): the chase at once, its accent, the
+		// orderly's shout.
+		server.runOnServer(EnemyClientChecks::clear);
+		awaitSound(context, "the first orderly's words are off the screen", client -> ClientVoice.subtitles().isEmpty());
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
+		awaitSound(context, "a chase", client -> MusicDirector.mood() == Mood.CHASE && MusicDirector.cues(SoundCue.SPOTTED) == spotted + 1
+				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("orderly.spotted") && subtitle.entity() >= 0));
+		context.takeScreenshot("polnoch-" + variant + "-sound-chase");
+		// Gone before it gets there: to the floor above.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.UPPER_Y, 33)), -90.0F, 4.0F);
+		awaitSound(context, "the layer of the chase leads", client -> MusicDirector.gain(chase) > 0.9F && MusicDirector.leading() == chase
+				&& MusicDirector.sounding(chase));
+		int lost = context.computeOnClient(client -> MusicDirector.cues(SoundCue.LOST));
+		awaitSound(context, "a search: the orderly lost the player", client -> MusicDirector.mood() == Mood.SEARCH
+				&& MusicDirector.cues(SoundCue.LOST) == lost + 1 && MusicDirector.gain(search) > 0.9F && MusicDirector.leading() == search
+				&& MusicDirector.gain(chase) < 0.3F);
+		context.runOnClient(client -> SoundSettings.setSubtitles(false));
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-sound-search");
+
+		// The orderly is gone: the search holds a moment, then «отбой», and calm again.
+		int clear = context.computeOnClient(client -> MusicDirector.cues(SoundCue.CLEAR));
+		server.runOnServer(EnemyClientChecks::clear);
+		awaitSound(context, "all clear", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.cues(SoundCue.CLEAR) == clear + 1
+				&& MusicDirector.gain(search) < 0.05F && MusicDirector.gain(calm) > 0.9F);
+		server.runOnServer(s -> StealthClientChecks.round(s).sound().muteAir(false));
+		teleport(server, dimension, corridor, -90.0F, 4.0F);
+		context.waitTicks(10);
+
 		// The settings of the sound: their key, real clicks.
 		context.getInput().pressKey(ClientSound.settingsKey());
 
@@ -1940,7 +1954,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		boolean clicked = context.computeOnClient(client -> SoundSettings.music() == 0.5F && SoundSettings.subtitles() && !SoundSettings.acoustics()
 				&& SoundSettings.threshold() == 0.5F && !SoundHud.overlay() && ClientAcoustics.effects().equals("off") && !ClientAcoustics.active(client)
-				&& java.nio.file.Files.exists(SoundSettings.path()));
+				&& Files.exists(SoundSettings.path()));
 		// The microphone on, the meter fed: the row of the threshold shows what the enemies would hear.
 		context.runOnClient(client -> MicInput.feed(0.62F, 200));
 		context.clickScreenButton(SoundSettingsScreen.MICROPHONE);
