@@ -87,7 +87,7 @@ public class CoreGameTests {
 		Round round = start(helper, List.of(player), 4300L);
 		helper.assertValueEqual(round.systems().stream().map(RoundSystem::name).toList(),
 				List.of("bodies", "zones", "objectives", "script", "director", "pings", "senses", "enemies", "gear", "traps", "cameras", "props",
-						"atmosphere", "threat", "record"),
+						"atmosphere", "threat", "sound", "record"),
 				"the parts of a round");
 
 		new Scenario(helper)

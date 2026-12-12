@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
@@ -21,6 +20,7 @@ import dev.polnoch.body.Motion;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.prop.Gurneys;
 import dev.polnoch.prop.IvStandBlock;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.instance.BlockPlacer;
 
@@ -89,8 +89,7 @@ public final class RoundProps {
 	private void knock(ServerPlayer player, BlockPos pos, BlockState state) {
 		ServerLevel level = this.round.level();
 		level.setBlock(pos, state.setValue(IvStandBlock.FACING, player.getDirection()).setValue(IvStandBlock.FALLEN, true), BlockPlacer.FLAGS);
-		level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.4F, 0.9F);
-		level.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 1.6F);
+		Sfx.play(level, pos, Sfx.IV_STAND_CRASH, SoundSource.BLOCKS);
 		this.round.noise(player, NoiseKind.CLATTER, this.round.balance().noiseRadius().ivStand(), Vec3.atCenterOf(pos));
 		this.round.actionBar(player, Component.translatable("message.polnoch.iv_stand.knocked"));
 		this.knocked++;

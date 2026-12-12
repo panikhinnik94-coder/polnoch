@@ -146,6 +146,63 @@ public class TrialGameTests {
 		badTimer.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(action);
 		expect(helper, badTimer, "timer 'nope' is not in the trial");
 
+		// Stage 10: a line somebody says must be a voice line of the sound catalog, and a sound a sound of the game.
+		JsonObject badLine = valid.deepCopy();
+		JsonObject say = new JsonObject();
+		say.addProperty("type", "say");
+		say.addProperty("line", "announcer.no_such_line");
+		badLine.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(say);
+		expect(helper, badLine, "voice line 'announcer.no_such_line' is not in the sound catalog");
+
+		JsonObject goodLine = valid.deepCopy();
+		say = new JsonObject();
+		say.addProperty("type", "say");
+		say.addProperty("line", "polygon.polygon_0.hint");
+		goodLine.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(say);
+		helper.assertTrue(ContentManager.TRIAL.decode(goodLine).problems().isEmpty(), "a line of the catalog is said: " + ContentManager.TRIAL.decode(goodLine).problems());
+
+		JsonObject lineWithText = valid.deepCopy();
+		say = new JsonObject();
+		say.addProperty("type", "say");
+		say.addProperty("line", "polygon.polygon_0.hint");
+		say.addProperty("text", "trial.polnoch.polygon_0.name");
+		lineWithText.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(say);
+		expect(helper, lineWithText, "text", "is not used by action 'say'");
+
+		JsonObject badSound = valid.deepCopy();
+		JsonObject sound = new JsonObject();
+		sound.addProperty("type", "sound");
+		sound.addProperty("sound", "polnoch:no.such.sound");
+		badSound.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(sound);
+		expect(helper, badSound, "sound polnoch:no.such.sound is not registered");
+
+		// A sound at an object is a sound of the pavilion: the object must be on the map, and the sound must have a reach —
+		// a signal of the catalog (the chime of the loudspeakers) has none.
+		JsonObject placedSound = valid.deepCopy();
+		sound = new JsonObject();
+		sound.addProperty("type", "sound");
+		sound.addProperty("sound", "polnoch:alarm.bell");
+		sound.addProperty("object", "switch");
+		placedSound.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(sound);
+		helper.assertTrue(ContentManager.TRIAL.decode(placedSound).problems().isEmpty(), "a sound is played at an object: "
+				+ ContentManager.TRIAL.decode(placedSound).problems());
+
+		JsonObject soundNowhere = valid.deepCopy();
+		sound = new JsonObject();
+		sound.addProperty("type", "sound");
+		sound.addProperty("sound", "polnoch:alarm.bell");
+		sound.addProperty("object", "nope");
+		soundNowhere.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(sound);
+		expect(helper, soundNowhere, "object 'nope' is not on map");
+
+		JsonObject placedSignal = valid.deepCopy();
+		sound = new JsonObject();
+		sound.addProperty("type", "sound");
+		sound.addProperty("sound", "polnoch:pa.chime");
+		sound.addProperty("object", "switch");
+		placedSignal.getAsJsonArray("triggers").get(0).getAsJsonObject().getAsJsonArray("actions").add(sound);
+		expect(helper, placedSignal, "sound 'pa.chime' has no reach in the sound catalog");
+
 		JsonObject heldPuzzle = valid.deepCopy();
 		task(heldPuzzle, 1, 2).addProperty("hold_seconds", 2);
 		expect(helper, heldPuzzle, "(code).hold_seconds", "is not used by type 'puzzle'");

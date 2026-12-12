@@ -1,5 +1,6 @@
 {
 	"name": "entity.polnoch.brute",
+	"voice": "brute",
 	"body": "polnoch:brute",
 	"tree": "polnoch:brute",
 	"senses": {

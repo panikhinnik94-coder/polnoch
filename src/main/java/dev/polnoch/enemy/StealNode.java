@@ -6,9 +6,10 @@ import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+
+import dev.polnoch.sound.Sfx;
 
 /**
  * Leaf {@code steal} («крадётся», stage 7, «Шептун») of a behavior tree: on its patrol it notices a player on their feet
@@ -77,8 +78,7 @@ final class StealNode {
 			brain.lookAt = prey.getEyePosition();
 			brain.enemies.steal(brain, prey);
 			brain.mob.gesture(EnemyGesture.STEAL, 0);
-			EnemyEntity mob = brain.mob;
-			brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.VEX_AMBIENT, SoundSource.HOSTILE, 0.7F, 0.5F);
+			Sfx.play(brain.level(), brain.mob.position().add(0.0, 1.0, 0.0), Sfx.WHISPERER_STEAL, SoundSource.HOSTILE);
 			brain.stealRunning = true;
 			brain.stealTo = farthest(brain, prey.position());
 			brain.stealUntil = now + node.stealFleeTicks();

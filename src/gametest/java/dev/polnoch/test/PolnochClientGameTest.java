@@ -1,13 +1,20 @@
 package dev.polnoch.test;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -20,6 +27,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Pose;
@@ -72,6 +80,15 @@ import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.lobby.LobbyScreen;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.sound.ClientAcoustics;
+import dev.polnoch.client.sound.ClientSound;
+import dev.polnoch.client.sound.ClientVoice;
+import dev.polnoch.client.sound.MicInput;
+import dev.polnoch.client.sound.MusicDirector;
+import dev.polnoch.client.sound.SoundHud;
+import dev.polnoch.client.sound.SoundSettings;
+import dev.polnoch.client.sound.SoundSettingsScreen;
+import dev.polnoch.client.sound.StateSounds;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorLock;
@@ -108,12 +125,16 @@ import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Mood;
+import dev.polnoch.sound.Sfx;
+import dev.polnoch.sound.SoundCue;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.StealthState;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundSound;
 import dev.polnoch.trial.RoundState;
 import dev.polnoch.trial.TrialManager;
 import dev.polnoch.trial.instance.InstancePool;
@@ -143,9 +164,14 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// Stage 9: the effects as a new player has them, whatever an earlier run left in the config folder. No lamp is
 		// faulty outside the part that tests them: a lamp out at the moment of a screenshot would make the frame differ
 		// from its reference by chance.
+		// Stage 10: the sound as a new player has it too. The subtitles are off outside the part that tests them: a line of
+		// the announcer on the screen at the moment of a screenshot would make the frame differ from its reference by chance.
 		context.runOnClient(client -> {
 			FxSettings.reset();
 			LampFlicker.forceShare(0.0F);
+			SoundSettings.reset();
+			SoundSettings.setSubtitles(false);
+			SoundHud.setOverlay(false);
 		});
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -178,6 +204,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
 			playAtmosphere(context, world.getServer(), world.getConnection(), variant);
+			playSound(context, world.getServer(), world.getConnection(), variant);
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
 			playTurntable(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
@@ -806,7 +833,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("the inventory opened inside a round");
 		}
 
-		// The night vision device in the dark loading bay, then with 8 % left.
+		// The night vision device in the dark loading bay, then with 4 % left.
 		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 30, 26)), 180.0F, 0.0F);
 		context.waitTicks(20);
 		context.takeScreenshot("polnoch-" + variant + "-gear-dark");
@@ -814,7 +841,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-gear-night-vision");
-		server.runCommand("polnoch gear battery " + me + " 8");
+		server.runCommand("polnoch gear battery " + me + " 4");
 		context.waitFor(client -> ClientGear.state(client.player).flicker(), TIMEOUT_TICKS);
 		context.waitTicks(4);
 		context.takeScreenshot("polnoch-" + variant + "-gear-night-vision-low");
@@ -1194,6 +1221,21 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-slice-alarm");
 		server.runCommand("title @a clear");
 
+		// Stage 10: the bell rings where the alarm is — under the ceiling of the archive, over the player — and not in
+		// everybody's ear: the script plays it at its object, and it comes as a sound of the pavilion.
+		Identifier bell = Polnoch.id("alarm.bell");
+
+		for (int tick = 0; tick < TIMEOUT_TICKS && context.computeOnClient(client -> ClientAcoustics.last(bell).isEmpty()); tick++) {
+			context.waitTick();
+		}
+
+		ClientAcoustics.Heard rung = context.computeOnClient(client -> ClientAcoustics.last(bell))
+				.orElseThrow(() -> new AssertionError("the alarm bell of the archive was not heard as a sound of the pavilion"));
+
+		if (rung.direct() < 0.5 || rung.direct() > 8.0 || rung.cost() > 16.0) {
+			throw new AssertionError("the alarm bell rings from its place under the ceiling of the archive: " + rung);
+		}
+
 		// The building is heard: by now something has dripped or hummed near the player.
 		context.waitFor(client -> ClientAtmosphere.played() > heard, TIMEOUT_TICKS);
 
@@ -1501,7 +1543,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ScreenEffects.applied() && ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-nv");
-		server.runCommand("polnoch gear battery " + me + " 8");
+		server.runCommand("polnoch gear battery " + me + " 4");
 		context.waitFor(client -> ClientGear.state(client.player).flicker(), TIMEOUT_TICKS);
 		context.waitFor(client -> FxParams.get(FxParams.NIGHT, 1) > 0.5F && FxParams.get(FxParams.NIGHT, 2) < 0.5F, TIMEOUT_TICKS);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-nv-low");
@@ -1665,6 +1707,373 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		});
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
+	}
+
+	/**
+	 * Stage 10, «Звук и музыка», in the hospital (its rooms have reverberations of their own). What the round says the
+	 * player's situation is, the client's music follows, with a frame of the overlay of the sound for each. First what
+	 * needs no enemy, while the script of the trial has its say: the announcer's own words of the intro (the subtitle, the
+	 * music a step back under the voice); calm in the dark; the power on (the accents of the stage and of the power, the
+	 * mains instead of the wind); the acoustics (a slam behind the closed door of the ward comes in through the doorway,
+	 * muffled; through the open door, clear; into a locker, dull); the round's own footsteps instead of the game's; the
+	 * breath in a locker; everything far away when unconscious; the microphone as a noise (fed by the test: CI has no
+	 * device). Then an orderly: tension with it near; «услышали» when it turns to the player's voice and says so (the
+	 * subtitles); a chase with its accent and the orderly's shout; a search when the player is gone, and «отбой» when the
+	 * orderly is. Last, the settings of the sound with real clicks, and the end of the round.
+	 */
+	private static void playSound(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		// The test teammate plays too: the round goes on while the player lies unconscious.
+		server.runOnServer(s -> TestPlayers.join(s, TEAMMATE));
+		server.runCommand("polnoch trial start white_hospital @a 1510 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> {
+			client.options.chatVisibility().set(ChatVisiblity.HIDDEN);
+			SoundHud.setOverlay(true);
+			SoundSettings.setSubtitles(true);
+		});
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		int g = WhiteHospital.GROUND_Y;
+		Vec3 corridor = server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33));
+		MusicDirector.Layer calm = MusicDirector.Layer.CALM;
+		MusicDirector.Layer tense = MusicDirector.Layer.TENSION;
+		MusicDirector.Layer search = MusicDirector.Layer.SEARCH;
+		MusicDirector.Layer chase = MusicDirector.Layer.CHASE;
+		MusicDirector.Layer hiding = MusicDirector.Layer.HIDING;
+		MusicDirector.Layer downed = MusicDirector.Layer.DOWNED;
+		teleport(server, dimension, corridor, -90.0F, 4.0F);
+
+		// The announcer opens the trial (the script's own `say`): the line on the air, its subtitle under the plate of the
+		// broadcast, the music a step back under the voice. The listener is in the corridor by then (the ears follow the
+		// camera a frame or two after a teleport): the frame names its echo. Nothing else is on the screen: what was said
+		// as the round before ended (the part before this one finished seconds ago) went with that round.
+		String intro = "announcer.white_hospital.scene_intro_speaker";
+		awaitSound(context, "the announcer opens the trial, alone on the screen, and the music steps back", client -> ClientVoice.onAir()
+				&& MusicDirector.duck() < 0.65F && ClientAcoustics.room().equals("room_corridor_b_main")
+				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith(intro) && subtitle.entity() < 0)
+				&& ClientVoice.subtitles().stream().allMatch(subtitle -> subtitle.line().startsWith(intro)));
+		server.runCommand("title @a clear");
+		context.waitTicks(2);
+		context.takeScreenshot("polnoch-" + variant + "-sound-announcer");
+		context.runOnClient(client -> SoundSettings.setSubtitles(false));
+
+		// Calm, in the dark between the fire doors of the wards' corridor: the low pad, the wind in the ducts.
+		awaitSound(context, "calm in the dark corridor", client -> MusicDirector.on() && MusicDirector.mood() == Mood.CALM
+				&& MusicDirector.gain(calm) > 0.95F && MusicDirector.sounding(calm) && MusicDirector.leading() == calm && MusicDirector.gain(chase) == 0.0F
+				&& ClientAcoustics.active(client) && ClientAcoustics.room().equals("room_corridor_b_main") && ClientAcoustics.reverb().equals("corridor")
+				&& StateSounds.dark() > 0.6F && StateSounds.lit() < 0.4F);
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-sound-calm");
+
+		// The power: the stage is done and the lamps come on (their accents), the mains hum instead of the wind.
+		int stages = context.computeOnClient(client -> MusicDirector.cues(SoundCue.STAGE));
+		int tasks = context.computeOnClient(client -> MusicDirector.cues(SoundCue.TASK));
+		int powers = context.computeOnClient(client -> MusicDirector.cues(SoundCue.POWER_ON));
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		awaitSound(context, "the power is on: the accents of the stage and of the power, the hum of the lit building", client ->
+				MusicDirector.cues(SoundCue.STAGE) == stages + 1 && MusicDirector.cues(SoundCue.POWER_ON) > powers && StateSounds.lit() > 0.6F
+						&& StateSounds.dark() < 0.4F);
+
+		if (context.computeOnClient(client -> MusicDirector.cues(SoundCue.TASK)) != tasks) {
+			throw new AssertionError("a stage done is one accent, not one more for each of its tasks");
+		}
+
+		// A slam in the ward, heard in the corridor: through the doorway of the ward, muffled by its closed door.
+		ClientAcoustics.Heard shut = slam(context, server);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-sound-acoustics");
+		// The door open: the same way, nothing in it.
+		server.runOnServer(s -> SoundClientChecks.wardDoor(s, DoorOpening.OPEN));
+		context.waitTicks(10);
+		ClientAcoustics.Heard open = slam(context, server);
+		server.runOnServer(s -> SoundClientChecks.wardDoor(s, DoorOpening.CLOSED));
+		context.waitTicks(10);
+		String effects = context.computeOnClient(client -> ClientAcoustics.effects());
+		int filtered = context.computeOnClient(client -> ClientAcoustics.filtered());
+
+		if (shut.portals() != 1 || open.portals() != 1 || shut.blocked() < 3.0 || open.blocked() != 0.0 || Math.abs(shut.cost() - open.cost() - shut.blocked()) > 0.01
+				|| open.cost() < open.direct() + 0.5 || open.gainHf() < 0.6F || shut.gainHf() > open.gainHf() * 0.6F) {
+			throw new AssertionError("a slam in the ward comes into the corridor through its doorway — clear with the door open, muffled with it shut: "
+					+ "open " + open + ", shut " + shut);
+		}
+
+		if (!effects.equals("ready") || filtered == 0) {
+			throw new AssertionError("the filters and the reverberation of the acoustics must work on this device: " + effects + ", " + filtered
+					+ " sounds filtered");
+		}
+
+		// The round's own footsteps: the game's are not played, the round's come over the network, by the floor and the gait.
+		int silenced = context.computeOnClient(client -> ClientAcoustics.silenced());
+		int steps = context.computeOnClient(client -> ClientAcoustics.lastOf("step.").map(ClientAcoustics.Heard::serial).orElse(0));
+		context.getInput().holdKey(options -> options.keyUp);
+		awaitSound(context, "the round's footsteps instead of the game's", client -> ClientAcoustics.silenced() > silenced
+				&& ClientAcoustics.lastOf("step.").map(ClientAcoustics.Heard::serial).orElse(0) > steps);
+		context.getInput().releaseKey(options -> options.keyUp);
+		String step = context.computeOnClient(client -> ClientAcoustics.lastOf("step.").orElseThrow().sound().getPath());
+
+		if (!step.endsWith(".walk")) {
+			throw new AssertionError("a walking player's step is a walking step, heard " + step);
+		}
+
+		// In a locker of the corridor: the music all but leaves, the player's own quick breath stays, and the slam in the
+		// ward is dull.
+		BlockPos locker = server.computeOnServer(s -> EnemyClientChecks.cell(s, 63, g, 31));
+		teleport(server, dimension, Vec3.atBottomCenterOf(locker.south()), 180.0F, 0.0F);
+		context.waitTicks(10);
+		hideIn(context, server, me, locker.above(), HidingKind.LOCKER);
+		awaitSound(context, "hidden in a locker", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.gain(hiding) > 0.7F
+				&& MusicDirector.gain(calm) < 0.4F && MusicDirector.leading() == hiding && StateSounds.hidingBreath() > 0.9F);
+		context.takeScreenshot("polnoch-" + variant + "-sound-hiding");
+		ClientAcoustics.Heard shutIn = slam(context, server);
+
+		if (shutIn.portals() != 1 || shutIn.gainHf() > shut.gainHf() * 0.6F) {
+			throw new AssertionError("shut in a locker a player hears everything dull: " + shutIn + " against " + shut + " in the corridor");
+		}
+
+		leaveHiding(context, server, me);
+		awaitSound(context, "out of the locker", client -> MusicDirector.gain(hiding) < 0.05F && StateSounds.hidingBreath() < 0.05F
+				&& MusicDirector.gain(calm) > 0.9F);
+
+		// Unconscious: everything far away, the accent of going down.
+		teleport(server, dimension, corridor, -90.0F, 4.0F);
+		context.waitTicks(10);
+		int down = context.computeOnClient(client -> MusicDirector.cues(SoundCue.DOWN));
+		server.runCommand("polnoch trial role " + me + " downed");
+		awaitSound(context, "unconscious", client -> MusicDirector.mood() == Mood.DOWNED && MusicDirector.cues(SoundCue.DOWN) == down + 1
+				&& MusicDirector.gain(downed) > 0.9F && MusicDirector.leading() == downed && MusicDirector.gain(calm) < 0.2F);
+		ClientAcoustics.Heard faint = slam(context, server);
+		context.takeScreenshot("polnoch-" + variant + "-sound-downed");
+
+		if (faint.gainHf() > shut.gainHf() * 0.5F) {
+			throw new AssertionError("an unconscious player hears everything dulled: " + faint + " against " + shut);
+		}
+
+		server.runCommand("polnoch trial role " + me + " intact");
+		awaitSound(context, "on the feet again", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.gain(downed) < 0.05F
+				&& MusicDirector.gain(calm) > 0.9F);
+
+		// The microphone as a noise: the test feeds the meter (CI has no device), the loudness goes to the server, the
+		// round makes a voice of it.
+		long noises = server.computeOnServer(StealthClientChecks::noiseCount);
+		int payloads = context.computeOnClient(client -> MicInput.payloads());
+		context.runOnClient(client -> {
+			SoundSettings.setMicrophone(true);
+			MicInput.feed(0.9F, 400);
+		});
+		awaitSound(context, "the microphone is heard", client -> MicInput.payloads() > payloads + 1 && MicInput.heard() && MicInput.status().equals("test")
+				&& MicInput.level() > 0.85F);
+		server.waitFor(s -> StealthClientChecks.made(s, noises, NoiseKind.VOICE), TIMEOUT_TICKS);
+		context.takeScreenshot("polnoch-" + variant + "-sound-mic");
+		float loudness = context.computeOnClient(client -> MicInput.sent());
+		double radius = server.computeOnServer(s -> StealthClientChecks.round(s).noisesSince(noises).stream().filter(noise -> noise.kind() == NoiseKind.VOICE)
+				.mapToDouble(Noise::radius).max().orElse(0.0));
+
+		if (loudness < 0.85F || radius < 20.0) {
+			throw new AssertionError("a shout at the top of the meter carries as far as a voice does: loudness " + loudness + ", radius " + radius);
+		}
+
+		// Quieter than the threshold nothing is sent.
+		context.runOnClient(client -> MicInput.feed(0.2F, 400));
+		context.waitTicks(30);
+		int quiet = context.computeOnClient(client -> MicInput.payloads());
+		context.waitTicks(30);
+
+		if (context.computeOnClient(client -> MicInput.payloads()) != quiet || context.computeOnClient(client -> MicInput.heard())) {
+			throw new AssertionError("a murmur under the threshold is not sent to the server");
+		}
+
+		context.runOnClient(client -> {
+			SoundSettings.setMicrophone(false);
+			MicInput.feed(0.0F, 0);
+		});
+
+		// Tension: an orderly eight blocks away, its back turned. Nobody knows about the player, and the music already does.
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 70, 33, -90.0F));
+		awaitSound(context, "tension with an orderly near", client -> MusicDirector.mood() == Mood.TENSION && MusicDirector.gain(tense) > 0.55F
+				&& MusicDirector.leading() == tense && EnemyClientChecks.orderlySeen(client));
+		float near = context.computeOnClient(client -> MusicDirector.tension());
+
+		if (near < 0.3F || near > 0.55F || context.computeOnClient(client -> ClientStealth.state(client.player).hunted()) != StealthState.HUNT_NONE) {
+			throw new AssertionError("an orderly eight blocks away that knows nothing is a tension of 0.4, not a hunt: " + soundPicture(context));
+		}
+
+		context.waitTicks(10);
+		context.takeScreenshot("polnoch-" + variant + "-sound-tension");
+
+		// The player speaks: the orderly hears, says so and turns — the accent «услышали», its line in the subtitles. The
+		// script of the trial keeps off the air meanwhile: the frames are of the orderly's words alone.
+		server.runOnServer(s -> StealthClientChecks.round(s).sound().muteAir(true));
+		server.waitFor(SoundClientChecks::airFree, TIMEOUT_TICKS);
+		awaitSound(context, "the air is silent and the music is back", client -> !ClientVoice.onAir() && ClientVoice.subtitles().isEmpty()
+				&& MusicDirector.duck() > 0.95F);
+		context.runOnClient(client -> SoundSettings.setSubtitles(true));
+		int heard = context.computeOnClient(client -> MusicDirector.cues(SoundCue.HEARD));
+		int spotted = context.computeOnClient(client -> MusicDirector.cues(SoundCue.SPOTTED));
+		int lines = context.computeOnClient(client -> ClientVoice.lines());
+		server.runCommand("polnoch trial voice " + me + " 0.6");
+		awaitSound(context, "the orderly heard the voice and said so", client -> MusicDirector.cues(SoundCue.HEARD) == heard + 1
+				&& ClientVoice.lines() > lines && ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith("orderly.")));
+		context.takeScreenshot("polnoch-" + variant + "-sound-heard");
+		String said = context.computeOnClient(client -> ClientVoice.heard().getLast());
+
+		if (!said.equals("orderly.alert") && !said.equals("orderly.investigate")) {
+			throw new AssertionError("an orderly that hears a voice says it heard something, it said " + said);
+		}
+
+		// An orderly that looks their way from seven blocks (as in the atmosphere part): the chase at once, its accent, the
+		// orderly's shout.
+		server.runOnServer(EnemyClientChecks::clear);
+		awaitSound(context, "the first orderly's words are off the screen", client -> ClientVoice.subtitles().isEmpty());
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
+		awaitSound(context, "a chase", client -> MusicDirector.mood() == Mood.CHASE && MusicDirector.cues(SoundCue.SPOTTED) == spotted + 1
+				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("orderly.spotted") && subtitle.entity() >= 0));
+		// Its layer comes in a quarter of a second, long before the orderly covers seven blocks: the frame is of the chase,
+		// not of the tension it broke.
+		awaitSound(context, "the layer of the chase leads", client -> MusicDirector.gain(chase) > 0.9F && MusicDirector.leading() == chase
+				&& MusicDirector.sounding(chase));
+		context.takeScreenshot("polnoch-" + variant + "-sound-chase");
+		// Gone before it gets there: to the floor above.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.UPPER_Y, 33)), -90.0F, 4.0F);
+		int lost = context.computeOnClient(client -> MusicDirector.cues(SoundCue.LOST));
+		awaitSound(context, "a search: the orderly lost the player", client -> MusicDirector.mood() == Mood.SEARCH
+				&& MusicDirector.cues(SoundCue.LOST) == lost + 1 && MusicDirector.gain(search) > 0.9F && MusicDirector.leading() == search
+				&& MusicDirector.gain(chase) < 0.3F);
+		context.runOnClient(client -> SoundSettings.setSubtitles(false));
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-sound-search");
+
+		// The orderly is gone: the search holds a moment, then «отбой», and calm again.
+		int clear = context.computeOnClient(client -> MusicDirector.cues(SoundCue.CLEAR));
+		server.runOnServer(EnemyClientChecks::clear);
+		awaitSound(context, "all clear", client -> MusicDirector.mood() == Mood.CALM && MusicDirector.cues(SoundCue.CLEAR) == clear + 1
+				&& MusicDirector.gain(search) < 0.05F && MusicDirector.gain(calm) > 0.9F);
+		server.runOnServer(s -> StealthClientChecks.round(s).sound().muteAir(false));
+		teleport(server, dimension, corridor, -90.0F, 4.0F);
+		context.waitTicks(10);
+
+		// The settings of the sound: their key, real clicks.
+		context.getInput().pressKey(ClientSound.settingsKey());
+
+		for (int tick = 0; tick < 40 && !context.computeOnClient(client -> client.gui.screen() instanceof SoundSettingsScreen); tick++) {
+			context.waitTick();
+		}
+
+		String opened = context.computeOnClient(client -> client.gui.screen() == null ? "nothing" : client.gui.screen().getClass().getName());
+
+		if (!opened.equals(SoundSettingsScreen.class.getName())) {
+			throw new AssertionError("the key of the sound opens its settings, it opened " + opened + " (another key on it?)");
+		}
+
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-sound-settings");
+		// The window of the test is the narrowest a player has: every text of the screen fits next to its button at full
+		// size, in Russian as well as in the English the test plays in (the font measures both).
+		String tight = context.computeOnClient(client -> client.gui.screen() instanceof SoundSettingsScreen screen ? SoundClientChecks.tight(screen)
+				: "the screen is gone");
+
+		if (!tight.isEmpty()) {
+			throw new AssertionError("every text of the sound settings fits next to its button in every language: " + tight);
+		}
+
+		context.clickScreenButton(SoundSettingsScreen.MUSIC);
+		context.clickScreenButton(SoundSettingsScreen.SUBTITLES);
+		context.clickScreenButton(SoundSettingsScreen.ACOUSTICS);
+		context.clickScreenButton(SoundSettingsScreen.THRESHOLD);
+		context.clickScreenButton(SoundSettingsScreen.OVERLAY);
+		context.waitTicks(3);
+		boolean clicked = context.computeOnClient(client -> SoundSettings.music() == 0.5F && SoundSettings.subtitles() && !SoundSettings.acoustics()
+				&& SoundSettings.threshold() == 0.5F && !SoundHud.overlay() && ClientAcoustics.effects().equals("off") && !ClientAcoustics.active(client)
+				&& Files.exists(SoundSettings.path()));
+		// The microphone on, the meter fed: the row of the threshold shows what the enemies would hear.
+		context.runOnClient(client -> MicInput.feed(0.62F, 200));
+		context.clickScreenButton(SoundSettingsScreen.MICROPHONE);
+		context.clickScreenButton(SoundSettingsScreen.ACOUSTICS);
+		context.clickScreenButton(SoundSettingsScreen.OVERLAY);
+		context.waitTicks(5);
+		context.takeScreenshot("polnoch-" + variant + "-sound-settings-mic");
+		boolean microphone = context.computeOnClient(client -> SoundSettings.microphone() && SoundSettings.acoustics() && SoundHud.overlay());
+		context.clickScreenButton(SoundSettingsScreen.MICROPHONE);
+		context.clickScreenButton(SoundSettingsScreen.DONE);
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+
+		if (!clicked || !microphone || context.computeOnClient(client -> SoundSettings.microphone())) {
+			throw new AssertionError("the buttons of the sound settings switch the settings: " + clicked + ", " + microphone);
+		}
+
+		// The end of the round: its accent, and the music of the round falls silent.
+		int ends = context.computeOnClient(client -> MusicDirector.cues(SoundCue.WIN) + MusicDirector.cues(SoundCue.LOSE));
+		int started = context.computeOnClient(client -> ClientAcoustics.started());
+		int bent = context.computeOnClient(client -> ClientAcoustics.bent());
+		int muffled = context.computeOnClient(client -> ClientAcoustics.muffled());
+		int voices = context.computeOnClient(client -> ClientVoice.lines());
+		int changes = context.computeOnClient(client -> MusicDirector.moodChanges());
+		context.runOnClient(client -> {
+			MicInput.feed(0.0F, 0);
+			SoundSettings.reset();
+			SoundSettings.setSubtitles(false);
+			SoundHud.setOverlay(false);
+		});
+		server.runCommand("polnoch trial finish");
+		awaitSound(context, "the round is over: its accent, no music", client -> MusicDirector.cues(SoundCue.WIN) + MusicDirector.cues(SoundCue.LOSE) == ends + 1
+				&& !MusicDirector.on() && MusicDirector.target(calm) == 0.0F);
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Sound ({}): calm, the power, tension, heard, a chase, a search, all clear, a locker, unconscious ({} changes of mood); the "
+				+ "announcer and {} lines of the voices; acoustics {} — {} sounds, {} through a doorway, {} muffled (a slam in the ward: {} % of the highs "
+				+ "through the open door, {} % through the shut one, {} % in a locker); the round's own footsteps; the microphone; the settings", variant,
+				changes, voices, effects, started, bent, muffled, Math.round(open.gainHf() * 100.0F), Math.round(shut.gainHf() * 100.0F),
+				Math.round(shutIn.gainHf() * 100.0F));
+	}
+
+	/** Waits for a state of the sound; a timeout names it and says what the sound is like instead. */
+	private static void awaitSound(ClientGameTestContext context, String what, Predicate<Minecraft> state) {
+		for (int tick = 0; tick < TIMEOUT_TICKS; tick++) {
+			if (context.computeOnClient(state::test)) {
+				return;
+			}
+
+			context.waitTick();
+		}
+
+		throw new AssertionError("the sound never got to: " + what + " — " + soundPicture(context));
+	}
+
+	private static String soundPicture(ClientGameTestContext context) {
+		return context.computeOnClient(SoundClientChecks::picture);
+	}
+
+	/** A door slams in the ward; how the client heard it. */
+	private static ClientAcoustics.Heard slam(ClientGameTestContext context, TestServerContext server) {
+		Identifier sound = Polnoch.id("door.slam");
+		int before = context.computeOnClient(client -> ClientAcoustics.started());
+		server.runOnServer(SoundClientChecks::slamInWard);
+
+		for (int tick = 0; tick < 100; tick++) {
+			Optional<ClientAcoustics.Heard> heard = context.computeOnClient(client -> ClientAcoustics.last(sound).filter(last -> last.serial() > before));
+
+			if (heard.isPresent()) {
+				return heard.get();
+			}
+
+			context.waitTick();
+		}
+
+		throw new AssertionError("the slam in the ward was not heard: " + soundPicture(context));
 	}
 
 	/**
@@ -2457,6 +2866,90 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		private static boolean free(ServerLevel level, BlockPos feet) {
 			return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir() && !level.getBlockState(feet.below()).isAir();
+		}
+	}
+
+	/** Checks of the sound part (stage 10). */
+	static final class SoundClientChecks {
+		private SoundClientChecks() {
+		}
+
+		/** No voice of the broadcast speaks and none waits: a line said now is said at once. */
+		static boolean airFree(MinecraftServer server) {
+			RoundSound sound = StealthClientChecks.round(server).sound();
+			return sound.waiting() == 0 && !sound.onAir();
+		}
+
+		/** A door slams in the ward of the ground floor, four blocks behind its door to the corridor. */
+		static void slamInWard(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(65, WhiteHospital.GROUND_Y, 26))).add(0.0, 1.0, 0.0);
+			Sfx.play(round.level(), at, Sfx.DOOR_SLAM, SoundSource.BLOCKS);
+		}
+
+		/** The door between that ward and the corridor. */
+		static void wardDoor(MinecraftServer server, DoorOpening opening) {
+			Round round = StealthClientChecks.round(server);
+			BlockPos door = round.toWorld(new BlockPos(65, WhiteHospital.GROUND_Y, 30));
+
+			if (Doors.opening(round.level(), door).isEmpty()) {
+				throw new AssertionError("no door of the ward at " + door);
+			}
+
+			Doors.set(round.level(), door, opening);
+		}
+
+		/**
+		 * The texts of the sound settings that do not fit at full size on this screen, in each language of the mod (the
+		 * language files are read as they are, whatever language the game is in); empty when all fit.
+		 */
+		static String tight(SoundSettingsScreen screen) {
+			StringBuilder tight = new StringBuilder();
+
+			for (String language : List.of("ru_ru", "en_us")) {
+				JsonObject texts = language(language);
+
+				for (String text : screen.tight(key -> texts.has(key) ? texts.get(key).getAsString() : null)) {
+					tight.append(language).append(' ').append(text).append("; ");
+				}
+			}
+
+			return tight.toString();
+		}
+
+		/** A language file of the mod. */
+		private static JsonObject language(String name) {
+			try (InputStream stream = Polnoch.class.getResourceAsStream("/assets/polnoch/lang/" + name + ".json")) {
+				if (stream == null) {
+					throw new AssertionError("the mod has no language file " + name);
+				}
+
+				return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}
+
+		/** What the sound is like on the client now, in a line (for the message of a failed wait). */
+		static String picture(Minecraft client) {
+			StringBuilder text = new StringBuilder("mood " + MusicDirector.mood() + " tension " + MusicDirector.tension() + (MusicDirector.on() ? "" : " (music off)")
+					+ " duck " + MusicDirector.duck() + " layers");
+
+			for (MusicDirector.Layer layer : MusicDirector.Layer.values()) {
+				text.append(' ').append(layer.id()).append(' ').append(MusicDirector.gain(layer)).append("→").append(MusicDirector.target(layer))
+						.append(MusicDirector.sounding(layer) ? "*" : "");
+			}
+
+			text.append(" | last cue ").append(MusicDirector.lastCue()).append(" of ").append(MusicDirector.cues()).append(" | light ")
+					.append(StateSounds.light()).append(" beds lit ").append(StateSounds.lit()).append(" dark ").append(StateSounds.dark())
+					.append(" breath ").append(StateSounds.hidingBreath())
+					.append(" | room '").append(ClientAcoustics.room()).append("' reverb ").append(ClientAcoustics.reverb()).append(" effects ")
+					.append(ClientAcoustics.effects()).append(ClientAcoustics.active(client) ? "" : " (inactive)").append(" sounds ")
+					.append(ClientAcoustics.started()).append(" silenced ").append(ClientAcoustics.silenced()).append(" last ")
+					.append(ClientAcoustics.last().map(Object::toString).orElse("none")).append(" | voices ").append(ClientVoice.heard())
+					.append(ClientVoice.onAir() ? " (on air)" : "").append(" subtitles ").append(ClientVoice.subtitles().size()).append(" | mic ")
+					.append(MicInput.status()).append(' ').append(MicInput.level()).append(" sent ").append(MicInput.payloads());
+			return text.toString();
 		}
 	}
 

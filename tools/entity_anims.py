@@ -29,25 +29,10 @@ import numpy as np
 
 from entitylib import Animation, Model, locate
 
-# Sound events of the animations (assets/polnoch/sounds.json): the game's own sound each one points at, its volume and
-# pitch. Stage 10 gives them sounds of their own; the animations do not change.
-SOUNDS = {
-    "enemy.step": ("minecraft:block.stone.step", 0.5, 0.72),
-    "enemy.step_heavy": ("minecraft:entity.ravager.step", 0.55, 0.7),
-    "enemy.step_iron": ("minecraft:entity.iron_golem.step", 0.6, 0.6),
-    "enemy.step_soft": ("minecraft:block.wool.step", 0.7, 0.75),
-    "enemy.step_boot": ("minecraft:block.wood.step", 0.55, 0.65),
-    "enemy.skitter": ("minecraft:entity.spider.step", 0.4, 1.4),
-    "enemy.paw": ("minecraft:entity.wolf.step", 0.55, 0.7),
-    "enemy.creak": ("minecraft:entity.creaking.twitch", 0.5, 0.75),
-    "enemy.bones": ("minecraft:entity.skeleton.step", 0.45, 0.6),
-    "enemy.clang": ("minecraft:block.anvil.land", 0.3, 0.5),
-    "enemy.swish": ("minecraft:entity.player.attack.sweep", 0.4, 0.55),
-    "enemy.cloth": ("minecraft:item.armor.equip_leather", 0.4, 0.65),
-    "enemy.sniff": ("minecraft:entity.warden.sniff", 0.6, 1.3),
-    "enemy.growl": ("minecraft:entity.ravager.ambient", 0.6, 1.45),
-    "enemy.hiss": ("minecraft:entity.spider.ambient", 0.6, 0.55),
-}
+# Sound events the animations play. Until stage 10 each pointed at a sound of the game; now tools/gen_sounds.py makes
+# them (tools/sound_designs.py, «Enemies: what their animations sound like») and checks that it has every name here.
+SOUNDS = ("enemy.step", "enemy.step_heavy", "enemy.step_iron", "enemy.step_soft", "enemy.step_boot", "enemy.skitter", "enemy.paw",
+          "enemy.creak", "enemy.bones", "enemy.clang", "enemy.swish", "enemy.cloth", "enemy.sniff", "enemy.growl", "enemy.hiss")
 
 
 def sound_ids() -> set[str]:

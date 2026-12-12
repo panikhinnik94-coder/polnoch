@@ -10,7 +10,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -33,6 +32,7 @@ import dev.polnoch.gear.Kit;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochEntities;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.TrialManager;
@@ -115,7 +115,7 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 			return;
 		}
 
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_HIT, SoundSource.NEUTRAL, 1.0F, 0.8F + this.random.nextFloat() * 0.2F);
+		Sfx.play(level, at, Sfx.BRICK_HIT, SoundSource.NEUTRAL);
 
 		if (this.struck) {
 			crack(level, at);
@@ -161,7 +161,7 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 	private void crack(ServerLevel level, Vec3 at) {
 		boolean whole = getItem().is(PolnochItems.BRICK);
 		level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, PolnochItems.BRICK), at.x, at.y, at.z, whole ? 6 : 16, 0.15, 0.15, 0.15, 0.1);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_BREAK, SoundSource.NEUTRAL, 1.0F, whole ? 1.1F : 0.7F);
+		Sfx.play(level, at, Sfx.BRICK_BREAK, SoundSource.NEUTRAL);
 
 		if (whole) {
 			lie(level, at, new ItemStack(PolnochItems.CRACKED_BRICK));
@@ -185,7 +185,7 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 
 	/** The bottle breaks: the sound of glass, shards flying, broken glass on the floor below. */
 	private void shatter(ServerLevel level, Vec3 at) {
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 1.0F, 0.9F + this.random.nextFloat() * 0.2F);
+		Sfx.play(level, at, Sfx.BOTTLE_SMASH, SoundSource.NEUTRAL);
 		level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, PolnochItems.BOTTLE), at.x, at.y, at.z, 12, 0.15, 0.15, 0.15, 0.12);
 		BlockPos pos = BlockPos.containing(at);
 

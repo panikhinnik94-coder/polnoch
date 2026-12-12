@@ -17,7 +17,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -40,6 +39,7 @@ import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
@@ -272,7 +272,7 @@ public final class Modules {
 			world.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y - 0.2, at.z, 3, d * 0.12, d * 0.12, d * 0.12, 0.05);
 		}
 
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.45F, 1.9F);
+		Sfx.play(world, eye, Sfx.MODULE_SPARK, SoundSource.PLAYERS);
 		this.round.noise(eye, NoiseKind.GEAR, level.noise(), Optional.of(player.getUUID()));
 		player.sendOverlayMessage(Component.translatable("message.polnoch.module.spark", stunned));
 		return true;
@@ -321,7 +321,7 @@ public final class Modules {
 			helped++;
 		}
 
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.6F);
+		Sfx.play(world, player.getEyePosition(), Sfx.MODULE_VIGOR, SoundSource.PLAYERS);
 		player.sendOverlayMessage(Component.translatable("message.polnoch.module.vigor", helped));
 		return true;
 	}
@@ -363,7 +363,7 @@ public final class Modules {
 		this.lastEcho = payload;
 		this.lastEchoShown = shown.size();
 
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.6F);
+		Sfx.play(world, player.getEyePosition(), Sfx.MODULE_ECHO, SoundSource.PLAYERS);
 		player.sendOverlayMessage(Component.translatable("message.polnoch.module.echo", marks.size()));
 		return true;
 	}
@@ -403,7 +403,7 @@ public final class Modules {
 		ItemStack stack = new ItemStack(effect == ModuleDefinition.Effect.FOG ? PolnochItems.SMOKE_CANISTER : PolnochItems.CRICKET);
 		ThrownGadget gadget = Projectile.spawnProjectileFromRotation(ThrownGadget::new, world, stack, player, 0.0F, (float) level.throwSpeed(), 1.0F);
 		this.thrown.put(gadget.getUUID(), new Thrown(effect, level, player.getUUID()));
-		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.5F, 0.5F);
+		Sfx.play(world, player.getEyePosition(), Sfx.THROW_SWING, SoundSource.PLAYERS);
 		return true;
 	}
 
@@ -423,7 +423,7 @@ public final class Modules {
 		if (what.effect() == ModuleDefinition.Effect.FOG) {
 			if (!what.level().has(ModuleDefinition.Perk.SILENT) && what.level().noise() > 0) {
 				this.round.noise(at, NoiseKind.THROWN, what.level().noise(), Optional.of(what.owner()));
-				world.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.0F, 0.6F);
+				Sfx.play(world, at, Sfx.MODULE_FOG, SoundSource.PLAYERS);
 			}
 
 			this.clouds.add(new Cloud(at.add(0.0, 1.0, 0.0), what.level().radius(), now + what.level().ticks(), what.level().slowPercent(), gadget));
@@ -449,7 +449,7 @@ public final class Modules {
 		BlockPos pos = spot.get();
 		world.setBlock(pos, PolnochBlocks.SNARE.defaultBlockState(), Block.UPDATE_ALL);
 		this.snares.put(pos, new Snare(pos, player.getUUID(), level.ticks(), level.has(ModuleDefinition.Perk.HIDDEN)));
-		world.playSound(null, pos, SoundEvents.TRIPWIRE_ATTACH, SoundSource.PLAYERS, 1.0F, 0.6F);
+		Sfx.play(world, pos, Sfx.MODULE_SNARE_SET, SoundSource.PLAYERS);
 
 		if (level.noise() > 0) {
 			this.round.noise(Vec3.atCenterOf(pos), NoiseKind.GEAR, level.noise(), Optional.of(player.getUUID()));
@@ -551,11 +551,8 @@ public final class Modules {
 				Vec3 at = decoy.entity.position().add(0.0, 0.2, 0.0);
 				this.round.noise(at, decoy.voice ? NoiseKind.VOICE : NoiseKind.DECOY, decoy.noise, Optional.of(decoy.owner));
 
-				if (decoy.voice) {
-					world.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_BREATH, SoundSource.PLAYERS, 1.0F, 1.3F);
-				} else {
-					world.playSound(null, at.x, at.y, at.z, SoundEvents.SILVERFISH_AMBIENT, SoundSource.PLAYERS, 1.0F, 1.9F);
-				}
+				// The «Сверчок» that speaks chirps lower: it is told apart by ear.
+				world.playSound(null, at.x, at.y, at.z, Sfx.MODULE_CRICKET, SoundSource.PLAYERS, 1.0F, decoy.voice ? 0.7F : 1.0F);
 
 				world.sendParticles(ParticleTypes.NOTE, at.x, at.y + 0.4, at.z, 1, 0.0, 0.0, 0.0, 0.5);
 			}
@@ -581,8 +578,7 @@ public final class Modules {
 				if (Math.hypot(feet.x - center.x, feet.z - center.z) <= 0.65 && Math.abs(feet.y - center.y) < 1.0) {
 					brain.immobilize(snare.ticks());
 					world.setBlock(snare.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-					world.playSound(null, snare.pos(), SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.0F, 0.6F);
-					world.playSound(null, snare.pos(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 1.0F, 0.5F);
+					Sfx.play(world, snare.pos(), Sfx.MODULE_SNARE_SNAP, SoundSource.PLAYERS);
 					world.sendParticles(ParticleTypes.CRIT, center.x, center.y + 0.3, center.z, 12, 0.3, 0.2, 0.3, 0.1);
 					Polnoch.LOGGER.info("Round #{}: a snare at {} caught enemy {}", this.round.id(), snare.pos().toShortString(), brain.kind());
 					iterator.remove();

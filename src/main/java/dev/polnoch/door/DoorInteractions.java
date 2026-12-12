@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -17,6 +16,7 @@ import dev.polnoch.interaction.InteractionProvider;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.TrialManager;
 
@@ -68,14 +68,14 @@ public final class DoorInteractions implements InteractionProvider {
 			case BOARDED -> Interaction.hold(key, Component.translatable("hud.polnoch.hint.door.boarded"),
 							Component.translatable("hud.polnoch.action.door.unboard"), ticks(rules.unboardSeconds()), holder -> {
 								Doors.setLock(level, lower, DoorLock.NONE);
-								Doors.sound(level, lower, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.9F, 1.1F, NoiseKind.DOOR_SLAM, holder);
+								Doors.sound(level, lower, Sfx.DOOR_UNBOARD, NoiseKind.DOOR_SLAM, holder);
 							})
 					.tap(clicker -> Doors.rattle(level, lower))
 					.progress((holder, fraction) -> {
 						int ticks = (int) Math.round(fraction * ticks(rules.unboardSeconds()));
 
 						if (ticks > 0 && ticks % 15 == 0) {
-							level.playSound(null, lower, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 1.0F, 0.7F);
+							Sfx.play(level, Doors.centre(lower), Sfx.DOOR_BOARD_CREAK, SoundSource.BLOCKS);
 						}
 					})
 					.valid(holder -> Doors.lock(level, lower).orElse(DoorLock.NONE) == DoorLock.BOARDED)
@@ -85,7 +85,7 @@ public final class DoorInteractions implements InteractionProvider {
 					? Interaction.hold(key, Component.translatable("hud.polnoch.hint.door.keycard"),
 									Component.translatable("hud.polnoch.action.door.unlock"), ticks(rules.unlockSeconds()), holder -> {
 										Doors.setLock(level, lower, DoorLock.NONE);
-										level.playSound(null, lower, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.0F, 1.6F);
+										Sfx.play(level, Doors.centre(lower), Sfx.DOOR_KEYCARD, SoundSource.BLOCKS);
 										holder.sendOverlayMessage(Component.translatable("message.polnoch.door.unlocked"));
 									})
 							.valid(holder -> Doors.lock(level, lower).orElse(DoorLock.NONE) == DoorLock.KEYCARD)
@@ -98,7 +98,7 @@ public final class DoorInteractions implements InteractionProvider {
 				case OPEN -> Interaction.hold(key, Component.translatable("hud.polnoch.hint.door.open"),
 								Component.translatable("hud.polnoch.action.door.close"), ticks(rules.closeSeconds()), holder -> {
 									Doors.set(level, lower, DoorOpening.CLOSED);
-									Doors.sound(level, lower, Doors.quietClose(), 0.6F, 0.8F, NoiseKind.DOOR, holder);
+									Doors.sound(level, lower, Sfx.DOOR_CLOSE, NoiseKind.DOOR, holder);
 								})
 						.tap(clicker -> {
 							Doors.set(level, lower, DoorOpening.CLOSED);
@@ -122,7 +122,7 @@ public final class DoorInteractions implements InteractionProvider {
 
 		return Interaction.hold(key, Component.translatable(hint), Component.translatable("hud.polnoch.action.door.open"), ticks, holder -> {
 					Doors.set(level, lower, DoorOpening.OPEN);
-					level.playSound(null, lower, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 0.4F, 0.8F);
+					Sfx.play(level, Doors.centre(lower), Sfx.DOOR_OPEN, SoundSource.BLOCKS);
 				})
 				.tap(clicker -> {
 					Doors.set(level, lower, DoorOpening.OPEN);

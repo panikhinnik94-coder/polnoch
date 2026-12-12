@@ -8,13 +8,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+
+import dev.polnoch.sound.Sfx;
 
 /**
  * Items appear at {@code count} slots of a slot group, chosen by the round seed. A player picks one up
@@ -91,7 +92,7 @@ final class CollectTask extends TaskRuntime {
 			this.round.level().addFreshEntity(drop);
 		}
 
-		this.round.level().playSound(null, object.pos(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);
+		Sfx.play(this.round.level(), object.pos(), Sfx.TASK_COLLECT, SoundSource.PLAYERS);
 		this.round.actionBar(player, Component.translatable("message.polnoch.trial.collect.picked", name, this.collected, target()));
 
 		if (this.collected >= target()) {

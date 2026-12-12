@@ -4,10 +4,9 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -15,9 +14,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.sound.ClientSound;
 import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.RoundState;
 
 /**
@@ -129,7 +130,7 @@ public final class ResultsHud {
 		if (age >= STAMP_AT) {
 			if (!stamped) {
 				stamped = true;
-				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ANVIL_LAND, r.success() ? 0.8F : 0.55F, 0.5F));
+				ClientSound.own(minecraft, Sfx.UI_STAMP, SoundSource.MASTER, 0.9F, r.success() ? 1.0F : 0.8F);
 			}
 
 			// It comes down from twice its size in a tenth of a second.

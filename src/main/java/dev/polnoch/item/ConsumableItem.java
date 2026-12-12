@@ -5,7 +5,6 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +21,8 @@ import dev.polnoch.gear.ConsumableDefinition;
 import dev.polnoch.gear.GearRules;
 import dev.polnoch.gear.GearState;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.TrialManager;
 
 /**
@@ -101,15 +102,16 @@ public final class ConsumableItem extends Item {
 			return;
 		}
 
+		// What the hands do meanwhile: a bandage is wound, a battery pushed in. A syringe and an antidote sound when they are
+		// applied ({@code RoundGear.applyConsumable}).
 		SoundEvent sound = switch (this.effect) {
-			case HEAL -> SoundEvents.WOOL_HIT;
-			case CURE -> SoundEvents.GENERIC_DRINK.value();
-			case BATTERY -> SoundEvents.IRON_TRAPDOOR_CLOSE;
+			case HEAL -> stack.is(PolnochItems.BANDAGE) ? Sfx.USE_BANDAGE : null;
+			case BATTERY -> Sfx.USE_BATTERY;
 			default -> null;
 		};
 
 		if (sound != null) {
-			level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound, SoundSource.PLAYERS, 0.35F, 1.2F + level.getRandom().nextFloat() * 0.2F);
+			Sfx.play(level, entity.position().add(0.0, 1.0, 0.0), sound, SoundSource.PLAYERS);
 		}
 	}
 

@@ -7,11 +7,11 @@ import java.util.UUID;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 
 /**
@@ -115,8 +115,7 @@ public final class CrankTask extends TaskRuntime {
 
 		if (this.turnedTicks % NOISE_EVERY == 0) {
 			this.round.object(this.definition.object().orElseThrow()).ifPresent(object -> {
-				this.round.level().playSound(null, object.pos(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.9F, 0.5F);
-				this.round.level().playSound(null, object.pos(), SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 1.0F, 0.6F);
+				Sfx.play(this.round.level(), object.pos(), Sfx.CRANK_TURN, SoundSource.BLOCKS);
 				this.round.noise(Vec3.atCenterOf(object.pos()), NoiseKind.WINCH, java.util.Optional.of(turners.getFirst().getUUID()));
 			});
 

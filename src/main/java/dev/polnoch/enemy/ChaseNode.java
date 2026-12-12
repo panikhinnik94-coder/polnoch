@@ -3,11 +3,11 @@ package dev.polnoch.enemy;
 import java.util.Optional;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.Concealment;
 
 /**
@@ -76,7 +76,7 @@ final class ChaseNode {
 			mob.swingForAttack(InteractionHand.MAIN_HAND);
 			// Stage 8: the swing of its animation, stretched to the windup so it lands with the hit.
 			mob.gesture(EnemyGesture.ATTACK, brain.windup);
-			brain.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.CREAKING_ATTACK, SoundSource.HOSTILE, 1.0F, 0.8F);
+			Sfx.play(brain.level(), mob.position().add(0.0, 1.2, 0.0), Sfx.ENEMY_WINDUP, SoundSource.HOSTILE);
 			brain.activity = EnemyActivity.WINDUP;
 		}
 
@@ -127,7 +127,7 @@ final class ChaseNode {
 
 		brain.hits++;
 		brain.attackCooldown = Math.max(1, (int) Math.round(attacks.hitCooldownSeconds() * 20));
-		brain.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.0F, 0.7F);
+		Sfx.play(brain.level(), player.position().add(0.0, 1.0, 0.0), Sfx.ENEMY_HIT, SoundSource.HOSTILE);
 		brain.enemies.hitLanded(brain, player);
 		brain.enemies.host().hurt(player, attacks.hitDamagePercent());
 	}

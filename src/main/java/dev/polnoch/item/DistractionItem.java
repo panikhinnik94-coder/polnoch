@@ -1,7 +1,6 @@
 package dev.polnoch.item;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -14,6 +13,7 @@ import net.minecraft.world.level.Level;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.entity.ThrownDistraction;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.TrialManager;
 
 /**
@@ -36,8 +36,9 @@ public final class DistractionItem extends Item {
 			return InteractionResult.FAIL;
 		}
 
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.5F,
-				0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+		if (!level.isClientSide()) {
+			Sfx.play(level, player.getEyePosition(), Sfx.THROW_SWING, SoundSource.PLAYERS);
+		}
 
 		if (level instanceof ServerLevel server) {
 			float speed = (float) balance(server).stealth().throwSpeed();

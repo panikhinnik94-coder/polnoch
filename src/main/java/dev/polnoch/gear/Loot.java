@@ -12,7 +12,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +24,7 @@ import dev.polnoch.map.MapTemplate;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.player.Stat;
 import dev.polnoch.registry.PolnochItems;
+import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
@@ -160,7 +160,7 @@ public final class Loot {
 			}
 
 			return Interaction.instant(key, Component.translatable("hud.polnoch.hint.loot.locked", name), clicker -> {
-				this.round.level().playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.7F, 1.0F);
+				Sfx.play(this.round.level(), pos, Sfx.LOOT_LOCKED, SoundSource.BLOCKS);
 				clicker.sendOverlayMessage(Component.translatable("message.polnoch.loot.locked"));
 				return UseResult.CONSUME;
 			}).optional();
@@ -214,8 +214,7 @@ public final class Loot {
 	/** The rummaging: a sound for everyone near and a noise for enemies. */
 	private void rummage(ServerPlayer player, BlockPos pos, double noise) {
 		ServerLevel world = this.round.level();
-		world.playSound(null, pos, player.getRandom().nextBoolean() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.BLOCKS,
-				0.6F, 0.8F + player.getRandom().nextFloat() * 0.3F);
+		Sfx.play(world, pos, Sfx.LOOT_RUMMAGE, SoundSource.BLOCKS);
 
 		if (noise > 0) {
 			this.round.noise(net.minecraft.world.phys.Vec3.atCenterOf(pos), NoiseKind.SEARCH, noise, Optional.of(player.getUUID()));
@@ -228,7 +227,7 @@ public final class Loot {
 		container.searched = true;
 		this.searched++;
 		LootContainerBlock.setOpen(this.round.level(), pos, true);
-		this.round.level().playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.6F, 1.2F);
+		Sfx.play(this.round.level(), pos, Sfx.LOOT_OPEN, SoundSource.BLOCKS);
 		Polnoch.LOGGER.info("Round #{}: {} searched {} at {}: {}", this.round.id(), player.getName().getString(), container.kind.id(),
 				pos.toShortString(), container.items());
 		take(player, pos, container);
@@ -266,7 +265,7 @@ public final class Loot {
 		container.items = left;
 
 		if (any) {
-			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.4F, 1.2F);
+			Sfx.play(player.level(), player.position().add(0.0, 1.0, 0.0), Sfx.ITEM_PICKUP, SoundSource.PLAYERS);
 		}
 
 		player.sendOverlayMessage(any ? left.isEmpty() ? Component.translatable("message.polnoch.loot.found", found)

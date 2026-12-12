@@ -5,13 +5,15 @@
 	"client": [
 		"AvatarRendererMixin",
 		"BrightnessGetterMixin",
+		"ChannelAccessor",
 		"ClientLevelMixin",
 		"EntityRendererMixin",
 		"FogRendererMixin",
 		"GameRendererMixin",
 		"LightmapRenderStateExtractorMixin",
 		"PlayerModelMixin",
-		"SkyRendererMixin"
+		"SkyRendererMixin",
+		"SoundEngineMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
