@@ -33,9 +33,10 @@ jobs:
   night:
     name: Bots against the orderlies
     runs-on: ubuntu-24.04
-    # The four nights take from 2 h 40 min to some 3 h 20 min, by the speed of the runner: at three hours two runs
-    # of the first five were cut off in the middle of the last night, with nothing wrong in them.
-    timeout-minutes: 240
+    # The four nights take from 2 h 40 min to about 3 h 30 min, by the speed of the runner (the night of the wing
+    # alone from 1 h 36 min to 2 h 23 min): at three hours two runs of the first five were cut off with a night or
+    # two still being played and nothing wrong in them.
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
