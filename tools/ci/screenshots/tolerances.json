@@ -93,10 +93,10 @@
    ]
   },
   "pack/atmo-nv-low-calm": {
-   "mean": 3.2,
+   "mean": 5.5,
    "share": 2.0,
    "seen": [
-    1.78,
+    3.34,
     0.04
    ]
   },
@@ -741,10 +741,10 @@
    ]
   },
   "prod/atmo-nv-low-calm": {
-   "mean": 3.2,
+   "mean": 5.5,
    "share": 2.0,
    "seen": [
-    1.82,
+    3.36,
     0.04
    ]
   },
