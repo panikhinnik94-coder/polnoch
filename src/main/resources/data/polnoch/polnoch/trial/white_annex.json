@@ -209,7 +209,7 @@
 				},
 				{
 					"type": "sound",
-					"sound": "polnoch:alarm.bell"
+					"sound": "polnoch:alarm.bell", "object": "alarm"
 				},
 				{
 					"type": "start_timer",
@@ -339,7 +339,7 @@
 						},
 						{
 							"type": "sound",
-							"sound": "polnoch:alarm.bell"
+							"sound": "polnoch:alarm.bell", "object": "alarm"
 						},
 						{
 							"type": "noise",

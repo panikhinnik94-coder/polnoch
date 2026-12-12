@@ -145,7 +145,7 @@
 			"actions": [
 				{"type": "set_block", "object": "alarm_lamp_1", "block": "minecraft:redstone_lamp[lit=true]"},
 				{"type": "set_block", "object": "alarm_lamp_2", "block": "minecraft:redstone_lamp[lit=true]"},
-				{"type": "sound", "sound": "polnoch:alarm.bell"},
+				{"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"},
 				{"type": "start_timer", "timer": "alarm_dark"}
 			]
 		},
@@ -232,7 +232,7 @@
 					"actions": [
 						{"type": "set_block", "object": "alarm_lamp_1", "block": "minecraft:redstone_lamp[lit=true]"},
 						{"type": "set_block", "object": "alarm_lamp_2", "block": "minecraft:redstone_lamp[lit=true]"},
-						{"type": "sound", "sound": "polnoch:alarm.bell"},
+						{"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"},
 						{"type": "noise", "object": "alarm", "amount": 40},
 						{"type": "door", "object": "door_storage"},
 						{"type": "message", "text": "trial.polnoch.white_wing.msg.alarm", "display": "title", "subtitle": "trial.polnoch.white_wing.msg.alarm.subtitle"}

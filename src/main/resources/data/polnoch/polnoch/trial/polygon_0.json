@@ -141,7 +141,7 @@
 			"once": false,
 			"actions": [
 				{"type": "damage", "amount": 35},
-				{"type": "sound", "sound": "polnoch:shocker.zap"}
+				{"type": "sound", "sound": "polnoch:shocker.zap", "object": "shock_panel"}
 			]
 		},
 		{

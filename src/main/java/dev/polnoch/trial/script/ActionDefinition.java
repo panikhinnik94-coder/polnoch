@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
+import dev.polnoch.Polnoch;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
 import dev.polnoch.sound.SoundCatalog;
@@ -23,6 +24,12 @@ import dev.polnoch.sound.SoundCatalog;
  * <pre>
  * {"type": "message", "text": "lang.key", "display": "chat|actionbar|title", "subtitle": "lang.key"}
  * {"type": "sound", "sound": "polnoch:pa.chime", "volume": 1, "pitch": 1}
+ *                                                            a signal with no place: every player of the round hears it
+ *                                                            wherever they are (the chime of the loudspeakers, the power)
+ * {"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"}
+ *                                                            a sound of the pavilion at an object, or at each of a group
+ *                                                            (stage 10): whoever is within its reach hears it from there,
+ *                                                            through the doorways — the bell tells where the alarm is
  * {"type": "say", "line": "announcer.white_hospital.hint"}   someone speaks (stage 10): a voice line of the sound catalog —
  *                                                            heard, shown as a subtitle and written into the chat; the
  *                                                            announcer's and the loudspeakers' lines wait for one another
@@ -139,10 +146,17 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				checks.require(this.subtitle.isEmpty() || this.display == Display.TITLE, path + ".subtitle", "is only used with \"display\": \"title\"");
 			}
 			case SOUND -> {
-				used.addAll(List.of("sound", "volume", "pitch"));
-				required(path, "sound", this.sound, checks).ifPresent(id -> checks.require(BuiltInRegistries.SOUND_EVENT.containsKey(id),
-						path + ".sound", "sound " + id + " is not registered"));
+				used.addAll(List.of("sound", "volume", "pitch", "object"));
+				Optional<Identifier> played = required(path, "sound", this.sound, checks);
+				played.ifPresent(id -> checks.require(BuiltInRegistries.SOUND_EVENT.containsKey(id), path + ".sound", "sound " + id + " is not registered"));
 				checks.range(path + ".volume", this.volume, 0, 10).range(path + ".pitch", this.pitch, 0.5, 2);
+				this.object.ifPresent(place -> {
+					refs.object(path + ".object", place, checks);
+					// At a place a sound needs a reach: a signal of the catalog (reach 0) is not heard a step away.
+					played.filter(id -> id.getNamespace().equals(Polnoch.MOD_ID)).flatMap(id -> SoundCatalog.event(id.getPath()))
+							.ifPresent(event -> checks.require(event.reach() > 0.0F, path + ".sound", "sound '" + event.name()
+									+ "' has no reach in the sound catalog: it is a signal and cannot be played at an object"));
+				});
 			}
 			case SAY -> {
 				used.add("line");

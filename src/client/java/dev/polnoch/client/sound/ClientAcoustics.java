@@ -252,8 +252,9 @@ public final class ClientAcoustics {
 	public static void started(SoundInstance instance, ChannelAccess.ChannelHandle handle) {
 		Minecraft client = Minecraft.getInstance();
 
+		// The signals of the script and the pings come in the master category at the player's own head: they have no place.
 		if (!active(client) || instance.isRelative() || instance.getAttenuation() == SoundInstance.Attenuation.NONE
-				|| instance.getSource() == SoundSource.MUSIC || instance.getSource() == SoundSource.UI) {
+				|| instance.getSource() == SoundSource.MUSIC || instance.getSource() == SoundSource.UI || instance.getSource() == SoundSource.MASTER) {
 			return;
 		}
 
@@ -264,8 +265,7 @@ public final class ClientAcoustics {
 			return;
 		}
 
-		// A sound of the mod with no place — a signal of the script, a ping — comes over the network at the player's own
-		// head: it is not a sound of the room.
+		// Nor has a sound of the catalog without a reach, whatever category it came in: it is not a sound of the room.
 		if (id.getNamespace().equals(Polnoch.MOD_ID) && SoundCatalog.event(id.getPath()).map(event -> event.reach() <= 0.0F).orElse(false)) {
 			return;
 		}

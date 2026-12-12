@@ -1221,6 +1221,21 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-slice-alarm");
 		server.runCommand("title @a clear");
 
+		// Stage 10: the bell rings where the alarm is — under the ceiling of the archive, over the player — and not in
+		// everybody's ear: the script plays it at its object, and it comes as a sound of the pavilion.
+		Identifier bell = Polnoch.id("alarm.bell");
+
+		for (int tick = 0; tick < TIMEOUT_TICKS && context.computeOnClient(client -> ClientAcoustics.last(bell).isEmpty()); tick++) {
+			context.waitTick();
+		}
+
+		ClientAcoustics.Heard rung = context.computeOnClient(client -> ClientAcoustics.last(bell))
+				.orElseThrow(() -> new AssertionError("the alarm bell of the archive was not heard as a sound of the pavilion"));
+
+		if (rung.direct() < 0.5 || rung.direct() > 8.0 || rung.cost() > 16.0) {
+			throw new AssertionError("the alarm bell rings from its place under the ceiling of the archive: " + rung);
+		}
+
 		// The building is heard: by now something has dripped or hummed near the player.
 		context.waitFor(client -> ClientAtmosphere.played() > heard, TIMEOUT_TICKS);
 

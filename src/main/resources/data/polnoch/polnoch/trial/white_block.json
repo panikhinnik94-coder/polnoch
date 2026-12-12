@@ -161,7 +161,7 @@
 			"once": false,
 			"actions": [
 				{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=true]"},
-				{"type": "sound", "sound": "polnoch:alarm.bell"},
+				{"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"},
 				{"type": "start_timer", "timer": "alarm_dark"}
 			]
 		},
@@ -246,7 +246,7 @@
 					"at": 0,
 					"actions": [
 						{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=true]"},
-						{"type": "sound", "sound": "polnoch:alarm.bell"},
+						{"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"},
 						{"type": "noise", "object": "alarm", "amount": 48},
 						{
 							"type": "message",

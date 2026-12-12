@@ -411,14 +411,14 @@
 					"at": 0,
 					"actions": [
 						{"type": "door", "object": "lift_top_door", "value": false},
-						{"type": "sound", "sound": "polnoch:lift.start"}
+						{"type": "sound", "sound": "polnoch:lift.start", "object": "lift_top_door"}
 					]
 				},
 				{
 					"at": 2,
 					"actions": [
 						{"type": "move_players", "zone": "lift_top", "to": "lift_bottom"},
-						{"type": "sound", "sound": "polnoch:lift.stop"}
+						{"type": "sound", "sound": "polnoch:lift.stop", "object": "lift_bottom_door"}
 					]
 				},
 				{
@@ -437,7 +437,7 @@
 				{
 					"at": 0,
 					"actions": [
-						{"type": "sound", "sound": "polnoch:gate.open"},
+						{"type": "sound", "sound": "polnoch:gate.open", "object": "shelest_morgue"},
 						{"type": "say", "line": "shelest.white_hospital.scene_morgue_chase_1"}
 					]
 				},

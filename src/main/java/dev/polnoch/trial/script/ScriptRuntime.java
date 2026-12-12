@@ -11,11 +11,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.objective.RoundObject;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundOutcome;
@@ -102,8 +105,7 @@ public final class ScriptRuntime {
 	public void run(ActionDefinition action, Optional<UUID> player) {
 		switch (action.type()) {
 			case MESSAGE -> message(action);
-			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional)
-					.ifPresent(sound -> this.round.playSoundToAll(sound, action.volume(), action.pitch()));
+			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> sound(sound, action));
 			case SAY -> action.line().ifPresent(this.round.sound()::say);
 			case START_TIMER -> action.timer().ifPresent(this::startTimer);
 			case STOP_TIMER -> action.timer().ifPresent(this::stopTimer);
@@ -123,6 +125,24 @@ public final class ScriptRuntime {
 			case ENEMY_ROUND -> action.enemy().ifPresent(kind -> action.zone().ifPresent(zone -> this.round.enemyRound(kind, zone)));
 			case ENEMY_HUNT -> action.enemy().ifPresent(kind -> action.object().ifPresent(object -> this.round.enemyHunt(kind, object)));
 			case MOVE_PLAYERS -> action.zone().ifPresent(zone -> action.to().ifPresent(to -> this.round.movePlayers(zone, to)));
+		}
+	}
+
+	/**
+	 * A sound of the script. With an object it is a sound of the pavilion at that object (at each of a group): whoever is
+	 * within its reach hears it from there, through the doorways and muffled by doors like any other sound (stage 10) —
+	 * the bell tells where the alarm is. Without one it is a signal with no place, played to every player of the round
+	 * wherever they are.
+	 */
+	private void sound(SoundEvent sound, ActionDefinition action) {
+		if (action.object().isEmpty()) {
+			this.round.playSoundToAll(sound, action.volume(), action.pitch());
+			return;
+		}
+
+		for (RoundObject object : this.round.objectsNamed(action.object().get())) {
+			Vec3 at = Vec3.atCenterOf(object.pos());
+			this.round.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.BLOCKS, action.volume(), action.pitch());
 		}
 	}
 
