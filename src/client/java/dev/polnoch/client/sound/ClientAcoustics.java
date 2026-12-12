@@ -63,6 +63,7 @@ public final class ClientAcoustics {
 	private static final int EVERY = 2;
 	/** No more sounds than this are followed at once (the oldest are let go). */
 	private static final int MAX_TRACKED = 48;
+	private static final int MAX_REMEMBERED = 64;
 	/** A sound that comes in from nearer than this is heard from where it really is: a doorway underfoot has no direction. */
 	private static final double MIN_FROM = 0.75;
 	/** The highs that get through a block of closed door or wall cost: {@code exp(-MUFFLE × blocked)}. */
@@ -79,6 +80,8 @@ public final class ClientAcoustics {
 
 	private static final Map<SoundInstance, Tracked> TRACKED = new LinkedHashMap<>();
 	private static final Map<String, Efx.Reverb> REVERB_BY_ROOM = new LinkedHashMap<>();
+	/** How each sound event was last heard (the overlay and the tests ask by name); no more than {@value #MAX_REMEMBERED}. */
+	private static final Map<Identifier, Heard> LAST_BY_SOUND = new LinkedHashMap<>();
 	private static AcousticsPayload payload;
 	private static RoomGraph.Placed rooms;
 	private static boolean otherMod;
@@ -117,13 +120,14 @@ public final class ClientAcoustics {
 	 * How the last sound of the world was heard (the debug overlay and the tests read it).
 	 *
 	 * @param sound   its event
+	 * @param serial  which of the sounds the acoustics have looked at it was, from 1
 	 * @param cost    the length of its way, blocks (infinite: not heard)
 	 * @param direct  the straight distance to it, blocks
 	 * @param blocked what of the way is closed doors and walls, blocks
 	 * @param portals the doorways on the way
 	 * @param gainHf  the highs that got through, 0–1
 	 */
-	public record Heard(Identifier sound, double cost, double direct, double blocked, int portals, float gainHf) {
+	public record Heard(Identifier sound, int serial, double cost, double direct, double blocked, int portals, float gainHf) {
 		/** It came in through a doorway, not from where it is. */
 		public boolean bent() {
 			return this.portals > 0;
@@ -188,6 +192,25 @@ public final class ClientAcoustics {
 	/** How the last sound of the world was heard, if any was. */
 	public static Optional<Heard> last() {
 		return Optional.ofNullable(last);
+	}
+
+	/** How a sound event was heard the last time it played ({@code polnoch:door.slam}), if it has. */
+	public static Optional<Heard> last(Identifier sound) {
+		return Optional.ofNullable(LAST_BY_SOUND.get(sound));
+	}
+
+	/** The latest of the mod's sounds whose name starts so ({@code step.}, {@code voice.orderly.}), if any was heard. */
+	public static Optional<Heard> lastOf(String prefix) {
+		Heard latest = null;
+
+		for (Map.Entry<Identifier, Heard> entry : LAST_BY_SOUND.entrySet()) {
+			if (entry.getKey().getNamespace().equals(Polnoch.MOD_ID) && entry.getKey().getPath().startsWith(prefix)
+					&& (latest == null || entry.getValue().serial() > latest.serial())) {
+				latest = entry.getValue();
+			}
+		}
+
+		return Optional.ofNullable(latest);
 	}
 
 	/** {@code ready}, {@code no efx}, {@code failed}, {@code idle}; {@code other mod} with Sound Physics Remastered; {@code off} in the settings. */
@@ -264,7 +287,16 @@ public final class ClientAcoustics {
 		Heard heard = place(client, tracked, true);
 
 		if (heard != null) {
-			last = new Heard(instance.getIdentifier(), heard.cost(), heard.direct(), heard.blocked(), heard.portals(), heard.gainHf());
+			last = new Heard(instance.getIdentifier(), started, heard.cost(), heard.direct(), heard.blocked(), heard.portals(), heard.gainHf());
+			LAST_BY_SOUND.remove(last.sound());
+
+			while (LAST_BY_SOUND.size() >= MAX_REMEMBERED) {
+				Iterator<Identifier> oldest = LAST_BY_SOUND.keySet().iterator();
+				oldest.next();
+				oldest.remove();
+			}
+
+			LAST_BY_SOUND.put(last.sound(), last);
 
 			if (heard.bent()) {
 				bent++;
@@ -319,6 +351,7 @@ public final class ClientAcoustics {
 		rooms = null;
 		REVERB_BY_ROOM.clear();
 		TRACKED.clear();
+		LAST_BY_SOUND.clear();
 		room = "";
 		reverb = Efx.Reverb.ROOM;
 		last = null;
@@ -454,7 +487,7 @@ public final class ClientAcoustics {
 
 			Efx.apply(((ChannelAccessor) channel).polnoch$getSource(), gain, hf, wet, Math.min(1.0F, hf + 0.2F), preset);
 		});
-		return new Heard(null, arrival.cost(), direct, arrival.blocked(), arrival.portals(), gainHf);
+		return new Heard(null, 0, arrival.cost(), direct, arrival.blocked(), arrival.portals(), gainHf);
 	}
 
 	/** How a sound gets to the ears: over the rooms of the map, or straight where there are none. */

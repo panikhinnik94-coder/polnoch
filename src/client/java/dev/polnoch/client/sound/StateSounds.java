@@ -29,7 +29,7 @@ import dev.polnoch.trial.instance.InstancePool;
  * </ul>
  * The heartbeat near an enemy is the stealth's ({@code ClientStealth}); the music is {@link MusicDirector}'s.
  */
-final class StateSounds {
+public final class StateSounds {
 	/** Light at the player from which the building hums, and below which the wind takes over. */
 	private static final int LIT = 9;
 	private static final int DARK = 4;
@@ -50,27 +50,27 @@ final class StateSounds {
 	}
 
 	/** Inhales and exhales of the held breath played so far. */
-	static int breaths() {
+	public static int breaths() {
 		return breaths;
 	}
 
 	/** How loud the bed of the lit building is now, 0–1. */
-	static float lit() {
+	public static float lit() {
 		return lit == null ? 0.0F : lit.gain();
 	}
 
 	/** How loud the bed of the dark is now, 0–1. */
-	static float dark() {
+	public static float dark() {
 		return dark == null ? 0.0F : dark.gain();
 	}
 
 	/** How loud the breath of the hiding spot is now, 0–1. */
-	static float hidingBreath() {
+	public static float hidingBreath() {
 		return hiding == null ? 0.0F : hiding.gain();
 	}
 
 	/** How loud the hum of the night vision device is now, 0–1. */
-	static float hum() {
+	public static float hum() {
 		return hum == null ? 0.0F : hum.gain();
 	}
 

@@ -150,6 +150,11 @@ public final class MusicDirector {
 		return best;
 	}
 
+	/** How far the music has stepped back under a voice of the broadcast: 1 — not at all, down to {@value #DUCKED}. */
+	public static float duck() {
+		return duck;
+	}
+
 	/** The last accent the round sent, or null. */
 	public static SoundCue lastCue() {
 		return lastCue;

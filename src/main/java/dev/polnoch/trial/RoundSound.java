@@ -182,6 +182,11 @@ public final class RoundSound {
 		return this.air.size();
 	}
 
+	/** Whether a voice with no place — the announcer, a loudspeaker — is speaking now. */
+	public boolean onAir() {
+		return this.ticks < this.airBusyUntil - AIR_GAP;
+	}
+
 	/** How many voice noises the players' microphones made. */
 	public int micNoises() {
 		return this.micNoises;

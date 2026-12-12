@@ -179,6 +179,8 @@ jobs:
           --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Polnoch client gametest passed \(variant prod\)"
           --require "Polnoch post effects applied"
+          --require "Polnoch acoustics ready"
+          --require "Sound \(prod\): calm, the power, tension"
       - name: Download the client mods of the .mrpack
         if: ${{ !cancelled() }}
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
@@ -195,6 +197,8 @@ jobs:
           --crash-dir build/run/packClientGameTest/crash-reports
           --require "Polnoch client gametest passed \(variant pack\)"
           --require "Polnoch post effects applied"
+          --require "Polnoch acoustics ready"
+          --require "Sound \(pack\): calm, the power, tension"
       # Only the frames that differ from their reference (tools/ci/screenshots), the new ones and those on the review
       # list are printed into the log (readable through the GitHub API); the table of all frames goes there too.
       - name: Compare screenshots with the references
