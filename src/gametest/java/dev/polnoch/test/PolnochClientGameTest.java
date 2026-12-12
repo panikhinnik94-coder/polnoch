@@ -1,7 +1,10 @@
 package dev.polnoch.test;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -9,6 +12,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -1728,8 +1734,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		teleport(server, dimension, corridor, -90.0F, 4.0F);
 
 		// The announcer opens the trial (the script's own `say`): the line on the air, its subtitle under the plate of the
-		// broadcast, the music a step back under the voice.
+		// broadcast, the music a step back under the voice. The listener is in the corridor by then (the ears follow the
+		// camera a frame or two after a teleport): the frame names its echo.
 		awaitSound(context, "the announcer opens the trial and the music steps back", client -> ClientVoice.onAir() && MusicDirector.duck() < 0.65F
+				&& ClientAcoustics.room().equals("room_corridor_b_main")
 				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith("announcer.white_hospital.scene_intro_speaker")
 						&& subtitle.entity() < 0));
 		server.runCommand("title @a clear");
@@ -1909,11 +1917,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
 		awaitSound(context, "a chase", client -> MusicDirector.mood() == Mood.CHASE && MusicDirector.cues(SoundCue.SPOTTED) == spotted + 1
 				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("orderly.spotted") && subtitle.entity() >= 0));
+		// Its layer comes in a quarter of a second, long before the orderly covers seven blocks: the frame is of the chase,
+		// not of the tension it broke.
+		awaitSound(context, "the layer of the chase leads", client -> MusicDirector.gain(chase) > 0.9F && MusicDirector.leading() == chase
+				&& MusicDirector.sounding(chase));
 		context.takeScreenshot("polnoch-" + variant + "-sound-chase");
 		// Gone before it gets there: to the floor above.
 		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.UPPER_Y, 33)), -90.0F, 4.0F);
-		awaitSound(context, "the layer of the chase leads", client -> MusicDirector.gain(chase) > 0.9F && MusicDirector.leading() == chase
-				&& MusicDirector.sounding(chase));
 		int lost = context.computeOnClient(client -> MusicDirector.cues(SoundCue.LOST));
 		awaitSound(context, "a search: the orderly lost the player", client -> MusicDirector.mood() == Mood.SEARCH
 				&& MusicDirector.cues(SoundCue.LOST) == lost + 1 && MusicDirector.gain(search) > 0.9F && MusicDirector.leading() == search
@@ -1946,6 +1956,15 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		context.waitTicks(5);
 		context.takeScreenshot("polnoch-" + variant + "-sound-settings");
+		// The window of the test is the narrowest a player has: every text of the screen fits next to its button at full
+		// size, in Russian as well as in the English the test plays in (the font measures both).
+		String tight = context.computeOnClient(client -> client.gui.screen() instanceof SoundSettingsScreen screen ? SoundClientChecks.tight(screen)
+				: "the screen is gone");
+
+		if (!tight.isEmpty()) {
+			throw new AssertionError("every text of the sound settings fits next to its button in every language: " + tight);
+		}
+
 		context.clickScreenButton(SoundSettingsScreen.MUSIC);
 		context.clickScreenButton(SoundSettingsScreen.SUBTITLES);
 		context.clickScreenButton(SoundSettingsScreen.ACOUSTICS);
@@ -2861,6 +2880,37 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			}
 
 			Doors.set(round.level(), door, opening);
+		}
+
+		/**
+		 * The texts of the sound settings that do not fit at full size on this screen, in each language of the mod (the
+		 * language files are read as they are, whatever language the game is in); empty when all fit.
+		 */
+		static String tight(SoundSettingsScreen screen) {
+			StringBuilder tight = new StringBuilder();
+
+			for (String language : List.of("ru_ru", "en_us")) {
+				JsonObject texts = language(language);
+
+				for (String text : screen.tight(key -> texts.has(key) ? texts.get(key).getAsString() : null)) {
+					tight.append(language).append(' ').append(text).append("; ");
+				}
+			}
+
+			return tight.toString();
+		}
+
+		/** A language file of the mod. */
+		private static JsonObject language(String name) {
+			try (InputStream stream = Polnoch.class.getResourceAsStream("/assets/polnoch/lang/" + name + ".json")) {
+				if (stream == null) {
+					throw new AssertionError("the mod has no language file " + name);
+				}
+
+				return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
 		}
 
 		/** What the sound is like on the client now, in a line (for the message of a failed wait). */

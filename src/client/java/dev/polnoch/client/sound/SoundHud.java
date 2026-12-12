@@ -222,11 +222,15 @@ public final class SoundHud {
 				+ ClientAcoustics.effects().replace(' ', '_')), ClientAcoustics.started()));
 		lines.add(Component.translatable("hud.polnoch.sound.through", ClientAcoustics.bent(), ClientAcoustics.muffled()));
 		ClientAcoustics.last().ifPresent(heard -> {
+			// Which sound it was: the mod's by its name in the catalog, the game's own by its full name.
+			String name = heard.sound().getNamespace().equals(Polnoch.MOD_ID) ? heard.sound().getPath() : heard.sound().toString();
+
 			if (heard.cost() < 1000.0) {
-				lines.add(Component.translatable("hud.polnoch.sound.last", String.format(Locale.ROOT, "%.1f", heard.cost()),
+				lines.add(Component.translatable("hud.polnoch.sound.last", name, String.format(Locale.ROOT, "%.1f", heard.cost()),
 						String.format(Locale.ROOT, "%.1f", heard.direct())));
 				lines.add(Component.translatable("hud.polnoch.sound.last.detail", heard.portals(), Math.round(heard.gainHf() * 100.0F)));
 			} else {
+				lines.add(Component.translatable("hud.polnoch.sound.last.name", name));
 				lines.add(Component.translatable("hud.polnoch.sound.last.unheard", String.format(Locale.ROOT, "%.1f", heard.direct())));
 			}
 		});
