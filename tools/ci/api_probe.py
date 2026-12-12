@@ -16,12 +16,16 @@ Request lines (empty lines and lines starting with # are skipped):
     find    <regex>                  class names (with dots) matching a regular expression
     resource <path/in/jar>           text file from the jars, e.g. data/minecraft/dimension_type/overworld.json
     resources <path/prefix>          names of the files under a directory of the jars
+    sounds  [prefix ...]             the recorded sounds of the game: the files every sound event plays, and for
+                                     every file its length, loudness and where its energy sits (tools/ci/sound_probe.py;
+                                     measurements and names only, never the audio); with prefixes, only the events and
+                                     files under them, e.g. `sounds entity.warden block/iron_door`
 
 Besides the game jars, the jars of Fabric API modules that Gradle has downloaded are searched too
 (for example net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext).
 
-Only signatures (the same information as Mojang's published mappings) and small data files are printed,
-never decompiled code.
+Only signatures (the same information as Mojang's published mappings), small data files and measurements are
+printed, never decompiled code and never the game's art or audio.
 """
 
 from __future__ import annotations
@@ -130,6 +134,10 @@ def main() -> int:
             for name in sorted(index):
                 if name.startswith(value) and not name.endswith("/"):
                     print(name)
+        elif kind == "sounds":
+            # Its own script: it needs numpy and the assets of the game, which the workflow downloads for it.
+            sys.stdout.flush()
+            subprocess.run([sys.executable, str(Path(__file__).with_name("sound_probe.py")), *value.split()], check=False)
         else:
             print(f"unknown request kind {kind!r}")
     return 0

@@ -1,4 +1,5 @@
-# Prints Minecraft API signatures (javap) and vanilla data files into the job log.
+# Prints Minecraft API signatures (javap), vanilla data files and measurements of the game's recorded sounds into
+# the job log.
 #
 # The Claude sandbox cannot download Minecraft, so a session checks the API of the pinned game version here:
 #   - push a branch probe/<name> with the request in tools/ci/api-probe.txt (format: tools/ci/api_probe.py), or
@@ -23,7 +24,7 @@ jobs:
   probe:
     name: Print API signatures
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -45,6 +46,20 @@ jobs:
           restore-keys: loom-${{ runner.os }}-
       - name: Prepare the Minecraft jars (Loom sets them up while configuring the project)
         run: ./gradlew --quiet help
+      - name: Install the Python tools (the sound probe measures with numpy and reads OGG files)
+        run: pip install --quiet -r tools/requirements.txt
+      - name: Download the game's assets (only when the request asks about the recorded sounds)
+        env:
+          REQUEST: ${{ inputs.request }}
+        run: |
+          if [ -n "${REQUEST}" ]; then
+            asked=$(printf '%s\n' "${REQUEST}" | tr ';' '\n')
+          else
+            asked=$(cat tools/ci/api-probe.txt)
+          fi
+          if printf '%s\n' "${asked}" | grep -Eq '^[[:space:]]*sounds([[:space:]]|$)'; then
+            ./gradlew --quiet downloadAssets
+          fi
       - name: Print the requested signatures and files
         env:
           REQUEST: ${{ inputs.request }}
