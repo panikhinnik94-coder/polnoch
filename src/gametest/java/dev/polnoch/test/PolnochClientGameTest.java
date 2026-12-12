@@ -814,7 +814,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-gear-night-vision");
-		server.runCommand("polnoch gear battery " + me + " 8");
+		server.runCommand("polnoch gear battery " + me + " 4");
 		context.waitFor(client -> ClientGear.state(client.player).flicker(), TIMEOUT_TICKS);
 		context.waitTicks(4);
 		context.takeScreenshot("polnoch-" + variant + "-gear-night-vision-low");
@@ -1501,7 +1501,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> ScreenEffects.applied() && ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-nv");
-		server.runCommand("polnoch gear battery " + me + " 8");
+		server.runCommand("polnoch gear battery " + me + " 4");
 		context.waitFor(client -> ClientGear.state(client.player).flicker(), TIMEOUT_TICKS);
 		context.waitFor(client -> FxParams.get(FxParams.NIGHT, 1) > 0.5F && FxParams.get(FxParams.NIGHT, 2) < 0.5F, TIMEOUT_TICKS);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-nv-low");
