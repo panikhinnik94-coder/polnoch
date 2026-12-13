@@ -1748,14 +1748,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		MusicDirector.Layer downed = MusicDirector.Layer.DOWNED;
 		teleport(server, dimension, corridor, -90.0F, 4.0F);
 
-		// The announcer opens the trial (the script's own `say`): the line on the air, its subtitle under the plate of the
-		// broadcast, the music a step back under the voice. The listener is in the corridor by then (the ears follow the
-		// camera a frame or two after a teleport): the frame names its echo. Nothing else is on the screen: what was said
-		// as the round before ended (the part before this one finished seconds ago) went with that round.
+		// The announcer opens the trial (the script's own `say`): the line on the air as text under the plate of the
+		// broadcast, the music a step back as it comes (for two seconds: nobody speaks since 0.4.4, so the music has no
+		// voice to make room for — the dip only draws the eye). The listener is in the corridor by then (the ears follow
+		// the camera a frame or two after a teleport): the frame names its echo. The frame is of the first line, which
+		// stays as long as it takes to read. Nothing else is on the screen: what was said as the round before ended (the
+		// part before this one finished seconds ago) went with that round.
 		String intro = "announcer.white_hospital.scene_intro_speaker";
-		awaitSound(context, "the announcer opens the trial, alone on the screen, and the music steps back", client -> ClientVoice.onAir()
-				&& MusicDirector.duck() < 0.65F && ClientAcoustics.room().equals("room_corridor_b_main")
-				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().startsWith(intro) && subtitle.entity() < 0)
+		awaitSound(context, "the announcer opens the trial, alone on the screen, and the music stepped back", client -> MusicDirector.deepestDuck() < 0.65F
+				&& ClientAcoustics.room().equals("room_corridor_b_main")
+				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals(intro + "1") && subtitle.entity() < 0)
 				&& ClientVoice.subtitles().stream().allMatch(subtitle -> subtitle.line().startsWith(intro)));
 		server.runCommand("title @a clear");
 		context.waitTicks(2);

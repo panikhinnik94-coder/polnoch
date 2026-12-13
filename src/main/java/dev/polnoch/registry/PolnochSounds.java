@@ -16,7 +16,8 @@ import dev.polnoch.sound.SoundCatalog;
  * Sound events of the mod. Stage 8 registered the sounds the enemies' animations play; since stage 10 every sound of
  * the mod is its own ({@code tools/gen_sounds.py}) and listed in the catalog ({@link SoundCatalog}): each event is
  * registered with the range it is heard at, so the server sends it to exactly those who can hear it and the client
- * fades it over the same distance ({@code attenuation_distance} of sounds.json). A voice line is an event per variant.
+ * fades it over the same distance ({@code attenuation_distance} of sounds.json). A wordless line of an enemy is an event
+ * per variant; a line of text has no sound of its own — it plays a carrier of its speaker, an event of the catalog.
  * The code names the events through {@code dev.polnoch.sound.Sfx}.
  */
 public final class PolnochSounds {
@@ -59,6 +60,10 @@ public final class PolnochSounds {
 		}
 
 		for (SoundCatalog.Line line : SoundCatalog.lines()) {
+			if (!line.ownEvents()) {
+				continue;
+			}
+
 			float reach = SoundCatalog.speakerOf(line).reach();
 
 			for (int variant = 0; variant < line.variants(); variant++) {

@@ -7,7 +7,7 @@
 `.github/workflows/ci.yml` на каждый пуш (кроме веток `probe/**`), три job:
 
 1. **build** — проверка обёртки Gradle; `tools/gen_textures.py --check`, `tools/gen_models.py --check`, с этапа 8 — `tools/gen_entities.py --check` (модели, текстуры и анимации врагов; превью каждой модели и её анимаций — в лог), `tools/gen_maps.py --check` и `tools/check_lang.py`;
-   с этапа 12 — `tools/test_maps.py` (тесты инструментов карт); с этапа 10 — `tools/gen_sounds.py --check` (звуки: каждый файл на месте, громкость своего вида, заново отрендеренный звук совпадает с файлом; лист «шесть слоёв музыки и шесть акцентов» — в лог) и `tools/test_sounds.py` (тесты звуковых инструментов); `./gradlew build`
+   с этапа 12 — `tools/test_maps.py` (тесты инструментов карт); с этапа 10 — `tools/gen_sounds.py --check` (звуки: каждый файл на месте, громкость своего вида, заново отрендеренный звук совпадает с файлом, каждый звук собран из записей, каждая запись нужна; лист «шесть слоёв музыки и шесть акцентов» — в лог) и `tools/test_sounds.py` (тесты звуковых инструментов), с v0.4.4 перед ними — `tools/import_sound_sources.py --check` (записи — те, что в индексе, все CC0, `CREDITS.md` сходится); `./gradlew build`
    (компиляция и серверные GameTest с JUnit-отчётом); `tools/check_logs.py` по логу GameTest; с этапа 12 — сводка ночного
    прогона сборки (`tools/nightly_report.py --expect 3`: один сид флигеля в каждой манере, в отчёт job); с этапа 22 —
    карты двух записанных раундов (прогон бота по корпусу, сид 7101, и тест бюджета тика, сид 2201): `tools/round_report.py`
@@ -30,7 +30,7 @@
 behavior_tree=2`); сервер GameTest — строки бюджета тика `Tick budget with 4 players and 10 enemies on
 polnoch:white_block` и (этап 15) `… on polnoch:white_hospital`, прогон бота по больнице (этап 15) `Bot run of
 polnoch:white_hospital: seed 15101, 1 bot` и (этап 12) итог ночного прогона `The night of polnoch:white_annex: 3
-rounds`; серверный пакет — `network protocol 16` (этап 10); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
+rounds`; серверный пакет — `network protocol 17` (v0.4.4; на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
 11 bodies, 15 models, 11 animation sets (0 problems)`; клиент — `Polnoch client gametest passed (variant prod|pack)`, с этапа 9 — `Polnoch post effects applied`, с этапа 10 — `Polnoch acoustics ready` (фильтр и реверберация OpenAL EFX завелись) и итог звуковой части теста `Sound (prod|pack): calm, the power, tension…`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.

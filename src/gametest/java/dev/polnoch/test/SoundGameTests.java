@@ -67,9 +67,10 @@ public class SoundGameTests {
 	private static final float EAST = -90.0F;
 
 	/**
-	 * «В каталоге звуков нет пропусков»: every event and every variant of every voice line is registered, a sound of the
-	 * world with the range the catalog gives it; the code's names ({@link Sfx}, the accents) all exist, and every sound of
-	 * the catalog has its constant.
+	 * «В каталоге звуков нет пропусков»: every event and every variant of every wordless line is registered, a sound of
+	 * the world with the range the catalog gives it; the code's names ({@link Sfx}, the accents) all exist, and every
+	 * sound of the catalog has its constant. «Никто не говорит»: a line with words has no sound of its own — it is text,
+	 * marked by a carrier of its speaker (the owner's playtest of 0.4.3: the speech is cut and does not come back).
 	 */
 	@GameTest
 	public void catalogIsRegistered(GameTestHelper helper) {
@@ -87,12 +88,24 @@ public class SoundGameTests {
 			helper.assertTrue(speaker != null, "line " + line.id() + " has a speaker");
 			helper.assertTrue(speaker.positional() == speaker.reach() > 0.0F, "a voice with a place carries a distance: " + speaker.id());
 
+			// Words are text: what is heard with them is a carrier, an event of the catalog. A sound of a throat is its own.
+			helper.assertTrue(line.words() != line.ownEvents(), "line " + line.id() + ": words have no sound of their own, a wordless line has");
+			line.sound().ifPresent(sound -> helper.assertTrue(SoundCatalog.event(sound).isPresent(),
+					"line " + line.id() + " is marked by a sound of the catalog: " + sound));
+
 			for (int variant = 0; variant < line.variants(); variant++) {
 				String name = line.event(variant);
 				SoundEvent registered = BuiltInRegistries.SOUND_EVENT.getOptional(Polnoch.id(name))
 						.orElseThrow(() -> helper.assertionException("voice event " + name + " is not registered"));
-				helper.assertValueEqual(registered.fixedRange().orElse(0.0F), speaker.reach(), "how far " + name + " carries");
-				helper.assertTrue(line.ticks().get(variant) > 0, name + " has a length");
+
+				if (line.ownEvents()) {
+					helper.assertValueEqual(registered.fixedRange().orElse(0.0F), speaker.reach(), "how far " + name + " carries");
+				}
+
+				helper.assertTrue(line.ticks().get(variant) > 0, line.id() + " lasts");
+				int heard = SoundCatalog.heardTicks(line, variant);
+				helper.assertTrue(heard > 0 && (line.ownEvents() ? heard == line.ticks().get(variant) : heard < line.ticks().get(variant)),
+						line.id() + ": what is heard is the whole of a wordless line and less than the reading of a line of text: " + heard);
 			}
 		}
 
@@ -150,11 +163,14 @@ public class SoundGameTests {
 			helper.assertTrue(SoundCatalog.lines().stream().anyMatch(line -> line.speaker().equals(voice)), kind + " has lines");
 		}
 
-		helper.assertTrue(SoundCatalog.line("orderly.spotted").map(line -> line.variants() >= 3 && line.speech()).orElse(false),
-				"the orderly shouts «Нашёл!» in several ways");
-		helper.assertTrue(SoundCatalog.line("brute.spotted").map(line -> !line.speech()).orElse(false), "the brute has no words");
-		helper.assertValueEqual(PolnochSounds.count(), SoundCatalog.events().size() + SoundCatalog.lines().stream().mapToInt(SoundCatalog.Line::variants).sum(),
-				"every event of the catalog and every variant of every line is one sound event");
+		helper.assertTrue(SoundCatalog.line("orderly.spotted").map(line -> line.variants() >= 3 && !line.words()).orElse(false),
+				"the orderly cries out in several ways, and without words");
+		helper.assertTrue(SoundCatalog.line("brute.spotted").map(line -> !line.words()).orElse(false), "the brute has no words");
+		helper.assertTrue(SoundCatalog.line("announcer.white_hospital.hint").map(line -> line.words() && line.sound().isPresent()).orElse(false),
+				"the announcer's line is text with a carrier");
+		helper.assertValueEqual(PolnochSounds.count(), SoundCatalog.events().size()
+				+ SoundCatalog.lines().stream().filter(SoundCatalog.Line::ownEvents).mapToInt(SoundCatalog.Line::variants).sum(),
+				"every event of the catalog and every variant of every wordless line is one sound event");
 		helper.succeed();
 	}
 

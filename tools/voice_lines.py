@@ -1,121 +1,94 @@
-"""The voices of the mod (stage 10): who speaks, what they say, and how the speech is made.
+"""The voices of the mod (stage 10): who «speaks», what the line is, and what is heard with it.
 
-Speech is synthesized by espeak-ng (pip install -r tools/requirements-voice.txt: the package espeakng-loader carries the
-library and its Russian voice) and then put where it belongs: the announcer of «Полночный эфир» comes through studio
-equipment, the public address through a horn loudspeaker in a tiled corridor, the orderlies through a throat that is not
-quite a person's, «Шептун» in a whisper. The voices speak Russian, the language of the Institute; the subtitles are in
-the player's language (`ru` and `en` of every line).
+Nobody speaks. 0.4.3 read every line with a speech synthesizer, and the owner's playtest asked for it to be cut and never
+brought back («неслушабельно»); the mod has no actors, so since 0.4.4 there is no speech in it at all:
 
-A line has an id (`orderly.spotted`), a speaker and one or more variants. Each variant is a file
-(`sounds/voice/orderly/spotted_2.ogg`), a sound event (`polnoch:voice.orderly.spotted.2`) and a text
-(`voice.polnoch.orderly.spotted.2`). Lines of a trial's script are played by the action `say`; the lines of the enemies
-are their cues (`<voice>.<cue>`), played by the round when an enemy changes what it does. Wordless sounds of an enemy
-(a growl, clicks, a hiss) are lines too — made by tools/sound_designs.py, without subtitles of speech.
+- a line of the script — the announcer of «Полночный эфир», the public address, the loudspeaker of the proving ground,
+  what Доктор Шелест says in his scenes — is a line of TEXT: it comes into the transcript under the plate «ЭФИР» and
+  into the chat, and a short sound of its speaker marks it (`Speaker.carrier`: the studio coming on the air, a horn
+  loudspeaker waking in a corridor, the doctor's breath). It stays on the screen for as long as it takes to read;
+- what an enemy does with its throat when it changes what it is doing is a sound without words, made of recordings of
+  people and animals (tools/sound_sources): a breath, a grunt, a growl, a knock on a pipe. Its caption says what it
+  means — «Санитар что-то услышал».
 
-tools/gen_sounds.py --voice renders the lines; the manifest remembers what each file was made from (`fingerprint`), so
---check notices a text that changed without its sound.
+A line has an id (`orderly.spotted`, `announcer.white_block.hint`), a speaker and one or more variants. A variant of a
+wordless line is a file (`sounds/voice/orderly/spotted_2.ogg`) and a sound event (`polnoch:voice.orderly.spotted.2`);
+every variant has its text (`voice.polnoch.orderly.spotted.2`). The script plays its lines with the action `say`; the
+lines of the enemies are their cues (`<voice>.<cue>`), played by the round when an enemy changes what it does.
 """
 
 from __future__ import annotations
 
-import ctypes
-import fnmatch
-import hashlib
+import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Callable
 
 import numpy as np
 
 import soundlib as sl
-from soundlib import samples
-
-RATE = 22050  # the files of speech: nothing of a loudspeaker's voice lives above 8 kHz
-QUALITY = 0.3  # of the Vorbis encoder: speech through a loudspeaker does not need more
-# Raise this when the way speech is made changes: every voice file is then stale until it is rendered again.
-ENGINE = "espeak-ng · voice chain 1"
+from sound_designs import S, add, growl, hall, of, peak, room, weight
 
 
 @dataclass(frozen=True)
 class Speaker:
     """
-    Who speaks.
+    Who a line belongs to.
 
-    ru, en      the name in subtitles
-    reach       how far the voice carries, blocks; 0 — it is not in the world (the announcer speaks in everyone's ear)
-    positional  the voice comes from the enemy that speaks
-    voice       the espeak-ng voice
-    speed       words a minute
-    pitch       0–99
-    chain       what the speech goes through (CHAINS)
+    ru, en      the name in the transcript
+    reach       how far the voice carries, blocks; 0 — it is not in the world (the announcer is on everyone's screen)
+    positional  the voice comes from the enemy that makes it
+    carrier     the sound event that marks a line of text of this speaker; None — the speaker has no lines of text
     """
 
     ru: str
     en: str
     reach: float
     positional: bool
-    voice: str = "ru"
-    speed: int = 150
-    pitch: int = 40
-    chain: str = "studio"
+    carrier: str | None = None
 
 
 @dataclass(frozen=True)
 class Line:
     """
-    A voice line.
+    A line.
 
     id      `<speaker or voice set>.<what>`
-    speaker who says it
-    texts   its variants: (ru, en) — what the subtitles show
-    say     what the synthesizer reads instead of `ru`, by variant, where the written text is not how it is said
-            («ПКМ», «№ 1», «лестница Б»)
-    make    for a wordless line: draws variant n (rng, variant) instead of speech
-    speech  whether it has words (and so subtitles of speech)
-    kind    how loud its files are made (soundlib.LOUDNESS): speech is «voice», a roar is «loud»
+    speaker whose it is
+    texts   its variants: (ru, en) — the words of a line of text, or what a wordless sound means
+    make    for a wordless line: draws variant n (rng, variant); None — a line of text
+    kind    how loud the files of a wordless line are made (soundlib.LOUDNESS)
     """
 
     id: str
     speaker: str
     texts: tuple[tuple[str, str], ...]
-    say: tuple[str | None, ...] = ()
     make: Callable | None = None
-    speech: bool = True
-    kind: str = "voice"
+    kind: str = "mid"
+
+    @property
+    def words(self) -> bool:
+        """Whether it is a line of text (and so has no sound of its own)."""
+        return self.make is None
 
 
 SPEAKERS: dict[str, Speaker] = {
-    "announcer": Speaker("Диктор", "Announcer", 0.0, False, "ru", 158, 46, "studio"),
-    "pa": Speaker("Громкая связь", "Public address", 0.0, False, "ru+f2", 140, 55, "horn"),
-    "polygon": Speaker("Динамик", "Speaker", 0.0, False, "ru+m2", 150, 38, "box"),
-    "shelest": Speaker("Доктор Шелест", "Doctor Shelest", 32.0, True, "ru+m7", 122, 22, "doctor"),
-    "orderly": Speaker("Санитар", "Orderly", 24.0, True, "ru+m3", 160, 34, "orderly"),
-    "whisperer": Speaker("Шептун", "Whisperer", 12.0, True, "ru+whisper", 120, 40, "whisper"),
+    "announcer": Speaker("Диктор", "Announcer", 0.0, False, "air.announcer"),
+    "pa": Speaker("Громкая связь", "Public address", 0.0, False, "air.pa"),
+    "polygon": Speaker("Динамик", "Speaker", 0.0, False, "air.polygon"),
+    "shelest": Speaker("Доктор Шелест", "Doctor Shelest", 32.0, True, "air.shelest"),
+    "orderly": Speaker("Санитар", "Orderly", 24.0, True),
+    "whisperer": Speaker("Шептун", "Whisperer", 12.0, True),
     "brute": Speaker("Громила", "Brute", 28.0, True),
     "listener": Speaker("Слухач", "Listener", 24.0, True),
     "crawler": Speaker("Ползун", "Crawler", 20.0, True),
 }
 
-# How the written word is said where the synthesizer would spell it out.
-SPOKEN = (
-    ("ПКМ", "правую кнопку мыши"),
-    ("№ 1", "номер один"),
-    ("№ 2", "номер два"),
-    ("лестница Б", "лестница бэ"),
-    ("лестницу Б", "лестницу бэ"),
-    ("лестницы Б", "лестницы бэ"),
-    ("лестница А", "лестница а"),
-    ("электрощитовая", "электро щитовая"),
-    ("„", ""),
-    ("“", ""),
-    ("…", "."),
-)
+# How long a line of text stays: a moment to notice it, then as fast as subtitles are read, within sane bounds.
+READ_LEAD, READ_SPEED, READ_MIN, READ_MAX = 1.2, 17.0, 3.0, 14.0
 
 
-def spoken(text: str) -> str:
-    for written, said in SPOKEN:
-        text = text.replace(written, said)
-    return text
+def reading_seconds(ru: str, en: str) -> float:
+    return min(READ_MAX, max(READ_MIN, READ_LEAD + max(len(ru), len(en)) / READ_SPEED))
 
 
 # --- The script of the trials ----------------------------------------------------------------------------------
@@ -246,116 +219,323 @@ SCRIPT = scripted((
 ))
 
 
-# --- What the enemies say --------------------------------------------------------------------------------------
+# --- What marks a line of text ---------------------------------------------------------------------------------
 
-def cues(voice: str, table: dict[str, tuple[tuple[str, str], ...]]) -> list[Line]:
-    return [Line(f"{voice}.{cue}", voice, texts) for cue, texts in table.items()]
+def air_announcer(rng, variant):
+    """The studio comes on the air: the key of a microphone, and for a moment the room behind it."""
+    line = sl.bandpass(S("em/mic", 0.0, start=1.0 + variant, length=0.55, tail=0.3), 250.0, 5200.0)
+    return sl.mix(S(of(variant, "hand/switch_b", "hand/switch_3", "hand/switch_6"), -6.0), (peak(line, -14.0), 0.03), (weight(-2.0, -14.0), 0.0))
+
+
+def air_pa(rng, variant):
+    """A horn loudspeaker wakes somewhere down a tiled corridor: the relay, a crackle, the line humming."""
+    line = sl.mix(S("static/needle_drop", 0.0, start=0.3 + 0.4 * variant, length=0.7, tail=0.3), peak(S("em/room_1", 0.0, start=1.0 + variant, length=0.7, tail=0.3), -18.0))
+    spoken = sl.speaker(line, rng, 380.0, 3000.0, 3.0, hiss=0.006, hum=0.0, peak=1500.0)
+    return sl.reverb(sl.mix(S("hand/switch_a", -6.0, -6.0), (spoken, 0.03)), 1.8, 0.5, rng, bright=0.4, predelay=0.04, size=2.0)
+
+
+def air_polygon(rng, variant):
+    """The small loudspeaker box on a wall of the proving ground clicks on."""
+    line = sl.speaker(S("static/crackle", 0.0, start=0.8 + variant, length=0.45, tail=0.2), rng, 450.0, 2800.0, 2.5, hiss=0.008, hum=0.0, peak=1300.0)
+    return sl.reverb(sl.mix(S(of(variant, "hand/switch_2", "hand/switch_5"), -2.0, -3.0), (line, 0.02)), 0.8, 0.3, rng, bright=0.5, size=0.9)
+
+
+def air_shelest(rng, variant):
+    """Доктор Шелест is about to say something: a slow breath in through the nose, a page turned."""
+    breath = S(of(variant, "breath/slow_a", "breath/slow_b", "breath/slow_a"), -5.0, start=of(variant, 1.99, 1.93, 3.76), length=1.5, tail=0.5)
+    return room(sl.mix(breath, (S(f"paper/book_flip_{variant + 1}", -3.0, -10.0), 0.9)), rng, 0.6, 0.2)
+
+
+add("air.announcer", air_announcer, "soft", 3, 1.0, 0.0, "Строка эфира", "A line on the air")
+add("air.pa", air_pa, "mid", 3, 0.8, 0.0, "Громкая связь", "The public address")
+add("air.polygon", air_polygon, "soft", 2, 1.0, 0.0, "Динамик на стене", "The loudspeaker on the wall")
+add("air.shelest", air_shelest, "mid", 3, 1.0, 32.0, "Доктор Шелест говорит", "Doctor Shelest speaks")
+
+
+# --- What the enemies' throats do -------------------------------------------------------------------------------
+
+def breath(name: str, start: float, length: float, pitch: float = -3.0, gain: float = 0.0, tail: float = 0.25) -> np.ndarray:
+    """A stretch of somebody's breathing, a little slower than it was."""
+    return S(f"breath/{name}", pitch, gain, start=start, length=length, tail=tail)
+
+
+def knocks(rng: np.random.Generator, count: int, pitch: float, gap: float, name: str, start: float) -> np.ndarray:
+    """Somebody knocks on a water pipe with something hard, and the pipe carries it through the building."""
+    parts, at = [], 0.0
+    for i in range(count):
+        parts.append((S(name, pitch + float(rng.uniform(-0.15, 0.15)), float(rng.uniform(-3.0, 0.0)), start=start, length=0.9, tail=0.5), at))
+        at += gap * float(rng.uniform(0.92, 1.08))
+    return hall(sl.lowpass(sl.mix(*parts), 3800.0), rng, 1.8, 0.35)
+
+
+def orderly_idle(rng, variant):
+    name, start, length = of(variant, ("slow_a", 0.83, 0.75), ("slow_a", 1.99, 1.5), ("slow_b", 1.93, 1.55), ("slow_a", 3.76, 1.35))
+    return room(breath(name, start, length, -4.0), rng, 0.4, 0.15)
+
+
+def orderly_alert(rng, variant):
+    return room(S(f"man/huh_{of(variant, 1, 3, 5, 7)}", -4.0), rng, 0.4, 0.15)
+
+
+def orderly_investigate(rng, variant):
+    return room(sl.mix(S(f"throat/grunt_{of(variant, 1, 4, 6)}", -3.0), (S("throat/nose", -5.0, -6.0), 0.75)), rng, 0.4, 0.15)
+
+
+def orderly_spotted(rng, variant):
+    shout = of(variant, S("man/scream_1", -5.0, length=0.8, tail=0.3), S("man/scream_2", -6.0, length=0.85, tail=0.3),
+               sl.mix(S("man/die_4", -5.0), (S("man/hurt_2", -6.0, -3.0), 0.1)), sl.mix(S("man/huh_3", -7.0), (S("man/die_2", -7.0, -3.0), 0.1)))
+    return hall(sl.saturate(sl.mix(shout, (S("throat/grunt_7", -5.0, -8.0), 0.02)), 1.6), rng, 1.2, 0.22)
+
+
+def orderly_chase(rng, variant):
+    name, start, length = of(variant, ("sport", 0.1, 1.15), ("heavy_c", 0.4, 1.15), ("sport", 1.32, 1.05), ("heavy_c", 2.6, 1.15))
+    run = breath(name, start, length, -3.0, tail=0.15)
+    return room(sl.mix(run, (S(f"man/hurt_{(4, 5)[variant % 2]}", -5.0, -7.0), of(variant, 0.5, 0.1, 0.7, 0.3))), rng, 0.4, 0.15)
+
+
+def orderly_lost(rng, variant):
+    out = of(variant, breath("heavy_a", 1.82, 1.0, -4.0), breath("heavy_a", 3.41, 1.2, -4.0), breath("heavy_b", 2.46, 0.75, -4.0))
+    return room(sl.mix(S(f"throat/grunt_{of(variant, 2, 8, 9)}", -5.0, -3.0), (out, 0.35)), rng, 0.4, 0.15)
+
+
+def orderly_search(rng, variant):
+    name, start, length = of(variant, ("long_a", 0.57, 1.7), ("long_b", 0.07, 1.7), ("heavy_b", 0.17, 1.6), ("heavy_b", 3.38, 1.5))
+    return room(breath(name, start, length, -4.0, tail=0.4), rng, 0.4, 0.15)
+
+
+def orderly_hiding_search(rng, variant):
+    sniff = S("throat/nose", -5.0 - variant)
+    return room(sl.mix(sniff, (sniff * 0.8, 0.38), (sniff * 0.9, 0.8), (S("throat/breath", -6.0, -4.0), 1.25)), rng, 0.4, 0.15)
+
+
+def orderly_found(rng, variant):
+    """A laugh, slowed until it is not funny."""
+    chuckle = of(variant, S("laugh/male", -8.0, start=0.03, length=1.6, tail=0.3), S("laugh/male", -9.0, start=2.0, length=1.7, tail=0.4))
+    return room(chuckle, rng, 0.5, 0.18)
+
+
+def orderly_give_up(rng, variant):
+    return room(breath(*of(variant, ("heavy_b", 0.17, 1.5), ("long_a", 0.57, 1.5), ("long_b", 0.07, 1.4)), -2.0, -2.0, tail=0.7), rng, 0.4, 0.15)
+
+
+def orderly_grab(rng, variant):
+    return room(sl.saturate(sl.mix(S(of(variant, "man/attack_3", "man/die_3"), -5.0), (S(f"throat/grunt_{of(variant, 9, 2)}", -5.0), 0.08)), 1.5), rng, 0.4, 0.15)
+
+
+def orderly_stunned(rng, variant):
+    return room(S(of(variant, "man/hurt_1", "man/die_1"), -3.0), rng, 0.4, 0.15)
+
+
+def orderly_roll_call(rng, variant):
+    return knocks(rng, 3, -5.0 - variant, 0.42, "metal/vs_hit_9", 0.075)
+
+
+def orderly_roll_answer(rng, variant):
+    return knocks(rng, 2, -1.0 - variant, 0.3, "metal/vs_hit_13", 0.065)
+
+
+def rustle(variant: int, length: float = 1.3, gain: float = 0.0) -> np.ndarray:
+    return S(of(variant, "paper/page_1", "paper/page_2", "paper/page_3", "paper/riffle_2"), -3.0, gain, start=of(variant, 0.3, 0.5, 0.2, 0.1), length=length, tail=0.3)
+
+
+def shelest_idle(rng, variant):
+    return room(sl.mix(rustle(variant), (breath("slow_b", 1.93, 1.4, -6.0, -8.0), 0.3)), rng, 0.6, 0.2)
+
+
+def shelest_alert(rng, variant):
+    """The pages stop."""
+    return room(sl.mix(S(of(variant, "paper/book_close", "paper/lid_snap", "paper/book_place_1"), -3.0), (breath("long_a", 0.0, 0.5, -6.0, -6.0), 0.25)), rng, 0.6, 0.2)
+
+
+def shelest_investigate(rng, variant):
+    tap = S(f"paper/pencil_{variant + 1}", -3.0)
+    return room(sl.mix(tap, (tap * 0.8, 0.5), (tap * 0.9, 0.95)), rng, 0.6, 0.2)
+
+
+def shelest_spotted(rng, variant):
+    """A long breath drawn in, far too calm."""
+    name, start, pitch = of(variant, ("long_a", 0.56, -5.0), ("long_b", 0.06, -6.0), ("slow_a", 1.99, -4.0))
+    return hall(sl.mix(sl.fade(breath(name, start, 1.6, pitch, tail=0.5), 0.15, 0.0), (rustle(variant, 0.6, -10.0), 0.0)), rng, 1.2, 0.22)
+
+
+def shelest_chase(rng, variant):
+    return room(S("laugh/male", -11.0, start=of(variant, 2.0, 0.03, 2.9), length=1.8, tail=0.5), rng, 0.6, 0.2)
+
+
+def shelest_lost(rng, variant):
+    return room(of(variant, S("cough/short", -6.0, start=0.05, length=0.7, tail=0.2), S("cough/sick", -6.0, start=0.08, length=1.1, tail=0.3)), rng, 0.6, 0.2)
+
+
+def shelest_search(rng, variant):
+    tap = S(f"paper/tap_{variant % 2 + 1}", -4.0, length=0.3)
+    return room(sl.mix(tap, (tap * 0.8, 0.6), (tap, 1.2), (breath("slow_a", 1.99, 1.4, -6.0, -6.0), 0.2)), rng, 0.6, 0.2)
+
+
+def shelest_hiding_search(rng, variant):
+    sniff = S("throat/nose", -8.0)
+    return room(sl.mix(S(f"cloth/move_{variant + 1}", -6.0), (sniff, 0.5), (sniff * 0.8, 1.0)), rng, 0.6, 0.2)
+
+
+def shelest_found(rng, variant):
+    return room(sl.mix(S("laugh/male", -11.0, start=of(variant, 0.03, 2.0), length=1.3, tail=0.4), (S("paper/book_close", -4.0, -6.0), 1.25)), rng, 0.6, 0.2)
+
+
+def shelest_give_up(rng, variant):
+    return room(sl.mix(breath(of(variant, "long_b", "long_a"), of(variant, 0.07, 0.57), 1.9, -6.0, tail=0.8), (rustle(variant + 1, 0.8, -8.0), 1.2)), rng, 0.6, 0.2)
+
+
+def shelest_breaker(rng, variant):
+    return room(S(f"throat/grunt_{of(variant, 8, 3)}", -8.0), rng, 0.6, 0.2)
+
+
+def shelest_grab(rng, variant):
+    """«Тише»: a hush through the teeth."""
+    hush = sl.bandpass(S("air/hiss_1", 0.0, start=0.05, length=1.3, tail=0.6), 1800.0, 7500.0)
+    hush = hush * sl.env_points(len(hush), [(0, 0), (0.12, 1), (0.7, 0.7), (1.3, 0)])
+    return room(sl.mix(hush, (S("throat/breath", -7.0, -6.0), of(variant, 1.0, 0.0))), rng, 0.6, 0.2)
+
+
+def whisperer_whisper(rng, variant):
+    """Breath right behind the ear, and its own echo a step behind it."""
+    name, start, pitch = of(variant, ("female", 0.2, 2.0), ("woman", 0.0, 0.0), ("girl", 1.0, -2.0), ("female", 2.6, 0.0), ("woman", 2.4, 2.0))
+    voice = sl.fade(sl.highpass(breath(name, start, 1.5, pitch, tail=0.5), 700.0), 0.1, 0.0)
+    late = np.concatenate([np.zeros(sl.samples(0.09)), voice * 0.3])
+    return sl.reverb(sl.mix(voice, late), 1.0, 0.3, rng, bright=0.7, size=1.0)
+
+
+def whisperer_steal(rng, variant):
+    out = sl.highpass(breath("woman", of(variant, 0.0, 1.6), 0.8, 2.0, tail=0.35), 500.0)
+    return sl.reverb(sl.mix(S(of(variant, "air/swish_4", "air/slash"), -2.0, -3.0), (peak(out, -2.0), 0.12)), 1.0, 0.3, rng, bright=0.7, size=1.0)
+
+
+def pig(name: str, start: float, length: float, pitch: float = -9.0, gain: float = 0.0) -> np.ndarray:
+    """A boar, slowed until it stands as high as a doorway."""
+    return S(f"beast/{name}", pitch, gain, start=start, length=length, tail=0.2)
+
+
+def brute_alert(rng, variant):
+    return room(sl.mix(pig("pig_snort", of(variant, 0.2, 0.71, 2.73), 0.55, -9.0), weight(-6.0, -8.0)), rng, 0.5, 0.2)
+
+
+def brute_roar(rng, variant):
+    body = sl.mix(pig("pig_scream", 0.0, 1.5, -13.0 + variant), (S("beast/growl_2", -4.0, -4.0, start=0.2, length=1.5, tail=0.5), 0.05),
+                  (S("man/scream_1", -12.0, -6.0, length=1.5, tail=0.5), 0.0), weight(-7.0, -4.0, hard=True))
+    return hall(sl.saturate(body, 2.0), rng, 1.4, 0.3)
+
+
+def brute_chase(rng, variant):
+    return room(sl.mix(growl(rng, 1.0, variant, -7.0), (pig("pig_d", of(variant, 0.74, 2.36, 3.05), 0.5, -10.0, -4.0), 0.35)), rng, 0.5, 0.2)
+
+
+def brute_lost(rng, variant):
+    return room(sl.mix(pig("pig_snort", of(variant, 3.44, 4.44), 0.55, -11.0), (breath("heavy_a", 1.82, 0.9, -9.0, -4.0), 0.3)), rng, 0.5, 0.2)
+
+
+def brute_stunned(rng, variant):
+    return hall(pig(of(variant, "pig_squeal_a", "pig_squeal_c"), of(variant, 0.0, 0.62), 1.2, -11.0), rng, 1.2, 0.25)
+
+
+def listener_clicks(count: int, gap: float, stretch: float):
+    def make(rng, variant):
+        parts, at, step = [], 0.0, gap * (1.0 + 0.08 * variant)
+        for i in range(count):
+            click = sl.mix(S("perc/wood_click_pp_1", 5.0 - 0.4 * (i % 5), length=0.06), S("perc/claves_pp1", 1.0, -8.0, length=0.05))
+            parts.append((click * float(rng.uniform(0.75, 1.0)), at))
+            at += step
+            step *= stretch
+        return room(sl.mix(*parts), rng, 0.6, 0.25)
+    return make
+
+
+def listener_spotted(rng, variant):
+    """The clicks run together into a rattle: a ratchet is the same sound."""
+    rattle = S("perc/ratchet1_fast", of(variant, -4.0, -6.0), start=0.3, length=1.1, tail=0.2)
+    return hall(sl.mix(rattle * sl.env_points(len(rattle), [(0, 0.4), (0.25, 1), (1.1, 0.6)]), (S("throat/grunt_3", -6.0, -8.0), 0.0)), rng, 1.0, 0.22)
+
+
+def crawler_alert(rng, variant):
+    spit = S("beast/cat_attack", -7.0 + variant, start=0.14, length=0.6, tail=0.2)
+    return room(sl.mix(spit, (S("air/hiss_2", -5.0, -8.0, length=0.6, tail=0.3), 0.05)), rng, 0.5, 0.2)
+
+
+def crawler_spotted(rng, variant):
+    """A cat that means it, slowed: a screech with a throat behind it."""
+    yowl = S(of(variant, "beast/cat_mad_c", "beast/cat_mad_b"), -6.0, start=of(variant, 1.25, 2.41), length=of(variant, 1.0, 0.8), tail=0.2)
+    return hall(sl.saturate(sl.mix(yowl, (S("beast/cat_attack", -9.0, -4.0, start=0.14, length=0.5, tail=0.15), 0.0)), 1.8), rng, 1.1, 0.25)
+
+
+def crawler_flee(rng, variant):
+    whine = S("beast/cat_howl", -5.0, start=of(variant, 0.9, 2.0), length=0.9, tail=0.4)
+    return room(sl.mix(S("air/hiss_2", -6.0, -3.0, length=0.7, tail=0.3), (whine * sl.db(-4.0), 0.1)), rng, 0.5, 0.2)
+
+
+def sounds(voice: str, table: dict[str, tuple[Callable, int, str, str, str]]) -> list[Line]:
+    """The cues of an enemy's throat: cue → (what draws it, how many variants, how loud, what it means in ru and en)."""
+    return [Line(f"{voice}.{cue}", voice, tuple((ru, en) for _ in range(variants)), make, kind) for cue, (make, variants, kind, ru, en) in table.items()]
 
 
 # The cues of an enemy's voice: what the round plays when the enemy changes what it does (RoundSound, EnemyCue).
-ORDERLY = cues("orderly", {
-    "idle": (("Тихий час… тихий час…", "Quiet hour… quiet hour…"), ("Все по палатам. Все по палатам.", "Everyone to the wards. Everyone to the wards."),
-             ("Режим есть режим.", "Rules are rules."), ("Никого. Пока никого.", "No one. No one yet."),
-             ("Свет не жечь. Не шуметь.", "No lights. No noise."), ("Кто не спит — тот нарушает.", "Whoever is awake is out of line.")),
-    "alert": (("Кто здесь?", "Who's there?"), ("Что это было?", "What was that?"), ("Слышу.", "I hear you."), ("Шаги?..", "Footsteps?..")),
-    "investigate": (("Проверю.", "I'll check."), ("Сейчас посмотрим.", "Let's have a look."), ("Иду, иду.", "Coming, coming.")),
-    "spotted": (("Нашёл!", "Found one!"), ("Вот он!", "There!"), ("Стоять!", "Stop right there!"), ("Нарушитель!", "Out of bed!")),
-    "chase": (("Не уйдёшь!", "You won't get away!"), ("Стой, кому говорю!", "Stop, I said!"), ("Назад в палату!", "Back to your ward!"),
-              ("Держи его!", "Get him!")),
-    "lost": (("Где он?..", "Where did he go?.."), ("Ушёл…", "Gone…"), ("Только что был здесь.", "He was right here.")),
-    "search": (("Вылезай. Хуже будет.", "Come out. It only gets worse."), ("Я знаю, ты рядом.", "I know you are close."),
-               ("Тихо как… слишком тихо.", "So quiet… too quiet."), ("Далеко не ушёл.", "He can't be far.")),
-    "hiding_search": (("А если тут?", "And in here?"), ("Шкафчики… проверим шкафчики.", "The lockers… let's check the lockers."),
-                      ("Под койкой смотрел?", "Looked under the cot yet?")),
-    "found": (("Вот ты где.", "There you are."), ("Попался.", "Got you.")),
-    "give_up": (("Показалось.", "Must have been nothing."), ("Никого. Возвращаюсь на пост.", "No one. Going back to my post."), ("Отбой.", "Stand down.")),
-    "grab": (("Попался!", "Got you!"), ("Держу!", "I've got him!")),
-    "stunned": (("А-а!..", "Argh!.."), ("Ох…", "Ugh…")),
-    "roll_call": (("Первый пост, ответьте.", "Post one, respond."), ("Второй пост, как у вас?", "Post two, how is it there?"),
-                  ("Посты, перекличка.", "All posts, roll call.")),
-    "roll_answer": (("Пост на месте. Тихо.", "Post in place. Quiet."), ("Чисто.", "Clear."), ("Без происшествий.", "Nothing to report.")),
+ORDERLY = sounds("orderly", {
+    "idle": (orderly_idle, 4, "soft", "Санитар сопит", "An orderly breathes through his nose"),
+    "alert": (orderly_alert, 4, "mid", "Санитар что-то услышал", "An orderly heard something"),
+    "investigate": (orderly_investigate, 3, "mid", "Санитар идёт проверить", "An orderly goes to check"),
+    "spotted": (orderly_spotted, 4, "loud", "Санитар кого-то увидел!", "An orderly has seen someone!"),
+    "chase": (orderly_chase, 4, "mid", "Санитар гонится", "An orderly gives chase"),
+    "lost": (orderly_lost, 3, "mid", "Санитар потерял след", "An orderly lost the trail"),
+    "search": (orderly_search, 4, "mid", "Санитар ищет рядом", "An orderly searches nearby"),
+    "hiding_search": (orderly_hiding_search, 3, "mid", "Санитар принюхивается к укрытиям", "An orderly sniffs at the hiding places"),
+    "found": (orderly_found, 2, "mid", "Санитар нашёл спрятавшегося", "An orderly found someone hiding"),
+    "give_up": (orderly_give_up, 3, "soft", "Санитар бросил искать", "An orderly gives up the search"),
+    "grab": (orderly_grab, 2, "loud", "Санитар хватает", "An orderly grabs"),
+    "stunned": (orderly_stunned, 2, "mid", "Санитар оглушён", "An orderly is stunned"),
+    "roll_call": (orderly_roll_call, 3, "mid", "Санитар стучит по трубе: перекличка", "An orderly knocks on a pipe: a roll call"),
+    "roll_answer": (orderly_roll_answer, 3, "mid", "Стук в ответ", "A knock answers"),
 })
 
-SHELEST = cues("shelest", {
-    "idle": (("Тише… тише…", "Hush… hush…"), ("Режим — лучшее лекарство.", "Routine is the best medicine."), ("Все должны спать.", "Everyone must sleep."),
-             ("Ночью не ходят.", "Nobody walks at night.")),
-    "alert": (("Кто не спит?", "Who is not asleep?"), ("Я слышу шаги.", "I hear footsteps."), ("Пациент?..", "A patient?..")),
-    "investigate": (("Посмотрим…", "Let us see…"), ("Сейчас проверим.", "We will check that.")),
-    "spotted": (("Пациент не в постели.", "A patient out of bed."), ("Вот вы где.", "There you are."), ("Вернитесь в палату.", "Go back to your ward.")),
-    "chase": (("Не бегайте. Вам вредно.", "Do not run. It is bad for you."), ("Процедуры ещё не окончены.", "The treatment is not over."),
-              ("Куда же вы?", "Where are you going?")),
-    "lost": (("Спрятались. Напрасно.", "Hiding. No use."), ("Я подожду.", "I can wait.")),
-    "search": (("Я только посмотрю.", "I will only have a look."), ("Свет всё покажет.", "The light will show everything."),
-               ("Откройте. Это обход.", "Open up. This is the round.")),
-    "hiding_search": (("Здесь?..", "In here?.."), ("Не дышите — так даже лучше.", "Hold your breath — all the better.")),
-    "found": (("Нашёлся.", "Found."), ("На процедуру.", "Time for your treatment.")),
-    "give_up": (("Покой. Тишина.", "Rest. Silence."), ("Спите.", "Sleep.")),
-    "breaker": (("Слишком ярко.", "Too bright."), ("Гасим свет.", "Lights out.")),
-    "grab": (("Спокойно. Это быстро.", "Easy now. It is quick."), ("Не дёргайтесь.", "Hold still.")),
+SHELEST = sounds("shelest", {
+    "idle": (shelest_idle, 4, "soft", "Доктор Шелест шелестит бумагами", "Doctor Shelest rustles his papers"),
+    "alert": (shelest_alert, 3, "mid", "Доктор Шелест прислушивается", "Doctor Shelest listens"),
+    "investigate": (shelest_investigate, 2, "mid", "Доктор Шелест идёт посмотреть", "Doctor Shelest goes to look"),
+    "spotted": (shelest_spotted, 3, "loud", "Доктор Шелест увидел пациента!", "Doctor Shelest has seen a patient!"),
+    "chase": (shelest_chase, 3, "mid", "Доктор Шелест идёт следом", "Doctor Shelest follows"),
+    "lost": (shelest_lost, 2, "mid", "Доктор Шелест потерял пациента", "Doctor Shelest lost his patient"),
+    "search": (shelest_search, 2, "mid", "Доктор Шелест ищет", "Doctor Shelest searches"),
+    "hiding_search": (shelest_hiding_search, 2, "mid", "Доктор Шелест осматривает укрытия", "Doctor Shelest looks into the hiding places"),
+    "found": (shelest_found, 2, "mid", "Доктор Шелест нашёл", "Doctor Shelest found one"),
+    "give_up": (shelest_give_up, 2, "soft", "Доктор Шелест уходит", "Doctor Shelest walks away"),
+    "breaker": (shelest_breaker, 2, "mid", "Доктор Шелест гасит свет", "Doctor Shelest puts the lights out"),
+    "grab": (shelest_grab, 2, "loud", "Доктор Шелест хватает", "Doctor Shelest grabs"),
 })
 
-WHISPERER = cues("whisperer", {
-    "whisper": (("Отдай…", "Give it here…"), ("Тише… тише…", "Hush… hush…"), ("Не оглядывайся…", "Don't look back…"), ("Ты один…", "You are alone…"),
-                ("Темнота… хорошо…", "Darkness… good…")),
-    "steal": (("Моё…", "Mine…"), ("Спасибо…", "Thank you…")),
+WHISPERER = sounds("whisperer", {
+    "whisper": (whisperer_whisper, 5, "soft", "Кто-то дышит за спиной", "Something breathes behind you"),
+    "steal": (whisperer_steal, 2, "mid", "Шептун что-то забрал", "The Whisperer took something"),
 })
 
+BRUTE = sounds("brute", {
+    "alert": (brute_alert, 3, "mid", "Громила ворчит: услышал", "The Brute grunts: it heard something"),
+    "spotted": (brute_roar, 2, "loud", "Громила ревёт: увидел!", "The Brute roars: it has seen someone!"),
+    "chase": (brute_chase, 3, "mid", "Громила гонится", "The Brute gives chase"),
+    "lost": (brute_lost, 2, "mid", "Громила сопит: потерял", "The Brute snorts: it lost the trail"),
+    "grab": (brute_roar, 2, "loud", "Громила хватает", "The Brute grabs"),
+    "stunned": (brute_stunned, 2, "mid", "Громила воет", "The Brute howls"),
+})
 
-def wordless() -> list[Line]:
-    """Sounds of a throat instead of words: «Громила», «Слухач», «Ползун»."""
-    import sound_designs as sd
+LISTENER = sounds("listener", {
+    "alert": (listener_clicks(5, 0.05, 1.15), 3, "mid", "Слухач щёлкает: услышал", "The Listener clicks: it heard something"),
+    "listen": (listener_clicks(7, 0.12, 1.3), 2, "mid", "Слухач замер и слушает", "The Listener stands still and listens"),
+    "spotted": (listener_spotted, 2, "loud", "Слухач трещит: нашёл!", "The Listener rattles: it found someone!"),
+})
 
-    def growls(low: float, high: float, seconds: tuple[float, float], rough: float = 1.0):
-        return lambda rng, variant: sd.room(sd.growl(rng, rng.uniform(*seconds), rng.uniform(low, high), rough), rng, 0.4, 0.18)
-
-    def roar(rng, variant):
-        return sl.reverb(sl.mix(sd.growl(rng, rng.uniform(1.1, 1.4), rng.uniform(52, 62), 0.8), 0.6 * sd.growl(rng, 1.0, rng.uniform(96, 110), 1.3)),
-                         1.2, 0.3, rng, bright=0.4, size=1.2)
-
-    def clicks(count: int, gap: float, stretch: float):
-        def make(rng, variant):
-            parts, at, step = [], 0.0, gap
-            for _ in range(count):
-                parts.append((sl.mix(sl.click(rng, rng.uniform(2300, 2800), 0.01, 0.3), 0.6 * sd.wood_knock(rng, 700, 0.02, 1.0, 0.0)), at))
-                at += step
-                step *= stretch
-            return sl.reverb(sl.mix(*parts), 1.0, 0.3, rng, bright=0.7)
-        return make
-
-    def screech(rng, variant):
-        n = samples(rng.uniform(0.5, 0.7))
-        pitch = sl.glide(n, rng.uniform(900, 1100), rng.uniform(1700, 2100), 0.5) * (1.0 + 0.05 * sl.sine(rng.uniform(28, 36), n))
-        voice = sl.body(sl.saw(pitch, n, 14), [(1500.0, 5.0, 1.0), (3200.0, 6.0, 0.8)], dry=0.2)
-        air = 0.4 * sl.band_noise(n, rng, 5200.0, 3000.0)
-        return sd.room(sl.saturate(voice + air, 3.0) * sl.env_points(n, [(0, 0), (0.04, 1), (len(pitch) / sl.SR * 0.7, 0.8), (len(pitch) / sl.SR, 0)]), rng, 0.4, 0.18)
-
-    ru_en = {
-        "brute": {"alert": ("Громила ворчит", "The Brute grunts"), "spotted": ("Громила ревёт", "The Brute roars"),
-                  "chase": ("Громила рычит", "The Brute growls"), "lost": ("Громила сопит", "The Brute snorts"),
-                  "grab": ("Громила ревёт", "The Brute roars"), "stunned": ("Громила воет", "The Brute howls")},
-        "listener": {"alert": ("Слухач щёлкает", "The Listener clicks"), "listen": ("Слухач прислушивается", "The Listener listens"),
-                     "spotted": ("Слухач трещит", "The Listener rattles")},
-        "crawler": {"alert": ("Ползун шипит", "The Crawler hisses"), "spotted": ("Ползун визжит", "The Crawler screeches"),
-                    "flee": ("Ползун шипит от света", "The Crawler hisses at the light")},
-    }
-    makers = {
-        "brute.alert": (growls(70, 84, (0.4, 0.6)), 3, "mid"), "brute.spotted": (roar, 2, "loud"), "brute.chase": (growls(58, 72, (0.8, 1.1)), 3, "mid"),
-        "brute.lost": (growls(84, 100, (0.35, 0.5), 1.6), 2, "mid"), "brute.grab": (roar, 2, "loud"),
-        "brute.stunned": (growls(120, 150, (0.7, 0.9), 2.0), 2, "mid"),
-        "listener.alert": (clicks(5, 0.05, 1.15), 3, "mid"), "listener.listen": (clicks(7, 0.12, 1.3), 2, "mid"),
-        "listener.spotted": (clicks(14, 0.022, 1.0), 2, "loud"),
-        "crawler.alert": (lambda rng, v: sd.enemy_hiss(rng, v), 3, "mid"), "crawler.spotted": (screech, 2, "loud"),
-        "crawler.flee": (lambda rng, v: sl.mix(sd.enemy_hiss(rng, v), 0.5 * screech(rng, v)), 2, "mid"),
-    }
-    lines = []
-    for line_id, (maker, variants, kind) in makers.items():
-        voice, cue = line_id.split(".")
-        lines.append(Line(line_id, voice, tuple(ru_en[voice][cue] for _ in range(variants)), make=maker, speech=False, kind=kind))
-    return lines
+CRAWLER = sounds("crawler", {
+    "alert": (crawler_alert, 3, "mid", "Ползун шипит", "The Crawler hisses"),
+    "spotted": (crawler_spotted, 2, "loud", "Ползун визжит: увидел!", "The Crawler screeches: it has seen someone!"),
+    "flee": (crawler_flee, 2, "mid", "Ползун шипит от света", "The Crawler hisses at the light"),
+})
 
 
 def all_lines() -> list[Line]:
-    return SCRIPT + ORDERLY + SHELEST + WHISPERER + wordless()
+    return SCRIPT + ORDERLY + SHELEST + WHISPERER + BRUTE + LISTENER + CRAWLER
 
 
 def ids() -> set[str]:
@@ -363,30 +543,28 @@ def ids() -> set[str]:
 
 
 def file_of(line: Line, variant: int) -> str:
-    """The file of a variant under sounds/, without .ogg: voice/orderly/spotted_2."""
+    """The file of a variant of a wordless line under sounds/, without .ogg: voice/orderly/spotted_2."""
     speaker, _, rest = line.id.partition(".")
     return f"voice/{speaker}/{rest.replace('.', '_')}_{variant + 1}"
 
 
+def files() -> dict[str, tuple[Line, int]]:
+    """Every file of the wordless lines."""
+    return {file_of(line, variant): (line, variant) for line in all_lines() if not line.words for variant in range(len(line.texts))}
+
+
 def event_of(line: Line, variant: int) -> str:
-    return f"voice.{line.id}.{variant + 1}"
+    """The sound event the game plays for a variant: its own for a wordless line, its speaker's carrier for a line of text."""
+    return SPEAKERS[line.speaker].carrier if line.words else f"voice.{line.id}.{variant + 1}"
 
 
 def key_of(line: Line, variant: int) -> str:
     return f"voice.polnoch.{line.id}.{variant + 1}"
 
 
-def said(line: Line, variant: int) -> str:
-    if variant < len(line.say) and line.say[variant]:
-        return line.say[variant]
-    return spoken(line.texts[variant][0])
-
-
-def fingerprint(line: Line, variant: int) -> str:
-    """What a voice file was made from: the engine, the speaker's settings and the words."""
-    speaker = SPEAKERS[line.speaker]
-    source = f"wordless|{line.kind}" if line.make else f"{speaker.voice}|{speaker.speed}|{speaker.pitch}|{speaker.chain}|{said(line, variant)}"
-    return hashlib.sha256(f"{ENGINE}|{line.id}|{variant}|{source}".encode("utf-8")).hexdigest()[:16]
+def text_ticks(line: Line, variant: int) -> int:
+    """How long a line of text stays on the screen, game ticks."""
+    return int(math.ceil(reading_seconds(*line.texts[variant]) * 20.0))
 
 
 def problems() -> list[str]:
@@ -394,168 +572,21 @@ def problems() -> list[str]:
     seen = set()
     for line in all_lines():
         if line.id in seen:
-            found.append(f"voice line {line.id}: defined twice")
+            found.append(f"line {line.id}: defined twice")
         seen.add(line.id)
         if line.speaker not in SPEAKERS:
-            found.append(f"voice line {line.id}: no speaker «{line.speaker}»")
+            found.append(f"line {line.id}: no speaker «{line.speaker}»")
+            continue
         if not line.texts:
-            found.append(f"voice line {line.id}: has no variants")
+            found.append(f"line {line.id}: has no variants")
         for ru, en in line.texts:
             if not ru.strip() or not en.strip():
-                found.append(f"voice line {line.id}: an empty text")
-    return found
-
-
-# --- The synthesizer -------------------------------------------------------------------------------------------
-
-class Espeak:
-    """espeak-ng through its C library: text in, samples out."""
-
-    def __init__(self) -> None:
-        import espeakng_loader
-
-        self.lib = ctypes.CDLL(espeakng_loader.get_library_path())
-        self.rate = self.lib.espeak_Initialize(1, 0, espeakng_loader.get_data_path().encode(), 0)  # 1: the samples come back to us
-        if self.rate <= 0:
-            raise RuntimeError("espeak-ng did not start")
-        self.chunks: list[np.ndarray] = []
-        callback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(ctypes.c_short), ctypes.c_int, ctypes.c_void_p)
-
-        def collect(wave, count, _events):
-            if wave and count > 0:
-                self.chunks.append(np.ctypeslib.as_array(wave, shape=(count,)).copy())
-            return 0
-
-        self.callback = callback(collect)
-        self.lib.espeak_SetSynthCallback(self.callback)
-
-    def speak(self, text: str, voice: str, speed: int, pitch: int) -> np.ndarray:
-        if self.lib.espeak_SetVoiceByName(voice.encode()) != 0:
-            raise RuntimeError(f"espeak-ng has no voice «{voice}»")
-        self.lib.espeak_SetParameter(1, speed, 0)   # rate, words a minute
-        self.lib.espeak_SetParameter(3, pitch, 0)   # pitch
-        self.lib.espeak_SetParameter(4, 55, 0)      # how far the pitch moves
-        self.chunks = []
-        data = text.encode("utf-8")
-        if self.lib.espeak_Synth(data, len(data) + 1, 0, 0, 0, 1, None, None) != 0:
-            raise RuntimeError(f"espeak-ng could not say «{text}»")
-        self.lib.espeak_Synchronize()
-        if not self.chunks:
-            raise RuntimeError(f"espeak-ng said nothing for «{text}»")
-        wave = np.concatenate(self.chunks).astype(np.float64) / 32768.0
-        return sl.resample(wave, self.rate, sl.SR)
-
-
-def squeeze(x: np.ndarray, amount: float = 0.6) -> np.ndarray:
-    """A compressor of the simplest kind: loud stretches are pulled down towards the quiet ones (speech stays even)."""
-    level = sl.lowpass(np.abs(x), 12.0) + 1e-4
-    level = np.maximum(level, 0.0) + 1e-4
-    gain = (level / level.max()) ** (-amount)
-    out = x * np.minimum(gain, 12.0)
-    return out / (np.max(np.abs(out)) + 1e-12)
-
-
-def deepen(x: np.ndarray, semitones: float) -> np.ndarray:
-    """Lower (or higher) and, like a tape, slower (or faster)."""
-    from scipy import signal
-
-    ratio = 2.0 ** (-semitones / 12.0)
-    return signal.resample(x, int(len(x) * ratio))
-
-
-def chain_studio(x, rng):
-    """The announcer: a studio microphone, a broadcast limiter, a television set in the corner of the room."""
-    x = squeeze(sl.bandpass(x, 150.0, 6500.0, 2), 0.5)
-    x = sl.saturate(x + 0.25 * sl.resonate(x, 2800.0, 2.0), 1.6)
-    return sl.reverb(x, 0.5, 0.12, rng, bright=0.6, size=0.5)
-
-
-def chain_horn(x, rng):
-    """The public address: a horn loudspeaker somewhere down a tiled corridor, its echo coming back late."""
-    x = sl.speaker(squeeze(x, 0.7), rng, 380.0, 3000.0, 3.0, hiss=0.008, hum=0.004, peak=1500.0)
-    echo = np.concatenate([np.zeros(samples(0.13)), 0.35 * sl.lowpass(x, 1800.0)])
-    return sl.reverb(sl.mix(x, echo), 2.4, 0.55, rng, bright=0.4, predelay=0.04, size=2.2)
-
-
-def chain_box(x, rng):
-    """A small loudspeaker box on a wall of the proving ground."""
-    x = sl.speaker(squeeze(x, 0.6), rng, 450.0, 2800.0, 2.5, hiss=0.01, hum=0.006, peak=1300.0)
-    return sl.reverb(x, 0.9, 0.3, rng, bright=0.5, size=0.9)
-
-
-def chain_doctor(x, rng):
-    """Доктор Шелест: slow, low, too calm; a second voice a hair under the first."""
-    low = deepen(x, 2.0)
-    double = np.concatenate([np.zeros(samples(0.017)), deepen(x, 2.3)])
-    voice = sl.mix(low, 0.5 * double[:len(low)])
-    voice = squeeze(sl.bandpass(voice, 90.0, 5200.0, 2), 0.5)
-    voice = voice + 0.2 * sl.resonate(voice, 220.0, 3.0)
-    return sl.reverb(sl.saturate(voice, 1.3), 1.1, 0.25, rng, bright=0.4, size=1.1)
-
-
-def chain_orderly(x, rng):
-    """An orderly: a flat voice with a rattle in the throat, as if it had been taught the words."""
-    low = deepen(x, 3.0)
-    n = len(low)
-    rattle = 0.72 + 0.28 * sl.sine(rng.uniform(34.0, 41.0), n) * sl.smooth_random(n, rng, 6.0)
-    voice = squeeze(sl.bandpass(low * rattle, 160.0, 3800.0, 2), 0.6)
-    voice = sl.saturate(voice + 0.3 * sl.resonate(voice, 1150.0, 4.0), 2.2)
-    return sl.reverb(voice, 0.7, 0.2, rng, bright=0.5, size=0.7)
-
-
-def chain_whisper(x, rng):
-    """«Шептун»: breath shaped into words, right behind the ear."""
-    from scipy import signal
-
-    n = len(x)
-    envelope = sl.lowpass(np.abs(sl.highpass(x, 500.0)), 30.0)
-    envelope = np.maximum(envelope, 0.0)
-    envelope = envelope / (envelope.max() + 1e-12)
-    air = sl.band_noise(n, rng, 2600.0 + 1200.0 * sl.smooth_random(n, rng, 3.0, -1, 1), 2600.0) * envelope
-    voice = sl.highpass(x, 700.0) * 0.8 + 0.8 * air
-    late = np.concatenate([np.zeros(samples(0.09)), 0.3 * voice])
-    return sl.reverb(sl.mix(voice, late), 1.0, 0.3, rng, bright=0.7, size=1.0)
-
-
-CHAINS = {"studio": chain_studio, "horn": chain_horn, "box": chain_box, "doctor": chain_doctor, "orderly": chain_orderly,
-          "whisper": chain_whisper}
-
-
-def render(line: Line, variant: int, engine: Espeak | None) -> np.ndarray:
-    """One voice file at RATE: spoken and put through its chain, or drawn (a wordless line)."""
-    rng = sl.rng_of(line.id, variant)
-    if line.make:
-        x = np.asarray(line.make(rng, variant), dtype=float)
-    else:
+                found.append(f"line {line.id}: an empty text")
         speaker = SPEAKERS[line.speaker]
-        dry = engine.speak(said(line, variant), speaker.voice, speaker.speed, speaker.pitch)
-        heard = np.nonzero(np.abs(dry) > 0.004)[0]
-        dry = dry[max(0, heard[0] - samples(0.01)):heard[-1] + samples(0.03)] if len(heard) else dry
-        x = CHAINS[speaker.chain](dry, rng)
-    level = np.abs(x)
-    heard = np.nonzero(level > level.max() * 0.002)[0]
-    x = sl.fade(x[:heard[-1] + samples(0.03)], 0.004, 0.05)
-    return sl.resample(sl.normalize(x, line.kind), sl.SR, RATE)
-
-
-def generate(sound_dir: Path, manifest: dict, encode: Callable, only: str | None = None) -> int:
-    """Renders the voice lines whose files are missing or made from something else; returns how many it wrote."""
-    engine = None
-    count = 0
-    manifest.setdefault("voice", {})
-    for line in all_lines():
-        if only and not fnmatch.fnmatch(f"voice.{line.id}", only) and not fnmatch.fnmatch(line.id, only):
-            continue
-        for variant in range(len(line.texts)):
-            file = file_of(line, variant)
-            mark = fingerprint(line, variant)
-            path = sound_dir / f"{file}.ogg"
-            if path.exists() and manifest["voice"].get(file) == mark and file in manifest["files"] and not only:
-                continue
-            if engine is None and not line.make:
-                engine = Espeak()
-            x = render(line, variant, engine)
-            manifest["files"][file] = encode(path, x, line.kind, RATE, QUALITY) | {"kind": line.kind}
-            manifest["voice"][file] = mark
-            count += 1
-    return count
+        if line.words and not speaker.carrier:
+            found.append(f"line {line.id}: a line of text of «{line.speaker}», who has no sound to mark it with")
+        if not line.words and not speaker.positional:
+            found.append(f"line {line.id}: a wordless sound of «{line.speaker}», who has no place to make it from")
+        if not line.words and line.kind not in sl.LOUDNESS:
+            found.append(f"line {line.id}: unknown kind of loudness «{line.kind}»")
+    return found
