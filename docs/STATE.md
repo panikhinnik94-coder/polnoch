@@ -6,7 +6,11 @@
 
 ## Коротко
 
-**Звук переделан по плейтесту v0.4.3** на ветке `sound-dark`, CI зелёный (RUN_LINE). PR в `main` — PR_LINE,
+**Звук переделан по плейтесту v0.4.3** на ветке `sound-dark`, CI зелёный (прогон
+[49092643251](https://github.com/panikhinnik94-coder/polnoch/actions/runs/49092643251) — все три задания: 148 из 148
+серверных тестов, клиент в обоих вариантах, 304 кадра из 304 как эталон, пакеты 0.4.4 и сервер из пакета; прогон
+последнего коммита, где только документы, — в проверках PR). PR в `main` —
+[#11](https://github.com/panikhinnik94-coder/polnoch/pull/11),
 сливает владелец; релиз v0.4.4 — его кнопкой.
 
 Отзыв владельца о v0.4.3 ([Issue #10](https://github.com/panikhinnik94-coder/polnoch/issues/10), метка `playtest`):
@@ -622,7 +626,7 @@ PR и зелёного CI на `main` —
 
 ## Следующий шаг
 
-1. Владелец: слить PR переделки звука (PR_LINE) и после зелёного CI на `main` выпустить v0.4.4 —
+1. Владелец: слить PR переделки звука ([#11](https://github.com/panikhinnik94-coder/polnoch/pull/11)) и после зелёного CI на `main` выпустить v0.4.4 —
    [Actions → Release](https://github.com/panikhinnik94-coder/polnoch/actions/workflows/release.yml) → «Run workflow»
    → `0.4.4`. Друзьям — та же сборка: сервер 0.4.4 не пустит клиент 0.4.3 (сетевой протокол 17).
 2. Владелец: послушать в наушниках по [чек-листу](PLAYTEST.md#этап-10-доработка--v044-звук-из-записей) — ушла ли
