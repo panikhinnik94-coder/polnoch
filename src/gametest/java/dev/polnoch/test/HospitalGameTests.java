@@ -1023,13 +1023,13 @@ public class HospitalGameTests {
 				"the fog of the hospital: " + atmosphere);
 		helper.assertTrue(atmosphere.skyColor().equals(Optional.of(0x020304)) && atmosphere.lightTint().equals(Optional.of(0xCFE2FF))
 				&& atmosphere.ambient().equals(Optional.of(0x050708)), "the sky, the cold lamps and the dark: " + atmosphere);
-		helper.assertTrue(atmosphere.darkness() == 0.7 && atmosphere.tint() == 0xCBDED7 && atmosphere.saturation() == 0.72 && atmosphere.flicker() == 0.08,
+		helper.assertTrue(atmosphere.darkness() == 0.65 && atmosphere.tint() == 0xCBDED7 && atmosphere.saturation() == 0.72 && atmosphere.flicker() == 0.08,
 				"the darkness, the grade, the faulty lamps: " + atmosphere);
 		helper.assertValueEqual(atmosphere.emergency(), new Atmosphere.Emergency(4, 5, 6.0, 0xFF2614), "every fourth lamp a dim red emergency light");
 
 		AtmospherePayload payload = AtmospherePayload.of(atmosphere);
 		helper.assertTrue(payload.fogColor() == 0x090D10 && payload.fogEnd() == 34.0F && payload.skyColor() == 0x020304 && payload.lightTint() == 0xCFE2FF
-				&& payload.ambient() == 0x050708 && Math.abs(payload.darkness() - 0.7F) < 1.0e-6F && Math.abs(payload.flicker() - 0.08F) < 1.0e-6F,
+				&& payload.ambient() == 0x050708 && Math.abs(payload.darkness() - 0.65F) < 1.0e-6F && Math.abs(payload.flicker() - 0.08F) < 1.0e-6F,
 				"what the clients are sent: " + payload);
 
 		TrialDefinition polygon = ContentManager.TRIAL.get(PolygonZero.ID).orElseThrow(() -> helper.assertionException("no Полигон-0"));

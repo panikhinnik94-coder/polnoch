@@ -84,6 +84,7 @@ MOD = {
     "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none",
     "table": "full", "desk": "full", "counter": "full", "operating_table": "full", "shelf": "full", "steel_cabinet": "full",
     "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab",
+    "fallen_gurney": "full",
 }
 # Stage 23: the light of a lamp of the Institute by its power (dev.polnoch.institute.InstituteEnums.LampPower) and of a
 # lit signal lamp (SignalLampBlock.LIGHT).
@@ -1226,7 +1227,7 @@ ISO_COLOURS = [
     ("radiator", (140, 140, 136)), ("window", (180, 182, 172)), ("table", (150, 158, 150)), ("desk", (110, 74, 52)),
     ("counter", (196, 196, 188)), ("operating_table", (150, 154, 154)), ("shelf", (120, 84, 60)), ("steel_cabinet", (100, 112, 104)),
     ("screen", (200, 198, 188)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
-    ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)),
+    ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)), ("fallen_gurney", (150, 154, 150)),
 ]
 
 

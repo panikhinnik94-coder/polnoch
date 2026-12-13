@@ -449,8 +449,10 @@ class WhiteHospital(WhiteBlock):
                      inside=((110, 17, "g"), (113, 17, "g"), (110, 21, "g"), (113, 25, "g"), (111, 19, "i")),
                      points=((108, 16), (114, 15), (111, 23), (108, 27), (114, 27)),
                      lamps=[])
-        for z in (17, 25):
-            self.night_light(111, b + H, z, sort=NIGHT)
+        # Stage 23: of the two tubes of the cold room the one over its south end still works (a pool of light on the
+        # overturned gurney of the story), the other barely glows.
+        self.night_light(111, b + H, 17, sort=NIGHT)
+        self.night_light(111, b + H, 25, sort="weathered_")
         self.furnish("morgue_office",
                      north="106:HH 109:I 112:H 114:L 116:L",
                      south="106:B 108:N 111:DD 114:S 116:L",
@@ -527,7 +529,52 @@ class WhiteHospital(WhiteBlock):
         self.lift()
         self.wing_traps()
         self.wing_enemies()
+        self.stories()
         return self.m
+
+    def stories(self) -> None:
+        """
+        Stage 23: small stories told by things, where the sample rooms and the ways of the players pass — what happened
+        here before the subjects came. tools/dress.py leaves them as they are (MapPlan.undressed); a solid thing stands
+        on no way, spawn, search point, door front or hiding spot front (dress.context knows them).
+        """
+        import dress
+
+        m = self.m
+        ctx = dress.context(m)
+
+        def put(x: int, y: int, z: int, state: str, solid: bool = False) -> None:
+            pos = (x, y, z)
+            if m.get(*pos) != AIR or pos in ctx.keep or (solid and pos in ctx.no_solid):
+                raise ValueError(f"story piece {state} at {pos}: the cell is taken or must stay clear ({m.get(*pos)})")
+            m.set(x, y, z, state)
+            m.undressed.add(pos)
+
+        b, g = B0 + 1, G1 + 1
+        # The morgue: a gurney went over on its side by the cold room's south doors, its IV stand with it; something was
+        # dragged out through the door, and the papers of the round lie where they fell.
+        put(108, b, 26, "polnoch:fallen_gurney[facing=east]", solid=True)
+        put(109, b, 27, "polnoch:iv_stand[facing=east,fallen=true]", solid=True)
+        for x in range(110, 116):
+            put(x, b, 26, "polnoch:floor_mark[facing=east,mark=drag]")
+        put(107, b, 27, "polnoch:floor_mark[facing=north,mark=papers]")
+        put(110, b, 27, "polnoch:floor_mark[facing=west,mark=stain]")
+        # The isolation ward was held from inside: a cabinet, drums and a desk against its door, pushed aside since — the
+        # boards were nailed on from the corridor. The scratches of the furniture before the door.
+        put(85, g, 29, "polnoch:steel_cabinet[facing=east,half=lower]", solid=True)
+        put(85, g + 1, 29, "polnoch:steel_cabinet[facing=east,half=upper]", solid=True)
+        put(87, g, 29, "polnoch:drum", solid=True)
+        put(87, g + 1, 29, "polnoch:bench", solid=True)
+        put(88, g, 29, "polnoch:desk[facing=north]", solid=True)
+        put(86, g, 28, "polnoch:floor_mark[facing=south,mark=scratches]")
+        put(86, g, 27, "polnoch:floor_mark[facing=south,mark=scratches]")
+        put(84, g, 28, "polnoch:floor_mark[facing=north,mark=debris]")
+        # Outside, by the boards, a note in pencil: «НЕ ШУМИ».
+        for part, x in enumerate((87, 88, 89)):
+            put(x, g + 1, 31, f"polnoch:sign[facing=south,part={part},text=note_quiet]")
+        # The reception, in sight of the start: «ОНИ ВИДЯТ СВЕТ» on the east wall.
+        for part, z in enumerate((26, 27, 28, 29)):
+            put(24, g + 1, z, f"polnoch:sign[facing=west,part={part},text=note_light]")
 
 
 def build_white_hospital() -> MapPlan:

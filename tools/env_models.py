@@ -389,6 +389,18 @@ def signs(result: dict[str, Json]) -> None:
 
 # --- Furniture -------------------------------------------------------------------------------------------------------
 
+def fallen_gurney(result: dict[str, Json]) -> None:
+    """An overturned gurney: the gurney's own model on its side (x 90), turned by its facing."""
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        entry: Json = {"model": "polnoch:block/gurney", "x": 90}
+        if y:
+            entry["y"] = y
+        variants[f"facing={facing}"] = entry
+    result["blockstates/fallen_gurney.json"] = {"variants": variants}
+    result["items/fallen_gurney.json"] = {"model": {"type": "minecraft:model", "model": "polnoch:block/gurney"}}
+
+
 def furniture(result: dict[str, Json]) -> None:
     top, side = T + "table_top", T + "table_side"
     legs = [element(x, 0, z, x + 2, 14, z + 2, {s: ("#side", [0, 2, 2, 16]) for s in ("north", "south", "east", "west")})
@@ -503,5 +515,6 @@ def files() -> dict[str, Json]:
     marks(result)
     cladding(result)
     signs(result)
+    fallen_gurney(result)
     furniture(result)
     return result

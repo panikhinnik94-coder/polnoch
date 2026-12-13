@@ -1421,9 +1421,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			new SampleRoom("ward", 60, WhiteHospital.GROUND_Y, 27, 180.0F, 6.0F),
 			new SampleRoom("corridor", 62, WhiteHospital.GROUND_Y, 34, -105.0F, 4.0F),
 			new SampleRoom("procedure", 79, WhiteHospital.GROUND_Y, 11, 145.0F, 12.0F),
-			new SampleRoom("morgue", 111, WhiteHospital.BASEMENT_Y, 28, 180.0F, 4.0F),
+			new SampleRoom("morgue", 111, WhiteHospital.BASEMENT_Y, 28, 150.0F, 8.0F),
 			new SampleRoom("lab", 113, WhiteHospital.TOP_Y, 19, 90.0F, 8.0F),
-			new SampleRoom("stairs", 101, WhiteHospital.GROUND_Y, 39, 180.0F, -12.0F));
+			new SampleRoom("stairs", 103, WhiteHospital.GROUND_Y, 39, 180.0F, -18.0F));
 
 	/**
 	 * Stage 23, «Свой облик локаций: жуткая картинка целиком»: the sample rooms of the hospital, built of the Institute's

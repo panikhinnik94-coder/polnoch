@@ -178,7 +178,11 @@ public final class InstituteEnums {
 		NO_ENTRY,
 		QUIET,
 		ON_AIR,
-		EXIT;
+		EXIT,
+		/** Paper notes the subjects before left on the walls (stage 23, the staged stories): «НЕ ШУМИ». */
+		NOTE_QUIET,
+		/** «ОНИ ВИДЯТ СВЕТ». */
+		NOTE_LIGHT;
 
 		@Override
 		public String getSerializedName() {

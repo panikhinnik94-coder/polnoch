@@ -21,7 +21,7 @@
 
 Сломанный файл пропускается, остальные загружаются. В лог — по строке ERROR на каждую проблему:
 `Content error [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'`,
-затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 (0 errors)`
+затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 (0 errors)` (с этапа 23 — наборы зон `zone_set`, см. [maps.md](maps.md#набор-зоны-и-отделка))
 (с этапа 7: шесть испытаний — Полигон-0, малое крыло, корпус v0.2, флигель генератора, больница и «Зверинец»; шесть
 врагов и их деревьев; пять ловушек и три сложности; у сервера GameTest с тестовым набором данных — `enemy=8,
 behavior_tree=8`). `ContentManager.lastReport()` хранит итог для команды и тестов.
@@ -80,6 +80,13 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
   `hearing`), `traps` (множитель), `director` (`max_extra`, `tension`), `loot` (`easy`, `normal`, `hard`; нет — пулы
   испытания). Мод несёт `polnoch:easy`, `polnoch:normal`, `polnoch:hard`; раунд без загруженного файла сложности
   играет испытание как есть (`DifficultyDefinition.PLAIN`).
+
+## Тип `zone_set`
+
+Этап 23. `zone_set/<зона>.json` (`institute.ZoneSet`): `maps` (карты набора, хотя бы одна), `palette` (роль → состояние
+блока в записи команд, порядок сохраняется: в нём редактор раздаёт палитру; роль — строчные буквы, цифры и `_`),
+`wear` (`worn`, `ruined` — доли от 0 до 1, вместе не больше 1). Мод несёт `polnoch:white` и `polnoch:polygon`; как ими
+строятся и отделываются карты — [maps.md](maps.md#набор-зоны-и-отделка).
 
 Поля врага этапа 7 (`enemy`): `look` (облик: `white`, `rust`, `silence`, `depth`, `pines`), `steal`
 (`battery_percent`, `min_battery_percent`), `senses.voice_multiplier`, `attacks.stun_slow_factor`, в `behavior` —

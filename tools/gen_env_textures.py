@@ -988,7 +988,12 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
     "quiet": ("ТИХИЙ ЧАС", (120, 116, 104), (40, 38, 34)),
     "on_air": ("ТИШЕ! ИДЁТ ЭФИР", (84, 24, 22), (210, 190, 160)),
     "exit": ("ВЫХОД", (40, 84, 52), (210, 220, 200)),
+    # Paper notes of the subjects before (the staged stories of the hospital): a strip of paper, pencil, tape.
+    "note_quiet": ("НЕ ШУМИ", (176, 168, 146), (52, 50, 58)),
+    "note_light": ("ОНИ ВИДЯТ СВЕТ", (176, 168, 146), (52, 50, 58)),
 }
+# The signs drawn as paper, not enamel.
+PAPER_SIGNS = frozenset({"note_quiet", "note_light"})
 
 
 # The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).
@@ -1005,6 +1010,8 @@ def sign_blocks(text: str) -> int:
 def draw_sign_strip(name: str) -> np.ndarray:
     """The whole sign as one strip (its blocks side by side), 16 px high, the plate in rows 4–11."""
     text, plate, ink = SIGNS[name]
+    if name in PAPER_SIGNS:
+        return draw_note_strip(name)
     blocks = sign_blocks(text)
     width = blocks * S
     seed = seed_of("sign", name)
@@ -1023,6 +1030,32 @@ def draw_sign_strip(name: str) -> np.ndarray:
         put(image, x, rand.pick([4, 11]), (60, 58, 54))
     for x in (1, width - 2):
         put(image, x, 7, (24, 24, 24))
+    return image
+
+
+def draw_note_strip(name: str) -> np.ndarray:
+    """A note on paper: a strip a little narrower than its blocks, ragged at the edges, taped at the ends, in pencil."""
+    text, paper, ink = SIGNS[name]
+    blocks = sign_blocks(text)
+    width = blocks * S
+    seed = seed_of("note", name)
+    rand = Rand(seed)
+    image = clear(width, S)
+    left, right = 2, width - 2
+    rect(image, left, 4, right, 12, paper)
+    region = np.zeros((S, width), dtype=bool)
+    region[4:12, left:right] = True
+    mottle(image, seed, 270, 236, 240, region, size=1)
+    ring_stain(image, rand, rand.between(left + 4, right - 4), rand.between(5, 10), 3, 2, WATER, 90, region)
+    # Ragged edges: bites out of the top and the bottom row.
+    for x in range(left, right):
+        for y in (4, 11):
+            if rand.chance(0.35):
+                image[y, x, 3] = 0
+    # Tape at both ends, yellowed.
+    for x0 in (left, right - 3):
+        rect(image, x0, 4, x0 + 3, 7, (186, 178, 140))
+    draw_text(image, text, (width - text_width(text)) // 2, 6, ink)
     return image
 
 

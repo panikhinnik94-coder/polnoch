@@ -440,6 +440,13 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.sound(SoundType.METAL));
 
+	/** «Опрокинутая каталка»: a gurney lying on its side (stage 23, the staged stories of the hospital); it does not move. */
+	public static final Block FALLEN_GURNEY = register("fallen_gurney", FurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(3.0F)
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
 	/** «Стеллаж»: open shelves of files, two blocks high. */
 	public static final Block SHELF = register("shelf", TallFurnitureBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOD)

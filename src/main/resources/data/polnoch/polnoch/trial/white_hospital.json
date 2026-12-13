@@ -30,7 +30,7 @@
 		"sky_color": "#020304",
 		"light_tint": "#cfe2ff",
 		"ambient": "#050708",
-		"darkness": 0.7,
+		"darkness": 0.65,
 		"tint": "#cbded7",
 		"saturation": 0.72,
 		"flicker": 0.08,
