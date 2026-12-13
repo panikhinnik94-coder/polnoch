@@ -184,6 +184,7 @@ public final class ClientVoice {
 		SUBTITLES.clear();
 		air = null;
 		airUntil = -1;
+		MusicDirector.forgetDuck();
 	}
 
 	static void tick(Minecraft client) {

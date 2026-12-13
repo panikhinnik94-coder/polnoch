@@ -55,6 +55,7 @@ public final class MusicDirector {
 	private static boolean playing;
 	private static boolean inside;
 	private static float duck = 1.0F;
+	private static float deepestDuck = 1.0F;
 	private static long ticks;
 	private static SoundCue lastCue;
 	private static long lastCueAt = -1000;
@@ -152,9 +153,23 @@ public final class MusicDirector {
 		return best;
 	}
 
-	/** How far the music has stepped back under a voice of the broadcast: 1 — not at all, down to {@value #DUCKED}. */
+	/** How far the music has stepped back under a line on the air: 1 — not at all, down to {@value #DUCKED}. */
 	public static float duck() {
 		return duck;
+	}
+
+	/**
+	 * The furthest the music has stepped back for a line on the air since the player came into the pavilion of the
+	 * round (tests): a line of text holds it back for two seconds only, so a frame taken while the line is read no
+	 * longer catches the dip.
+	 */
+	public static float deepestDuck() {
+		return deepestDuck;
+	}
+
+	/** The player came into the pavilion of a new round: what the music did in the last one is forgotten. */
+	static void forgetDuck() {
+		deepestDuck = 1.0F;
 	}
 
 	/** The last accent the round sent, or null. */
@@ -243,6 +258,11 @@ public final class MusicDirector {
 		shownTension += (tension - shownTension) * 0.15F;
 		targets(inside && playing && player != null && ClientStealth.hiding(player).hidden());
 		duck += ((ClientVoice.onAir() ? DUCKED : 1.0F) - duck) * 0.12F;
+
+		if (ClientVoice.onAir()) {
+			deepestDuck = Math.min(deepestDuck, duck);
+		}
+
 		float volume = SoundSettings.music() * duck;
 
 		for (Layer layer : Layer.values()) {
