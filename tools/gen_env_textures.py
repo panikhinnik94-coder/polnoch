@@ -69,29 +69,31 @@ def add(name: str, group: str, draw: Callable[[], np.ndarray]) -> None:
 
 
 # --- Palette (docs/ART.md, «Окружение»: muted, nothing pure) -------------------------------------------------
+# Not darker than this: the zone's darkness (world.fsh) sinks the dim pixels of a lit room to black, so a surface is
+# grimy by its stains and its grey, not by being dark (the frames of the sample rooms, stage 23).
 
 PAINT: dict[str, RGB] = {
-    "green": (82, 98, 86),      # «больничная» зелень: zone A, the reception
-    "ochre": (112, 98, 74),     # zone B, the wards
-    "blue": (78, 90, 102),      # zone C, the operating block and the archive
-    "gray": (88, 90, 86),       # the basement, the laboratory
+    "green": (94, 114, 99),     # «больничная» зелень: zone A, the reception
+    "ochre": (128, 112, 84),    # zone B, the wards
+    "blue": (90, 104, 118),     # zone C, the operating block and the archive
+    "gray": (102, 104, 99),     # the basement, the laboratory
 }
-WHITEWASH: RGB = (164, 158, 144)
-PLASTER: RGB = (132, 126, 114)  # under the whitewash, where it came off
+WHITEWASH: RGB = (186, 180, 164)
+PLASTER: RGB = (150, 143, 128)  # under the whitewash, where it came off
 BASEBOARD: RGB = (58, 42, 32)
 GRIME: RGB = (54, 50, 42)
 RUST: RGB = (100, 66, 44)
 WATER: RGB = (118, 102, 70)     # the tide line of a stain: yellow-brown
 DAMP: RGB = (52, 60, 50)
-CONCRETE: RGB = (104, 104, 100)
+CONCRETE: RGB = (118, 118, 113)
 BRICK: RGB = (104, 66, 54)
 SOOT: RGB = (34, 32, 30)
-TILE: RGB = (162, 170, 166)
-GROUT: RGB = (128, 132, 126)
-LINOLEUM: dict[str, RGB] = {"brown": (86, 60, 50), "gray": (82, 86, 80)}
-TERRAZZO: RGB = (116, 112, 104)
+TILE: RGB = (176, 184, 180)
+GROUT: RGB = (138, 142, 136)
+LINOLEUM: dict[str, RGB] = {"brown": (112, 80, 64), "gray": (104, 108, 100)}
+TERRAZZO: RGB = (132, 128, 118)
 BRASS: RGB = (106, 92, 62)
-STEEL: RGB = (86, 88, 90)
+STEEL: RGB = (102, 104, 106)
 
 
 def wear_index(wear: str) -> int:
@@ -387,7 +389,7 @@ def draw_floor_tile(wear_name: str, variant: int) -> np.ndarray:
     wear = wear_index(wear_name)
     seed = seed_of("floor_tile", wear_name, variant)
     rand = Rand(seed)
-    red, sand, grout = (104, 74, 60), (126, 112, 92), (72, 62, 54)
+    red, sand, grout = (122, 88, 70), (146, 132, 108), (84, 74, 64)
     image = canvas(red)
     ys, xs = np.mgrid[0:S, 0:S]
     seams = (xs % 4 == 3) | (ys % 4 == 3)

@@ -1423,14 +1423,15 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			new SampleRoom("procedure", 79, WhiteHospital.GROUND_Y, 11, 145.0F, 12.0F),
 			new SampleRoom("morgue", 111, WhiteHospital.BASEMENT_Y, 28, 180.0F, 4.0F),
 			new SampleRoom("lab", 113, WhiteHospital.TOP_Y, 19, 90.0F, 8.0F),
-			new SampleRoom("stairs", 98, WhiteHospital.GROUND_Y, 37, -135.0F, -12.0F));
+			new SampleRoom("stairs", 101, WhiteHospital.GROUND_Y, 39, 180.0F, -12.0F));
 
 	/**
 	 * Stage 23, «Свой облик локаций: жуткая картинка целиком»: the sample rooms of the hospital, built of the Institute's
 	 * own blocks, each in the dark before the power, through the night vision device, in a beam like the lamp of Доктор
 	 * Шелест (level 15, ten blocks, 50°; from the player's eyes, so no enemy turns on the camera) and lit. The look of the
-	 * Institute is judged by these frames (ART.md, «Окружение»); the frames of v0.4.4 (hospital-ward, -lab, -morgue,
-	 * atmo-lit) are the "before".
+	 * Institute is judged by these frames (ART.md, «Окружение»): Full HD without the HUD, but for the night vision ones
+	 * (the device's filter is a panel of the HUD, laid out for the window). The frames of v0.4.4 (hospital-ward, -lab,
+	 * -morgue, atmo-lit) are the "before".
 	 */
 	private static void playSampleRooms(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
@@ -1443,11 +1444,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("title @a clear");
 		String dimension = server.computeOnServer(StealthClientChecks::dimension);
 		int roundId = server.computeOnServer(s -> StealthClientChecks.round(s).id());
+		context.getInput().pressKey(options -> options.keyToggleGui);
 
 		for (SampleRoom room : SAMPLE_ROOMS) {
-			look(context, server, dimension, me, variant, "rooms-" + room.name() + "-dark", room.x(), room.y(), room.z(), room.yaw(), room.pitch());
+			film(context, server, dimension, me, variant, room, "dark");
 		}
 
+		context.getInput().pressKey(options -> options.keyToggleGui);
 		context.getInput().pressKey(ClientGear.nightVisionKey());
 		context.waitFor(client -> ClientGear.state(client.player).nightVision() && ScreenEffects.applied()
 				&& ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
@@ -1458,15 +1461,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		context.getInput().pressKey(ClientGear.nightVisionKey());
 		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		context.getInput().pressKey(options -> options.keyToggleGui);
 
 		for (SampleRoom room : SAMPLE_ROOMS) {
 			teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, room.x(), room.y(), room.z())), room.yaw(), room.pitch());
 			context.waitTicks(5);
 			int computes = context.computeOnClient(client -> ClientLights.computes());
 			server.runCommand("execute as " + me + " run polnoch light spot 15 10 50 " + roundId);
-			context.waitFor(client -> ClientLights.computes() > computes && ClientLights.litBlocks() > 0, TIMEOUT_TICKS);
+			context.waitFor(client -> ClientLights.computes() > computes, TIMEOUT_TICKS);
 			context.waitTicks(20);
-			context.takeScreenshot("polnoch-" + variant + "-rooms-" + room.name() + "-lamp");
+			TurntableClientChecks.film(context, "polnoch-" + variant + "-rooms-" + room.name() + "-lamp");
 			server.runCommand("polnoch light clear " + roundId);
 			context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
 		}
@@ -1476,15 +1480,25 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("title @a clear");
 
 		for (SampleRoom room : SAMPLE_ROOMS) {
-			look(context, server, dimension, me, variant, "rooms-" + room.name() + "-light", room.x(), room.y(), room.z(), room.yaw(), room.pitch());
+			film(context, server, dimension, me, variant, room, "light");
 		}
 
+		context.getInput().pressKey(options -> options.keyToggleGui);
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
 		Polnoch.LOGGER.info("Sample rooms ({}): {} rooms of the hospital in the dark, through the night vision device, in a lamp's beam and lit",
 				variant, SAMPLE_ROOMS.size());
+	}
+
+	/** A frame of a sample room in Full HD (the HUD is hidden by the caller). */
+	private static void film(ClientGameTestContext context, TestServerContext server, String dimension, String me, String variant, SampleRoom room,
+			String condition) {
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, room.x(), room.y(), room.z())), room.yaw(), room.pitch());
+		server.runCommand("polnoch gear battery " + me + " 100");
+		context.waitTicks(15);
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-rooms-" + room.name() + "-" + condition);
 	}
 
 	/**

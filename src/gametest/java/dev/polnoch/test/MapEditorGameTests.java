@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -19,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -100,6 +102,18 @@ public class MapEditorGameTests {
 
 		try {
 			EditSession session = open(helper, player, annex(helper));
+			// Stage 23: the person gets the blocks of the zone set, each with the state of its role.
+			ItemStack wall = ItemStack.EMPTY;
+
+			for (int slot = 0; slot < player.getInventory().getContainerSize() && wall.isEmpty(); slot++) {
+				if (player.getInventory().getItem(slot).is(PolnochItems.PAINTED_WALL)) {
+					wall = player.getInventory().getItem(slot);
+				}
+			}
+
+			helper.assertTrue(!wall.isEmpty(), "the editor hands out the painted wall of the zone set");
+			BlockItemStateProperties wallState = wall.get(DataComponents.BLOCK_STATE);
+			helper.assertTrue(wallState != null && "high".equals(wallState.properties().get("part")), "the wall of the palette is whitewashed above: " + wallState);
 			Set<String> before = keys(session.validate());
 			MapEditor.put(player, session, EditSession.Tool.POINT, "", WALL);
 			MapEditor.put(player, session, EditSession.Tool.SLOT, "fuse", HALL_AIR);

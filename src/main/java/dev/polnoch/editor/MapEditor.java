@@ -15,6 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -29,6 +30,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.institute.ZoneSet;
 import dev.polnoch.map.MapPackage;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.net.MapMarkupPayload;
@@ -190,6 +192,7 @@ public final class MapEditor {
 				TeleportTransition.DO_NOTHING));
 		player.setGameMode(GameType.CREATIVE);
 		giveMarker(player);
+		givePalette(player, session.template().id());
 		player.sendSystemMessage(Component.translatable("commands.polnoch.map.ready", session.template().id().toString()).withStyle(ChatFormatting.GREEN));
 		update(player, session);
 	}
@@ -215,6 +218,30 @@ public final class MapEditor {
 
 		inventory.setItem(0, new ItemStack(PolnochItems.DEBUG_MARKER));
 		select(player, 0);
+	}
+
+	/**
+	 * The blocks of the map's zone set (stage 23, {@link ZoneSet}) into the free slots of the inventory above the hot bar,
+	 * each with the state of its role: the map is built of them, and the validator names any vanilla block that is not
+	 * allowed (tag {@code polnoch:map_allowed}).
+	 */
+	static void givePalette(ServerPlayer player, Identifier map) {
+		ZoneSet.of(map).ifPresent(set -> {
+			Inventory inventory = player.getInventory();
+			int slot = Inventory.getSelectionSize();
+
+			for (ItemStack stack : set.items()) {
+				while (slot < Inventory.INVENTORY_SIZE && !inventory.getItem(slot).isEmpty()) {
+					slot++;
+				}
+
+				if (slot >= Inventory.INVENTORY_SIZE) {
+					return;
+				}
+
+				inventory.setItem(slot++, stack);
+			}
+		});
 	}
 
 	/** The hot bar slot in hand, on the client too (as {@code Kit} does it). */
