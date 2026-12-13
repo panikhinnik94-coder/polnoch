@@ -112,6 +112,43 @@ public final class PolnochItems {
 	public static final Item CAMERA = registerBlock(PolnochBlocks.CAMERA, BlockItem::new);
 	public static final Item CAMERA_PANEL = registerBlock(PolnochBlocks.CAMERA_PANEL, BlockItem::new);
 
+	// Stage 23: the Institute's own blocks — the palette of a zone set in the map editor.
+	public static final Item PAINTED_WALL = registerBlock(PolnochBlocks.PAINTED_WALL, BlockItem::new);
+	public static final Item TILED_WALL = registerBlock(PolnochBlocks.TILED_WALL, BlockItem::new);
+	public static final Item PLASTER_WALL = registerBlock(PolnochBlocks.PLASTER_WALL, BlockItem::new);
+	public static final Item CONCRETE_WALL = registerBlock(PolnochBlocks.CONCRETE_WALL, BlockItem::new);
+	public static final Item LINOLEUM = registerBlock(PolnochBlocks.LINOLEUM, BlockItem::new);
+	public static final Item FLOOR_TILE = registerBlock(PolnochBlocks.FLOOR_TILE, BlockItem::new);
+	public static final Item TERRAZZO = registerBlock(PolnochBlocks.TERRAZZO, BlockItem::new);
+	public static final Item CONCRETE_FLOOR = registerBlock(PolnochBlocks.CONCRETE_FLOOR, BlockItem::new);
+	public static final Item STEEL_FLOOR = registerBlock(PolnochBlocks.STEEL_FLOOR, BlockItem::new);
+	public static final Item CEILING_PANEL = registerBlock(PolnochBlocks.CEILING_PANEL, BlockItem::new);
+	public static final Item LAMP = registerBlock(PolnochBlocks.LAMP, BlockItem::new);
+	public static final Item SIGNAL_LAMP = registerBlock(PolnochBlocks.SIGNAL_LAMP, BlockItem::new);
+	public static final Item RADIATOR = registerBlock(PolnochBlocks.RADIATOR, BlockItem::new);
+	public static final Item PIPES = registerBlock(PolnochBlocks.PIPES, BlockItem::new);
+	public static final Item VENT_GRILLE = registerBlock(PolnochBlocks.VENT_GRILLE, BlockItem::new);
+	public static final Item WALL_FIXTURE = registerBlock(PolnochBlocks.WALL_FIXTURE, BlockItem::new);
+	public static final Item WINDOW = registerBlock(PolnochBlocks.WINDOW, BlockItem::new);
+	public static final Item CODE_PLATE = registerBlock(PolnochBlocks.CODE_PLATE, BlockItem::new);
+	public static final Item FLOOR_MARK = registerBlock(PolnochBlocks.FLOOR_MARK, BlockItem::new);
+	public static final Item WALL_MARK = registerBlock(PolnochBlocks.WALL_MARK, BlockItem::new);
+	public static final Item SIGN = registerBlock(PolnochBlocks.SIGN, BlockItem::new);
+	public static final Item POSTER = registerBlock(PolnochBlocks.POSTER, BlockItem::new);
+	public static final Item TABLE = registerBlock(PolnochBlocks.TABLE, BlockItem::new);
+	public static final Item DESK = registerBlock(PolnochBlocks.DESK, BlockItem::new);
+	public static final Item COUNTER = registerBlock(PolnochBlocks.COUNTER, BlockItem::new);
+	public static final Item OPERATING_TABLE = registerBlock(PolnochBlocks.OPERATING_TABLE, BlockItem::new);
+	public static final Item SHELF = registerBlock(PolnochBlocks.SHELF, BlockItem::new);
+	public static final Item STEEL_CABINET = registerBlock(PolnochBlocks.STEEL_CABINET, BlockItem::new);
+	public static final Item SCREEN = registerBlock(PolnochBlocks.SCREEN, BlockItem::new);
+	public static final Item BENCH = registerBlock(PolnochBlocks.BENCH, BlockItem::new);
+	public static final Item RUG = registerBlock(PolnochBlocks.RUG, BlockItem::new);
+	public static final Item BUCKET = registerBlock(PolnochBlocks.BUCKET, BlockItem::new);
+	public static final Item DRUM = registerBlock(PolnochBlocks.DRUM, BlockItem::new);
+	public static final Item BARS = registerBlock(PolnochBlocks.BARS, BlockItem::new);
+	public static final Item STEP = registerBlock(PolnochBlocks.STEP, BlockItem::new);
+
 	private PolnochItems() {
 	}
 

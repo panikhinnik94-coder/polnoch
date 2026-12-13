@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/institute/operating_table"
+		},
+		"facing=east": {
+			"model": "polnoch:block/institute/operating_table",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/institute/operating_table",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/institute/operating_table",
+			"y": 270
+		}
+	}
+}

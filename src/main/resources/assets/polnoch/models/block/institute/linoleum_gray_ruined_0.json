@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"top": "polnoch:block/institute/linoleum_gray_ruined_0",
+		"bottom": "polnoch:block/institute/ceiling_ruined_0",
+		"side": "polnoch:block/institute/concrete_ruined_1"
+	}
+}

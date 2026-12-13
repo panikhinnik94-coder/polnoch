@@ -1,0 +1,64 @@
+{
+	"variants": {
+		"facing=north,kind=switch": {
+			"model": "polnoch:block/institute/fixture_switch"
+		},
+		"facing=east,kind=switch": {
+			"model": "polnoch:block/institute/fixture_switch",
+			"y": 90
+		},
+		"facing=south,kind=switch": {
+			"model": "polnoch:block/institute/fixture_switch",
+			"y": 180
+		},
+		"facing=west,kind=switch": {
+			"model": "polnoch:block/institute/fixture_switch",
+			"y": 270
+		},
+		"facing=north,kind=socket": {
+			"model": "polnoch:block/institute/fixture_socket"
+		},
+		"facing=east,kind=socket": {
+			"model": "polnoch:block/institute/fixture_socket",
+			"y": 90
+		},
+		"facing=south,kind=socket": {
+			"model": "polnoch:block/institute/fixture_socket",
+			"y": 180
+		},
+		"facing=west,kind=socket": {
+			"model": "polnoch:block/institute/fixture_socket",
+			"y": 270
+		},
+		"facing=north,kind=bell": {
+			"model": "polnoch:block/institute/fixture_bell"
+		},
+		"facing=east,kind=bell": {
+			"model": "polnoch:block/institute/fixture_bell",
+			"y": 90
+		},
+		"facing=south,kind=bell": {
+			"model": "polnoch:block/institute/fixture_bell",
+			"y": 180
+		},
+		"facing=west,kind=bell": {
+			"model": "polnoch:block/institute/fixture_bell",
+			"y": 270
+		},
+		"facing=north,kind=clock": {
+			"model": "polnoch:block/institute/fixture_clock"
+		},
+		"facing=east,kind=clock": {
+			"model": "polnoch:block/institute/fixture_clock",
+			"y": 90
+		},
+		"facing=south,kind=clock": {
+			"model": "polnoch:block/institute/fixture_clock",
+			"y": 180
+		},
+		"facing=west,kind=clock": {
+			"model": "polnoch:block/institute/fixture_clock",
+			"y": 270
+		}
+	}
+}

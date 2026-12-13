@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/carpet",
+	"textures": {
+		"wool": "polnoch:block/institute/rug_gray",
+		"particle": "polnoch:block/institute/rug_gray"
+	}
+}

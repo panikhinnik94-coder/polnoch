@@ -146,10 +146,12 @@ public record BalanceDefinition(
 		checks.range("stealth.still_multiplier", stealth.stillMultiplier(), 0, 1)
 				.range("stealth.sprint_multiplier", stealth.sprintMultiplier(), 1, 4)
 				.range("stealth.step_blocks", stealth.stepBlocks(), 0.5, 8)
-				.range("stealth.carpet_multiplier", stealth.carpetMultiplier(), 0, 4)
-				.range("stealth.metal_multiplier", stealth.metalMultiplier(), 0, 4)
-				.range("stealth.glass_multiplier", stealth.glassMultiplier(), 0, 4)
-				.range("stealth.water_multiplier", stealth.waterMultiplier(), 0, 4)
+				.range("stealth.floors.carpet", stealth.carpetMultiplier(), 0, 4)
+				.range("stealth.floors.linoleum", stealth.linoleumMultiplier(), 0, 4)
+				.range("stealth.floors.tile", stealth.tileMultiplier(), 0, 4)
+				.range("stealth.floors.metal", stealth.metalMultiplier(), 0, 4)
+				.range("stealth.floors.glass", stealth.glassMultiplier(), 0, 4)
+				.range("stealth.floors.water", stealth.waterMultiplier(), 0, 4)
 				.range("stealth.wall_cost", stealth.wallCost(), 0, 64)
 				.range("stealth.door_cost", stealth.doorCost(), 0, 64)
 				.range("stealth.hide_seconds", stealth.hideSeconds(), 0.1, 10)
@@ -353,17 +355,14 @@ public record BalanceDefinition(
 	 * items fly at throw_speed blocks per tick. A tripwire (stage 6) is cut in tripwire_disarm_seconds of holding; set off,
 	 * it is as loud as a thrown bottle (noise_radius.thrown_item).
 	 */
-	public record Stealth(double stillMultiplier, double sprintMultiplier, double stepBlocks, double carpetMultiplier, double metalMultiplier,
-			double glassMultiplier, double waterMultiplier, double wallCost, double doorCost, double hideSeconds, double holdBreathSeconds,
-			double breathRecoverySeconds, double heartbeatRange, double throwSpeed, double tripwireDisarmSeconds) {
+	public record Stealth(double stillMultiplier, double sprintMultiplier, double stepBlocks, Floors floors, double wallCost, double doorCost,
+			double hideSeconds, double holdBreathSeconds, double breathRecoverySeconds, double heartbeatRange, double throwSpeed,
+			double tripwireDisarmSeconds) {
 		public static final Codec<Stealth> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Stealth>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("still_multiplier", Codec.DOUBLE).forGetter(Stealth::stillMultiplier),
 				PolnochCodecs.field("sprint_multiplier", Codec.DOUBLE).forGetter(Stealth::sprintMultiplier),
 				PolnochCodecs.field("step_blocks", Codec.DOUBLE).forGetter(Stealth::stepBlocks),
-				PolnochCodecs.field("carpet_multiplier", Codec.DOUBLE).forGetter(Stealth::carpetMultiplier),
-				PolnochCodecs.field("metal_multiplier", Codec.DOUBLE).forGetter(Stealth::metalMultiplier),
-				PolnochCodecs.field("glass_multiplier", Codec.DOUBLE).forGetter(Stealth::glassMultiplier),
-				PolnochCodecs.field("water_multiplier", Codec.DOUBLE).forGetter(Stealth::waterMultiplier),
+				PolnochCodecs.field("floors", Floors.CODEC).forGetter(Stealth::floors),
 				PolnochCodecs.field("wall_cost", Codec.DOUBLE).forGetter(Stealth::wallCost),
 				PolnochCodecs.field("door_cost", Codec.DOUBLE).forGetter(Stealth::doorCost),
 				PolnochCodecs.field("hide_seconds", Codec.DOUBLE).forGetter(Stealth::hideSeconds),
@@ -373,6 +372,45 @@ public record BalanceDefinition(
 				PolnochCodecs.field("throw_speed", Codec.DOUBLE).forGetter(Stealth::throwSpeed),
 				PolnochCodecs.field("tripwire_disarm_seconds", Codec.DOUBLE).forGetter(Stealth::tripwireDisarmSeconds)
 		).apply(instance, Stealth::new)));
+
+		public double carpetMultiplier() {
+			return this.floors.carpet();
+		}
+
+		public double linoleumMultiplier() {
+			return this.floors.linoleum();
+		}
+
+		public double tileMultiplier() {
+			return this.floors.tile();
+		}
+
+		public double metalMultiplier() {
+			return this.floors.metal();
+		}
+
+		public double glassMultiplier() {
+			return this.floors.glass();
+		}
+
+		public double waterMultiplier() {
+			return this.floors.water();
+		}
+	}
+
+	/**
+	 * How loud a footstep is on a floor, against tile and concrete (stage 3; stage 23 moved them here and added the
+	 * floors of the Institute): carpet, linoleum (quiet), floor tile (ringing), metal, glass, water.
+	 */
+	public record Floors(double carpet, double linoleum, double tile, double metal, double glass, double water) {
+		public static final Codec<Floors> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Floors>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("carpet", Codec.DOUBLE).forGetter(Floors::carpet),
+				PolnochCodecs.field("linoleum", Codec.DOUBLE).forGetter(Floors::linoleum),
+				PolnochCodecs.field("tile", Codec.DOUBLE).forGetter(Floors::tile),
+				PolnochCodecs.field("metal", Codec.DOUBLE).forGetter(Floors::metal),
+				PolnochCodecs.field("glass", Codec.DOUBLE).forGetter(Floors::glass),
+				PolnochCodecs.field("water", Codec.DOUBLE).forGetter(Floors::water)
+		).apply(instance, Floors::new)));
 	}
 
 	/**

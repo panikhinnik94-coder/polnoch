@@ -1,0 +1,67 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/fixture_bell",
+		"f": "polnoch:block/institute/fixture_bell"
+	},
+	"elements": [
+		{
+			"from": [
+				4,
+				4,
+				14
+			],
+			"to": [
+				12,
+				12,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#f"
+				},
+				"up": {
+					"uv": [
+						4,
+						4,
+						12,
+						5
+					],
+					"texture": "#f"
+				},
+				"down": {
+					"uv": [
+						4,
+						11,
+						12,
+						12
+					],
+					"texture": "#f"
+				},
+				"east": {
+					"uv": [
+						4,
+						4,
+						5,
+						12
+					],
+					"texture": "#f"
+				},
+				"west": {
+					"uv": [
+						11,
+						4,
+						12,
+						12
+					],
+					"texture": "#f"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/institute/radiator"
+		},
+		"facing=east": {
+			"model": "polnoch:block/institute/radiator",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/institute/radiator",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/institute/radiator",
+			"y": 270
+		}
+	}
+}

@@ -1,0 +1,77 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/alarm_off",
+		"glass": "polnoch:block/institute/alarm_off",
+		"housing": "polnoch:block/institute/lamp_housing"
+	},
+	"elements": [
+		{
+			"from": [
+				4,
+				12,
+				4
+			],
+			"to": [
+				12,
+				16,
+				12
+			],
+			"faces": {
+				"down": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#glass"
+				},
+				"up": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#housing"
+				},
+				"north": {
+					"uv": [
+						4,
+						4,
+						12,
+						8
+					],
+					"texture": "#glass"
+				},
+				"south": {
+					"uv": [
+						4,
+						4,
+						12,
+						8
+					],
+					"texture": "#glass"
+				},
+				"east": {
+					"uv": [
+						4,
+						4,
+						12,
+						8
+					],
+					"texture": "#glass"
+				},
+				"west": {
+					"uv": [
+						4,
+						4,
+						12,
+						8
+					],
+					"texture": "#glass"
+				}
+			}
+		}
+	]
+}

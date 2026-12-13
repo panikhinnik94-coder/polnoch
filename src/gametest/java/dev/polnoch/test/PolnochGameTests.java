@@ -114,10 +114,13 @@ public class PolnochGameTests {
 		helper.assertValueEqual(stealth.stillMultiplier(), 0.8, "stealth.still_multiplier");
 		helper.assertValueEqual(stealth.sprintMultiplier(), 1.25, "stealth.sprint_multiplier");
 		helper.assertValueEqual(stealth.stepBlocks(), 1.6, "stealth.step_blocks");
-		helper.assertValueEqual(stealth.carpetMultiplier(), 0.5, "stealth.carpet_multiplier");
-		helper.assertValueEqual(stealth.metalMultiplier(), 1.5, "stealth.metal_multiplier");
-		helper.assertValueEqual(stealth.glassMultiplier(), 1.3, "stealth.glass_multiplier");
-		helper.assertValueEqual(stealth.waterMultiplier(), 1.5, "stealth.water_multiplier");
+		helper.assertValueEqual(stealth.carpetMultiplier(), 0.5, "stealth.floors.carpet");
+		// Stage 23: the floors of the Institute — linoleum is quiet, floor tile rings.
+		helper.assertValueEqual(stealth.linoleumMultiplier(), 0.75, "stealth.floors.linoleum");
+		helper.assertValueEqual(stealth.tileMultiplier(), 1.25, "stealth.floors.tile");
+		helper.assertValueEqual(stealth.metalMultiplier(), 1.5, "stealth.floors.metal");
+		helper.assertValueEqual(stealth.glassMultiplier(), 1.3, "stealth.floors.glass");
+		helper.assertValueEqual(stealth.waterMultiplier(), 1.5, "stealth.floors.water");
 		helper.assertValueEqual(stealth.wallCost(), 8.0, "stealth.wall_cost");
 		helper.assertValueEqual(stealth.doorCost(), 4.0, "stealth.door_cost");
 		helper.assertValueEqual(stealth.hideSeconds(), 1.0, "stealth.hide_seconds");

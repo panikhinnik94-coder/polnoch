@@ -2079,6 +2079,41 @@
 			"peak": -3.69,
 			"kind": "soft"
 		},
+		"step/linoleum_1": {
+			"seconds": 0.34,
+			"channels": 1,
+			"lufs": -27.02,
+			"peak": -3.37,
+			"kind": "soft"
+		},
+		"step/linoleum_2": {
+			"seconds": 0.34,
+			"channels": 1,
+			"lufs": -26.96,
+			"peak": -5.12,
+			"kind": "soft"
+		},
+		"step/linoleum_3": {
+			"seconds": 0.34,
+			"channels": 1,
+			"lufs": -27.12,
+			"peak": -5.24,
+			"kind": "soft"
+		},
+		"step/linoleum_4": {
+			"seconds": 0.34,
+			"channels": 1,
+			"lufs": -27.06,
+			"peak": -4.4,
+			"kind": "soft"
+		},
+		"step/linoleum_5": {
+			"seconds": 0.34,
+			"channels": 1,
+			"lufs": -27.1,
+			"peak": -5.16,
+			"kind": "soft"
+		},
 		"step/metal_1": {
 			"seconds": 0.379,
 			"channels": 1,
@@ -2182,6 +2217,41 @@
 			"channels": 1,
 			"lufs": -27.13,
 			"peak": -12.55,
+			"kind": "soft"
+		},
+		"step/tile_1": {
+			"seconds": 0.4,
+			"channels": 1,
+			"lufs": -27.0,
+			"peak": -3.1,
+			"kind": "soft"
+		},
+		"step/tile_2": {
+			"seconds": 0.4,
+			"channels": 1,
+			"lufs": -27.01,
+			"peak": -4.79,
+			"kind": "soft"
+		},
+		"step/tile_3": {
+			"seconds": 0.4,
+			"channels": 1,
+			"lufs": -27.07,
+			"peak": -4.09,
+			"kind": "soft"
+		},
+		"step/tile_4": {
+			"seconds": 0.4,
+			"channels": 1,
+			"lufs": -27.05,
+			"peak": -3.08,
+			"kind": "soft"
+		},
+		"step/tile_5": {
+			"seconds": 0.4,
+			"channels": 1,
+			"lufs": -27.02,
+			"peak": -3.42,
 			"kind": "soft"
 		},
 		"step/water_1": {

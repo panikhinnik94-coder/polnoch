@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/cube_all",
+	"textures": {
+		"all": "polnoch:block/institute/painted_ochre_band_intact_0"
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"color=red": {
+			"model": "polnoch:block/institute/code_plate_red"
+		},
+		"color=green": {
+			"model": "polnoch:block/institute/code_plate_green"
+		},
+		"color=blue": {
+			"model": "polnoch:block/institute/code_plate_blue"
+		},
+		"color=yellow": {
+			"model": "polnoch:block/institute/code_plate_yellow"
+		}
+	}
+}

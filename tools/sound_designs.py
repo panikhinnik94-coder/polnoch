@@ -151,6 +151,21 @@ def step_carpet(rng, variant):
     return sl.mix(sl.lowpass(step, 1800.0), S(of(variant, "cloth/move_2", "cloth/move_3"), -3.0, -14.0, length=0.25))
 
 
+def step_linoleum(rng, variant):
+    """A shoe on linoleum (stage 23): the heel goes dull in the soft sheet, the sole squeaks a little; no ring."""
+    heel = sl.lowpass(hall_step(variant, -2.0, 0.34), 2200.0) * sl.db(-2.0)
+    squeak = sl.bandpass(S(f"mat/roll_{variant % 3 + 1}", 4.0, -16.0, start=of(variant, 0.35, 0.8, 0.55, 1.1, 0.65), length=0.1, tail=0.05),
+                         900.0, 3600.0)
+    return sl.mix(heel, (squeak, 0.02))
+
+
+def step_tile(rng, variant):
+    """A shoe on floor tile (stage 23): a hard heel and the short click of a tile that rings under it."""
+    heel = sl.highpass(hall_step(variant, 0.5, 0.4), 220.0)
+    click = sl.highpass(S(f"stone/item_{variant % 3 + 1}", of(variant, 5.0, 4.0, 6.0, 4.5, 5.5), -15.0, length=0.1, tail=0.05), 1500.0)
+    return sl.mix(heel, (click, 0.004))
+
+
 def step_metal(rng, variant):
     """A shoe on a grate or a steel plate: the heel, the plate ringing under it, the grate rattling in its frame."""
     heel = sl.lowpass(hall_step(variant, -3.0, 0.3), 3000.0)
@@ -177,17 +192,18 @@ def step_shards(rng, variant):
     return sl.mix(sl.lowpass(hall_step(variant, -2.0, 0.25), 2500.0) * sl.db(-6.0), crunch, (S(f"glass/medium_{variant % 5}", 0.0, -8.0, length=0.2), 0.03))
 
 
-STEP_RU = {"plain": "Шаги", "carpet": "Шаги по ковру", "metal": "Шаги по железу", "glass": "Шаги по стеклу", "water": "Шаги по воде",
-           "shards": "Хруст битого стекла"}
-STEP_EN = {"plain": "Footsteps", "carpet": "Footsteps on carpet", "metal": "Footsteps on metal", "glass": "Footsteps on glass",
-           "water": "Footsteps in water", "shards": "Broken glass crunches"}
-# How loud a floor is beside tile, as the noise of the round has it (balance: carpet ×0.5, metal ×1.5, glass ×1.3, water ×1.5).
-STEP_GAIN = {"plain": 1.0, "carpet": 0.6, "metal": 1.25, "glass": 1.15, "water": 1.2, "shards": 1.4}
+STEP_RU = {"plain": "Шаги", "carpet": "Шаги по ковру", "linoleum": "Шаги по линолеуму", "tile": "Шаги по плитке", "metal": "Шаги по железу",
+           "glass": "Шаги по стеклу", "water": "Шаги по воде", "shards": "Хруст битого стекла"}
+STEP_EN = {"plain": "Footsteps", "carpet": "Footsteps on carpet", "linoleum": "Footsteps on linoleum", "tile": "Footsteps on tile",
+           "metal": "Footsteps on metal", "glass": "Footsteps on glass", "water": "Footsteps in water", "shards": "Broken glass crunches"}
+# How loud a floor is beside concrete, as the noise of the round has it (balance stealth.floors: carpet ×0.5, linoleum ×0.75,
+# tile ×1.25, metal ×1.5, glass ×1.3, water ×1.5).
+STEP_GAIN = {"plain": 1.0, "carpet": 0.6, "linoleum": 0.8, "tile": 1.12, "metal": 1.25, "glass": 1.15, "water": 1.2, "shards": 1.4}
 # The three gaits: how loud the game plays the step and how far it carries (the noise of the round: 2, 6 and 14 blocks).
 GAITS = {"sneak": (0.22, 5.0), "walk": (0.6, 10.0), "run": (1.0, 16.0)}
 
-for _surface, _maker in (("plain", step_plain), ("carpet", step_carpet), ("metal", step_metal), ("glass", step_glass), ("water", step_water),
-                         ("shards", step_shards)):
+for _surface, _maker in (("plain", step_plain), ("carpet", step_carpet), ("linoleum", step_linoleum), ("tile", step_tile),
+                         ("metal", step_metal), ("glass", step_glass), ("water", step_water), ("shards", step_shards)):
     add(f"step.{_surface}", _maker, "soft", variants=5, volume=min(1.0, STEP_GAIN[_surface]), reach=16.0, ru=STEP_RU[_surface],
         en=STEP_EN[_surface])
     for _gait, (_volume, _reach) in GAITS.items():

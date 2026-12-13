@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -23,6 +24,26 @@ import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.gear.SnareBlock;
 import dev.polnoch.gear.StrongboxBlock;
+import dev.polnoch.institute.BarsBlock;
+import dev.polnoch.institute.CeilingPanelBlock;
+import dev.polnoch.institute.CodePlateBlock;
+import dev.polnoch.institute.FloorMarkBlock;
+import dev.polnoch.institute.FurnitureBlock;
+import dev.polnoch.institute.LampBlock;
+import dev.polnoch.institute.LinoleumBlock;
+import dev.polnoch.institute.PaintedWallBlock;
+import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.RugBlock;
+import dev.polnoch.institute.ScreenBlock;
+import dev.polnoch.institute.ShapedBlock;
+import dev.polnoch.institute.SignBlock;
+import dev.polnoch.institute.SignalLampBlock;
+import dev.polnoch.institute.TallFurnitureBlock;
+import dev.polnoch.institute.WallDecorBlock;
+import dev.polnoch.institute.WallFixtureBlock;
+import dev.polnoch.institute.WallMarkBlock;
+import dev.polnoch.institute.WindowBlock;
+import dev.polnoch.institute.WornBlock;
 import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.prop.IvStandBlock;
 import dev.polnoch.stealth.block.CotBlock;
@@ -219,6 +240,255 @@ public final class PolnochBlocks {
 			.noCollision()
 			.noOcclusion()
 			.sound(SoundType.METAL));
+
+	// --- Stage 23: the Institute's own blocks (dev.polnoch.institute). Models: tools/env_models.py, textures:
+	// tools/gen_env_textures.py. A map builds its walls, floors and ceilings only of these (tools/maplib.py, the zone set).
+
+	/** «Крашеная стена»: oil paint up to 1.5 m, a border line, whitewash above; the paint tells the zone. */
+	public static final Block PAINTED_WALL = register("painted_wall", PaintedWallBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(state -> state.getValue(PaintedWallBlock.PAINT).mapColor())
+			.strength(3.0F)
+			.sound(SoundType.STONE));
+
+	/** «Кафельная стена»: glazed tiles (operating rooms, the morgue, the procedure rooms). */
+	public static final Block TILED_WALL = register("tiled_wall", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SNOW)
+			.strength(3.0F)
+			.sound(SoundType.DEEPSLATE_TILES));
+
+	/** «Оштукатуренная стена»: whitewashed plaster (stores, stairs); bricks where it fell off. */
+	public static final Block PLASTER_WALL = register("plaster_wall", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(3.0F)
+			.sound(SoundType.CALCITE));
+
+	/** «Бетонная стена»: cast concrete (the basement, the tunnel). */
+	public static final Block CONCRETE_WALL = register("concrete_wall", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(4.0F)
+			.sound(SoundType.STONE));
+
+	/** «Линолеум»: the floor of wards and offices; quiet underfoot. Its underside is the ceiling of the room below. */
+	public static final Block LINOLEUM = register("linoleum", LinoleumBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_BROWN)
+			.strength(3.0F)
+			.sound(SoundType.WOOL));
+
+	/** «Метлахская плитка»: a small floor tile; rings underfoot. */
+	public static final Block FLOOR_TILE = register("floor_tile", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_RED)
+			.strength(3.0F)
+			.sound(SoundType.DEEPSLATE_TILES));
+
+	/** «Мраморная крошка»: the floor of corridors and halls, with brass strips in squares of a metre. */
+	public static final Block TERRAZZO = register("terrazzo", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(3.0F)
+			.sound(SoundType.POLISHED_TUFF));
+
+	/** «Бетонный пол»: the basement, the tunnel, the stores; and the slab between the floors. */
+	public static final Block CONCRETE_FLOOR = register("concrete_floor", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(4.0F)
+			.sound(SoundType.STONE));
+
+	/** «Металлический настил»: checker plate (ducts, technical rooms); loud underfoot. */
+	public static final Block STEEL_FLOOR = register("steel_floor", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(5.0F)
+			.sound(SoundType.METAL));
+
+	/** «Подвесной потолок»: a panel of the suspended ceiling; where one fell out, the dark above shows. */
+	public static final Block CEILING_PANEL = register("ceiling_panel", CeilingPanelBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(0.5F)
+			.noCollision()
+			.sound(SoundType.WOOL));
+
+	/** «Лампа»: the light of a room (a fluorescent fixture, a plafond, a lamp of the suspended ceiling, an alarm lamp). */
+	public static final Block LAMP = register("lamp", LampBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SNOW)
+			.strength(0.5F)
+			.noCollision()
+			.lightLevel(LampBlock::light)
+			.emissiveRendering(state -> state.getValue(LampBlock.LIT))
+			.sound(SoundType.GLASS));
+
+	/** «Сигнальная лампа»: the light of a fuse box in a wall, lit with the power. */
+	public static final Block SIGNAL_LAMP = register("signal_lamp", SignalLampBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(2.0F)
+			.lightLevel(state -> state.getValue(SignalLampBlock.LIT) ? SignalLampBlock.LIGHT : 0)
+			.emissiveRendering(state -> state.getValue(SignalLampBlock.LIT))
+			.sound(SoundType.METAL));
+
+	/** «Радиатор»: cast-iron sections against a wall. */
+	public static final Block RADIATOR = register("radiator", properties -> new WallDecorBlock(properties, 1, 0, 12, 15, 12, 16),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(3.0F)
+					.noOcclusion()
+					.sound(SoundType.METAL));
+
+	/** «Трубы»: two pipes along a wall under the ceiling. */
+	public static final Block PIPES = register("pipes", properties -> new WallDecorBlock(properties, 0, 6, 12, 16, 14, 16),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(2.0F)
+					.noCollision()
+					.noOcclusion()
+					.sound(SoundType.METAL));
+
+	/** «Вентрешётка»: a ventilation grille on a wall. */
+	public static final Block VENT_GRILLE = register("vent_grille", properties -> new WallDecorBlock(properties, 3, 3, 15, 13, 10, 16),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(1.0F)
+					.noCollision()
+					.noOcclusion()
+					.sound(SoundType.METAL));
+
+	/** A switch, a socket, a fire bell, a clock stopped at midnight. */
+	public static final Block WALL_FIXTURE = register("wall_fixture", WallFixtureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(0.5F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.STONE));
+
+	/** «Окно»: painted over or boarded up; a whole block of wall. */
+	public static final Block WINDOW = register("window", WindowBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(1.0F)
+			.sound(SoundType.GLASS));
+
+	/** A coloured plate by a button of a code lock. */
+	public static final Block CODE_PLATE = register("code_plate", CodePlateBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(3.0F)
+			.sound(SoundType.METAL));
+
+	/** «След на полу»: dirt, a stain, drag marks, scratches, fallen plaster, papers. */
+	public static final Block FLOOR_MARK = register("floor_mark", FloorMarkBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.NONE)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.replaceable()
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.DESTROY));
+
+	/** «След на стене»: rust running down, a crack, damp, soot, scratches. */
+	public static final Block WALL_MARK = register("wall_mark", WallMarkBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.NONE)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.replaceable()
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.DESTROY));
+
+	/** «Табличка»: an enamel plate with a text of the Institute. */
+	public static final Block SIGN = register("sign", SignBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLUE)
+			.strength(1.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** «Плакат»: a poster of the Institute, two blocks by two. */
+	public static final Block POSTER = register("poster", PosterBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SAND)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.WOOL));
+
+	/** «Стол»: a table on white steel legs with a laminate top. */
+	public static final Block TABLE = register("table", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_LIGHT_GRAY)
+			.strength(2.0F)
+			.noOcclusion()
+			.sound(SoundType.WOOD));
+
+	/** «Письменный стол»: a heavy office desk with drawers. */
+	public static final Block DESK = register("desk", FurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BROWN)
+			.strength(2.5F)
+			.sound(SoundType.WOOD));
+
+	/** «Тумба»: a white enamel cabinet with a worktop. */
+	public static final Block COUNTER = register("counter", FurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(2.5F)
+			.sound(SoundType.METAL));
+
+	/** «Операционный стол». */
+	public static final Block OPERATING_TABLE = register("operating_table", FurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(3.0F)
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** «Стеллаж»: open shelves of files, two blocks high. */
+	public static final Block SHELF = register("shelf", TallFurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD)
+			.strength(2.0F)
+			.sound(SoundType.WOOD));
+
+	/** «Железный шкаф»: a steel cabinet two blocks high, glass doors above. */
+	public static final Block STEEL_CABINET = register("steel_cabinet", TallFurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GREEN)
+			.strength(4.0F)
+			.sound(SoundType.METAL));
+
+	/** «Ширма»: a hospital screen, two blocks high. */
+	public static final Block SCREEN = register("screen", ScreenBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.strength(1.0F)
+			.noOcclusion()
+			.sound(SoundType.WOOL));
+
+	/** «Скамья»: a bench of slats; one stands on it like on a slab. */
+	public static final Block BENCH = register("bench", properties -> new ShapedBlock(properties, 0, 0, 0, 16, 8, 16),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.strength(2.0F)
+					.noOcclusion()
+					.sound(SoundType.WOOD));
+
+	/** «Ковровая дорожка»: a corridor runner. */
+	public static final Block RUG = register("rug", RugBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_RED)
+			.strength(0.1F)
+			.sound(SoundType.WOOL));
+
+	/** «Ведро»: an enamel bucket with a mop. */
+	public static final Block BUCKET = register("bucket", properties -> new ShapedBlock(properties, 4, 0, 4, 12, 10, 12),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.QUARTZ)
+					.strength(1.0F)
+					.noOcclusion()
+					.sound(SoundType.METAL));
+
+	/** «Бочка»: a steel drum. */
+	public static final Block DRUM = register("drum", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLUE)
+			.strength(3.0F)
+			.sound(SoundType.METAL));
+
+	/** «Решётка»: steel bars. */
+	public static final Block BARS = register("bars", BarsBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(5.0F)
+			.noOcclusion()
+			.sound(SoundType.IRON));
+
+	/** «Ступень»: a stair step of terrazzo with a steel nosing (a slab). */
+	public static final Block STEP = register("step", SlabBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(3.0F)
+			.sound(SoundType.POLISHED_TUFF));
 
 	private PolnochBlocks() {
 	}

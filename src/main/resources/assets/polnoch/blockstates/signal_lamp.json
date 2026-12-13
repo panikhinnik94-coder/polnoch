@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"lit=false": {
+			"model": "polnoch:block/institute/signal_lamp_off"
+		},
+		"lit=true": {
+			"model": "polnoch:block/institute/signal_lamp_on"
+		}
+	}
+}

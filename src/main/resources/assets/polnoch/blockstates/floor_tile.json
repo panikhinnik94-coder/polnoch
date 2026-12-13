@@ -1,0 +1,46 @@
+{
+	"variants": {
+		"wear=intact": [
+			{
+				"model": "polnoch:block/institute/floor_tile_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_intact_3"
+			}
+		],
+		"wear=worn": [
+			{
+				"model": "polnoch:block/institute/floor_tile_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_worn_3"
+			}
+		],
+		"wear=ruined": [
+			{
+				"model": "polnoch:block/institute/floor_tile_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/floor_tile_ruined_3"
+			}
+		]
+	}
+}

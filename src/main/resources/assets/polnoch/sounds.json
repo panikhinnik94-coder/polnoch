@@ -2111,6 +2111,121 @@
 		],
 		"subtitle": "subtitles.polnoch.step.glass.walk"
 	},
+	"step.linoleum": {
+		"sounds": [
+			{
+				"name": "polnoch:step/linoleum_1",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:step/linoleum_2",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:step/linoleum_3",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:step/linoleum_4",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:step/linoleum_5",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.linoleum"
+	},
+	"step.linoleum.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/linoleum_1",
+				"volume": 0.8,
+				"attenuation_distance": 13
+			},
+			{
+				"name": "polnoch:step/linoleum_2",
+				"volume": 0.8,
+				"attenuation_distance": 13
+			},
+			{
+				"name": "polnoch:step/linoleum_3",
+				"volume": 0.8,
+				"attenuation_distance": 13
+			},
+			{
+				"name": "polnoch:step/linoleum_4",
+				"volume": 0.8,
+				"attenuation_distance": 13
+			},
+			{
+				"name": "polnoch:step/linoleum_5",
+				"volume": 0.8,
+				"attenuation_distance": 13
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.linoleum.run"
+	},
+	"step.linoleum.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/linoleum_1",
+				"volume": 0.17600000000000002,
+				"attenuation_distance": 4
+			},
+			{
+				"name": "polnoch:step/linoleum_2",
+				"volume": 0.17600000000000002,
+				"attenuation_distance": 4
+			},
+			{
+				"name": "polnoch:step/linoleum_3",
+				"volume": 0.17600000000000002,
+				"attenuation_distance": 4
+			},
+			{
+				"name": "polnoch:step/linoleum_4",
+				"volume": 0.17600000000000002,
+				"attenuation_distance": 4
+			},
+			{
+				"name": "polnoch:step/linoleum_5",
+				"volume": 0.17600000000000002,
+				"attenuation_distance": 4
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.linoleum.sneak"
+	},
+	"step.linoleum.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/linoleum_1",
+				"volume": 0.48,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:step/linoleum_2",
+				"volume": 0.48,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:step/linoleum_3",
+				"volume": 0.48,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:step/linoleum_4",
+				"volume": 0.48,
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:step/linoleum_5",
+				"volume": 0.48,
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.linoleum.walk"
+	},
 	"step.metal": {
 		"sounds": [
 			{
@@ -2420,6 +2535,111 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.step.shards.walk"
+	},
+	"step.tile": {
+		"sounds": [
+			{
+				"name": "polnoch:step/tile_1"
+			},
+			{
+				"name": "polnoch:step/tile_2"
+			},
+			{
+				"name": "polnoch:step/tile_3"
+			},
+			{
+				"name": "polnoch:step/tile_4"
+			},
+			{
+				"name": "polnoch:step/tile_5"
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.tile"
+	},
+	"step.tile.run": {
+		"sounds": [
+			{
+				"name": "polnoch:step/tile_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/tile_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/tile_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/tile_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:step/tile_5",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.tile.run"
+	},
+	"step.tile.sneak": {
+		"sounds": [
+			{
+				"name": "polnoch:step/tile_1",
+				"volume": 0.24640000000000004,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/tile_2",
+				"volume": 0.24640000000000004,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/tile_3",
+				"volume": 0.24640000000000004,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/tile_4",
+				"volume": 0.24640000000000004,
+				"attenuation_distance": 6
+			},
+			{
+				"name": "polnoch:step/tile_5",
+				"volume": 0.24640000000000004,
+				"attenuation_distance": 6
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.tile.sneak"
+	},
+	"step.tile.walk": {
+		"sounds": [
+			{
+				"name": "polnoch:step/tile_1",
+				"volume": 0.672,
+				"attenuation_distance": 11
+			},
+			{
+				"name": "polnoch:step/tile_2",
+				"volume": 0.672,
+				"attenuation_distance": 11
+			},
+			{
+				"name": "polnoch:step/tile_3",
+				"volume": 0.672,
+				"attenuation_distance": 11
+			},
+			{
+				"name": "polnoch:step/tile_4",
+				"volume": 0.672,
+				"attenuation_distance": 11
+			},
+			{
+				"name": "polnoch:step/tile_5",
+				"volume": 0.672,
+				"attenuation_distance": 11
+			}
+		],
+		"subtitle": "subtitles.polnoch.step.tile.walk"
 	},
 	"step.water": {
 		"sounds": [

@@ -1,0 +1,79 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/panel_lamp_on",
+		"panel": "polnoch:block/institute/panel_lamp_on",
+		"back": "polnoch:block/institute/panel_back"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				15,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#panel"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#back"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#panel"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#panel"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#panel"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#panel"
+				}
+			},
+			"shade": false
+		}
+	],
+	"ambientocclusion": false
+}

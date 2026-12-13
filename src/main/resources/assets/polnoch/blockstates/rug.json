@@ -1,0 +1,25 @@
+{
+	"variants": {
+		"axis=x,color=red": {
+			"model": "polnoch:block/institute/rug_red",
+			"y": 90
+		},
+		"axis=z,color=red": {
+			"model": "polnoch:block/institute/rug_red"
+		},
+		"axis=x,color=green": {
+			"model": "polnoch:block/institute/rug_green",
+			"y": 90
+		},
+		"axis=z,color=green": {
+			"model": "polnoch:block/institute/rug_green"
+		},
+		"axis=x,color=gray": {
+			"model": "polnoch:block/institute/rug_gray",
+			"y": 90
+		},
+		"axis=z,color=gray": {
+			"model": "polnoch:block/institute/rug_gray"
+		}
+	}
+}
