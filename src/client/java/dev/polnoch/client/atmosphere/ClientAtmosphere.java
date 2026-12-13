@@ -28,8 +28,9 @@ import dev.polnoch.trial.RoundState;
  *
  * <ul>
  * <li><b>sounds of the building</b>: every 12–30 seconds something drips, hums or creaks somewhere near the player —
- *     since stage 10 the building's own sounds, carried through the rooms like any other. None of them is a sound the
- *     game uses to tell the player something (steps, doors, glass): the building may frighten, it does not lie;</li>
+ *     since stage 10 the building's own sounds, carried through the rooms like any other; some come from far off (a
+ *     boom floors away, metal dragged along metal in the walls). None of them is a sound the game uses to tell the
+ *     player something (steps, doors, glass): the building may frighten, it does not lie;</li>
  * <li><b>the vignette</b>: the edges of the picture are darkened while the player is inside the pavilion.</li>
  * </ul>
  * The heartbeat near an enemy is the stealth's ({@code ClientStealth}, {@code StealthHud}).
@@ -43,18 +44,25 @@ public final class ClientAtmosphere {
 	private static final int PAUSE_MIN = 240;
 	private static final int PAUSE_MAX = 600;
 	private static final int STRIPS = 14;
+	/** How far from the player a sound of the building is put, blocks: from, and how much more at most. */
+	private static final double NEAR_FROM = 4.0;
+	private static final double NEAR_SPREAD = 5.0;
+	private static final double FAR_FROM = 12.0;
+	private static final double FAR_SPREAD = 8.0;
 
 	/** Stage 10: the building's own sounds ({@code tools/sound_music.py}, the {@code amb.*} events). */
 	private static final List<Ambient> SOUNDS = List.of(
-			new Ambient(Sfx.AMB_DRIP, 1.0F, 0.92F, 1.08F, 5),
-			new Ambient(Sfx.AMB_PIPE_TICK, 1.0F, 0.94F, 1.06F, 4),
-			new Ambient(Sfx.AMB_PIPE_GROAN, 1.0F, 0.92F, 1.04F, 3),
-			new Ambient(Sfx.AMB_VENT, 1.0F, 0.95F, 1.05F, 3),
-			new Ambient(Sfx.AMB_CREAK, 1.0F, 0.92F, 1.06F, 3),
-			new Ambient(Sfx.AMB_BUZZ, 1.0F, 0.96F, 1.04F, 2),
-			new Ambient(Sfx.AMB_WIND, 1.0F, 0.94F, 1.04F, 2),
-			new Ambient(Sfx.AMB_STATIC, 1.0F, 0.96F, 1.04F, 1),
-			new Ambient(Sfx.AMB_PHONE, 1.0F, 1.0F, 1.0F, 1));
+			new Ambient(Sfx.AMB_DRIP, 1.0F, 0.92F, 1.08F, 5, false),
+			new Ambient(Sfx.AMB_PIPE_TICK, 1.0F, 0.94F, 1.06F, 4, false),
+			new Ambient(Sfx.AMB_PIPE_GROAN, 1.0F, 0.92F, 1.04F, 3, false),
+			new Ambient(Sfx.AMB_VENT, 1.0F, 0.95F, 1.05F, 3, false),
+			new Ambient(Sfx.AMB_CREAK, 1.0F, 0.92F, 1.06F, 3, false),
+			new Ambient(Sfx.AMB_BOOM, 1.0F, 0.9F, 1.02F, 2, true),
+			new Ambient(Sfx.AMB_SCRAPE, 1.0F, 0.92F, 1.04F, 2, true),
+			new Ambient(Sfx.AMB_BUZZ, 1.0F, 0.96F, 1.04F, 2, false),
+			new Ambient(Sfx.AMB_WIND, 1.0F, 0.94F, 1.04F, 2, false),
+			new Ambient(Sfx.AMB_STATIC, 1.0F, 0.96F, 1.04F, 1, false),
+			new Ambient(Sfx.AMB_PHONE, 1.0F, 1.0F, 1.0F, 1, true));
 
 	private static final RandomSource RANDOM = RandomSource.create();
 	private static int wait = -1;
@@ -71,8 +79,9 @@ public final class ClientAtmosphere {
 	 * @param pitchMin the lowest pitch
 	 * @param pitchMax the highest pitch
 	 * @param weight   how often it is picked
+	 * @param far      it comes from far off (12–20 blocks), not from round the corner (4–9)
 	 */
-	private record Ambient(SoundEvent sound, float volume, float pitchMin, float pitchMax, int weight) {
+	private record Ambient(SoundEvent sound, float volume, float pitchMin, float pitchMax, int weight, boolean far) {
 	}
 
 	public static void init() {
@@ -109,9 +118,9 @@ public final class ClientAtmosphere {
 		wait = PAUSE_MIN + RANDOM.nextInt(PAUSE_MAX - PAUSE_MIN);
 		Ambient ambient = pick();
 		LocalPlayer player = client.player;
-		// Somewhere near, not at the player: round a corner, behind a wall.
+		// Somewhere near, not at the player: round a corner, behind a wall — or far off, where the building is empty.
 		double angle = RANDOM.nextDouble() * Math.PI * 2.0;
-		double distance = 4.0 + RANDOM.nextDouble() * 5.0;
+		double distance = ambient.far() ? FAR_FROM + RANDOM.nextDouble() * FAR_SPREAD : NEAR_FROM + RANDOM.nextDouble() * NEAR_SPREAD;
 		float pitch = ambient.pitchMin() + RANDOM.nextFloat() * (ambient.pitchMax() - ambient.pitchMin());
 		client.getSoundManager().play(new SimpleSoundInstance(ambient.sound(), SoundSource.AMBIENT, ambient.volume(), pitch, RANDOM,
 				player.getX() + Math.cos(angle) * distance, player.getY() + 1.0, player.getZ() + Math.sin(angle) * distance));

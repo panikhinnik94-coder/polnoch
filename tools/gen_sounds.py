@@ -3,34 +3,34 @@
 
     python tools/gen_sounds.py                  render every sound, write the files the game reads and the previews
     python tools/gen_sounds.py --only 'door.*'  render only the sounds whose names match (fnmatch), keep the rest
-    python tools/gen_sounds.py --voice          render the voice lines too (needs espeak-ng: pip install -r tools/requirements-voice.txt)
     python tools/gen_sounds.py --check          fail if the committed files are not what this script makes
     python tools/gen_sounds.py --report         print the table of sounds (length, loudness, peak, brightness)
+    python tools/gen_sounds.py --used           print the recordings the sounds are made of (tools/sound_sources)
 
 What it writes:
 
     assets/polnoch/sounds/<group>/<name>_<n>.ogg   the sounds (OGG Vorbis; mono where the sound is in the world)
     assets/polnoch/sounds.json                     the sound events of the game: files, volume, how far each is heard
     polnoch/sounds/catalog.json                    what the code of both sides reads: the range of every event, the
-                                                   voice lines (speaker, variants, length)
-    assets/polnoch/lang/*.json                     subtitles of the events and the text of the voice lines (the keys
+                                                   lines (speaker, variants, how long each stays, the sound of a line of
+                                                   text)
+    assets/polnoch/lang/*.json                     subtitles of the events and the texts of the lines (the keys
                                                    subtitles.polnoch.* and voice.polnoch.*, kept at the end of the files)
     tools/sounds_manifest.json                     length, loudness and peak of every file as it was written
     build/previews/sounds/*.png                    a picture of every sound: its wave and its spectrum
 
 Rules (docs/CONVENTIONS.md): every sound is made here and committed together with this script; a file edited by hand
-does not pass --check. The synthesis is seeded by the name of each sound, so a run on another machine makes the same
-sound; the Vorbis bytes may differ between machines, so --check does not compare bytes — it renders every sound again
-and compares what is heard (length, loudness, the shape of the spectrum over time). Voice lines come from a speech
-synthesizer; --check compares them with the text and the settings they were made from (a hash in the manifest), their
-length and their loudness.
+does not pass --check. A sound is made of recordings (tools/sound_sources, brought in by tools/import_sound_sources.py)
+and whatever is random in it is seeded by its name, so a run on another machine makes the same sound; the Vorbis bytes
+may differ between machines, so --check does not compare bytes — it renders every sound again and compares what is
+heard (length, loudness, the shape of the spectrum over time). Nothing here speaks: the lines of the script are text
+(tools/voice_lines.py), and --check fails if a recording a sound needs is missing or is not in the public domain.
 """
 
 from __future__ import annotations
 
 import argparse
 import fnmatch
-import hashlib
 import json
 import math
 import re
@@ -46,6 +46,7 @@ from polnoch_tools import ASSETS, BUILD, RESOURCES, ROOT, annotate  # noqa: E402
 from sound_designs import SOUNDS, Sound  # noqa: E402
 import sound_music  # noqa: E402,F401  (adds the music, the accents and the ambience to SOUNDS)
 import voice_lines  # noqa: E402
+import import_sound_sources  # noqa: E402
 
 SOUND_DIR = ASSETS / "sounds"
 SOUNDS_JSON = ASSETS / "sounds.json"
@@ -99,6 +100,25 @@ def render(sound: Sound, variant: int) -> np.ndarray:
     return sl.normalize(x, sound.kind)
 
 
+def render_line(line: voice_lines.Line, variant: int) -> np.ndarray:
+    """One file of a wordless line: what an enemy's throat does, from where the enemy stands."""
+    x = np.asarray(line.make(sl.rng_of(f"voice.{line.id}", variant), variant), dtype=float)
+    if x.ndim == 2:
+        raise ValueError(f"{line.id} comes from an enemy, so it must be mono")
+    return sl.normalize(sl.fade(trim(x), 0.002, 0.03), line.kind)
+
+
+def all_files() -> dict[str, tuple[str, str, callable]]:
+    """Every sound file of the mod: its path under sounds/ → (the name it goes by, its kind of loudness, what renders it)."""
+    out: dict[str, tuple[str, str, callable]] = {}
+    for sound in SOUNDS:
+        for variant, file in enumerate(files_of(sound)):
+            out[file] = (sound.name, sound.kind, lambda sound=sound, variant=variant: render(sound, variant))
+    for file, (line, variant) in voice_lines.files().items():
+        out[file] = (f"voice.{line.id}", line.kind, lambda line=line, variant=variant: render_line(line, variant))
+    return out
+
+
 def describe(x: np.ndarray, kind: str, rate: int = sl.SR) -> dict:
     return {
         "seconds": round(len(x) / rate, 3),
@@ -136,38 +156,29 @@ def sounds_json(manifest: dict) -> dict:
     out = {}
     for sound in SOUNDS:
         entries = []
-        if sound.vanilla:
-            for event, volume, pitch in sound.vanilla:
-                entries.append({"name": event, "type": "event", "volume": volume, "pitch": pitch})
-        else:
-            source = by_name[sound.files] if sound.files else sound
-            for file in files_of(source):
-                entry: dict = {"name": f"polnoch:{file}"}
-                if sound.volume != 1.0:
-                    entry["volume"] = sound.volume
-                if sound.pitch != 1.0:
-                    entry["pitch"] = sound.pitch
-                if sound.reach > 0 and sound.reach != 16.0:
-                    entry["attenuation_distance"] = int(round(sound.reach))
-                if sound.stream or source.stream:
-                    entry["stream"] = True
-                entries.append(entry)
+        source = by_name[sound.files] if sound.files else sound
+        for file in files_of(source):
+            entry: dict = {"name": f"polnoch:{file}"}
+            if sound.volume != 1.0:
+                entry["volume"] = sound.volume
+            if sound.pitch != 1.0:
+                entry["pitch"] = sound.pitch
+            if sound.reach > 0 and sound.reach != 16.0:
+                entry["attenuation_distance"] = int(round(sound.reach))
+            if sound.stream or source.stream:
+                entry["stream"] = True
+            entries.append(entry)
         event: dict = {"sounds": entries}
         if sound.ru:
             event["subtitle"] = f"subtitles.polnoch.{sound.name}"
         out[sound.name] = event
-    for line in voice_lines.all_lines():
-        for variant in range(len(line.texts)):
-            file = voice_lines.file_of(line, variant)
-            entry = {"name": f"polnoch:{file}"}
-            reach = voice_lines.SPEAKERS[line.speaker].reach
-            if reach > 0 and reach != 16.0:
-                entry["attenuation_distance"] = int(round(reach))
-            event = {"sounds": [entry]}
-            if not line.speech:
-                # A wordless voice has a subtitle of the game; speech has the mod's own subtitles.
-                event["subtitle"] = voice_lines.key_of(line, variant)
-            out[voice_lines.event_of(line, variant)] = event
+    # A wordless line is a sound event of its own, with the game's subtitle; a line of text plays its speaker's carrier.
+    for file, (line, variant) in voice_lines.files().items():
+        entry = {"name": f"polnoch:{file}"}
+        reach = voice_lines.SPEAKERS[line.speaker].reach
+        if reach > 0 and reach != 16.0:
+            entry["attenuation_distance"] = int(round(reach))
+        out[voice_lines.event_of(line, variant)] = {"sounds": [entry], "subtitle": voice_lines.key_of(line, variant)}
     return dict(sorted(out.items()))
 
 
@@ -185,11 +196,15 @@ def game_catalog(manifest: dict) -> dict:
     speakers = {name: {"reach": speaker.reach, "positional": speaker.positional} for name, speaker in voice_lines.SPEAKERS.items()}
     lines = {}
     for line in voice_lines.all_lines():
-        ticks = []
-        for variant in range(len(line.texts)):
-            file = voice_lines.file_of(line, variant)
-            ticks.append(int(math.ceil(manifest["files"].get(file, {"seconds": 2.0})["seconds"] * 20.0)))
-        lines[line.id] = {"speaker": line.speaker, "ticks": ticks, "speech": line.speech}
+        entry = {"speaker": line.speaker, "words": line.words}
+        if line.words:
+            # A line of text stays for as long as it takes to read; what is heard is its speaker's carrier.
+            entry["ticks"] = [voice_lines.text_ticks(line, variant) for variant in range(len(line.texts))]
+            entry["sound"] = voice_lines.SPEAKERS[line.speaker].carrier
+        else:
+            entry["ticks"] = [int(math.ceil(manifest["files"].get(voice_lines.file_of(line, variant), {"seconds": 2.0})["seconds"] * 20.0))
+                              for variant in range(len(line.texts))]
+        lines[line.id] = entry
     return {"events": dict(sorted(events.items())), "speakers": speakers, "lines": dict(sorted(lines.items()))}
 
 
@@ -256,7 +271,7 @@ def problems_of_catalog() -> list[str]:
             problems.append(f"{sound.name}: unknown kind of loudness «{sound.kind}»")
         if sound.files and sound.files not in by_name:
             problems.append(f"{sound.name}: plays the files of {sound.files}, which is not in the catalog")
-        if not sound.make and not sound.files and not sound.vanilla:
+        if not sound.make and not sound.files:
             problems.append(f"{sound.name}: has nothing to play")
         if not 0.0 < sound.volume <= 1.0:
             problems.append(f"{sound.name}: volume {sound.volume} is not in (0, 1]")
@@ -282,8 +297,11 @@ def problems_of_catalog() -> list[str]:
                 elif sound[len("polnoch:"):] not in by_name:
                     problems.append(f"{file.name}: plays {sound}, which is not in the catalog")
             if action.get("type") == "say" and str(action.get("line", "")) not in voice_lines.ids():
-                problems.append(f"{file.name}: says «{action.get('line')}», which is not a voice line")
+                problems.append(f"{file.name}: says «{action.get('line')}», which is not a line")
     problems += voice_lines.problems()
+    for name, speaker in voice_lines.SPEAKERS.items():
+        if speaker.carrier and speaker.carrier not in by_name:
+            problems.append(f"speaker {name}: its lines are marked by {speaker.carrier}, which is not in the catalog")
     problems += problems_of_code(by_name)
     return problems
 
@@ -401,11 +419,11 @@ def write_previews(rendered: dict[str, list[tuple[Sound, int, np.ndarray, dict]]
 
 def load_manifest() -> dict:
     if MANIFEST.exists():
-        return json.loads(MANIFEST.read_text(encoding="utf-8"))
-    return {"files": {}, "voice": {}}
+        return {"files": json.loads(MANIFEST.read_text(encoding="utf-8")).get("files", {})}
+    return {"files": {}}
 
 
-def generate(only: str | None, with_voice: bool, previews: bool) -> int:
+def generate(only: str | None, previews: bool) -> int:
     problems = problems_of_catalog()
     if problems:
         for problem in problems:
@@ -414,28 +432,25 @@ def generate(only: str | None, with_voice: bool, previews: bool) -> int:
     manifest = load_manifest()
     started = time.time()
     rendered: dict[str, list] = {}
-    wanted = set()
+    by_name = {sound.name: sound for sound in SOUNDS}
+    lines = {f"voice.{line.id}": line for line in voice_lines.all_lines()}
+    files = all_files()
+    wanted = set(files)
     count = 0
-    for sound in SOUNDS:
-        for variant, file in enumerate(files_of(sound)):
-            wanted.add(file)
-            if only and not fnmatch.fnmatch(sound.name, only):
-                continue
-            x = render(sound, variant)
-            info = encode(SOUND_DIR / f"{file}.ogg", x, sound.kind, sl.SR, QUALITY.get(sound.kind, DEFAULT_QUALITY))
-            if abs(info["lufs"] - sl.LOUDNESS[sound.kind][0]) > 0.5:
-                annotate("error", f"{file}: {info['lufs']} LUFS, cannot be brought to the loudness of «{sound.kind}» without clipping: "
-                                  "give it more body or a quieter kind", "tools/sound_designs.py")
-                return 1
-            manifest["files"][file] = info | {"kind": sound.kind}
-            rendered.setdefault(sound.name.split(".")[0], []).append((sound, variant, x, info))
-            count += 1
-    voice_done = 0
-    for line in voice_lines.all_lines():
-        for variant in range(len(line.texts)):
-            wanted.add(voice_lines.file_of(line, variant))
-    if with_voice:
-        voice_done = voice_lines.generate(SOUND_DIR, manifest, encode, only)
+    for file, (name, kind, make) in files.items():
+        if only and not fnmatch.fnmatch(name, only):
+            continue
+        x = make()
+        info = encode(SOUND_DIR / f"{file}.ogg", x, kind, sl.SR, QUALITY.get(kind, DEFAULT_QUALITY))
+        if abs(info["lufs"] - sl.LOUDNESS[kind][0]) > 0.5:
+            annotate("error", f"{file}: {info['lufs']} LUFS, cannot be brought to the loudness of «{kind}» without clipping: "
+                              "give it more body or a quieter kind", "tools/sound_designs.py")
+            return 1
+        manifest["files"][file] = info | {"kind": kind}
+        # A wordless line is drawn on the sheets as the sound it is: its speaker's reach, its caption.
+        shown = by_name.get(name) or as_sound(name, lines[name])
+        rendered.setdefault("voice_" + name.split(".")[1] if name in lines else name.split(".")[0], []).append((shown, int(file.rsplit("_", 1)[1]) - 1, x, info))
+        count += 1
     # Files nothing plays any more go away.
     for path in sorted(SOUND_DIR.rglob("*.ogg")):
         file = path.relative_to(SOUND_DIR).with_suffix("").as_posix()
@@ -443,7 +458,6 @@ def generate(only: str | None, with_voice: bool, previews: bool) -> int:
             path.unlink()
             print(f"removed {path.relative_to(ROOT)}")
     manifest["files"] = {file: manifest["files"][file] for file in sorted(manifest["files"]) if file in wanted}
-    manifest["voice"] = {file: manifest["voice"][file] for file in sorted(manifest.get("voice", {})) if file in wanted}
     MANIFEST.write_text(dumps(manifest), encoding="utf-8")
     for path, text in texts(manifest).items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -451,38 +465,50 @@ def generate(only: str | None, with_voice: bool, previews: bool) -> int:
     if previews and rendered:
         write_previews(rendered)
     size = sum(path.stat().st_size for path in SOUND_DIR.rglob("*.ogg"))
-    print(f"rendered {count} sound file(s) and {voice_done} voice file(s) in {time.time() - started:.0f} s; "
-          f"{len(wanted)} files, {size / 1024 / 1024:.1f} MiB; {len(SOUNDS)} events, {len(voice_lines.all_lines())} voice lines")
+    print(f"rendered {count} sound file(s) in {time.time() - started:.0f} s; {len(wanted)} files, {size / 1024 / 1024:.1f} MiB; "
+          f"{len(SOUNDS)} events, {len(voice_lines.all_lines())} lines ({sum(1 for line in voice_lines.all_lines() if line.words)} of text)")
     return 0
+
+
+def as_sound(name: str, line: voice_lines.Line) -> Sound:
+    """A wordless line described the way a sound of the catalog is (for the sheets)."""
+    return Sound(name, line.make, line.kind, len(line.texts), 1.0, voice_lines.SPEAKERS[line.speaker].reach, *line.texts[0])
 
 
 def check() -> int:
     problems = [("tools/sound_designs.py", problem) for problem in problems_of_catalog()]
+    # The recordings: what the folder holds must be what its index says, and all of it in the public domain.
+    problems += [("tools/sound_sources/index.json", problem) for problem in import_sound_sources.problems()]
+    recordings: set[str] = set()
     manifest = load_manifest()
-    by_file = {}
-    for sound in SOUNDS:
-        for variant, file in enumerate(files_of(sound)):
-            by_file[file] = (sound, variant)
-    voice_files = {}
-    for line in voice_lines.all_lines():
-        for variant in range(len(line.texts)):
-            voice_files[voice_lines.file_of(line, variant)] = (line, variant)
+    by_name = {sound.name: sound for sound in SOUNDS}
+    files = all_files()
     on_disk = {path.relative_to(SOUND_DIR).with_suffix("").as_posix() for path in SOUND_DIR.rglob("*.ogg")} if SOUND_DIR.exists() else set()
-    for file in sorted((set(by_file) | set(voice_files)) - on_disk):
-        problems.append((f"sounds/{file}.ogg", "is missing: run python tools/gen_sounds.py" + (" --voice" if file in voice_files else "")))
-    for file in sorted(on_disk - set(by_file) - set(voice_files)):
+    for file in sorted(set(files) - on_disk):
+        problems.append((f"sounds/{file}.ogg", "is missing: run python tools/gen_sounds.py"))
+    for file in sorted(on_disk - set(files)):
         problems.append((f"sounds/{file}.ogg", "nothing plays this file"))
     worst = 0.0
     overview = {}
-    for file, (sound, variant) in sorted(by_file.items()):
+    for file, (event, kind, make) in sorted(files.items()):
         if file not in on_disk:
             continue
         name = f"sounds/{file}.ogg"
+        sound = by_name.get(event)
         data, rate = sl.read_audio(SOUND_DIR / f"{file}.ogg")
-        problems += [(name, problem) for problem in file_problems(data, rate, sound.kind, manifest["files"].get(file), sound.reach > 0)]
-        fresh = render(sound, variant)
-        if sound.name in OVERVIEW and variant == 0:
-            overview[sound.name] = (sound, variant, data, describe(data, sound.kind, rate))
+        problems += [(name, problem) for problem in file_problems(data, rate, kind, manifest["files"].get(file), sound is None or sound.reach > 0)]
+        try:
+            sl.USED.clear()
+            fresh = make()
+        except FileNotFoundError as missing:
+            problems.append((name, f"cannot be made: {missing}"))
+            continue
+        # A sound of the mod is made of recordings of real things: one drawn from oscillators alone sounds like a toy.
+        if not sl.USED:
+            problems.append((name, "is not made of any recording (tools/sound_sources): the mod has no synthesized sounds"))
+        recordings |= sl.USED
+        if event in OVERVIEW and file.endswith("_1"):
+            overview[event] = (sound, 0, data, describe(data, kind, rate))
         if abs(len(fresh) - len(data)) > max(64, 0.02 * len(fresh)):
             problems.append((name, f"is {len(data) / rate:.3f} s long, the generator makes {len(fresh) / sl.SR:.3f} s"))
             continue
@@ -490,17 +516,13 @@ def check() -> int:
         worst = max(worst, distance)
         if distance > SHAPE_TOLERANCE:
             problems.append((name, f"differs from what the generator makes by {distance:.1f} dB (more than {SHAPE_TOLERANCE})"))
-    for file, (line, variant) in sorted(voice_files.items()):
-        if file not in on_disk:
-            continue
-        name = f"sounds/{file}.ogg"
-        data, rate = sl.read_audio(SOUND_DIR / f"{file}.ogg")
-        problems += [(name, problem) for problem in file_problems(data, rate, line.kind, manifest["files"].get(file), True)]
-        if manifest.get("voice", {}).get(file) != voice_lines.fingerprint(line, variant):
-            problems.append((name, "was made from another text or other settings: run python tools/gen_sounds.py --voice"))
     for path, text in texts(manifest).items():
         if not path.exists() or path.read_text(encoding="utf-8") != text:
             problems.append((str(path.relative_to(ROOT)), "differs from what the generator writes: run python tools/gen_sounds.py"))
+    # Every recording in the repository is there because a sound is made of it (when every sound could be rendered).
+    if set(files) <= on_disk and not any("cannot be made" in message for _file, message in problems):
+        for recording in sorted(import_sound_sources.on_disk() - recordings):
+            problems.append((f"tools/sound_sources/{recording}.ogg", "no sound is made of this recording: python tools/import_sound_sources.py --prune"))
     for file, message in problems:
         annotate("error", message, file)
     # What the states of the game sound like, as the files on the disk have it: one sheet for the log of the build.
@@ -509,9 +531,9 @@ def check() -> int:
     if problems:
         print(f"{len(problems)} sound problem(s)")
         return 1
-    files = len(by_file) + len(voice_files)
-    print(f"sounds OK: {len(SOUNDS)} events and {len(voice_lines.all_lines())} voice lines in {files} files; every file is within "
-          f"{sl.TOLERANCE:g} LU of the loudness of its kind and does not clip; rendered again, the farthest is {worst:.2f} dB from its file")
+    print(f"sounds OK: {len(SOUNDS)} events and {len(voice_lines.all_lines())} lines in {len(files)} files, made of {len(recordings)} recordings "
+          f"in the public domain; every file is within {sl.TOLERANCE:g} LU of the loudness of its kind and does not clip; rendered again, "
+          f"the farthest is {worst:.2f} dB from its file")
     return 0
 
 
@@ -543,7 +565,7 @@ def report() -> int:
     for sound in SOUNDS:
         files = files_of(sound)
         if not files:
-            print(f"{sound.name:30s} {'→ ' + (sound.files or sound.vanilla[0][0])}")
+            print(f"{sound.name:30s} {'→ ' + sound.files}")
             continue
         infos = [manifest["files"][file] for file in files if file in manifest["files"]]
         if not infos:
@@ -554,19 +576,35 @@ def report() -> int:
     return 0
 
 
+def used_sources() -> set[str]:
+    """The recordings the sounds are made of: every sound is rendered once and what it reads is written down."""
+    sl.USED.clear()
+    for _name, _kind, make in all_files().values():
+        make()
+    return set(sl.USED)
+
+
+def used() -> int:
+    for name in sorted(used_sources()):
+        print(name)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="compare the committed files with what this script makes")
     parser.add_argument("--only", help="render only the sounds whose names match this pattern")
-    parser.add_argument("--voice", action="store_true", help="render the voice lines too (needs espeak-ng)")
     parser.add_argument("--report", action="store_true", help="print the table of sounds")
+    parser.add_argument("--used", action="store_true", help="print the recordings the sounds are made of")
     parser.add_argument("--no-previews", action="store_true")
     args = parser.parse_args()
     if args.check:
         return check()
     if args.report:
         return report()
-    return generate(args.only, args.voice, not args.no_previews)
+    if args.used:
+        return used()
+    return generate(args.only, not args.no_previews)
 
 
 if __name__ == "__main__":

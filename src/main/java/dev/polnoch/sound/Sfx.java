@@ -13,10 +13,11 @@ import dev.polnoch.stealth.Surface;
 
 /**
  * The sounds of the mod by name (stage 10): one constant per event of the catalog ({@link SoundCatalog},
- * {@code tools/sound_designs.py} and {@code tools/sound_music.py}). The game's own sounds are not used any more: every
- * sound of a round is made for it, at the loudness of its kind, and heard as far as its catalog entry says. The list
- * below is written by hand and checked against the catalog both ways: by {@code tools/gen_sounds.py --check} and by a
- * test ({@code SoundGameTests.catalogIsRegistered}).
+ * {@code tools/sound_designs.py}, {@code tools/sound_music.py} and the carriers of {@code tools/voice_lines.py}). The
+ * game's own sounds are not used: every sound of a round is made for it out of recordings of real things, at the
+ * loudness of its kind, and heard as far as its catalog entry says. The list below is written by hand and checked
+ * against the catalog both ways: by {@code tools/gen_sounds.py --check} and by a test
+ * ({@code SoundGameTests.catalogIsRegistered}).
  *
  * <p>A sound of the world is played at its designed loudness (volume 1) with the pitch a little different every time
  * ({@link #play}): its files already differ, the pitch keeps two of the same from sounding stamped.
@@ -25,8 +26,15 @@ public final class Sfx {
 	/** How much the pitch of a sound of the world wanders around 1. */
 	public static final float PITCH_SPREAD = 0.05F;
 
+	/** What marks a line of text of the script ({@link SoundCatalog.Line#sound}): nobody speaks in the mod. */
+	public static final SoundEvent AIR_ANNOUNCER = PolnochSounds.require("air.announcer");
+	public static final SoundEvent AIR_PA = PolnochSounds.require("air.pa");
+	public static final SoundEvent AIR_POLYGON = PolnochSounds.require("air.polygon");
+	public static final SoundEvent AIR_SHELEST = PolnochSounds.require("air.shelest");
+
 	public static final SoundEvent ALARM_BELL = PolnochSounds.require("alarm.bell");
 
+	public static final SoundEvent AMB_BOOM = PolnochSounds.require("amb.boom");
 	public static final SoundEvent AMB_BUZZ = PolnochSounds.require("amb.buzz");
 	public static final SoundEvent AMB_CREAK = PolnochSounds.require("amb.creak");
 	public static final SoundEvent AMB_DARK = PolnochSounds.require("amb.dark");
@@ -35,6 +43,7 @@ public final class Sfx {
 	public static final SoundEvent AMB_PHONE = PolnochSounds.require("amb.phone");
 	public static final SoundEvent AMB_PIPE_GROAN = PolnochSounds.require("amb.pipe_groan");
 	public static final SoundEvent AMB_PIPE_TICK = PolnochSounds.require("amb.pipe_tick");
+	public static final SoundEvent AMB_SCRAPE = PolnochSounds.require("amb.scrape");
 	public static final SoundEvent AMB_STATIC = PolnochSounds.require("amb.static");
 	public static final SoundEvent AMB_VENT = PolnochSounds.require("amb.vent");
 	public static final SoundEvent AMB_WIND = PolnochSounds.require("amb.wind");

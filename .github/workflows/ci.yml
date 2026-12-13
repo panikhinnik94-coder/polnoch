@@ -50,22 +50,26 @@ jobs:
       # key poses of every animation, the hold through the held player's eyes) into build/previews, printed into the log
       # further down.
       # Stage 10: gen_sounds.py --check reads every sound file of the mod, measures its loudness (LUFS, by its kind) and
-      # its true peak, renders it again and compares the two; it draws the sheet of the music's layers and accents into
-      # build/previews/sounds, printed into the log further down. The voice lines are checked against their texts.
+      # its true peak, renders it again from the recordings and compares the two; a sound made of no recording, or a
+      # recording no sound uses, fails it. It draws the sheet of the music's layers and accents into build/previews/sounds,
+      # printed into the log further down. import_sound_sources.py --check: every recording in tools/sound_sources is
+      # what its index says it was made from, in the public domain (CC0), and credited in docs/CREDITS.md.
       - name: Check generated textures, models, enemies, maps, sounds and lang files
         run: |
           python tools/gen_textures.py --check
           python tools/gen_models.py --check
           python tools/gen_entities.py --check
           python tools/gen_maps.py --check
+          python tools/import_sound_sources.py --check
           python tools/gen_sounds.py --check
           python tools/check_lang.py
       # Stage 12: the map package, hand edits, the validator and the generator. gen_maps.py --check above prints the
       # numbers of each map (ways, rooms, loops, sight lines, hiding spots); its previews go into the log further down.
       - name: Test the map tools
         run: python tools/test_maps.py
-      # Stage 10: the loudness meter against signals of known loudness, the normalizer, the loops, and the checks of the
-      # sound catalog against broken files (a gap, a wrong loudness, a clipped or stereo sound of the world).
+      # Stage 10: the loudness meter against signals of known loudness, the normalizer, the loops, the checks of the
+      # sound catalog against broken files (a gap, a wrong loudness, a clipped or stereo sound of the world), the layers
+      # of the music told apart, no speech anywhere, the recordings in the public domain.
       - name: Test the sound tools
         run: python tools/test_sounds.py
       # setup-gradle first: if ~/.gradle already exists, it does not restore its cache, and then every run downloads

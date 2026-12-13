@@ -44,9 +44,11 @@ import dev.polnoch.trial.script.TrialEvent;
  *     the feet, a task and a stage done, the end of the round, the power going on and off — sent to the players they
  *     are for when it happens.</li>
  * <li><b>The voices</b> ({@link SoundCatalog}): the lines of the script ({@code {"type": "say"}} — the announcer, the
- *     loudspeakers, a host) one after another, never two at once, and the enemies' own remarks: what an enemy says when
- *     it turns to a noise, spots someone, loses them, searches, gives up; its muttering on patrol; the roll calls of
- *     the orderlies. An enemy says one thing at a time, and something more important interrupts.</li>
+ *     loudspeakers, a host) one after another, never two at once, and the enemies' own remarks: what an enemy «says»
+ *     when it turns to a noise, spots someone, loses them, searches, gives up; its breathing on patrol; the roll calls
+ *     of the orderlies. Nobody speaks (0.4.4): a line of the script is text that stays for as long as it takes to
+ *     read, an enemy's remark is a sound of its throat (the orderlies call the roll by knocking on the pipes). An
+ *     enemy makes one sound at a time, and something more important interrupts.</li>
  * <li><b>The acoustics</b>: where the map stands and what doors and walls cost a sound ({@link AcousticsPayload}), for
  *     the client to carry sound over the rooms the way the enemies hear it.</li>
  * <li><b>The microphone</b>: the loudness a client measured becomes a voice noise ({@code Senses.voice}).</li>
@@ -670,9 +672,9 @@ public final class RoundSound {
 		}
 	}
 
-	/** The line in everyone's chat: who said what. An enemy's wordless sounds are not written down. */
+	/** The line in everyone's chat: whose words they are. An enemy's wordless sounds are not written down. */
 	private void chat(SoundCatalog.Line line, int variant) {
-		if (!line.speech()) {
+		if (!line.words()) {
 			return;
 		}
 

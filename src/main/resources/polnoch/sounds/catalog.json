@@ -1,16 +1,36 @@
 {
 	"events": {
+		"air.announcer": {
+			"reach": 0.0,
+			"ticks": 14
+		},
+		"air.pa": {
+			"reach": 0.0,
+			"ticks": 32
+		},
+		"air.polygon": {
+			"reach": 0.0,
+			"ticks": 14
+		},
+		"air.shelest": {
+			"reach": 32.0,
+			"ticks": 36
+		},
 		"alarm.bell": {
 			"reach": 48.0,
-			"ticks": 57
+			"ticks": 61
+		},
+		"amb.boom": {
+			"reach": 32.0,
+			"ticks": 86
 		},
 		"amb.buzz": {
 			"reach": 16.0,
-			"ticks": 46
+			"ticks": 47
 		},
 		"amb.creak": {
 			"reach": 24.0,
-			"ticks": 39
+			"ticks": 59
 		},
 		"amb.dark": {
 			"reach": 0.0,
@@ -18,7 +38,7 @@
 		},
 		"amb.drip": {
 			"reach": 16.0,
-			"ticks": 35
+			"ticks": 47
 		},
 		"amb.lit": {
 			"reach": 0.0,
@@ -30,59 +50,63 @@
 		},
 		"amb.pipe_groan": {
 			"reach": 24.0,
-			"ticks": 78
+			"ticks": 77
 		},
 		"amb.pipe_tick": {
 			"reach": 16.0,
-			"ticks": 36
+			"ticks": 35
+		},
+		"amb.scrape": {
+			"reach": 32.0,
+			"ticks": 88
 		},
 		"amb.static": {
 			"reach": 16.0,
-			"ticks": 34
+			"ticks": 28
 		},
 		"amb.vent": {
 			"reach": 20.0,
-			"ticks": 46
+			"ticks": 40
 		},
 		"amb.wind": {
 			"reach": 24.0,
-			"ticks": 94
+			"ticks": 79
 		},
 		"beartrap.open": {
 			"reach": 10.0,
-			"ticks": 15
+			"ticks": 46
 		},
 		"beartrap.snap": {
 			"reach": 20.0,
-			"ticks": 16
+			"ticks": 24
 		},
 		"bell.ring": {
 			"reach": 24.0,
-			"ticks": 31
+			"ticks": 29
 		},
 		"body.down": {
 			"reach": 16.0,
-			"ticks": 15
+			"ticks": 22
 		},
 		"body.land": {
 			"reach": 12.0,
-			"ticks": 6
+			"ticks": 15
 		},
 		"body.revive": {
 			"reach": 10.0,
-			"ticks": 15
+			"ticks": 24
 		},
 		"body.slide": {
 			"reach": 14.0,
-			"ticks": 18
+			"ticks": 24
 		},
 		"body.vault": {
 			"reach": 10.0,
-			"ticks": 9
+			"ticks": 16
 		},
 		"bottle.smash": {
 			"reach": 24.0,
-			"ticks": 18
+			"ticks": 31
 		},
 		"breaker.dead": {
 			"reach": 12.0,
@@ -90,83 +114,83 @@
 		},
 		"breaker.down": {
 			"reach": 16.0,
-			"ticks": 22
+			"ticks": 20
 		},
 		"breaker.up": {
 			"reach": 16.0,
-			"ticks": 23
+			"ticks": 20
 		},
 		"breath.bad": {
 			"reach": 0.0,
-			"ticks": 132
+			"ticks": 113
 		},
 		"breath.gasp": {
 			"reach": 8.0,
-			"ticks": 20
+			"ticks": 22
 		},
 		"breath.hiding": {
 			"reach": 0.0,
-			"ticks": 192
+			"ticks": 202
 		},
 		"breath.hold": {
 			"reach": 0.0,
-			"ticks": 7
+			"ticks": 8
 		},
 		"breath.out": {
 			"reach": 0.0,
-			"ticks": 14
+			"ticks": 20
 		},
 		"breath.wounded": {
 			"reach": 0.0,
-			"ticks": 160
+			"ticks": 93
 		},
 		"brick.break": {
 			"reach": 16.0,
-			"ticks": 14
+			"ticks": 22
 		},
 		"brick.hit": {
 			"reach": 24.0,
-			"ticks": 10
+			"ticks": 24
 		},
 		"broadcast.lull": {
 			"reach": 0.0,
-			"ticks": 35
+			"ticks": 52
 		},
 		"broadcast.peak": {
 			"reach": 0.0,
-			"ticks": 25
+			"ticks": 55
 		},
 		"camera.alert": {
 			"reach": 24.0,
-			"ticks": 19
+			"ticks": 54
 		},
 		"camera.off": {
 			"reach": 12.0,
-			"ticks": 13
+			"ticks": 40
 		},
 		"carry.lift": {
 			"reach": 10.0,
-			"ticks": 11
+			"ticks": 17
 		},
 		"carry.put": {
 			"reach": 12.0,
-			"ticks": 7
+			"ticks": 14
 		},
 		"cot.creak": {
 			"reach": 8.0,
-			"ticks": 10
+			"ticks": 38
 		},
 		"crank.turn": {
 			"reach": 20.0,
-			"ticks": 20
+			"ticks": 22
 		},
 		"crate.burst": {
 			"reach": 24.0,
-			"ticks": 13
+			"ticks": 21
 		},
 		"crate.close": {
 			"reach": 10.0,
-			"ticks": 8
+			"ticks": 14
 		},
 		"crate.open": {
 			"reach": 10.0,
@@ -174,87 +198,87 @@
 		},
 		"doll.scream": {
 			"reach": 32.0,
-			"ticks": 42
+			"ticks": 28
 		},
 		"door.ajar": {
 			"reach": 8.0,
-			"ticks": 11
+			"ticks": 22
 		},
 		"door.bash": {
 			"reach": 24.0,
-			"ticks": 11
+			"ticks": 20
 		},
 		"door.board_creak": {
 			"reach": 10.0,
-			"ticks": 11
+			"ticks": 19
 		},
 		"door.break": {
 			"reach": 24.0,
-			"ticks": 22
+			"ticks": 28
 		},
 		"door.close": {
 			"reach": 10.0,
-			"ticks": 14
+			"ticks": 19
 		},
 		"door.keycard": {
 			"reach": 10.0,
-			"ticks": 12
+			"ticks": 25
 		},
 		"door.locked": {
 			"reach": 8.0,
-			"ticks": 12
+			"ticks": 19
 		},
 		"door.open": {
 			"reach": 10.0,
-			"ticks": 19
+			"ticks": 34
 		},
 		"door.slam": {
 			"reach": 24.0,
-			"ticks": 12
+			"ticks": 26
 		},
 		"door.unboard": {
 			"reach": 20.0,
-			"ticks": 22
+			"ticks": 29
 		},
 		"enemy.bones": {
 			"reach": 10.0,
-			"ticks": 8
+			"ticks": 4
 		},
 		"enemy.clang": {
 			"reach": 24.0,
-			"ticks": 21
+			"ticks": 26
 		},
 		"enemy.cloth": {
 			"reach": 8.0,
-			"ticks": 8
+			"ticks": 16
 		},
 		"enemy.creak": {
 			"reach": 12.0,
-			"ticks": 10
+			"ticks": 8
 		},
 		"enemy.grab": {
 			"reach": 12.0,
-			"ticks": 9
+			"ticks": 19
 		},
 		"enemy.growl": {
 			"reach": 20.0,
-			"ticks": 23
+			"ticks": 18
 		},
 		"enemy.hiss": {
 			"reach": 16.0,
-			"ticks": 19
+			"ticks": 12
 		},
 		"enemy.hit": {
 			"reach": 16.0,
-			"ticks": 5
+			"ticks": 16
 		},
 		"enemy.paw": {
 			"reach": 12.0,
-			"ticks": 5
+			"ticks": 3
 		},
 		"enemy.sheet": {
 			"reach": 10.0,
-			"ticks": 14
+			"ticks": 26
 		},
 		"enemy.skitter": {
 			"reach": 14.0,
@@ -262,194 +286,195 @@
 		},
 		"enemy.sniff": {
 			"reach": 12.0,
-			"ticks": 9
+			"ticks": 17
 		},
 		"enemy.step": {
 			"reach": 16.0,
-			"ticks": 6
+			"ticks": 14
 		},
 		"enemy.step_boot": {
 			"reach": 16.0,
-			"ticks": 7
+			"ticks": 8
 		},
 		"enemy.step_heavy": {
 			"reach": 24.0,
-			"ticks": 10
+			"ticks": 16
 		},
 		"enemy.step_iron": {
 			"reach": 20.0,
-			"ticks": 6
+			"ticks": 14
 		},
 		"enemy.step_soft": {
 			"reach": 12.0,
-			"ticks": 5
+			"ticks": 4
 		},
 		"enemy.stun": {
 			"reach": 14.0,
-			"ticks": 16
+			"ticks": 21
 		},
 		"enemy.swish": {
 			"reach": 10.0,
-			"ticks": 7
+			"ticks": 13
 		},
 		"enemy.throw": {
 			"reach": 14.0,
-			"ticks": 8
+			"ticks": 16
 		},
 		"enemy.windup": {
 			"reach": 12.0,
-			"ticks": 6
+			"ticks": 12
 		},
 		"firecracker.bang": {
 			"reach": 32.0,
-			"ticks": 22
+			"ticks": 28
 		},
 		"gas.hiss": {
 			"reach": 14.0,
-			"ticks": 55
+			"ticks": 71
 		},
 		"gate.close": {
 			"reach": 32.0,
-			"ticks": 53
+			"ticks": 75
 		},
 		"gate.open": {
 			"reach": 32.0,
-			"ticks": 49
+			"ticks": 67
 		},
 		"gurney.crash": {
 			"reach": 28.0,
-			"ticks": 22
+			"ticks": 50
 		},
 		"gurney.roll": {
 			"reach": 14.0,
-			"ticks": 16
+			"ticks": 24
 		},
 		"gurney.shove": {
 			"reach": 24.0,
-			"ticks": 21
+			"ticks": 24
 		},
 		"gurney.stuck": {
 			"reach": 10.0,
-			"ticks": 6
+			"ticks": 14
 		},
 		"heart.beat": {
 			"reach": 0.0,
-			"ticks": 7
+			"ticks": 12
 		},
 		"item.pickup": {
-			"reach": 8.0
+			"reach": 8.0,
+			"ticks": 7
 		},
 		"item.toss": {
 			"reach": 8.0,
-			"ticks": 6
+			"ticks": 27
 		},
 		"iv_stand.crash": {
 			"reach": 24.0,
-			"ticks": 22
+			"ticks": 39
 		},
 		"keypad.fail": {
 			"reach": 12.0,
-			"ticks": 12
+			"ticks": 10
 		},
 		"keypad.ok": {
 			"reach": 12.0,
-			"ticks": 14
+			"ticks": 25
 		},
 		"keypad.press": {
 			"reach": 8.0,
-			"ticks": 2
+			"ticks": 6
 		},
 		"lamp.flicker": {
 			"reach": 10.0,
-			"ticks": 6
+			"ticks": 11
 		},
 		"lift.start": {
 			"reach": 32.0,
-			"ticks": 44
+			"ticks": 62
 		},
 		"lift.stop": {
 			"reach": 32.0,
-			"ticks": 32
+			"ticks": 71
 		},
 		"listener.click": {
 			"reach": 20.0,
-			"ticks": 20
+			"ticks": 21
 		},
 		"locker.burst": {
 			"reach": 24.0,
-			"ticks": 21
+			"ticks": 26
 		},
 		"locker.close": {
 			"reach": 10.0,
-			"ticks": 13
+			"ticks": 18
 		},
 		"locker.open": {
 			"reach": 10.0,
-			"ticks": 12
+			"ticks": 23
 		},
 		"locker.rattle": {
 			"reach": 12.0,
-			"ticks": 15
+			"ticks": 21
 		},
 		"locker.smash": {
 			"reach": 28.0,
-			"ticks": 29
+			"ticks": 49
 		},
 		"lockpick.break": {
 			"reach": 8.0,
-			"ticks": 5
+			"ticks": 14
 		},
 		"lockpick.miss": {
 			"reach": 8.0,
-			"ticks": 5
+			"ticks": 7
 		},
 		"lockpick.open": {
 			"reach": 8.0,
-			"ticks": 8
+			"ticks": 23
 		},
 		"lockpick.pin": {
 			"reach": 6.0,
-			"ticks": 1
+			"ticks": 2
 		},
 		"loot.locked": {
 			"reach": 10.0,
-			"ticks": 9
+			"ticks": 10
 		},
 		"loot.open": {
 			"reach": 10.0,
-			"ticks": 9
+			"ticks": 14
 		},
 		"loot.rummage": {
 			"reach": 8.0,
-			"ticks": 8
+			"ticks": 20
 		},
 		"module.cricket": {
 			"reach": 20.0,
-			"ticks": 8
+			"ticks": 15
 		},
 		"module.echo": {
 			"reach": 12.0,
-			"ticks": 26
+			"ticks": 50
 		},
 		"module.fog": {
 			"reach": 20.0,
-			"ticks": 33
+			"ticks": 61
 		},
 		"module.snare_set": {
 			"reach": 6.0,
-			"ticks": 7
+			"ticks": 16
 		},
 		"module.snare_snap": {
 			"reach": 20.0,
-			"ticks": 9
+			"ticks": 21
 		},
 		"module.spark": {
 			"reach": 20.0,
-			"ticks": 17
+			"ticks": 21
 		},
 		"module.vigor": {
 			"reach": 12.0,
-			"ticks": 24
+			"ticks": 39
 		},
 		"music.calm": {
 			"reach": 0.0,
@@ -469,7 +494,7 @@
 		},
 		"music.search": {
 			"reach": 0.0,
-			"ticks": 384
+			"ticks": 400
 		},
 		"music.tension": {
 			"reach": 0.0,
@@ -477,7 +502,7 @@
 		},
 		"nv.dead": {
 			"reach": 8.0,
-			"ticks": 13
+			"ticks": 10
 		},
 		"nv.hum": {
 			"reach": 0.0,
@@ -485,7 +510,7 @@
 		},
 		"nv.low": {
 			"reach": 0.0,
-			"ticks": 4
+			"ticks": 5
 		},
 		"nv.off": {
 			"reach": 6.0,
@@ -493,103 +518,103 @@
 		},
 		"nv.on": {
 			"reach": 6.0,
-			"ticks": 12
+			"ticks": 15
 		},
 		"pa.chime": {
 			"reach": 0.0,
-			"ticks": 54
+			"ticks": 38
 		},
 		"power.off": {
 			"reach": 0.0,
-			"ticks": 48
+			"ticks": 73
 		},
 		"power.on": {
 			"reach": 0.0,
-			"ticks": 52
+			"ticks": 74
 		},
 		"shocker.zap": {
 			"reach": 20.0,
-			"ticks": 9
+			"ticks": 13
 		},
 		"step.carpet": {
 			"reach": 16.0,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.carpet.run": {
 			"reach": 9.6,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.carpet.sneak": {
 			"reach": 3.0,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.carpet.walk": {
 			"reach": 6.0,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.glass": {
 			"reach": 16.0,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.glass.run": {
 			"reach": 18.4,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.glass.sneak": {
 			"reach": 5.75,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.glass.walk": {
 			"reach": 11.5,
-			"ticks": 4
+			"ticks": 6
 		},
 		"step.metal": {
 			"reach": 16.0,
-			"ticks": 8
+			"ticks": 10
 		},
 		"step.metal.run": {
 			"reach": 20.0,
-			"ticks": 8
+			"ticks": 10
 		},
 		"step.metal.sneak": {
 			"reach": 6.25,
-			"ticks": 8
+			"ticks": 10
 		},
 		"step.metal.walk": {
 			"reach": 12.5,
-			"ticks": 8
+			"ticks": 10
 		},
 		"step.plain": {
 			"reach": 16.0,
-			"ticks": 5
+			"ticks": 9
 		},
 		"step.plain.run": {
 			"reach": 16.0,
-			"ticks": 5
+			"ticks": 9
 		},
 		"step.plain.sneak": {
 			"reach": 5.0,
-			"ticks": 5
+			"ticks": 9
 		},
 		"step.plain.walk": {
 			"reach": 10.0,
-			"ticks": 5
+			"ticks": 9
 		},
 		"step.shards": {
 			"reach": 16.0,
-			"ticks": 6
+			"ticks": 7
 		},
 		"step.shards.run": {
 			"reach": 22.4,
-			"ticks": 6
+			"ticks": 7
 		},
 		"step.shards.sneak": {
 			"reach": 7.0,
-			"ticks": 6
+			"ticks": 7
 		},
 		"step.shards.walk": {
 			"reach": 14.0,
-			"ticks": 6
+			"ticks": 7
 		},
 		"step.water": {
 			"reach": 16.0,
@@ -609,115 +634,115 @@
 		},
 		"stinger.clear": {
 			"reach": 0.0,
-			"ticks": 81
+			"ticks": 90
 		},
 		"stinger.down": {
 			"reach": 0.0,
-			"ticks": 64
+			"ticks": 86
 		},
 		"stinger.grab": {
 			"reach": 0.0,
-			"ticks": 22
+			"ticks": 54
 		},
 		"stinger.heard": {
 			"reach": 0.0,
-			"ticks": 38
+			"ticks": 48
 		},
 		"stinger.lose": {
 			"reach": 0.0,
-			"ticks": 88
+			"ticks": 102
 		},
 		"stinger.lost": {
 			"reach": 0.0,
-			"ticks": 46
+			"ticks": 72
 		},
 		"stinger.revive": {
 			"reach": 0.0,
-			"ticks": 54
+			"ticks": 86
 		},
 		"stinger.spotted": {
 			"reach": 0.0,
-			"ticks": 36
+			"ticks": 70
 		},
 		"stinger.stage": {
 			"reach": 0.0,
-			"ticks": 54
+			"ticks": 94
 		},
 		"stinger.task": {
 			"reach": 0.0,
-			"ticks": 23
+			"ticks": 47
 		},
 		"stinger.teammate_down": {
 			"reach": 0.0,
-			"ticks": 63
+			"ticks": 89
 		},
 		"stinger.win": {
 			"reach": 0.0,
-			"ticks": 92
+			"ticks": 112
 		},
 		"task.collect": {
 			"reach": 8.0,
-			"ticks": 5
+			"ticks": 12
 		},
 		"task.deliver": {
 			"reach": 12.0,
-			"ticks": 13
+			"ticks": 20
 		},
 		"throw.swing": {
 			"reach": 8.0,
-			"ticks": 6
+			"ticks": 16
 		},
 		"trap.disarm": {
 			"reach": 6.0,
-			"ticks": 5
+			"ticks": 31
 		},
 		"tripwire.clatter": {
 			"reach": 28.0,
-			"ticks": 28
+			"ticks": 46
 		},
 		"tripwire.cut": {
 			"reach": 6.0,
-			"ticks": 4
+			"ticks": 9
 		},
 		"ui.mic": {
 			"reach": 0.0,
-			"ticks": 1
+			"ticks": 2
 		},
 		"ui.ping": {
 			"reach": 0.0,
-			"ticks": 7
+			"ticks": 11
 		},
 		"ui.stamp": {
 			"reach": 0.0,
-			"ticks": 9
+			"ticks": 14
 		},
 		"use.antidote": {
 			"reach": 6.0,
-			"ticks": 13
+			"ticks": 15
 		},
 		"use.bandage": {
 			"reach": 6.0,
-			"ticks": 8
+			"ticks": 22
 		},
 		"use.bandage_done": {
 			"reach": 6.0,
-			"ticks": 6
+			"ticks": 18
 		},
 		"use.battery": {
 			"reach": 6.0,
-			"ticks": 5
+			"ticks": 14
 		},
 		"use.battery_done": {
 			"reach": 6.0,
-			"ticks": 7
+			"ticks": 12
 		},
 		"use.syringe": {
 			"reach": 6.0,
-			"ticks": 10
+			"ticks": 26
 		},
 		"whisperer.steal": {
 			"reach": 8.0,
-			"ticks": 14
+			"ticks": 18
 		}
 	},
 	"speakers": {
@@ -761,697 +786,743 @@
 	"lines": {
 		"announcer.on_air.lull": {
 			"speaker": "announcer",
-			"ticks": [
-				71
-			],
-			"speech": true
-		},
-		"announcer.on_air.peak": {
-			"speaker": "announcer",
-			"ticks": [
-				52
-			],
-			"speech": true
-		},
-		"announcer.white_block.alarm_speaker": {
-			"speaker": "announcer",
-			"ticks": [
-				180
-			],
-			"speech": true
-		},
-		"announcer.white_block.downed": {
-			"speaker": "announcer",
-			"ticks": [
-				103
-			],
-			"speech": true
-		},
-		"announcer.white_block.fuses": {
-			"speaker": "announcer",
-			"ticks": [
-				104
-			],
-			"speech": true
-		},
-		"announcer.white_block.gate": {
-			"speaker": "announcer",
-			"ticks": [
-				143
-			],
-			"speech": true
-		},
-		"announcer.white_block.hint": {
-			"speaker": "announcer",
-			"ticks": [
-				101
-			],
-			"speech": true
-		},
-		"announcer.white_block.hint_card": {
-			"speaker": "announcer",
-			"ticks": [
-				117
-			],
-			"speech": true
-		},
-		"announcer.white_block.keycard": {
-			"speaker": "announcer",
-			"ticks": [
-				137
-			],
-			"speech": true
-		},
-		"announcer.white_block.scene_intro_speaker1": {
-			"speaker": "announcer",
-			"ticks": [
-				120
-			],
-			"speech": true
-		},
-		"announcer.white_block.scene_intro_speaker2": {
-			"speaker": "announcer",
-			"ticks": [
-				133
-			],
-			"speech": true
-		},
-		"announcer.white_block.tripwire": {
-			"speaker": "announcer",
-			"ticks": [
-				105
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.downed": {
-			"speaker": "announcer",
-			"ticks": [
-				103
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.files": {
-			"speaker": "announcer",
-			"ticks": [
-				232
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.fuses": {
-			"speaker": "announcer",
-			"ticks": [
-				80
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.gate": {
-			"speaker": "announcer",
+			"words": true,
 			"ticks": [
 				102
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.hint": {
+		"announcer.on_air.peak": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				152
+				73
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.hint_card": {
+		"announcer.white_block.alarm_speaker": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				106
+				222
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.hint_code": {
+		"announcer.white_block.downed": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				147
+				96
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.hint_lab": {
+		"announcer.white_block.fuses": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				208
+				116
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.hint_lift": {
+		"announcer.white_block.gate": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				109
+				173
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.hint_samples": {
+		"announcer.white_block.hint": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				171
+				121
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.keycard": {
+		"announcer.white_block.hint_card": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				133
+				161
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.lift": {
+		"announcer.white_block.keycard": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				167
+				150
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.records": {
+		"announcer.white_block.scene_intro_speaker1": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				74
+				130
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.samples": {
+		"announcer.white_block.scene_intro_speaker2": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				246
+				157
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_hospital.scene_blackout_breakers": {
+		"announcer.white_block.tripwire": {
 			"speaker": "announcer",
-			"ticks": [
-				149
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.scene_intro_speaker1": {
-			"speaker": "announcer",
-			"ticks": [
-				125
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.scene_intro_speaker2": {
-			"speaker": "announcer",
-			"ticks": [
-				132
-			],
-			"speech": true
-		},
-		"announcer.white_hospital.tripwire": {
-			"speaker": "announcer",
-			"ticks": [
-				92
-			],
-			"speech": true
-		},
-		"announcer.white_wing.alarm_speaker": {
-			"speaker": "announcer",
-			"ticks": [
-				118
-			],
-			"speech": true
-		},
-		"announcer.white_wing.downed": {
-			"speaker": "announcer",
-			"ticks": [
-				104
-			],
-			"speech": true
-		},
-		"announcer.white_wing.fuses": {
-			"speaker": "announcer",
-			"ticks": [
-				86
-			],
-			"speech": true
-		},
-		"announcer.white_wing.hint": {
-			"speaker": "announcer",
-			"ticks": [
-				93
-			],
-			"speech": true
-		},
-		"announcer.white_wing.keycard": {
-			"speaker": "announcer",
-			"ticks": [
-				83
-			],
-			"speech": true
-		},
-		"announcer.white_wing.record": {
-			"speaker": "announcer",
-			"ticks": [
-				110
-			],
-			"speech": true
-		},
-		"announcer.white_wing.scene_intro_speaker1": {
-			"speaker": "announcer",
+			"words": true,
 			"ticks": [
 				120
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_wing.scene_intro_speaker2": {
+		"announcer.white_hospital.downed": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				129
+				96
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"announcer.white_wing.tripwire": {
+		"announcer.white_hospital.files": {
 			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				105
+				270
 			],
-			"speech": true
+			"sound": "air.announcer"
 		},
-		"brute.alert": {
-			"speaker": "brute",
+		"announcer.white_hospital.fuses": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				14,
-				14,
-				15
+				107
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"brute.chase": {
-			"speaker": "brute",
+		"announcer.white_hospital.gate": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				21,
-				23,
-				21
+				137
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"brute.grab": {
-			"speaker": "brute",
+		"announcer.white_hospital.hint": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				33,
-				29
+				179
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"brute.lost": {
-			"speaker": "brute",
+		"announcer.white_hospital.hint_card": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				13,
-				13
+				135
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"brute.spotted": {
-			"speaker": "brute",
+		"announcer.white_hospital.hint_code": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				31,
-				33
+				194
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"brute.stunned": {
-			"speaker": "brute",
+		"announcer.white_hospital.hint_lab": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				19,
-				20
+				250
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"crawler.alert": {
-			"speaker": "crawler",
+		"announcer.white_hospital.hint_lift": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				14,
-				19,
-				15
+				121
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"crawler.flee": {
-			"speaker": "crawler",
+		"announcer.white_hospital.hint_samples": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				19,
-				16
+				193
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"crawler.spotted": {
-			"speaker": "crawler",
+		"announcer.white_hospital.keycard": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				15,
-				17
+				161
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"listener.alert": {
-			"speaker": "listener",
+		"announcer.white_hospital.lift": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
-				12,
-				12,
-				12
+				197
 			],
-			"speech": false
+			"sound": "air.announcer"
 		},
-		"listener.listen": {
-			"speaker": "listener",
-			"ticks": [
-				37,
-				38
-			],
-			"speech": false
-		},
-		"listener.spotted": {
-			"speaker": "listener",
-			"ticks": [
-				13,
-				13
-			],
-			"speech": false
-		},
-		"orderly.alert": {
-			"speaker": "orderly",
-			"ticks": [
-				15,
-				16,
-				11,
-				11
-			],
-			"speech": true
-		},
-		"orderly.chase": {
-			"speaker": "orderly",
-			"ticks": [
-				13,
-				24,
-				18,
-				15
-			],
-			"speech": true
-		},
-		"orderly.found": {
-			"speaker": "orderly",
-			"ticks": [
-				17,
-				12
-			],
-			"speech": true
-		},
-		"orderly.give_up": {
-			"speaker": "orderly",
-			"ticks": [
-				13,
-				37,
-				11
-			],
-			"speech": true
-		},
-		"orderly.grab": {
-			"speaker": "orderly",
-			"ticks": [
-				12,
-				10
-			],
-			"speech": true
-		},
-		"orderly.hiding_search": {
-			"speaker": "orderly",
-			"ticks": [
-				14,
-				35,
-				23
-			],
-			"speech": true
-		},
-		"orderly.idle": {
-			"speaker": "orderly",
-			"ticks": [
-				24,
-				38,
-				22,
-				32,
-				33,
-				32
-			],
-			"speech": true
-		},
-		"orderly.investigate": {
-			"speaker": "orderly",
-			"ticks": [
-				14,
-				22,
-				15
-			],
-			"speech": true
-		},
-		"orderly.lost": {
-			"speaker": "orderly",
-			"ticks": [
-				13,
-				9,
-				21
-			],
-			"speech": true
-		},
-		"orderly.roll_answer": {
-			"speaker": "orderly",
-			"ticks": [
-				28,
-				11,
-				21
-			],
-			"speech": true
-		},
-		"orderly.roll_call": {
-			"speaker": "orderly",
-			"ticks": [
-				28,
-				29,
-				26
-			],
-			"speech": true
-		},
-		"orderly.search": {
-			"speaker": "orderly",
-			"ticks": [
-				28,
-				25,
-				27,
-				16
-			],
-			"speech": true
-		},
-		"orderly.spotted": {
-			"speaker": "orderly",
-			"ticks": [
-				11,
-				12,
-				12,
-				14
-			],
-			"speech": true
-		},
-		"orderly.stunned": {
-			"speaker": "orderly",
-			"ticks": [
-				8,
-				7
-			],
-			"speech": true
-		},
-		"pa.white_hospital.scene_announcement_1": {
-			"speaker": "pa",
-			"ticks": [
-				123
-			],
-			"speech": true
-		},
-		"pa.white_hospital.scene_announcement_2": {
-			"speaker": "pa",
-			"ticks": [
-				98
-			],
-			"speech": true
-		},
-		"polygon.polygon_0.downed": {
-			"speaker": "polygon",
-			"ticks": [
-				111
-			],
-			"speech": true
-		},
-		"polygon.polygon_0.hint": {
-			"speaker": "polygon",
+		"announcer.white_hospital.records": {
+			"speaker": "announcer",
+			"words": true,
 			"ticks": [
 				99
 			],
-			"speech": true
+			"sound": "air.announcer"
+		},
+		"announcer.white_hospital.samples": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				280
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_hospital.scene_blackout_breakers": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				188
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_hospital.scene_intro_speaker1": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				170
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_hospital.scene_intro_speaker2": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				157
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_hospital.tripwire": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				104
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.alarm_speaker": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				182
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.downed": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				96
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.fuses": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				109
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.hint": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				122
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.keycard": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				108
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.record": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				140
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.scene_intro_speaker1": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				136
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.scene_intro_speaker2": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				163
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.white_wing.tripwire": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				120
+			],
+			"sound": "air.announcer"
+		},
+		"brute.alert": {
+			"speaker": "brute",
+			"words": false,
+			"ticks": [
+				16,
+				16,
+				16
+			]
+		},
+		"brute.chase": {
+			"speaker": "brute",
+			"words": false,
+			"ticks": [
+				25,
+				24,
+				24
+			]
+		},
+		"brute.grab": {
+			"speaker": "brute",
+			"words": false,
+			"ticks": [
+				41,
+				41
+			]
+		},
+		"brute.lost": {
+			"speaker": "brute",
+			"words": false,
+			"ticks": [
+				27,
+				28
+			]
+		},
+		"brute.spotted": {
+			"speaker": "brute",
+			"words": false,
+			"ticks": [
+				42,
+				41
+			]
+		},
+		"brute.stunned": {
+			"speaker": "brute",
+			"words": false,
+			"ticks": [
+				34,
+				33
+			]
+		},
+		"crawler.alert": {
+			"speaker": "crawler",
+			"words": false,
+			"ticks": [
+				16,
+				16,
+				16
+			]
+		},
+		"crawler.flee": {
+			"speaker": "crawler",
+			"words": false,
+			"ticks": [
+				22,
+				22
+			]
+		},
+		"crawler.spotted": {
+			"speaker": "crawler",
+			"words": false,
+			"ticks": [
+				28,
+				25
+			]
+		},
+		"listener.alert": {
+			"speaker": "listener",
+			"words": false,
+			"ticks": [
+				13,
+				14,
+				14
+			]
+		},
+		"listener.listen": {
+			"speaker": "listener",
+			"words": false,
+			"ticks": [
+				38,
+				41
+			]
+		},
+		"listener.spotted": {
+			"speaker": "listener",
+			"words": false,
+			"ticks": [
+				27,
+				26
+			]
+		},
+		"orderly.alert": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				15,
+				16,
+				15,
+				17
+			]
+		},
+		"orderly.chase": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				25,
+				27,
+				25,
+				26
+			]
+		},
+		"orderly.found": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				35,
+				36
+			]
+		},
+		"orderly.give_up": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				31,
+				31,
+				30
+			]
+		},
+		"orderly.grab": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				16,
+				19
+			]
+		},
+		"orderly.hiding_search": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				42,
+				42,
+				42
+			]
+		},
+		"orderly.idle": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				17,
+				33,
+				34,
+				30
+			]
+		},
+		"orderly.investigate": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				25,
+				25,
+				25
+			]
+		},
+		"orderly.lost": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				29,
+				34,
+				24
+			]
+		},
+		"orderly.roll_answer": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				29,
+				30,
+				31
+			]
+		},
+		"orderly.roll_call": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				39,
+				39,
+				40
+			]
+		},
+		"orderly.search": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				36,
+				37,
+				32,
+				32
+			]
+		},
+		"orderly.spotted": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				28,
+				27,
+				28,
+				28
+			]
+		},
+		"orderly.stunned": {
+			"speaker": "orderly",
+			"words": false,
+			"ticks": [
+				11,
+				18
+			]
+		},
+		"pa.white_hospital.scene_announcement_1": {
+			"speaker": "pa",
+			"words": true,
+			"ticks": [
+				108
+			],
+			"sound": "air.pa"
+		},
+		"pa.white_hospital.scene_announcement_2": {
+			"speaker": "pa",
+			"words": true,
+			"ticks": [
+				94
+			],
+			"sound": "air.pa"
+		},
+		"polygon.polygon_0.downed": {
+			"speaker": "polygon",
+			"words": true,
+			"ticks": [
+				96
+			],
+			"sound": "air.polygon"
+		},
+		"polygon.polygon_0.hint": {
+			"speaker": "polygon",
+			"words": true,
+			"ticks": [
+				120
+			],
+			"sound": "air.polygon"
 		},
 		"polygon.polygon_0.power_on": {
 			"speaker": "polygon",
+			"words": true,
 			"ticks": [
-				67
+				77
 			],
-			"speech": true
+			"sound": "air.polygon"
 		},
 		"polygon.polygon_0.scene_intro_speaker1": {
 			"speaker": "polygon",
+			"words": true,
 			"ticks": [
-				93
+				124
 			],
-			"speech": true
+			"sound": "air.polygon"
 		},
 		"polygon.polygon_0.scene_intro_speaker2": {
 			"speaker": "polygon",
+			"words": true,
 			"ticks": [
-				74
+				75
 			],
-			"speech": true
+			"sound": "air.polygon"
 		},
 		"shelest.alert": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				22,
-				27,
-				21
-			],
-			"speech": true
+				18,
+				18,
+				18
+			]
 		},
 		"shelest.breaker": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				26,
-				23
-			],
-			"speech": true
+				21,
+				22
+			]
 		},
 		"shelest.chase": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				46,
-				41,
-				24
-			],
-			"speech": true
+				38,
+				37,
+				38
+			]
 		},
 		"shelest.found": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				19,
-				24
-			],
-			"speech": true
+				34,
+				34
+			]
 		},
 		"shelest.give_up": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				37,
-				15
-			],
-			"speech": true
+				42,
+				41
+			]
 		},
 		"shelest.grab": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				43,
-				23
-			],
-			"speech": true
+				38,
+				26
+			]
 		},
 		"shelest.hiding_search": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				16,
-				45
-			],
-			"speech": true
+				33,
+				33
+			]
 		},
 		"shelest.idle": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				21,
-				47,
-				27,
-				28
-			],
-			"speech": true
+				39,
+				38,
+				37,
+				38
+			]
 		},
 		"shelest.investigate": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				22,
-				30
-			],
-			"speech": true
+				39,
+				38
+			]
 		},
 		"shelest.lost": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				43,
-				21
-			],
-			"speech": true
+				17,
+				26
+			]
 		},
 		"shelest.search": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				32,
-				30,
-				40
-			],
-			"speech": true
+				36,
+				36
+			]
 		},
 		"shelest.spotted": {
 			"speaker": "shelest",
+			"words": false,
 			"ticks": [
-				33,
-				26,
-				28
-			],
-			"speech": true
+				38,
+				38,
+				37
+			]
 		},
 		"shelest.white_hospital.scene_blackout_shelest": {
 			"speaker": "shelest",
+			"words": true,
 			"ticks": [
-				79
+				96
 			],
-			"speech": true
+			"sound": "air.shelest"
 		},
 		"shelest.white_hospital.scene_morgue_chase_1": {
 			"speaker": "shelest",
+			"words": true,
 			"ticks": [
-				55
+				60
 			],
-			"speech": true
+			"sound": "air.shelest"
 		},
 		"shelest.white_hospital.scene_ward_round_1": {
 			"speaker": "shelest",
+			"words": true,
 			"ticks": [
-				82
+				90
 			],
-			"speech": true
+			"sound": "air.shelest"
 		},
 		"whisperer.steal": {
 			"speaker": "whisperer",
+			"words": false,
 			"ticks": [
-				17,
-				17
-			],
-			"speech": true
+				24,
+				25
+			]
 		},
 		"whisperer.whisper": {
 			"speaker": "whisperer",
+			"words": false,
 			"ticks": [
-				17,
-				21,
-				25,
-				18,
-				28
-			],
-			"speech": true
+				34,
+				36,
+				34,
+				35,
+				35
+			]
 		}
 	}
 }

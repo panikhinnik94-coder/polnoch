@@ -1,9 +1,13 @@
-"""Sound synthesis for the mod (stage 10): the bricks every sound of tools/sound_designs.py is built of.
+"""Sound tools of the mod (stage 10): the bricks every sound of tools/sound_designs.py is built of.
 
-Everything is numpy and scipy: noise of three colours, filters, bands of noise that move, modes of struck bodies
-(metal, glass, wood), stick-slip creaks, tones and chirps, envelopes, a reverb from a synthetic impulse response,
-saturation and the filter of a loudspeaker. Then the meter: loudness by ITU-R BS.1770 (K-weighting, 400 ms blocks,
-gates) and the true peak, and the writer of OGG Vorbis files (libsndfile through the `soundfile` package).
+The sounds are built of recordings of real things and real instruments (tools/sound_sources/, listed in
+tools/sound_sources.py): this module reads a recording, cuts the events out of it, changes its pitch the way a tape
+does, stretches it into a held texture, and puts it in a room. Around that — everything numpy and scipy — noise of
+three colours for wind and hum, filters, envelopes, a reverb from a synthetic impulse response, saturation and the
+filter of a loudspeaker. (The synthesis of struck bodies, tones and chirps the first version of the sound was made of
+is still here for the tests of the meter and for the few places a recording has to be given weight.) Then the meter:
+loudness by ITU-R BS.1770 (K-weighting, 400 ms blocks, gates) and the true peak, and the writer of OGG Vorbis files
+(libsndfile through the `soundfile` package).
 
 A sound is a float64 array: mono `(n,)` or stereo `(n, 2)`, at `SR`. Every random number comes from a generator
 seeded by the name of the sound, so a sound is the same on every run.
@@ -14,6 +18,8 @@ from __future__ import annotations
 import math
 import zlib
 from dataclasses import dataclass
+from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -501,6 +507,155 @@ def loop(x: np.ndarray, overlap: float) -> np.ndarray:
         fade_in, fade_out = fade_in[:, None], fade_out[:, None]
     body_part[:o] = body_part[:o] * fade_in + x[len(x) - o:] * fade_out
     return body_part
+
+
+# --- Recordings ------------------------------------------------------------------------------------------------
+
+SOURCES = Path(__file__).resolve().parent / "sound_sources"
+# The recordings read since the module was loaded (tools/gen_sounds.py --used; the importer keeps only these).
+USED: set[str] = set()
+
+
+@lru_cache(maxsize=None)
+def _recording(name: str) -> np.ndarray:
+    path = SOURCES / f"{name}.ogg"
+    if not path.is_file():
+        raise FileNotFoundError(f"no recording «{name}» in tools/sound_sources (tools/sound_sources.py lists them; "
+                                "python tools/import_sound_sources.py brings them in)")
+    data, rate = read_audio(path)
+    data = resample(data, rate, SR)
+    data.setflags(write=False)
+    return data
+
+
+def source(name: str, stereo: bool = False) -> np.ndarray:
+    """A recording of tools/sound_sources: mono (a stereo file is mixed down) unless `stereo` (a mono file is doubled)."""
+    USED.add(name)
+    data = _recording(name)
+    if stereo:
+        return np.array(data if data.ndim == 2 else np.stack([data, data], axis=1), dtype=float)
+    return np.array(data.mean(axis=1) if data.ndim == 2 else data, dtype=float)
+
+
+def repitch(x: np.ndarray, semitones: float) -> np.ndarray:
+    """Higher or lower the way a tape does it: `semitones` down is also that much slower. A voice a third lower is a
+    bigger throat, a door a fourth lower is a heavier door."""
+    if abs(semitones) < 1e-6:
+        return np.array(x, dtype=float)
+    ratio = Fraction(2.0 ** (-semitones / 12.0)).limit_denominator(240)
+    return signal.resample_poly(np.asarray(x, dtype=float), ratio.numerator, ratio.denominator, axis=0)
+
+
+def events(x: np.ndarray, rise: float = 9.0, floor: float = -24.0, gap: float = 0.12, lead: float = 0.012) -> list[tuple[int, int]]:
+    """
+    Where the separate events of a recording are — the steps of someone walking, the drops of a tap, the breaths:
+    (start, end) in samples, in the order they come. An event starts where the level jumps `rise` dB over what was
+    just before, at least `floor` dB from the loudest moment of the recording and `gap` seconds after the last one;
+    it ends where the next one starts (or the recording ends). `lead` seconds are kept before each start.
+    """
+    mono = x.mean(axis=1) if x.ndim == 2 else np.asarray(x, dtype=float)
+    hop = samples(0.005)
+    frames = len(mono) // hop
+    if frames < 4:
+        return [(0, len(mono))]
+    envelope = np.sqrt(np.mean(mono[:frames * hop].reshape(frames, hop) ** 2, axis=1)) + 1e-9
+    level = 20.0 * np.log10(envelope / envelope.max())
+    window = max(4, int(round(0.1 / 0.005)))
+    starts: list[int] = []
+    last = -10 ** 9
+    for k in range(1, frames - 1):
+        if level[k] < floor or level[k] < level[k - 1] or level[k] < level[k + 1] or (k - last) * 0.005 < gap:
+            continue
+        before = float(np.min(level[max(0, k - window):k]))
+        if level[k] - before < rise:
+            continue
+        start = k
+        while start > 0 and level[start - 1] > before + 3.0:
+            start -= 1
+        starts.append(max(0, start * hop - samples(lead)))
+        last = k
+    if not starts:
+        return [(0, len(mono))]
+    ends = starts[1:] + [len(mono)]
+    return list(zip(starts, ends))
+
+
+def event(x: np.ndarray, index: int, length: float | None = None, tail: float = 0.03, **how) -> np.ndarray:
+    """The `index`-th event of a recording (they wrap around), faded out before the next one starts."""
+    found = events(x, **how)
+    start, end = found[index % len(found)]
+    if length is not None:
+        end = min(end, start + samples(length))
+    return fade(np.array(x[start:end], dtype=float), 0.001, min(tail, max(0.002, (end - start) / SR * 0.4)))
+
+
+def stretch(x: np.ndarray, factor: float, rng: np.random.Generator, window: float = 0.25, wide: bool = False) -> np.ndarray:
+    """
+    A recording held `factor` times longer without getting lower (the «Paulstretch» of Nasca Octavian Paul): each
+    window of it keeps what it is made of — which frequencies, how much of each — and loses when exactly each of them
+    sounded. A bowed cymbal becomes a minute of bowed cymbal, a breath becomes air in a duct; nothing of it is an
+    oscillator. `wide` makes the two channels differ (a mono recording becomes stereo).
+    """
+    x = np.asarray(x, dtype=float)
+    channels = [x] if x.ndim == 1 else [x[:, c] for c in range(x.shape[1])]
+    if wide and len(channels) == 1:
+        channels = [x, x]
+    size = 1 << int(round(math.log2(max(256, window * SR))))
+    half = size // 2
+    shape = (1.0 - np.linspace(-1.0, 1.0, size) ** 2) ** 1.25
+    step_in = half / factor
+    count = max(1, int((len(channels[0]) - size) / step_in) + 1) if len(channels[0]) > size else 1
+    out = []
+    for channel in channels:
+        padded = np.concatenate([channel, np.zeros(size)])
+        y = np.zeros(count * half + size)
+        for i in range(count):
+            start = int(i * step_in)
+            spectrum = np.abs(np.fft.rfft(padded[start:start + size] * shape))
+            phases = rng.uniform(0.0, TAU, len(spectrum))
+            y[i * half:i * half + size] += np.fft.irfft(spectrum * np.exp(1j * phases), size) * shape
+        out.append(y[half:half + count * half])
+    made = out[0] if len(out) == 1 else np.stack(out, axis=1)
+    peak = float(np.max(np.abs(made)))
+    return made / peak * float(np.max(np.abs(x))) if peak > 0 else made
+
+
+def hush(x: np.ndarray, floor: float = -32.0, depth: float = 14.0, knee: float = 10.0) -> np.ndarray:
+    """
+    The room a quiet thing was recorded in, pushed back: whatever is more than `floor` dB under the loudest moment goes
+    down by up to `depth` dB more (over `knee` dB), so that between two breaths there is not the hiss of a microphone.
+    """
+    x = np.asarray(x, dtype=float)
+    mono = x.mean(axis=1) if x.ndim == 2 else x
+    level = np.sqrt(np.maximum(lowpass(mono ** 2, 9.0), 1e-14))
+    relative = 20.0 * np.log10(level / (level.max() + 1e-12) + 1e-9)
+    gain = db(-depth * np.clip((floor - relative) / knee, 0.0, 1.0))
+    return x * (gain[:, None] if x.ndim == 2 else gain)
+
+
+def reverse(x: np.ndarray) -> np.ndarray:
+    return np.array(x[::-1], dtype=float)
+
+
+def clip_to(x: np.ndarray, seconds: float, fade_out: float = 0.05) -> np.ndarray:
+    """The first `seconds` of a sound, faded out."""
+    return fade(np.array(x[:samples(seconds)], dtype=float), 0.0, fade_out)
+
+
+def duck_under(x: np.ndarray, by: np.ndarray, depth: float = 0.6, attack: float = 0.01, release: float = 0.2) -> np.ndarray:
+    """`x` steps back while `by` is loud (a side-chain): a drum is heard through a drone."""
+    mono = by.mean(axis=1) if by.ndim == 2 else by
+    n = len(x)
+    level = np.abs(np.concatenate([mono, np.zeros(max(0, n - len(mono)))])[:n])
+    follow = np.zeros(n)
+    up, down = math.exp(-1.0 / (attack * SR)), math.exp(-1.0 / (release * SR))
+    state = 0.0
+    for i in range(n):
+        coefficient = up if level[i] > state else down
+        state = coefficient * state + (1.0 - coefficient) * level[i]
+        follow[i] = state
+    gain = 1.0 - depth * np.clip(follow / (follow.max() + 1e-12), 0.0, 1.0)
+    return x * (gain[:, None] if x.ndim == 2 else gain)
 
 
 # --- Loudness and peaks (ITU-R BS.1770-4) ----------------------------------------------------------------------

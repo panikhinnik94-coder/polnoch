@@ -21,20 +21,22 @@ import dev.polnoch.trial.instance.InstancePool;
 
 /**
  * «Музыкальный режиссёр» (stage 10): the music of a round follows what the round says the player's situation is
- * ({@link MoodPayload}, {@link Mood}). Six layers, each a loop of its own; the director fades them into one another:
+ * ({@link MoodPayload}, {@link Mood}). Six layers, each a loop of its own, played since 0.4.4 by a real chamber
+ * orchestra without a tune (recordings in the public domain, {@code tools/sound_music.py}); the director fades them
+ * into one another:
  *
  * <ul>
- * <li>{@link Layer#CALM} — nobody knows about the player: a slow, low pad;</li>
- * <li>{@link Layer#TENSION} — an enemy is near or has noticed something: a held dissonance without a pulse; it creeps
- *     in under the calm as the tension grows and takes over when the round says «tension»;</li>
- * <li>{@link Layer#SEARCH} — they are looked for: a clock ticks;</li>
- * <li>{@link Layer#CHASE} — an enemy runs at them: drums and brass, at once;</li>
+ * <li>{@link Layer#CALM} — nobody knows about the player: one double bass holding its lowest note, air;</li>
+ * <li>{@link Layer#TENSION} — an enemy is near or has noticed something: violins and violas trembling a semitone apart,
+ *     no pulse; it creeps in under the calm as the tension grows and takes over when the round says «tension»;</li>
+ * <li>{@link Layer#SEARCH} — they are looked for: a bass string struck with the bow now and then, never when expected;</li>
+ * <li>{@link Layer#CHASE} — an enemy runs at them: the bass drum, the low strings and the brass, at once;</li>
  * <li>{@link Layer#HIDING} — in a hiding spot while nobody hunts them: almost nothing, so that the steps outside and
  *     the player's own breath are what is heard;</li>
  * <li>{@link Layer#DOWNED} — unconscious: everything far away.</li>
  * </ul>
  * The moments between the moods are the accents ({@link SoundCue}): the round sends them and the director plays them
- * over the layers. While the announcer speaks the music steps back. The layers and the accents are as loud as the
+ * over the layers. When a line comes on the air the music steps back for a moment. The layers and the accents are as loud as the
  * player's own «music» setting says ({@link SoundSettings}), not the game's «Music» slider — the game's own music is
  * silent in a pavilion. Outside a round, in its finale and after it the layers fall silent.
  */

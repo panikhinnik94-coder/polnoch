@@ -1,0 +1,4832 @@
+{
+	"sources": {
+		"air/classic_1": {
+			"pack": "bb_woosh",
+			"path": "Classic Swish 1.wav",
+			"sha256": "672db5f3decc2c6de750ac8d8d9095f9868c37d64af2ae518d0377c915ead1bd",
+			"made_from": "0c3d5a45f2a0669c",
+			"seconds": 0.358,
+			"channels": 1
+		},
+		"air/classic_3": {
+			"pack": "bb_woosh",
+			"path": "Classic Swish 3.wav",
+			"sha256": "09e4e4a44828a35a93a549bcc202cceb4f888d11d5f7f2cb30bd516d7659059d",
+			"made_from": "0555ccfacb78d873",
+			"seconds": 0.499,
+			"channels": 1
+		},
+		"air/combo_1": {
+			"pack": "bb_woosh",
+			"path": "Combo 1.wav",
+			"sha256": "2eec2d3a4d74f1330707f164043f41fc6e34746d51946a1a6467a92449ca3d46",
+			"made_from": "eb6cd728c043f428",
+			"seconds": 0.611,
+			"channels": 1
+		},
+		"air/hiss_1": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_air_01.ogg",
+			"sha256": "bb292a9fc082557e65199d01abe124459d910519b39c913ecb6c6f2207576d6f",
+			"made_from": "6038ec6e20f2e804",
+			"seconds": 2.638,
+			"channels": 1
+		},
+		"air/hiss_2": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_air_02.ogg",
+			"sha256": "c2d5d5f73b70c155797c1655bdd1850145a47606803e1d9b6dd9c59d35a6909a",
+			"made_from": "0ee2d2eabababaa7",
+			"seconds": 1.05,
+			"channels": 1
+		},
+		"air/hiss_3": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_air_03.ogg",
+			"sha256": "df32019155c3a8b5fc77244126261695f762ba7018a4fc4c6d9ad201cedeb985",
+			"made_from": "411a589a6c66e305",
+			"seconds": 0.285,
+			"channels": 1
+		},
+		"air/slash": {
+			"pack": "bb_woosh",
+			"path": "Slash.wav",
+			"sha256": "7bad54c4fc2f16c88680946b305e886f5dcb5be1cc8b3939b273968bc6232222",
+			"made_from": "4079664663c86f74",
+			"seconds": 0.15,
+			"channels": 1
+		},
+		"air/swish_1": {
+			"pack": "bb_woosh",
+			"path": "Swish 1.wav",
+			"sha256": "f1a0e150720bb766fd95cfac9cb22d9648df40ff3c266579ee42982d4e9a3c4e",
+			"made_from": "d07b6f658174e362",
+			"seconds": 0.356,
+			"channels": 1
+		},
+		"air/swish_2": {
+			"pack": "bb_woosh",
+			"path": "Swish 2.wav",
+			"sha256": "2d3574dfe8a9e170ce4f24c229f5f79b2687326da82ca1bd2496183724f3d26e",
+			"made_from": "aeddee6d1ae49fa5",
+			"seconds": 0.514,
+			"channels": 1
+		},
+		"air/swish_3": {
+			"pack": "bb_woosh",
+			"path": "Swish 3.wav",
+			"sha256": "59461c4daac23f50ccacbe1bfe39e9df6afdd4ebf4de55c3ff68efa34a3ab379",
+			"made_from": "31d094d443c40b65",
+			"seconds": 0.643,
+			"channels": 1
+		},
+		"air/swish_4": {
+			"pack": "bb_woosh",
+			"path": "Swish 4.wav",
+			"sha256": "c921df277edabd240329fdd0f2022ad4c5fb379f883cdeacec118fd7c37ef9ff",
+			"made_from": "e4b2b527434e980f",
+			"seconds": 0.205,
+			"channels": 1
+		},
+		"air/swish_5": {
+			"pack": "bb_woosh",
+			"path": "Swish 5.wav",
+			"sha256": "0eed3cd4a8d1c080c66a223cab50b126608b5d40962ba28b7081f5e833267c2d",
+			"made_from": "dac6aeae2b66a12c",
+			"seconds": 0.321,
+			"channels": 1
+		},
+		"air/swish_6": {
+			"pack": "bb_woosh",
+			"path": "Swish 6.wav",
+			"sha256": "685dace0d0dbe8760051878d846898678e91add72d9884e78a78f7fbe3b67c72",
+			"made_from": "d5d40f4d501d3319",
+			"seconds": 0.557,
+			"channels": 1
+		},
+		"air/twirl_1": {
+			"pack": "bb_woosh",
+			"path": "Twirl 1.wav",
+			"sha256": "73f9580d508106aa825d428d95b9f1a4467947478a1adc73830fd8d7dd5806f8",
+			"made_from": "dfc19d71a483539f",
+			"seconds": 2.59,
+			"channels": 1
+		},
+		"air/twirl_3": {
+			"pack": "bb_woosh",
+			"path": "Twirl 3.wav",
+			"sha256": "bdb4c5f576b8e3ea82f1feca0bf3aba1763d3431b4aae4a3e249d2e8a9939261",
+			"made_from": "0f6c0d78682927ac",
+			"seconds": 1.749,
+			"channels": 1
+		},
+		"bang/shot_1": {
+			"pack": "rd_bang",
+			"path": "bang_01.ogg",
+			"sha256": "5f4c32527a74b73c1ba9f5914bb7881f96068f29435be241c4de7c9020e3e638",
+			"made_from": "dd0494d170e5c8c8",
+			"seconds": 0.891,
+			"channels": 1
+		},
+		"bang/shot_2": {
+			"pack": "rd_bang",
+			"path": "bang_02.ogg",
+			"sha256": "0f0c960888e6ebcb1bc68fa77fa0e52a26b8693b7a420a95ed0d669c486bc4f5",
+			"made_from": "b5d8e91f8404374e",
+			"seconds": 0.86,
+			"channels": 1
+		},
+		"bang/shot_3": {
+			"pack": "rd_bang",
+			"path": "bang_03.ogg",
+			"sha256": "b823f53557ca9702f57b3f9e997fc92d5b87da99d464309d14199aabf2d620c4",
+			"made_from": "2769b7de584b9cfe",
+			"seconds": 1.033,
+			"channels": 1
+		},
+		"bang/shot_4": {
+			"pack": "rd_bang",
+			"path": "bang_04.ogg",
+			"sha256": "fb3b76187c36e185a331d2250268132dbf2eb490a6c0414d69e3570c72b4f2e6",
+			"made_from": "e4e247d835f44f22",
+			"seconds": 1.069,
+			"channels": 1
+		},
+		"bass/spic_as0_v3": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/Spic/BKCtbss_Spic_A#0_v3_rr1.wav",
+			"sha256": "34280d744690957c3668e650f9c5d86a3d5a71a524c42742b34c8ec7ffb8c6eb",
+			"made_from": "32b827283a559549",
+			"seconds": 1.423,
+			"channels": 1
+		},
+		"bass/spic_c1_v3": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/Spic/BKCtbss_Spic_C1_v3_rr1.wav",
+			"sha256": "4bca4ab782cdbddeb75069135a4a8b0e4bc4f3570a5033b7f0729b5285719ae2",
+			"made_from": "f0aad49324109d8b",
+			"seconds": 1.261,
+			"channels": 1
+		},
+		"bass/spic_e1_v3": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/Spic/BKCtbss_Spic_E1_v3_rr1.wav",
+			"sha256": "08209aecd7ab8d6de7f3f4a442f12b108327f6c95ceb7fdff2657e149de03040",
+			"made_from": "494152aa90df4196",
+			"seconds": 2.084,
+			"channels": 1
+		},
+		"bass/sus_c1_v1": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_C1_v1_rr1.wav",
+			"sha256": "c930941735e707b109878f4734110412ebe26b983c2b3e300510175aedf5e61c",
+			"made_from": "57af2114df2ca297",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"bass/sus_d1_v1": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_D1_v1_rr1.wav",
+			"sha256": "d07634bec7bb0d736375bfb0c514f3d7586d9a625c4f56f4936556e247b33812",
+			"made_from": "df6875cdbf18a310",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"bass/sus_d1_v3": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_D1_v3_rr1.wav",
+			"sha256": "da9f42632d703a139d051b4c0de3f8c5fbcece5242f06e397e910c2e3f57c1a9",
+			"made_from": "cf51a548f43de0fa",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"bass/trem_c1_v2": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/Trem/BKCtbss_Trem_C1_v2_rr1.wav",
+			"sha256": "767ffcf2016ade04bdb291263a3b4c59532329ddfd3001fdda2a6d3830315048",
+			"made_from": "2b7f53208f800138",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"bass/trem_e1_v2": {
+			"pack": "vsco",
+			"path": "Strings/Solo Contrabass/Trem/BKCtbss_Trem_E1_v2_rr1.wav",
+			"sha256": "000032d61994d3d19842a84f44fa2d3a3373d40ff0a78971f5429885d827e384",
+			"made_from": "abe28b0575d26a72",
+			"seconds": 7.055,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"beast/cat_attack": {
+			"pack": "esc50",
+			"path": "3-146972-A-5.wav",
+			"sha256": "0e03619bb44fbccdd8ea110e90bc6dc4226d32c2718a78bd0e27bd4ab85546d5",
+			"made_from": "59749901c7cebc04",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "catAttack.wav",
+				"author": "Zabuhailo",
+				"url": "http://www.freesound.org/people/Zabuhailo/sounds/146972/"
+			}
+		},
+		"beast/cat_howl": {
+			"pack": "esc50",
+			"path": "3-146965-A-5.wav",
+			"sha256": "055f22434ebd4aaa2963ec9463f29d02b9c2caa5eeabe58042047c648a136bdd",
+			"made_from": "e0bcc2a9ab85bc8f",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "catHowling2.wav",
+				"author": "Zabuhailo",
+				"url": "http://www.freesound.org/people/Zabuhailo/sounds/146965/"
+			}
+		},
+		"beast/cat_mad_b": {
+			"pack": "esc50",
+			"path": "4-133047-B-5.wav",
+			"sha256": "6cc31e43245c50962f68968fc9065fbd990ce48e56f9e8687889db6231e26190",
+			"made_from": "1d4e047536095926",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "MAD CAT !.wav",
+				"author": "temawas",
+				"url": "http://www.freesound.org/people/temawas/sounds/133047/"
+			}
+		},
+		"beast/cat_mad_c": {
+			"pack": "esc50",
+			"path": "4-133047-C-5.wav",
+			"sha256": "5ee277a344d763d045ca9441777fbbaaffcb945acd58e5b8599694fb55307b6e",
+			"made_from": "7c510eb81eb75223",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "MAD CAT !.wav",
+				"author": "temawas",
+				"url": "http://www.freesound.org/people/temawas/sounds/133047/"
+			}
+		},
+		"beast/dog_2": {
+			"pack": "lav_dog",
+			"path": "angerdog2.ogg",
+			"sha256": "fe8c747fb31e8b8cbdcc1e1a5f6d5539f1b271f422de5320d67cfe0c359d5a26",
+			"made_from": "116258112c2fd39f",
+			"seconds": 4.458,
+			"channels": 1
+		},
+		"beast/dog_5": {
+			"pack": "lav_dog",
+			"path": "angerdog5.ogg",
+			"sha256": "3a6be573050a67ada9fdc7dd88e67c7cf7bf8bd585ff950442de33c8983f5352",
+			"made_from": "932f3525dd464f89",
+			"seconds": 6.606,
+			"channels": 1
+		},
+		"beast/dog_6": {
+			"pack": "lav_dog",
+			"path": "angerdog6.ogg",
+			"sha256": "e00d73e7ca4e43cd91820945d655f037cf5beadd0be64970df75feb3e92c4acf",
+			"made_from": "aaf057740bfca886",
+			"seconds": 12.608,
+			"channels": 1
+		},
+		"beast/growl_2": {
+			"pack": "lav_beast",
+			"path": "Growl 2.wav",
+			"sha256": "0795080c568020b79585fedf8301ec8a764dfa773a692b2fd71b677a5f13375b",
+			"made_from": "2363695597e9f566",
+			"seconds": 2.888,
+			"channels": 1
+		},
+		"beast/pig_d": {
+			"pack": "esc50",
+			"path": "2-158746-D-2.wav",
+			"sha256": "fbdc5d04b36c6ef3cae45ccf7e650c0516a82ca256a4ad4cbd306c6267c51278",
+			"made_from": "305ea6c092cda5c7",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "A pig grunting, grumbling and falling asleep (France, Limousin)",
+				"author": "felix.blume",
+				"url": "http://www.freesound.org/people/felix.blume/sounds/158746/"
+			}
+		},
+		"beast/pig_scream": {
+			"pack": "esc50",
+			"path": "3-233151-A-2.wav",
+			"sha256": "bce22c0bd615db7dcb5b7b05ac4249647512ac324bf4ea3eb21725c108573c5c",
+			"made_from": "153d5c9130e19831",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Pig - Scream 5 - 96kHz.wav",
+				"author": "JarredGibb",
+				"url": "http://www.freesound.org/people/JarredGibb/sounds/233151/"
+			}
+		},
+		"beast/pig_snort": {
+			"pack": "esc50",
+			"path": "3-257858-A-2.wav",
+			"sha256": "5d8ae655c938c9f962b81081127de300f0a67a1581a0d2d459f9da3575529f0b",
+			"made_from": "e1a2921effbae643",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav",
+				"author": "tompallant",
+				"url": "http://www.freesound.org/people/tompallant/sounds/257858/"
+			}
+		},
+		"beast/pig_squeal_a": {
+			"pack": "esc50",
+			"path": "1-260640-A-2.wav",
+			"sha256": "e624cb74542ef6bd6e4a9bbe340624db117da231111bcb87ef100f25dde8afb3",
+			"made_from": "c3fbbc39d4b2c351",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Pig Squealing.mp3",
+				"author": "TheAcidRomance",
+				"url": "http://www.freesound.org/people/TheAcidRomance/sounds/260640/"
+			}
+		},
+		"beast/pig_squeal_c": {
+			"pack": "esc50",
+			"path": "1-260640-C-2.wav",
+			"sha256": "3c7e3feb43ac711ab1934c01c3e7eac0a29ab94a725e879fea91623b7d069f79",
+			"made_from": "4d1bc025c6894f3e",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Pig Squealing.mp3",
+				"author": "TheAcidRomance",
+				"url": "http://www.freesound.org/people/TheAcidRomance/sounds/260640/"
+			}
+		},
+		"bell/alarm_clock": {
+			"pack": "esc50",
+			"path": "2-102435-A-37.wav",
+			"sha256": "6917ce398c3cb7cb426c65224f59e63794eeabd732ad2f399c23f5b091bbcd12",
+			"made_from": "52d37e26e27593a8",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "old alarm clock ringing",
+				"author": "tuberatanka",
+				"url": "http://www.freesound.org/people/tuberatanka/sounds/102435/"
+			}
+		},
+		"bell/small_1": {
+			"pack": "rd_100",
+			"path": "bell_01.ogg",
+			"sha256": "b29cf8f3885eb2a266a16455227288dd3e004ea0414d2823b1a8677915f862d1",
+			"made_from": "ffd6e96dd37df528",
+			"seconds": 1.293,
+			"channels": 1
+		},
+		"bell/small_2": {
+			"pack": "rd_100",
+			"path": "bell_02.ogg",
+			"sha256": "ea47ae29d3fe87c82414881084cf5dfa4a0a43c6def7437fcafbc21ffbf3ec72",
+			"made_from": "5c56476c7d9cb1bf",
+			"seconds": 0.517,
+			"channels": 1
+		},
+		"bell/tubular_c3": {
+			"pack": "vcsl",
+			"path": "Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C3_f_rr1.wav",
+			"sha256": "76d51955e61e70e7a6b46a05865cd0f06f4948aaab97b1925f0f06f193f717f5",
+			"made_from": "b1ee64d83ca81f08",
+			"seconds": 11.356,
+			"channels": 2
+		},
+		"body/fall_0": {
+			"pack": "warfork",
+			"path": "players/male/fall_0.ogg",
+			"sha256": "ef4b94f3ca64fdbb368d6a363a885f4e341f6dfae909e50e204db80ec5c3f8cb",
+			"made_from": "d17ea09a4fb9a388",
+			"seconds": 0.262,
+			"channels": 1
+		},
+		"body/fall_1": {
+			"pack": "warfork",
+			"path": "players/male/fall_1.ogg",
+			"sha256": "c0bbf64048d533c05e262566f87ed39aad3c4f911047bb742f95ac9747cfc69a",
+			"made_from": "71417cfeec792eab",
+			"seconds": 0.563,
+			"channels": 1
+		},
+		"body/fall_2": {
+			"pack": "warfork",
+			"path": "players/male/fall_2.ogg",
+			"sha256": "e1f59b5f1cb6af44ecdf801bd723de2cd7f05c57b088bd02f90b93a763704033",
+			"made_from": "380f5ca88c28926d",
+			"seconds": 0.62,
+			"channels": 1
+		},
+		"body/hammer": {
+			"pack": "bb_melon",
+			"path": "Hammer Strike.wav",
+			"sha256": "884caefec2ee0218d97a5d13ff8e6235400abd57cb4d39a66bcc9eb98d2491de",
+			"made_from": "e098918c1ae2e30e",
+			"seconds": 0.843,
+			"channels": 1
+		},
+		"body/punch_0": {
+			"pack": "kenney_impact",
+			"path": "impactPunch_heavy_000.ogg",
+			"sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
+			"made_from": "3dcd40a78235f9f1",
+			"seconds": 0.641,
+			"channels": 1
+		},
+		"body/punch_1": {
+			"pack": "kenney_impact",
+			"path": "impactPunch_heavy_001.ogg",
+			"sha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9",
+			"made_from": "0cf9199499d7fd45",
+			"seconds": 0.536,
+			"channels": 1
+		},
+		"body/punch_2": {
+			"pack": "kenney_impact",
+			"path": "impactPunch_heavy_002.ogg",
+			"sha256": "7993dd4c156b9979ad69f17be5ebe31850b16039a3857f8477141be54dfee1b3",
+			"made_from": "9cf77968049326b3",
+			"seconds": 0.457,
+			"channels": 1
+		},
+		"body/slap_1": {
+			"pack": "bb_melon",
+			"path": "Slap the Melon 1.wav",
+			"sha256": "49f1dd2ec3098714b1b9a281c4cc5b9ce9d4b80c4d3d9213159d1492eee11867",
+			"made_from": "6c71099d108eea22",
+			"seconds": 0.269,
+			"channels": 1
+		},
+		"body/slap_2": {
+			"pack": "bb_melon",
+			"path": "Slap the Melon 2.wav",
+			"sha256": "cb81037daad6e065b64e232f2089cba6ee6015d7ed8107cdeafc487457e23102",
+			"made_from": "cc5b8099bc6522fb",
+			"seconds": 0.573,
+			"channels": 1
+		},
+		"body/slap_3": {
+			"pack": "bb_melon",
+			"path": "Slap the Melon 3.wav",
+			"sha256": "efb89ee06b4235cd729535c3f872a45005b0279ae7061b0515da516458ba2665",
+			"made_from": "48d8067ad5142c08",
+			"seconds": 0.391,
+			"channels": 1
+		},
+		"body/soft_0": {
+			"pack": "kenney_impact",
+			"path": "impactSoft_heavy_000.ogg",
+			"sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
+			"made_from": "66cab8a8ed78b38e",
+			"seconds": 0.505,
+			"channels": 1
+		},
+		"body/soft_1": {
+			"pack": "kenney_impact",
+			"path": "impactSoft_heavy_001.ogg",
+			"sha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
+			"made_from": "bd460276f4766a0a",
+			"seconds": 0.572,
+			"channels": 1
+		},
+		"body/soft_2": {
+			"pack": "kenney_impact",
+			"path": "impactSoft_heavy_002.ogg",
+			"sha256": "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563",
+			"made_from": "150e7756d4626a94",
+			"seconds": 0.572,
+			"channels": 1
+		},
+		"body/soft_3": {
+			"pack": "kenney_impact",
+			"path": "impactSoft_heavy_003.ogg",
+			"sha256": "d00286a2dc62ee5cb4d42bf56120e7050a855f69e655fc1294410aadd337eba3",
+			"made_from": "000b3747860de849",
+			"seconds": 0.544,
+			"channels": 1
+		},
+		"body/soft_4": {
+			"pack": "kenney_impact",
+			"path": "impactSoft_heavy_004.ogg",
+			"sha256": "e008f0b6b14f62339c8fe9f9b45cbd6317ba4f66604c4899053b8017020a36f0",
+			"made_from": "4a7956db61774238",
+			"seconds": 0.501,
+			"channels": 1
+		},
+		"body/thump": {
+			"pack": "bb_toolbox",
+			"path": "Big Thump.wav",
+			"sha256": "c7c7b5fd18d3026df0686e41b39ec4affbf0da900c433b5a871a799c2187a059",
+			"made_from": "2670c1b7b355758a",
+			"seconds": 1.288,
+			"channels": 1
+		},
+		"body/thunk": {
+			"pack": "bb_toolbox",
+			"path": "Good Thunk.wav",
+			"sha256": "e27fff05c0270496999dcb43f11cfcf4f3fd71d5c5d538c88f1ac11694b3e604",
+			"made_from": "c4c3cda6dd300b2a",
+			"seconds": 0.663,
+			"channels": 1
+		},
+		"breath/female": {
+			"pack": "esc50",
+			"path": "2-95567-A-23.wav",
+			"sha256": "bf0c76903a81728da23aa981b32b38c6c895267b57867d907bf6ee7c1642daaf",
+			"made_from": "f8f35494dee4b455",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "breathing_female.wav",
+				"author": "Kuroseishin",
+				"url": "http://www.freesound.org/people/Kuroseishin/sounds/95567/"
+			}
+		},
+		"breath/frightened": {
+			"pack": "esc50",
+			"path": "3-112557-A-23.wav",
+			"sha256": "6b695e7b721726a6a3a486ea8688b2398c0bc33a08087445c7ba82d6c7fd66fa",
+			"made_from": "10a590eef72ff9bf",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Frightened Breathing.aiff",
+				"author": "nickrave",
+				"url": "http://www.freesound.org/people/nickrave/sounds/112557/"
+			}
+		},
+		"breath/girl": {
+			"pack": "esc50",
+			"path": "5-235593-A-23.wav",
+			"sha256": "d85da2b010cdbc5c8e4502cabd8dfbdea5b5e3410ae2e18d17f151948e2dc484",
+			"made_from": "a5218cab0319cd79",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Girl_Heavy_Breathing.wav",
+				"author": "tcrocker68",
+				"url": "http://www.freesound.org/people/tcrocker68/sounds/235593/"
+			}
+		},
+		"breath/heavy_a": {
+			"pack": "esc50",
+			"path": "1-30709-A-23.wav",
+			"sha256": "8b546dc3be7448c10a7fe8c5b0b48b556e860827e28d559c3a8ec19961e3cce3",
+			"made_from": "af3266d55839435f",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "breath.wav",
+				"author": "UncleSigmund",
+				"url": "http://www.freesound.org/people/UncleSigmund/sounds/30709/"
+			}
+		},
+		"breath/heavy_b": {
+			"pack": "esc50",
+			"path": "1-30709-B-23.wav",
+			"sha256": "b13bf95518ece537cd5f4dd564ded31ee66cdeae30af4cfebb88a8e5dedf6dfc",
+			"made_from": "7a79d2c63f47d8a0",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "breath.wav",
+				"author": "UncleSigmund",
+				"url": "http://www.freesound.org/people/UncleSigmund/sounds/30709/"
+			}
+		},
+		"breath/heavy_c": {
+			"pack": "esc50",
+			"path": "1-30709-C-23.wav",
+			"sha256": "09c31e4f7330ce4a1068062af19ece5e8f1da7ec5105f8925a11a42cd6d6ca81",
+			"made_from": "c1c49a29cb971f13",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "breath.wav",
+				"author": "UncleSigmund",
+				"url": "http://www.freesound.org/people/UncleSigmund/sounds/30709/"
+			}
+		},
+		"breath/long_a": {
+			"pack": "esc50",
+			"path": "2-54961-A-23.wav",
+			"sha256": "24b8f6d0546944665fac10e7f791a0eccfd069debfdfbe053fd03d44ec193598",
+			"made_from": "3bc3ef922784de41",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breath Human Sci.wav",
+				"author": "cidchili",
+				"url": "http://www.freesound.org/people/cidchili/sounds/54961/"
+			}
+		},
+		"breath/long_b": {
+			"pack": "esc50",
+			"path": "2-54962-A-23.wav",
+			"sha256": "a62a02ad6b24eedf0b3467646f77566df9ea6f05f0247c906be56f32150353e4",
+			"made_from": "57cb4cf6c0642710",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breath human Sci2.wav",
+				"author": "cidchili",
+				"url": "http://www.freesound.org/people/cidchili/sounds/54962/"
+			}
+		},
+		"breath/scared_a": {
+			"pack": "esc50",
+			"path": "3-166125-A-23.wav",
+			"sha256": "ae5609ae6996196707f6355237d163ceb5af2bf3e0f86ab9c9b2f8efc967eee0",
+			"made_from": "9f39cad945445596",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breathing_scared.wav",
+				"author": "Adam_N",
+				"url": "http://www.freesound.org/people/Adam_N/sounds/166125/"
+			}
+		},
+		"breath/scared_b": {
+			"pack": "esc50",
+			"path": "3-166125-B-23.wav",
+			"sha256": "08d00012ae478df2662ccf6ebb5b2309e973f65f48b3c23d42b38000f08e8394",
+			"made_from": "f256cfffaee20156",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breathing_scared.wav",
+				"author": "Adam_N",
+				"url": "http://www.freesound.org/people/Adam_N/sounds/166125/"
+			}
+		},
+		"breath/slow_a": {
+			"pack": "esc50",
+			"path": "4-205526-A-23.wav",
+			"sha256": "2a1656e424960d39b4d324eb04dcb92d863b3281585fcc9516e21c5b09a04f0f",
+			"made_from": "57f89ea46bcaead9",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breathing.mp3",
+				"author": "movethemoon",
+				"url": "http://www.freesound.org/people/movethemoon/sounds/205526/"
+			}
+		},
+		"breath/slow_b": {
+			"pack": "esc50",
+			"path": "4-205526-B-23.wav",
+			"sha256": "87e9f33c1304e8fa639aa64cd87cad628fdb1b46e3ee305528295683e7da08fb",
+			"made_from": "bf2e6fac526305c5",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breathing.mp3",
+				"author": "movethemoon",
+				"url": "http://www.freesound.org/people/movethemoon/sounds/205526/"
+			}
+		},
+		"breath/sport": {
+			"pack": "esc50",
+			"path": "5-238492-A-23.wav",
+			"sha256": "84b27cfd4dbb5c037bc8b85fd20824dbc1e32e8dd16061613a8eebef9a3481c6",
+			"made_from": "63d8de85fec47a23",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "3_Breath sport.wav",
+				"author": "mariiao2",
+				"url": "http://www.freesound.org/people/mariiao2/sounds/238492/"
+			}
+		},
+		"breath/woman": {
+			"pack": "esc50",
+			"path": "3-108160-A-23.wav",
+			"sha256": "ac2f39f46311814f3679cde364547ba2ae2c99007f608e73290456af72ac0871",
+			"made_from": "211f270786eac818",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Breath_Woman.wav",
+				"author": "audione",
+				"url": "http://www.freesound.org/people/audione/sounds/108160/"
+			}
+		},
+		"can/clatter_1": {
+			"pack": "bb_can",
+			"path": "Small Crushed Can - Clatter.wav",
+			"sha256": "3e30f34a78f60250a41e5391005ae3005cdf947b6a24fb116a61421a43aa0d93",
+			"made_from": "93aa9612a58a3bd0",
+			"seconds": 0.813,
+			"channels": 1
+		},
+		"can/clatter_2": {
+			"pack": "bb_can",
+			"path": "Small Crushed Can - Clatter 2.wav",
+			"sha256": "97326aa9e0e9f11fd6cc19f00c6b893de2a6ed0e51ea6e4086c3662061c0235b",
+			"made_from": "71943bd478192624",
+			"seconds": 1.728,
+			"channels": 1
+		},
+		"can/clatter_3": {
+			"pack": "bb_can",
+			"path": "Small Crushed Can - Clatter 3.wav",
+			"sha256": "7951ccec5de5663d7b34045c8ba9d6363d324afb52f4c028387a85a5acde7ed3",
+			"made_from": "1c313cf4c07754d0",
+			"seconds": 0.927,
+			"channels": 1
+		},
+		"can/dent_1": {
+			"pack": "bb_can",
+			"path": "Small Can - Dent 1.wav",
+			"sha256": "7b3ceb78d5a7c4ceb703076af749a5699b7f91aeb5c8444f3616132525989494",
+			"made_from": "79323c8054340ccd",
+			"seconds": 0.213,
+			"channels": 1
+		},
+		"can/drag": {
+			"pack": "bb_can",
+			"path": "Small Can - Drag on Tile.wav",
+			"sha256": "1f0f0edc5b12637815389e349051420d537154dccd8275b5b19f877e68a062a1",
+			"made_from": "28fc443fecdf20cc",
+			"seconds": 1.262,
+			"channels": 1
+		},
+		"can/drop": {
+			"pack": "bb_can",
+			"path": "Small Crushed Can - Dropping.wav",
+			"sha256": "f2783d00d5845e2096cbd50ac89f9e516fc7a8c4b6fa9e2c29c7fbab7c061899",
+			"made_from": "a1a5f132f3237917",
+			"seconds": 1.586,
+			"channels": 1
+		},
+		"can/pluck": {
+			"pack": "bb_can",
+			"path": "Small Can - Pluck Tab 2.wav",
+			"sha256": "e10191149d7aebe4d296a01f97ce74d876f10911e3eddcc1c5003f2883a2b596",
+			"made_from": "e111b6bb34ba333d",
+			"seconds": 0.411,
+			"channels": 1
+		},
+		"can/roll_1": {
+			"pack": "bb_can",
+			"path": "Small Can - Roll on Tile.wav",
+			"sha256": "426f3a6b7296e256035f35c434a213176aa44ce6c78ce9f17442a39d94b2895c",
+			"made_from": "bc8866431add79a8",
+			"seconds": 1.482,
+			"channels": 1
+		},
+		"can/roll_2": {
+			"pack": "bb_can",
+			"path": "Small Can - Roll on Tile 2.wav",
+			"sha256": "6c003e57b8da135c48015275e151faabe00c7e0db63319bc749a630a4e61c422",
+			"made_from": "111e2de51d4349f0",
+			"seconds": 2.66,
+			"channels": 1
+		},
+		"cello/spic_a2_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/spic/spic_A2_v2_RR1.wav",
+			"sha256": "a0f0d6a225e5a31debd902b518b96987b322e064bd38c29f891196c06ed4b7be",
+			"made_from": "5b2183a75335b64b",
+			"seconds": 2.848,
+			"channels": 1
+		},
+		"cello/spic_b1_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/spic/spic_B1_v2_RR1.wav",
+			"sha256": "3883a65c6d301bf6f61b21d5ec6e27f9740ba219b5b022a9e5f3a67c62aeaa2a",
+			"made_from": "856a8cd651cc83bc",
+			"seconds": 1.34,
+			"channels": 1
+		},
+		"cello/spic_d2_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/spic/spic_D2_v2_RR1.wav",
+			"sha256": "c647723304b5f4b2d3af02739017e38bc4e85244c15355ebd6f8443c1445b5ab",
+			"made_from": "c31e81488177ed30",
+			"seconds": 2.574,
+			"channels": 1
+		},
+		"cello/spic_f2_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/spic/spic_F2_v2_RR1.wav",
+			"sha256": "840ea94753ece4334d62da823cd74a83c3fc8ff28166ff8a71f589d75fc6e591",
+			"made_from": "c552b4730c5aa5c2",
+			"seconds": 0.929,
+			"channels": 1
+		},
+		"cello/sus_a2_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+			"sha256": "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284",
+			"made_from": "29be778c5fc65d0c",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_a2_v3": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_A2_v3_1.wav",
+			"sha256": "b7f226f19b9616abe5fa4a27ef50116667e19eb0127f30eacfa6d1a83e9149f0",
+			"made_from": "b43660551ef439df",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_b1_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+			"sha256": "4f95c087c4b8d87ee591e9d39c3c9caf085c6f1b9125eac3ca9e4e637da628ee",
+			"made_from": "475d4f1db70f3f9b",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_c1_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_C1_v1_1.wav",
+			"sha256": "abdcea431f384e135c469b0f3e4ac2a437f282f521dc5bcbe22abc221536e8de",
+			"made_from": "e8e0d78fe5d11780",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_d2_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+			"sha256": "e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8",
+			"made_from": "ce54c9ec5c9a0b6a",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_d2_v3": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+			"sha256": "fc946615cd6550570c8f05d61c0d59b9079bf9daba8bf25be7943487fea5a7ae",
+			"made_from": "09fc712435471bdb",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_e1_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+			"sha256": "de31a61b02d4e1d5a79b8bc432b0f35fe2e434290ad34402cc0f2dd7dc278cde",
+			"made_from": "59a730904568c909",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/sus_g1_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+			"sha256": "9e5d24e8e28d6c7f650f9bb2b33d43c13e341a8bd33124c64e23881378b181ba",
+			"made_from": "db948f54e8d1863c",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/trem_a2_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/trem/trem_A2_v1_1.wav",
+			"sha256": "30824d7a9448a5ec21e261e5ba051190bf68fa295d9e4b0c6ee2550496a6af3d",
+			"made_from": "cfcfc4beb98d92e1",
+			"seconds": 7.556,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/trem_a2_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/trem/trem_A2_v2_1.wav",
+			"sha256": "8a23cb455f982a763dcb100545044317c210fc521f9a5b970b68c2344931dbd3",
+			"made_from": "63b044a09ea7bdfb",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/trem_d2_v1": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/trem/trem_D2_v1_1.wav",
+			"sha256": "eedd9f86e01a16828982ebb543eb3e0321f48b02f7ab987909dbd8ea81c6ac4f",
+			"made_from": "d6d5591cf5ebc05f",
+			"seconds": 6.943,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/trem_d2_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/trem/trem_D2_v2_1.wav",
+			"sha256": "1bd5cbd3b4686a1cb2180f254b612751388caa4e016824035563c64e95ccc955",
+			"made_from": "9f8cb14e0d7072d9",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cello/trem_f2_v2": {
+			"pack": "vsco",
+			"path": "Strings/Cello Section/trem/trem_F2_v2_1.wav",
+			"sha256": "7f003ade4d525102da2a4ce2969dd28b61aaee22b4d877d125f410de1c9f9f25",
+			"made_from": "9e1573eed8101e15",
+			"seconds": 6.823,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"cloth/belt_1": {
+			"pack": "kenney_rpg",
+			"path": "clothBelt.ogg",
+			"sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
+			"made_from": "e064ee12cd43f8ca",
+			"seconds": 0.723,
+			"channels": 1
+		},
+		"cloth/belt_2": {
+			"pack": "kenney_rpg",
+			"path": "clothBelt2.ogg",
+			"sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
+			"made_from": "c3378b26e15bbd48",
+			"seconds": 0.691,
+			"channels": 1
+		},
+		"cloth/drop": {
+			"pack": "kenney_rpg",
+			"path": "dropLeather.ogg",
+			"sha256": "097e1d3b74949b0145fda0519d40b7e0773ab82ec4858727f95be830927e1a45",
+			"made_from": "304ed5e15cbe535a",
+			"seconds": 0.415,
+			"channels": 1
+		},
+		"cloth/handle_1": {
+			"pack": "kenney_rpg",
+			"path": "handleSmallLeather.ogg",
+			"sha256": "ae3cbf695aa0a8b98b5a80a835be5a3ccbd5446a24db2235cd4c3cd6fc92ed96",
+			"made_from": "d11392706797cff4",
+			"seconds": 0.306,
+			"channels": 1
+		},
+		"cloth/handle_2": {
+			"pack": "kenney_rpg",
+			"path": "handleSmallLeather2.ogg",
+			"sha256": "a66f6db5918ad016c28a9f2768f127a7f39b5fa04481e5a3b4e78ebe2a1c282d",
+			"made_from": "b8888ca4fffde1a7",
+			"seconds": 0.294,
+			"channels": 1
+		},
+		"cloth/move_1": {
+			"pack": "kenney_rpg",
+			"path": "cloth1.ogg",
+			"sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+			"made_from": "edd8c1c5792070c1",
+			"seconds": 0.636,
+			"channels": 1
+		},
+		"cloth/move_2": {
+			"pack": "kenney_rpg",
+			"path": "cloth2.ogg",
+			"sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+			"made_from": "9c428008ff2207e8",
+			"seconds": 0.399,
+			"channels": 1
+		},
+		"cloth/move_3": {
+			"pack": "kenney_rpg",
+			"path": "cloth3.ogg",
+			"sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+			"made_from": "2ca40de9b8be2a62",
+			"seconds": 0.477,
+			"channels": 1
+		},
+		"cloth/move_4": {
+			"pack": "kenney_rpg",
+			"path": "cloth4.ogg",
+			"sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
+			"made_from": "19b4447b41ddb904",
+			"seconds": 0.384,
+			"channels": 1
+		},
+		"cough/distant": {
+			"pack": "esc50",
+			"path": "2-98676-A-24.wav",
+			"sha256": "2f0994190ebc5214e14e9e55684d9321695d273a609d4e8e4388601b42b15812",
+			"made_from": "3b2368ceca6a3ab3",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "distant cough.mp3",
+				"author": "TheWah",
+				"url": "http://www.freesound.org/people/TheWah/sounds/98676/"
+			}
+		},
+		"cough/short": {
+			"pack": "esc50",
+			"path": "5-209719-A-24.wav",
+			"sha256": "b041042160b4b536fca9d9d0b06a3f820db280a7e8c66526544d2574bc0de744",
+			"made_from": "76fbc60ae2966c14",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Cough",
+				"author": "Bramdv",
+				"url": "http://www.freesound.org/people/Bramdv/sounds/209719/"
+			}
+		},
+		"cough/sick": {
+			"pack": "esc50",
+			"path": "3-146873-A-24.wav",
+			"sha256": "47c4721ef5cbeec84a67c294b06e14aa7c8a3df3be685fa3ec12ae71ddddf3ce",
+			"made_from": "13bb04fcf2008648",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Male sick cough",
+				"author": "tgfcoder",
+				"url": "http://www.freesound.org/people/tgfcoder/sounds/146873/"
+			}
+		},
+		"creak/cabinet_a": {
+			"pack": "esc50",
+			"path": "3-103401-A-33.wav",
+			"sha256": "8d24ecada66037e9796b96df875e31ff626b2996545103158855ed0bc0ca2895",
+			"made_from": "32677b7080ab1b80",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "kast_extreem_kraken.mp3",
+				"author": "stijnjobse",
+				"url": "http://www.freesound.org/people/stijnjobse/sounds/103401/"
+			}
+		},
+		"creak/cabinet_d": {
+			"pack": "esc50",
+			"path": "3-103401-D-33.wav",
+			"sha256": "9674cd6ef8031fac93220f242b32a6081810e8365522a7886831dfa6f06ed8b2",
+			"made_from": "60d07fd6a5e925f6",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "kast_extreem_kraken.mp3",
+				"author": "stijnjobse",
+				"url": "http://www.freesound.org/people/stijnjobse/sounds/103401/"
+			}
+		},
+		"creak/door": {
+			"pack": "esc50",
+			"path": "3-94355-A-33.wav",
+			"sha256": "085dadd17a2add607c3d86062a2e784fa8e5ff9f490d950130fcf526b6413e22",
+			"made_from": "7e79881a06d8c6a8",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Knakande d\\xf6rr.wav",
+				"author": "Ryding",
+				"url": "http://www.freesound.org/people/Ryding/sounds/94355/"
+			}
+		},
+		"creak/hinge_a": {
+			"pack": "esc50",
+			"path": "1-51805-A-33.wav",
+			"sha256": "4cb5f7267a35b54ee111306445dd3cb1ee73dc4993c3d31ddb81ca9728fdc873",
+			"made_from": "ee62d57495124cec",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "door hinge squeak creak o,c.aiff",
+				"author": "kyles",
+				"url": "http://www.freesound.org/people/kyles/sounds/51805/"
+			}
+		},
+		"creak/hinge_b": {
+			"pack": "esc50",
+			"path": "1-51805-B-33.wav",
+			"sha256": "b38f246af1e037ac5abb6e3f68164bd95a2d98c8c93383b01fe811a8085d0be0",
+			"made_from": "b2bb6ea9efb0a175",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "door hinge squeak creak o,c.aiff",
+				"author": "kyles",
+				"url": "http://www.freesound.org/people/kyles/sounds/51805/"
+			}
+		},
+		"creak/hinge_d": {
+			"pack": "esc50",
+			"path": "1-51805-D-33.wav",
+			"sha256": "225c1863289b922d11d459d5217d2ee0c1fda4c1e1249fcbfc9f83e750287088",
+			"made_from": "9e14d8553f2e2239",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "door hinge squeak creak o,c.aiff",
+				"author": "kyles",
+				"url": "http://www.freesound.org/people/kyles/sounds/51805/"
+			}
+		},
+		"creak/hinge_e": {
+			"pack": "esc50",
+			"path": "1-51805-E-33.wav",
+			"sha256": "4ce4819a11676728d628d49815d58db9a4ec3497ebc95c5396286407e5d7a1d4",
+			"made_from": "6e993f67f3d27991",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "door hinge squeak creak o,c.aiff",
+				"author": "kyles",
+				"url": "http://www.freesound.org/people/kyles/sounds/51805/"
+			}
+		},
+		"creak/hinge_f": {
+			"pack": "esc50",
+			"path": "1-51805-F-33.wav",
+			"sha256": "b3702858707ab66661f7bbdb07fa6c59b339fdb78a93bd46589d15aedc6d75b4",
+			"made_from": "2d58ad2d8def0554",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "door hinge squeak creak o,c.aiff",
+				"author": "kyles",
+				"url": "http://www.freesound.org/people/kyles/sounds/51805/"
+			}
+		},
+		"creak/hinge_h": {
+			"pack": "esc50",
+			"path": "1-51805-H-33.wav",
+			"sha256": "44264175da01749d490765ab57e8a7b7c755a1e6f6eef6577d31b7fd19d06b55",
+			"made_from": "4ae5d46a3aec19a7",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "door hinge squeak creak o,c.aiff",
+				"author": "kyles",
+				"url": "http://www.freesound.org/people/kyles/sounds/51805/"
+			}
+		},
+		"creak/pier": {
+			"pack": "esc50",
+			"path": "5-191497-A-33.wav",
+			"sha256": "5e1a829f78e85a50dee157c5cadfc99cdb47ac2c0509e840503ef554aca02f15",
+			"made_from": "006961ebfd609747",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Creaking pier",
+				"author": "morosopher",
+				"url": "http://www.freesound.org/people/morosopher/sounds/191497/"
+			}
+		},
+		"creak/screws": {
+			"pack": "esc50",
+			"path": "2-123712-A-33.wav",
+			"sha256": "dbc24b5fb968382149fb92d8327c6d212bf473c08818d2557f81d4d4db67dc00",
+			"made_from": "02db39d340235984",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "creaking-wood-screws.AIF",
+				"author": "alienistcog",
+				"url": "http://www.freesound.org/people/alienistcog/sounds/123712/"
+			}
+		},
+		"creak/slow": {
+			"pack": "esc50",
+			"path": "4-132839-A-33.wav",
+			"sha256": "ab878de418072908402b3c1f808e6e8966b92424e1361c4bf0b75c627f5b1cbd",
+			"made_from": "2c42a155b4cfca55",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "creak.door.wav",
+				"author": "UncleSigmund",
+				"url": "http://www.freesound.org/people/UncleSigmund/sounds/132839/"
+			}
+		},
+		"crowd/claps_far": {
+			"pack": "esc50",
+			"path": "1-115921-A-22.wav",
+			"sha256": "b87d30852b565dd2b7d5c33b6ef5d4bbaaf1c03235f98a85fde1d3ba70f1c027",
+			"made_from": "c0512227e7130831",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Clapping, Small audience, far away.wav",
+				"author": "issalcake",
+				"url": "http://www.freesound.org/people/issalcake/sounds/115921/"
+			}
+		},
+		"crowd/claps_polite": {
+			"pack": "esc50",
+			"path": "3-130330-A-22.wav",
+			"sha256": "2b08bf04f38ce08b05f00ab62eeccb5b8dd1996020ade19a1e8e8505783340b5",
+			"made_from": "7bd610ce6c3869ed",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Polite Clapping with no Yelling",
+				"author": "dianadesim",
+				"url": "http://www.freesound.org/people/dianadesim/sounds/130330/"
+			}
+		},
+		"cymbal/bow_1": {
+			"pack": "vsco",
+			"path": "Percussion/susCymb1-bow-1.wav",
+			"sha256": "181f906018e2cc53a82eb73f209894fa07a4b1fb8718aa5b38ad0e15610489d3",
+			"made_from": "1505644c9c839550",
+			"seconds": 16.289,
+			"channels": 1
+		},
+		"cymbal/bow_3": {
+			"pack": "vsco",
+			"path": "Percussion/susCymb1-bow-3.wav",
+			"sha256": "c0fc09c2a43f6a0a9d6b6616738b999beaf9290c2de5a111fe527f211f6890a2",
+			"made_from": "d941f77bbef04eea",
+			"seconds": 11.46,
+			"channels": 1
+		},
+		"cymbal/bow_4": {
+			"pack": "vsco",
+			"path": "Percussion/susCymb1-bow-4.wav",
+			"sha256": "0d5d565d14d615707f3f3f86b26c0a7f803f22d02c6cce6fb79e9724aa6026c8",
+			"made_from": "5a9f27e34fcfc707",
+			"seconds": 7.78,
+			"channels": 1
+		},
+		"cymbal/cresc_short": {
+			"pack": "vsco",
+			"path": "Percussion/susCymb1-cresc-Short_v1.wav",
+			"sha256": "69be3ba323fffc6d012602274f61dfd40519ca9b908a1bfe0926bbd0dd526983",
+			"made_from": "3d6aa763afa74e47",
+			"seconds": 11.42,
+			"channels": 1
+		},
+		"cymbal/cymbal_crash1_ff_rr1": {
+			"pack": "vsco",
+			"path": "Percussion/cymbal-crash1_ff_rr1.wav",
+			"sha256": "3b848fe459fcb398a78d77fe6c3f78e6b693bedeaeecbd029eeff6799452b98f",
+			"made_from": "82eb92a9e89e4ad1",
+			"seconds": 10.049,
+			"channels": 1
+		},
+		"cymbal/old_scrape_rapid": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_rapid.wav",
+			"sha256": "1dfbb36b90f4d6e213b1b192894d332b7b9ebf1de37a9a3e7c27d908ebb4a12f",
+			"made_from": "ceac9108185696cf",
+			"seconds": 4.916,
+			"channels": 1
+		},
+		"cymbal/scrape1": {
+			"pack": "vsco",
+			"path": "Percussion/susCymb1-scrape1_v1.wav",
+			"sha256": "c75699ffbca27b4d24b7b4a06e13e2d250805b8e5c5efae41114333a6ee9afb7",
+			"made_from": "cbd2084c09f9b5a9",
+			"seconds": 7.553,
+			"channels": 1
+		},
+		"door/click": {
+			"pack": "kenney_rpg",
+			"path": "metalClick.ogg",
+			"sha256": "9851a69d0c613e13bceef08060ecc4148f098ef487927cbebe270d642398a3b3",
+			"made_from": "5eac2703641e6109",
+			"seconds": 0.436,
+			"channels": 1
+		},
+		"door/close_1": {
+			"pack": "kenney_rpg",
+			"path": "doorClose_1.ogg",
+			"sha256": "834d29c60a8a8bfb50b158cdb6b7dfa8f02812a408a1ee9703d038dfab0b1aeb",
+			"made_from": "260ee42657ad6c82",
+			"seconds": 0.675,
+			"channels": 1
+		},
+		"door/close_2": {
+			"pack": "kenney_rpg",
+			"path": "doorClose_2.ogg",
+			"sha256": "4aa4fe79836c53cd6d0cb0b22ddc33b9901429463ae1bb75131f072683f63f21",
+			"made_from": "0db8f00650cff998",
+			"seconds": 0.611,
+			"channels": 1
+		},
+		"door/close_3": {
+			"pack": "kenney_rpg",
+			"path": "doorClose_3.ogg",
+			"sha256": "d0a2540e5e1639bc2fbeef34e76f28e9f9cb8a151736a0ac4c13859994328d0e",
+			"made_from": "32110f900c8d36a3",
+			"seconds": 0.714,
+			"channels": 1
+		},
+		"door/close_4": {
+			"pack": "kenney_rpg",
+			"path": "doorClose_4.ogg",
+			"sha256": "fd21c0e7a9d0317375d2561590f0770dd3380ee35507d064862cb44d6f71595b",
+			"made_from": "fc905b76cae64e42",
+			"seconds": 0.6,
+			"channels": 1
+		},
+		"door/latch": {
+			"pack": "kenney_rpg",
+			"path": "metalLatch.ogg",
+			"sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
+			"made_from": "e5d585b15be5ed5d",
+			"seconds": 0.261,
+			"channels": 1
+		},
+		"door/open_1": {
+			"pack": "kenney_rpg",
+			"path": "doorOpen_1.ogg",
+			"sha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b",
+			"made_from": "3e91229b1a59d697",
+			"seconds": 0.918,
+			"channels": 1
+		},
+		"door/open_2": {
+			"pack": "kenney_rpg",
+			"path": "doorOpen_2.ogg",
+			"sha256": "68962fb0458c9bac59dec3adefa9849703c7c89d34712de03dd0075d095e79e9",
+			"made_from": "373cb604be18d573",
+			"seconds": 1.403,
+			"channels": 1
+		},
+		"door/rd_open": {
+			"pack": "rd_100",
+			"path": "door_open.ogg",
+			"sha256": "62b42cdf0d8b25ef80c0f3bc815aa65977b78b20225481461ea134798172f59d",
+			"made_from": "7c7cb5b5a11b4a38",
+			"seconds": 0.378,
+			"channels": 1
+		},
+		"door/slam_3": {
+			"pack": "rd_100",
+			"path": "slam_03.ogg",
+			"sha256": "55ffcee85bae3555425a51b828891b6621fe1cbe792bf41e61f66a39b97345f0",
+			"made_from": "9ad247a83b19edd9",
+			"seconds": 0.563,
+			"channels": 1
+		},
+		"door/slam_5": {
+			"pack": "rd_100",
+			"path": "slam_05.ogg",
+			"sha256": "3b796f84c86ee1c2607841831345804f27f1af2537cd1fbefa37d568208e1a1d",
+			"made_from": "042b2c1810827176",
+			"seconds": 0.338,
+			"channels": 1
+		},
+		"drip/drop": {
+			"pack": "esc50",
+			"path": "3-156907-A-15.wav",
+			"sha256": "713f2d9acc4ea229c8cc0687e7d3b6282d21f861dedc96ced65cbb2389b0ad7c",
+			"made_from": "53864e45bd8668f6",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Water drop",
+				"author": "Elfman-Rox",
+				"url": "http://www.freesound.org/people/Elfman-Rox/sounds/156907/"
+			}
+		},
+		"drip/echoing": {
+			"pack": "esc50",
+			"path": "3-166326-A-15.wav",
+			"sha256": "e3c2b5d946738990d8f43dcf6de4beae730a282f8acb5c322a058ec234c1e241",
+			"made_from": "90ae43df636448d2",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Water_dripping_echoing.wav",
+				"author": "Adam_N",
+				"url": "http://www.freesound.org/people/Adam_N/sounds/166326/"
+			}
+		},
+		"drip/metal": {
+			"pack": "esc50",
+			"path": "3-166324-A-15.wav",
+			"sha256": "1e17ce0d83924170a27459c99151e7755ac7a325bc9ffde11383ee75e56f7642",
+			"made_from": "1751d686b27f4dfc",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Water dripping on metal.wav",
+				"author": "Adam_N",
+				"url": "http://www.freesound.org/people/Adam_N/sounds/166324/"
+			}
+		},
+		"drum/bass_4": {
+			"pack": "vsco",
+			"path": "Percussion/BDrumNewhit_v4_rr1_Sum.wav",
+			"sha256": "7d8603e6802b51bc5acd3f73275f8e6408c7f2ccdd36d1a55b27e74034101589",
+			"made_from": "4a39eca935038ab8",
+			"seconds": 2.318,
+			"channels": 1
+		},
+		"drum/bass_5": {
+			"pack": "vsco",
+			"path": "Percussion/BDrumNewhit_v5_rr1_Sum.wav",
+			"sha256": "642aaf3375eaff1307973f7de3ccbf74d18e71fb3cf9412e021b08fc3bf1981c",
+			"made_from": "31b15aa2cf74254a",
+			"seconds": 2.505,
+			"channels": 1
+		},
+		"drum/bass_5b": {
+			"pack": "vsco",
+			"path": "Percussion/BDrumNewhit_v5_rr2_Sum.wav",
+			"sha256": "a83943f8125ae39469ef5dab1d0be2fe3145c6842c0621b27be5d86aa44b325d",
+			"made_from": "39218d46fec97c31",
+			"seconds": 2.548,
+			"channels": 1
+		},
+		"drum/bass_6": {
+			"pack": "vsco",
+			"path": "Percussion/BDrumNewhit_v6_rr1_Sum.wav",
+			"sha256": "bb8966b0478cf77e3ed7e484fcfb212c1b9df356cc9a56017e1d3b4c5f6341bc",
+			"made_from": "49a69a850b1d4264",
+			"seconds": 3.695,
+			"channels": 1
+		},
+		"drum/bass_7": {
+			"pack": "vsco",
+			"path": "Percussion/BDrumNewhit_v7_rr1_Sum.wav",
+			"sha256": "7024054e68261d2cca0ee58fdf9d6f23b54370792d04aa2c1ccf41acc090bd2b",
+			"made_from": "4c5535c392513bfb",
+			"seconds": 3.989,
+			"channels": 1
+		},
+		"drum/bass_7b": {
+			"pack": "vsco",
+			"path": "Percussion/BDrumNewhit_v7_rr2_Sum.wav",
+			"sha256": "fa4374b9ffdc3b9a3c85331ce96c447cf13e46d956cce9cfd9ba02801f71276f",
+			"made_from": "2557252541b1b266",
+			"seconds": 3.747,
+			"channels": 1
+		},
+		"drum/giant_ff_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_1.wav",
+			"sha256": "6c31f340ef3da62b99759ad2dadfded7e58086d3dc7b710eaaf7eb03d67db6d1",
+			"made_from": "2d877557396ebda2",
+			"seconds": 1.403,
+			"channels": 1
+		},
+		"drum/hand_hit_f_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_f_1.wav",
+			"sha256": "aeb5e4e7c58d3728c833034772b983b22c20a429b5672ec60031b659a3319530",
+			"made_from": "406162a835993010",
+			"seconds": 1.229,
+			"channels": 1
+		},
+		"drum/old_fff_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_fff_1.wav",
+			"sha256": "b4b563c46d784d5a136db30d0ecd7d70dbb977f3cd80ad0eb72414afbf481095",
+			"made_from": "0c33c117b21d8a91",
+			"seconds": 7.449,
+			"channels": 1
+		},
+		"drum/old_fff_2": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_fff_2.wav",
+			"sha256": "c3913ee030e74ca42a010054fe404ad851585cfa009339e2cb0c6ad61d6b2e24",
+			"made_from": "74a04b3ac37dd56e",
+			"seconds": 7.875,
+			"channels": 1
+		},
+		"drum/old_mp_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_mp_1.wav",
+			"sha256": "68d537aba29277925f028eab9d3494a9316b48c2ddf3031f3af5460c150a1cb0",
+			"made_from": "37bcfa99d710c436",
+			"seconds": 6.427,
+			"channels": 1
+		},
+		"drum/old_muted_fff_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_muted_fff_1.wav",
+			"sha256": "cfc222225c940e3450a3d59031e2de3329fe3ecee9ddcf07f8f064a69dbe3484",
+			"made_from": "cfb283b682927dae",
+			"seconds": 3.467,
+			"channels": 1
+		},
+		"drum/old_muted_mf_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_muted_mf_1.wav",
+			"sha256": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+			"made_from": "5edf6c32c777e356",
+			"seconds": 2.817,
+			"channels": 1
+		},
+		"drum/old_muted_pp_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_muted_pp_1.wav",
+			"sha256": "b414b22b4487d0af4d23071014ea693ddaf2fe01b83c028f075453c1baa23cf7",
+			"made_from": "02a07fb12796fdca",
+			"seconds": 0.937,
+			"channels": 1
+		},
+		"drum/old_muted_ppp_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_muted_ppp_1.wav",
+			"sha256": "5cee874a66f8795d1d5396ccde223b0791734337f72c0fd182035f1b19d15de7",
+			"made_from": "8e0fb98844ecd5b7",
+			"seconds": 0.789,
+			"channels": 1
+		},
+		"drum/old_pp_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_pp_1.wav",
+			"sha256": "7fbe00bd2608536d3a297d11277f5ac3e26b1c2faf27e00c3ff1f1bf536d1a34",
+			"made_from": "18752175428952bc",
+			"seconds": 4.88,
+			"channels": 1
+		},
+		"drum/old_roll_quietest": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/drums/bass/bdrum_roll-quietest.wav",
+			"sha256": "a2f69eba8bb77566a32cb14326b472f25900feb6b34fbaac57a95a47f1241cbb",
+			"made_from": "a05fac01c56e940f",
+			"seconds": 13.894,
+			"channels": 1
+		},
+		"drum/rub_1": {
+			"pack": "vsco",
+			"path": "Percussion/bassdrum_rub1_v1.wav",
+			"sha256": "e906d63ab502971dfaefab6e2032332db327ba4b0cfe75101aef6d099fcb7df1",
+			"made_from": "89a1b2bc21477839",
+			"seconds": 4.555,
+			"channels": 1
+		},
+		"drum/rub_2": {
+			"pack": "vsco",
+			"path": "Percussion/bassdrum_rub2_v1.wav",
+			"sha256": "5dad744e5a88783194e4c410a3e37e797ff3ef1922bf2ecd5f9ec16e84eebb96",
+			"made_from": "4de44e950270f7ef",
+			"seconds": 9.314,
+			"channels": 1
+		},
+		"drum/rub_3": {
+			"pack": "vsco",
+			"path": "Percussion/bassdrum_rub3_v1.wav",
+			"sha256": "58071336becb66bf5782dea73e9db53ed46de2a537f47964c7df9b758617aa4a",
+			"made_from": "d43940f4103c7905",
+			"seconds": 9.641,
+			"channels": 1
+		},
+		"drum/timp1_roll": {
+			"pack": "vsco",
+			"path": "Percussion/Timpani/Rolls/Timpani1_Roll_v5_rr1_Sum.wav",
+			"sha256": "9a4b61ae283d607cc77f07d99908f5f1835c4512fdfaa2a69b8b878f51a0ae60",
+			"made_from": "0625d4950a95e894",
+			"seconds": 17.831,
+			"channels": 1
+		},
+		"drum/timp1_roll_soft": {
+			"pack": "vsco",
+			"path": "Percussion/Timpani/Rolls/Timpani1_Roll_v3_rr1_Sum.wav",
+			"sha256": "834f3fcf28a546d854cf3e331cde3d14da68788d130ca306a2ef6f975230566a",
+			"made_from": "cd9c83f37412bac4",
+			"seconds": 24.597,
+			"channels": 1
+		},
+		"drum/timp1_v1": {
+			"pack": "vsco",
+			"path": "Percussion/Timpani/Timpani1_Hit_v1_rr1_Sum.wav",
+			"sha256": "a43d60795e9eab808866c22b6b6b42a64d3a13f6754838f0100a0a1e9a3029cd",
+			"made_from": "7931d984a4df0c5f",
+			"seconds": 1.972,
+			"channels": 1
+		},
+		"drum/timp1_v3": {
+			"pack": "vsco",
+			"path": "Percussion/Timpani/Timpani1_Hit_v3_rr1_Sum.wav",
+			"sha256": "8b39a785901d08dee14dd89914bdf2201e16ee418965e4d903fdb8e280a14d24",
+			"made_from": "a59817da4c4c71a1",
+			"seconds": 5.553,
+			"channels": 1
+		},
+		"drum/timp2_roll": {
+			"pack": "vsco",
+			"path": "Percussion/Timpani/Rolls/Timpani2_Roll_v5_rr1_Sum.wav",
+			"sha256": "f05404c85a8512f2a1503b849ed54b5c1a0e7ea7fab93f68dc2817819a137f44",
+			"made_from": "dfbbeaf9c00efa83",
+			"seconds": 21.041,
+			"channels": 1
+		},
+		"drum/timp2_v1": {
+			"pack": "vsco",
+			"path": "Percussion/Timpani/Timpani2_Hit_v1_rr1_Sum.wav",
+			"sha256": "19b6e335811edd38d7ecc180d9d6e4adada12ff7a882f83e5153f093a912ae85",
+			"made_from": "b5771873cdc03b42",
+			"seconds": 4.645,
+			"channels": 1
+		},
+		"em/mic": {
+			"pack": "bb_em",
+			"path": "NazdyNate -Cell Microphone 2.wav",
+			"sha256": "b79a6561a9f2f3fd5d72d7f4f5f157b51207c01562a9db3860f870af41d30617",
+			"made_from": "d8eb7abc9772dd04",
+			"seconds": 6.474,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"em/monitor_1": {
+			"pack": "bb_em",
+			"path": "NazdyNate - Computer Monitor 1.wav",
+			"sha256": "c52002ff874c93d1786405703b506da377a44de88e4ea5908a11fb8b1ce9e569",
+			"made_from": "ea5eb9c1850ae4fc",
+			"seconds": 7.5,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"em/monitor_3": {
+			"pack": "bb_em",
+			"path": "NazdyNate - Computer Monitor 3.wav",
+			"sha256": "419ac2da3e017315326f65c5f803a5550a56ed624854913251d7770e386217e3",
+			"made_from": "f4fc6b7418ea9fad",
+			"seconds": 7.5,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"em/room_1": {
+			"pack": "bb_em",
+			"path": "NazdyNate - EM Room Noise 1.wav",
+			"sha256": "7f007313e0e20d5ffcca9e3046bf879884ede6f074bdfae9e9387d81ad6353a5",
+			"made_from": "e18fea516c30db6c",
+			"seconds": 7.5,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"em/room_3": {
+			"pack": "bb_em",
+			"path": "NazdyNate - EM Room Noise 3.wav",
+			"sha256": "b42ed69988ed6cc798e93389c8114badee0055d549525c3b1d00f39a9904b997",
+			"made_from": "b7d7e38f2ee6aabe",
+			"seconds": 7.5,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"em/tower_1": {
+			"pack": "bb_em",
+			"path": "NazdyNate -Computer Tower 1.wav",
+			"sha256": "2d5231bd14af085a89037c0946947097023be300e29061a0eb9986b95845661e",
+			"made_from": "746f81b85752b779",
+			"seconds": 7.5,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"em/tower_2": {
+			"pack": "bb_em",
+			"path": "NazdyNate -Computer Tower 2.wav",
+			"sha256": "9836fae9c922976a6a973d17e52a4be011a65957179df7c16fde20a91500b12c",
+			"made_from": "edbabb9370901c39",
+			"seconds": 7.315,
+			"channels": 1,
+			"cut": [
+				0.5,
+				8.0
+			]
+		},
+		"fan/blower": {
+			"pack": "vsco",
+			"path": "Keys/Organ/Rode_Blower.wav",
+			"sha256": "f02ac90e80c862d3710320fc21392532f91496a07de6f5ee37c44344f9546c34",
+			"made_from": "225a3c0bea67a48d",
+			"seconds": 26.0,
+			"channels": 2,
+			"cut": [
+				4.0,
+				30.0
+			]
+		},
+		"fan/furnace": {
+			"pack": "bb_fans",
+			"path": "Furnace Fan.wav",
+			"sha256": "59267a7b0f3b4763838d9e4891932639c550d85ad39faaecacebba4cad134386",
+			"made_from": "84eac60746380a47",
+			"seconds": 24.0,
+			"channels": 2,
+			"cut": [
+				8.0,
+				32.0
+			]
+		},
+		"fan/large": {
+			"pack": "bb_fans",
+			"path": "Large Fan.wav",
+			"sha256": "b1554aecf0cd5ac2eb78fb28a989f4b26ed35162cb247e660903797671c8ab32",
+			"made_from": "d57016c7d08be7a0",
+			"seconds": 24.0,
+			"channels": 2,
+			"cut": [
+				8.0,
+				32.0
+			]
+		},
+		"fan/vent": {
+			"pack": "bb_fans",
+			"path": "Air Vent.wav",
+			"sha256": "4a0bf4324f9b86d54167c1d2f644f8f1644b89fd5a06b8f4c34320e338fe668d",
+			"made_from": "9dbed6953558e56e",
+			"seconds": 24.0,
+			"channels": 2,
+			"cut": [
+				8.0,
+				32.0
+			]
+		},
+		"glass/bfh_break_1": {
+			"pack": "rd_break",
+			"path": "bfh1_glass_breaking_01.ogg",
+			"sha256": "438c45398ee77a40d5cc6ffcc59db0cdc709dc6d0521da5e2896b4afc19fcacb",
+			"made_from": "6d4cfe686cfbdd05",
+			"seconds": 0.597,
+			"channels": 1
+		},
+		"glass/bfh_break_3": {
+			"pack": "rd_break",
+			"path": "bfh1_glass_breaking_03.ogg",
+			"sha256": "065edd6caeb5846fa9cddbaeacbabcdea834e7c42182ff98297f2e49f126cc25",
+			"made_from": "54720c5583e01488",
+			"seconds": 0.664,
+			"channels": 1
+		},
+		"glass/bfh_fall_1": {
+			"pack": "rd_break",
+			"path": "bfh1_glass_falling_01.ogg",
+			"sha256": "444d1d351eada5c0b8849420dd09fcd95024e28fc7423b3f41effd0df1729337",
+			"made_from": "c970d7a8d85cf29d",
+			"seconds": 0.372,
+			"channels": 1
+		},
+		"glass/bfh_fall_2": {
+			"pack": "rd_break",
+			"path": "bfh1_glass_falling_02.ogg",
+			"sha256": "27d1c4f6ded6aab19ce3c573139c65ed756719d6e200ca08bd387d499e27e6e0",
+			"made_from": "88edaf45a9ab69d5",
+			"seconds": 0.825,
+			"channels": 1
+		},
+		"glass/bfh_fall_3": {
+			"pack": "rd_break",
+			"path": "bfh1_glass_falling_03.ogg",
+			"sha256": "60311be4cc96c38de5d79377a5506977528f6c5830557ea5454003e558fc53f1",
+			"made_from": "b38036b7eb7502e6",
+			"seconds": 0.51,
+			"channels": 1
+		},
+		"glass/bfh_fall_4": {
+			"pack": "rd_break",
+			"path": "bfh1_glass_falling_04.ogg",
+			"sha256": "09c9e3e4b6b3ca5641a820a8709916f7d8ccc66611ac8c2b12f706409a1c2e29",
+			"made_from": "9b1a04b123ae04b2",
+			"seconds": 0.563,
+			"channels": 1
+		},
+		"glass/break_5": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/glass_break5.wav",
+			"sha256": "4bf674412e2e0daab66d024fd506a20839900bf36af57fc26794e4c18de75bc9",
+			"made_from": "b54ba80a6b48c317",
+			"seconds": 0.92,
+			"channels": 1
+		},
+		"glass/dishes_1": {
+			"pack": "rd_100",
+			"path": "dishes_01.ogg",
+			"sha256": "9c37a0fd53d0e0c6349df181973a4c7deab40fc37c27e291dfc54830faa1e42c",
+			"made_from": "b2c724901b83d9fa",
+			"seconds": 0.773,
+			"channels": 1
+		},
+		"glass/dishes_2": {
+			"pack": "rd_100",
+			"path": "dishes_02.ogg",
+			"sha256": "e78a817166e589e437b4a0e43d1fe382f290e1dafe8893921192bb8423f58346",
+			"made_from": "c1a0413b2cea161c",
+			"seconds": 0.575,
+			"channels": 1
+		},
+		"glass/dishes_3": {
+			"pack": "rd_100",
+			"path": "dishes_03.ogg",
+			"sha256": "f81cb8ecac99890d166f5700d4bd447539c9988f96c481f4dd1cd651f55017e9",
+			"made_from": "e4d1da2c67da313c",
+			"seconds": 0.66,
+			"channels": 1
+		},
+		"glass/light_0": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_light_000.ogg",
+			"sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
+			"made_from": "99e831b701629d72",
+			"seconds": 0.21,
+			"channels": 1
+		},
+		"glass/light_1": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_light_001.ogg",
+			"sha256": "05e513fbd42829060eb37855f8c3866722ec5c39a8937c9bfde518cc609effa2",
+			"made_from": "a1c55785ff0a1e80",
+			"seconds": 0.21,
+			"channels": 1
+		},
+		"glass/light_2": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_light_002.ogg",
+			"sha256": "710db7451bb7857b9140dfe6afe4621ea2188ad65eda3919c569d1bb285b933d",
+			"made_from": "e374d93f090002a2",
+			"seconds": 0.21,
+			"channels": 1
+		},
+		"glass/light_3": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_light_003.ogg",
+			"sha256": "765290ce32fa108c939a0dbd6fbacbcd05abde622b57b708eb8a64058ef4225a",
+			"made_from": "271f567683cacc18",
+			"seconds": 0.21,
+			"channels": 1
+		},
+		"glass/light_4": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_light_004.ogg",
+			"sha256": "f535b7cb7835400d8d28bcf9e1cf047ce3c0eb7a6456bdb1a4a27acbec1ed2cb",
+			"made_from": "567702b58f2fce78",
+			"seconds": 0.21,
+			"channels": 1
+		},
+		"glass/medium_0": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_medium_000.ogg",
+			"sha256": "9252d50bfb85edb17d6073c4a7806e10cdb9de56d3dbfc93a4b9727146d2df6d",
+			"made_from": "0fdba28e8ac8242c",
+			"seconds": 0.543,
+			"channels": 1
+		},
+		"glass/medium_1": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_medium_001.ogg",
+			"sha256": "d3d806cb3012c9ddd87010b30295ccb74d6d8b690077d19e67afd09a9d8feb03",
+			"made_from": "3c1578efee372d6a",
+			"seconds": 0.543,
+			"channels": 1
+		},
+		"glass/medium_2": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_medium_002.ogg",
+			"sha256": "48616f22c95589ed9fe55babf0fd012721d7b2ef1b9e85c2ad6408a2cd7c164f",
+			"made_from": "b87585c63a9a28ea",
+			"seconds": 0.543,
+			"channels": 1
+		},
+		"glass/medium_3": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_medium_003.ogg",
+			"sha256": "dccea1ecc3d942ee5fd217c684632638f6c039c97cd3ae59c75ab15d0c3f0b59",
+			"made_from": "5bd4c462a891e42f",
+			"seconds": 0.543,
+			"channels": 1
+		},
+		"glass/medium_4": {
+			"pack": "kenney_impact",
+			"path": "impactGlass_medium_004.ogg",
+			"sha256": "853fe77ad46bd0cf106e40e741b039e15b90f73edecd92cde524fbad9e3ebe00",
+			"made_from": "d698de7fccfe185e",
+			"seconds": 0.543,
+			"channels": 1
+		},
+		"glass/shatter_1": {
+			"pack": "esc50",
+			"path": "3-203375-A-39.wav",
+			"sha256": "b6a987feb4855cf91f55498dcc04bee4fd0f8ed06290d451ce37a07fff230feb",
+			"made_from": "bf8d0c000f6ddf9f",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "glass-shattering_01.ogg",
+				"author": "C_Rogers",
+				"url": "http://www.freesound.org/people/C_Rogers/sounds/203375/"
+			}
+		},
+		"glass/shatter_2": {
+			"pack": "esc50",
+			"path": "3-203374-A-39.wav",
+			"sha256": "d2d0b97a0ad01b927a83605cd4e5cc988c4b868e1e01a4fa874563c038e16473",
+			"made_from": "5aea3d4e7588aa18",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "glass-shattering_02.ogg",
+				"author": "C_Rogers",
+				"url": "http://www.freesound.org/people/C_Rogers/sounds/203374/"
+			}
+		},
+		"gong/hit_f": {
+			"pack": "vsco",
+			"path": "Percussion/gongHit_f.wav",
+			"sha256": "348226a7aceea02fa2d508f329283ea0329d76d21afa6f5a56af95bfaa037048",
+			"made_from": "eeb9238953722fd5",
+			"seconds": 30.8,
+			"channels": 1
+		},
+		"gong/hit_mf": {
+			"pack": "vsco",
+			"path": "Percussion/gongHit_mf.wav",
+			"sha256": "7e520ad14acda55db7906984f7efc2430961419435d951f55c8cdd9cd7a71108",
+			"made_from": "e73017eda40d3999",
+			"seconds": 34.004,
+			"channels": 1
+		},
+		"gong/hit_p": {
+			"pack": "vsco",
+			"path": "Percussion/gongHit_p.wav",
+			"sha256": "3d103e1a7af12eeb17e0c5488f11933ca92b9fbdefa39b8020b64238da2db0d0",
+			"made_from": "28ea805e6e780c57",
+			"seconds": 29.422,
+			"channels": 1
+		},
+		"gong/old_hit_pp": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varMetal/Gong/gong_hit_pp.wav",
+			"sha256": "bb39ae973a52a6596054dd89fc3f9557247cbf20ed976aff7627bd7b79e61f53",
+			"made_from": "44926ab6d9359a41",
+			"seconds": 10.767,
+			"channels": 1
+		},
+		"gong/old_hit_pppp": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varMetal/Gong/gong_hit_pppp.wav",
+			"sha256": "1e4e3a77522017dd48a2fa5b521e217dd4957b153b00dc8172460012a2a6db78",
+			"made_from": "6f6083040451e24c",
+			"seconds": 18.706,
+			"channels": 1
+		},
+		"gong/old_roll_long_f": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varMetal/Gong/gong_roll_long_f.wav",
+			"sha256": "39c981a05592a3dcfd75d84a36e48db8c7c05ddad57c5cc4d21566b927b55744",
+			"made_from": "289dfd5430ce005a",
+			"seconds": 26.78,
+			"channels": 1
+		},
+		"gong/old_smack_low_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varMetal/Gong/gong_smack_low_1.wav",
+			"sha256": "5b92dc779b38ddfb6a0a719d6e98cee804d7f55ea391eb88eb808b15c635cf95",
+			"made_from": "15758ef6fcfbb464",
+			"seconds": 8.76,
+			"channels": 1
+		},
+		"gong/scrape_mf": {
+			"pack": "vsco",
+			"path": "Percussion/gongscrape_mf.wav",
+			"sha256": "3e30f51d3667cde89d3fd3424e878a554ab26ff4ea882686cfbe887aaf2267b0",
+			"made_from": "55bc5a6d2e2598ff",
+			"seconds": 9.568,
+			"channels": 1
+		},
+		"hand/button_1": {
+			"pack": "bb_mech",
+			"path": "Click Button 1.wav",
+			"sha256": "f59a08dda64cfaf7ee45cae7405b3b764cb5879a66fce66ca70a5fc2a10777f7",
+			"made_from": "a5ce7c4a548dfea6",
+			"seconds": 0.353,
+			"channels": 1
+		},
+		"hand/button_2": {
+			"pack": "bb_mech",
+			"path": "Click Button 2.wav",
+			"sha256": "c48c2618f89aa9359437c91446b6abd2289537f06df84df9c2e138f5df689a40",
+			"made_from": "95269138357b8570",
+			"seconds": 0.509,
+			"channels": 1
+		},
+		"hand/button_3": {
+			"pack": "bb_mech",
+			"path": "Click Button 3.wav",
+			"sha256": "9a46e03777d033d333c39bcf03abdd68795848e5200d2526ce552786114e2736",
+			"made_from": "31f93c612c7ffc95",
+			"seconds": 0.35,
+			"channels": 1
+		},
+		"hand/button_4": {
+			"pack": "bb_mech",
+			"path": "Click Button 4.wav",
+			"sha256": "e14bc74d0fe963e8f4919f349645eeb352793585bff706b1bd257a7de3a09d46",
+			"made_from": "bffc87c625122061",
+			"seconds": 0.362,
+			"channels": 1
+		},
+		"hand/cap_click_1": {
+			"pack": "bb_pills",
+			"path": "Cap Click 1.wav",
+			"sha256": "a6043d92640756e1443fbaa546b896a27df7a699529824c9a81d09ef16d1ff82",
+			"made_from": "e2bfef893bf91e5e",
+			"seconds": 0.344,
+			"channels": 1
+		},
+		"hand/cap_click_2": {
+			"pack": "bb_pills",
+			"path": "Cap Click 2.wav",
+			"sha256": "97225153bdc96415155058253f2723982ccb8622ded136adc7442aa5163f9840",
+			"made_from": "523bd9ae6a833ffa",
+			"seconds": 0.241,
+			"channels": 1
+		},
+		"hand/flashlight_1": {
+			"pack": "bb_toolbox",
+			"path": "Flashlight Clicky 1.wav",
+			"sha256": "99224869c97ecee7a941e676fd33e3b096e4af28e232eb613caef52d1162e5b5",
+			"made_from": "9c62ebb3616c698f",
+			"seconds": 1.279,
+			"channels": 1
+		},
+		"hand/flashlight_2": {
+			"pack": "bb_toolbox",
+			"path": "Flashlight Clicky 2.wav",
+			"sha256": "c688c3568a87bbf59e8c87bbbabafa471c3a1cb82afb6fd44e87535c0b03ea18",
+			"made_from": "330ab4ba160d8717",
+			"seconds": 1.37,
+			"channels": 1
+		},
+		"hand/plastic_4": {
+			"pack": "bb_mech",
+			"path": "Spring Loaded Plastic 4.wav",
+			"sha256": "52b123c58eed70a36bbd676ed8c81161e69cb3094e5e16ff0a98d7d9e6d15abd",
+			"made_from": "001054237dd6888a",
+			"seconds": 0.232,
+			"channels": 1
+		},
+		"hand/pop_1": {
+			"pack": "bb_pills",
+			"path": "Bottle Pop 1.wav",
+			"sha256": "d2194bc0241928ce590f9ccf71acb92392d8914131971650a75d928ac97ebf74",
+			"made_from": "eb61a9817c417dec",
+			"seconds": 0.485,
+			"channels": 1
+		},
+		"hand/pop_2": {
+			"pack": "bb_pills",
+			"path": "Bottle Pop 2.wav",
+			"sha256": "d60755b978c0ea377ba8f008acf099c3eb9afc949d5adb759e96c3a415e73829",
+			"made_from": "5c498ed4849865fb",
+			"seconds": 0.538,
+			"channels": 1
+		},
+		"hand/rummage_1": {
+			"pack": "bb_toolbox",
+			"path": "Rummage 1.wav",
+			"sha256": "3e8c758fee36f15c28499b410e2fd421318f69d829426df8cc99ab05e5b26693",
+			"made_from": "23df15e712ae7611",
+			"seconds": 6.306,
+			"channels": 1
+		},
+		"hand/rummage_2": {
+			"pack": "bb_toolbox",
+			"path": "Rummage 2.wav",
+			"sha256": "a0ac05301f9e50716078f6bd347cb4c401d3934124b3fb2258a60cae1454a5c4",
+			"made_from": "69e7d84f89bdde63",
+			"seconds": 6.607,
+			"channels": 1
+		},
+		"hand/rummage_3": {
+			"pack": "bb_toolbox",
+			"path": "Rummage 3.wav",
+			"sha256": "23bb1a170f9f0e10c1dac2125be28cde78d0e5cc3cd9cf152cd205c959df14de",
+			"made_from": "ec839912c8b30442",
+			"seconds": 10.678,
+			"channels": 1
+		},
+		"hand/rummage_4": {
+			"pack": "bb_toolbox",
+			"path": "Rummage 4.wav",
+			"sha256": "821ab1c885abe255d8aea6f4142f9f414ead1b41f2048f47f1e0ca42fba19635",
+			"made_from": "90901cebb5daffd8",
+			"seconds": 6.411,
+			"channels": 1
+		},
+		"hand/switch_2": {
+			"pack": "kenney_ui",
+			"path": "switch2.ogg",
+			"sha256": "aa8ad6e4745e87c84c24a0335e0e0f8629ccbbc474ccfd544fe07d7f3a1b2280",
+			"made_from": "63dcee967c8c8c5f",
+			"seconds": 0.236,
+			"channels": 1
+		},
+		"hand/switch_3": {
+			"pack": "kenney_ui",
+			"path": "switch3.ogg",
+			"sha256": "75d87dc60b7d29df838530af8c9e28205102234e07b5f1e849aa3d95c3922bd0",
+			"made_from": "eeed541371451762",
+			"seconds": 0.265,
+			"channels": 1
+		},
+		"hand/switch_4": {
+			"pack": "kenney_ui",
+			"path": "switch4.ogg",
+			"sha256": "687a42c24e5d25be1a256f35a439fe858548fe76d43ccfb17db546618b0d36db",
+			"made_from": "882061197ac723f1",
+			"seconds": 0.24,
+			"channels": 1
+		},
+		"hand/switch_5": {
+			"pack": "kenney_ui",
+			"path": "switch5.ogg",
+			"sha256": "8a5c85c0009cfd985634e8fdb4e0350690be5d85fd49f43a90b35c7de0bef7c0",
+			"made_from": "15ef23a2e1332e8d",
+			"seconds": 0.258,
+			"channels": 1
+		},
+		"hand/switch_6": {
+			"pack": "kenney_ui",
+			"path": "switch6.ogg",
+			"sha256": "34d37cbfe6785cab2f3217b613fc976ba05b869c0ce61381eafa67ee257ecc9d",
+			"made_from": "82d844effc6ac227",
+			"seconds": 0.301,
+			"channels": 1
+		},
+		"hand/switch_7": {
+			"pack": "kenney_ui",
+			"path": "switch7.ogg",
+			"sha256": "7a3032d1dae63d1096cf2f1e59cb43e598d5229dcb9617e9d3fb13e96c78d5f2",
+			"made_from": "ec581a178e6dd6e1",
+			"seconds": 0.187,
+			"channels": 1
+		},
+		"hand/switch_8": {
+			"pack": "kenney_ui",
+			"path": "switch8.ogg",
+			"sha256": "c7bf07f8d58ac62faac2427868619631b1a89b0ab08e87c7c01621a086fa1873",
+			"made_from": "b431e97b3031f4ea",
+			"seconds": 0.159,
+			"channels": 1
+		},
+		"hand/switch_a": {
+			"pack": "rd_100",
+			"path": "switch_01.ogg",
+			"sha256": "a24004ad0adbc08571324456963533c496bd27cf4808b40cb90833dc06b95792",
+			"made_from": "225e320e6850a322",
+			"seconds": 0.197,
+			"channels": 1
+		},
+		"hand/switch_b": {
+			"pack": "rd_100",
+			"path": "switch_02.ogg",
+			"sha256": "769dca6ccbea5c33cef602cdaa6ab0350b0dc2b093f02eae36f33e2552036f67",
+			"made_from": "9e1dc822e10e2e68",
+			"seconds": 0.361,
+			"channels": 1
+		},
+		"hand/tape_1": {
+			"pack": "bb_toolbox",
+			"path": "Pull Tape 1.wav",
+			"sha256": "25ab448f3aae938fca662ae423f118b7d7132031595e3804f9402b1147662f80",
+			"made_from": "9b3476d8ce677aec",
+			"seconds": 1.974,
+			"channels": 1
+		},
+		"hand/tape_2": {
+			"pack": "bb_toolbox",
+			"path": "Pull Tape 2.wav",
+			"sha256": "b270cce2711ee0c8a237724e454221c272f698d9e2ed9b56bb4385078a09f5e9",
+			"made_from": "0a618820259cb654",
+			"seconds": 1.369,
+			"channels": 1
+		},
+		"hand/tape_3": {
+			"pack": "bb_toolbox",
+			"path": "Pull Tape 3.wav",
+			"sha256": "64451c3e4cddc9efd29fa81007a9267ed903b2e36e0d848b0264698c54353f47",
+			"made_from": "1ba2c0db0cf199c9",
+			"seconds": 2.484,
+			"channels": 1
+		},
+		"knock/bang": {
+			"pack": "esc50",
+			"path": "4-261068-A-30.wav",
+			"sha256": "5f9bef85798486a2a5cdf712ef24f5ef12e84858dc7708fd5478d713cb243548",
+			"made_from": "26748ad49011ed5f",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Window_Knocking_Door_Interior-perspective_Exterior_Bang_Aggressive.wav",
+				"author": "tompallant",
+				"url": "http://www.freesound.org/people/tompallant/sounds/261068/"
+			}
+		},
+		"knock/hunter": {
+			"pack": "esc50",
+			"path": "5-256512-A-30.wav",
+			"sha256": "df74f2bee45f36c528a27035f0a8b50c71b833a6e7c8c39f42a0f4448f968dbf",
+			"made_from": "6ef3359a80cee36c",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Knock on the door 2",
+				"author": "HunteR4708",
+				"url": "http://www.freesound.org/people/HunteR4708/sounds/256512/"
+			}
+		},
+		"knock/large": {
+			"pack": "esc50",
+			"path": "2-133889-A-30.wav",
+			"sha256": "107b60bc008ec68f0cd71632c12b7518ed4dfd5183538fc31b80db3800ee6e3b",
+			"made_from": "86b24db640b930a6",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Large wood door Knocking",
+				"author": "aroth4",
+				"url": "http://www.freesound.org/people/aroth4/sounds/133889/"
+			}
+		},
+		"laugh/male": {
+			"pack": "esc50",
+			"path": "3-119459-A-26.wav",
+			"sha256": "157dc3eb648f0422b60fdfd02960ce9b61948d76338addab30981bb0755ee016",
+			"made_from": "f364958ddfb1b4b4",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Male Laughter.wav",
+				"author": "Eneasz",
+				"url": "http://www.freesound.org/people/Eneasz/sounds/119459/"
+			}
+		},
+		"machine/elevator_move": {
+			"pack": "warfork",
+			"path": "movers/elevator_move.ogg",
+			"sha256": "0a68dd19d68b82fd15d9de2fd789c6f6e0c576b132a4bdae8b5b55006ef2bcf7",
+			"made_from": "22b312aa430e11a2",
+			"seconds": 2.057,
+			"channels": 1
+		},
+		"machine/rolling": {
+			"pack": "rd_loops",
+			"path": "rolling.ogg",
+			"sha256": "24b5fd290b2008de9b087687ae41db833068a86ef7c0f1b230ce8bf0859b7291",
+			"made_from": "b623a6edcdf3e058",
+			"seconds": 1.056,
+			"channels": 1
+		},
+		"man/dash_1": {
+			"pack": "warfork",
+			"path": "players/male/dash_1.ogg",
+			"sha256": "90fd9e004b0c3e9be1030cb2400cca6455abeb83a54eafaa237f8d1c604b1ea5",
+			"made_from": "b5181cc2d23e3f3e",
+			"seconds": 0.358,
+			"channels": 1
+		},
+		"man/dash_2": {
+			"pack": "warfork",
+			"path": "players/male/dash_2.ogg",
+			"sha256": "381029c8573fbebfed935b06311114709f8e362f98c0bdd8d73616a2e0d24e40",
+			"made_from": "939134384a80c151",
+			"seconds": 0.557,
+			"channels": 1
+		},
+		"man/death": {
+			"pack": "warfork",
+			"path": "players/male/death.ogg",
+			"sha256": "fa303e6afccfdf682c659eb2702f43f18cc9b22e744e9539341871e020796809",
+			"made_from": "fa3299b796c8f228",
+			"seconds": 1.033,
+			"channels": 1
+		},
+		"man/drown": {
+			"pack": "warfork",
+			"path": "players/male/drown.ogg",
+			"sha256": "5691f5c5b4b8ca20f06e8f0433ec88b3358bd9b10066d6c3fa26ab073c2f2910",
+			"made_from": "4f67378192fa9241",
+			"seconds": 2.044,
+			"channels": 1
+		},
+		"man/falldeath": {
+			"pack": "warfork",
+			"path": "players/male/falldeath.ogg",
+			"sha256": "fd41c6222d949d4e530c8e7b290908341ae6dcfedd0438e7525ed852f2542cb3",
+			"made_from": "070dc3abb63bb074",
+			"seconds": 1.729,
+			"channels": 1
+		},
+		"man/gasp": {
+			"pack": "warfork",
+			"path": "players/male/gasp.ogg",
+			"sha256": "e3dc6445fdc79ced706b39ad58c6163168f4974b138bfebe28ddcdc30fd606bc",
+			"made_from": "d5f6bc212e8369da",
+			"seconds": 1.524,
+			"channels": 1
+		},
+		"man/huh_1": {
+			"pack": "rd_creature2",
+			"path": "human_01.ogg",
+			"sha256": "9c4e9cf68b2d5804b0becb649fe3af0cc83b274846f0da8be60be21373d2580e",
+			"made_from": "1f44bb5bd404ee3f",
+			"seconds": 0.541,
+			"channels": 1
+		},
+		"man/huh_3": {
+			"pack": "rd_creature2",
+			"path": "human_03.ogg",
+			"sha256": "a0d24f9031b57b2e48a8ff73050a7ba686b1311e5f91a6fe27c9b86b40d03b50",
+			"made_from": "b9a2a44c6f33915c",
+			"seconds": 0.622,
+			"channels": 1
+		},
+		"man/huh_5": {
+			"pack": "rd_creature2",
+			"path": "human_05.ogg",
+			"sha256": "8f4382eccaa0d95ad5dca28717fc8fed6ac38b2ce03852c40ea6fe7cfb2b30a3",
+			"made_from": "c3f057e944753356",
+			"seconds": 0.55,
+			"channels": 1
+		},
+		"man/huh_7": {
+			"pack": "rd_creature2",
+			"path": "human_07.ogg",
+			"sha256": "6abe4757667a46f2b4aab03574213108f23d5d433b62c9c833a20c220a1b4d63",
+			"made_from": "9eb758cf8cbc60df",
+			"seconds": 0.621,
+			"channels": 1
+		},
+		"man/jump_1": {
+			"pack": "warfork",
+			"path": "players/male/jump_1.ogg",
+			"sha256": "427d0b8edece20065740d4c4ff95f3fedad89f528ad009cfa07044ba790a8637",
+			"made_from": "de354bf67cc000dc",
+			"seconds": 0.289,
+			"channels": 1
+		},
+		"man/jump_2": {
+			"pack": "warfork",
+			"path": "players/male/jump_2.ogg",
+			"sha256": "3b04c2074ecb0272b8983a899a56f7e40fcdd5bebed624b5bfb6ed84526c492e",
+			"made_from": "45e41c0f009d42ac",
+			"seconds": 0.313,
+			"channels": 1
+		},
+		"man/pain100": {
+			"pack": "warfork",
+			"path": "players/male/pain100.ogg",
+			"sha256": "90586403ab54804b8a428141d800e98f758bf547ef188b0d9ea98dbe2e055e72",
+			"made_from": "b5e086d5ab24ea2c",
+			"seconds": 0.72,
+			"channels": 1
+		},
+		"man/pain75": {
+			"pack": "warfork",
+			"path": "players/male/pain75.ogg",
+			"sha256": "1eba99303aa29ef697f010ad3f5f6f10dfb0a8025214b57c83ddb89035161c00",
+			"made_from": "c65a61e656cc14b9",
+			"seconds": 0.453,
+			"channels": 1
+		},
+		"man/wj_1": {
+			"pack": "warfork",
+			"path": "players/male/wj_1.ogg",
+			"sha256": "cdb1e98c15605edb7d20ca378af2b434ecf79e780dbe009aa955aa5d6c8f3d59",
+			"made_from": "2e0b883ec5981ee8",
+			"seconds": 0.407,
+			"channels": 1
+		},
+		"mat/roll_1": {
+			"pack": "bb_chairmat",
+			"path": "Chair Roll 1.wav",
+			"sha256": "af72be022303b990a202971100f5f93b026aaa920f8b81121f1f42d4cb184207",
+			"made_from": "0a68cb4927031ada",
+			"seconds": 3.0,
+			"channels": 1
+		},
+		"mat/roll_2": {
+			"pack": "bb_chairmat",
+			"path": "Chair Roll 2.wav",
+			"sha256": "450eaa2917411d9018c2f1eb6057d4b893aa6aa337311c5ae4016d45a8c3a901",
+			"made_from": "b1bfafd38aeab178",
+			"seconds": 4.5,
+			"channels": 1
+		},
+		"mat/roll_3": {
+			"pack": "bb_chairmat",
+			"path": "Chair Roll 3.wav",
+			"sha256": "239173feea246d745e20e8416fd9ca61f8d80e48e4809cf6e11411e7e50efdec",
+			"made_from": "6a9d357325b8976a",
+			"seconds": 2.7,
+			"channels": 1
+		},
+		"mat/thunder_1": {
+			"pack": "bb_chairmat",
+			"path": "Fake Thunder 1.wav",
+			"sha256": "09446e73d65fd672f05293fa55fbc5862e1b0de69f7c3a595ec448b2dce00cca",
+			"made_from": "e6631937e83a0d71",
+			"seconds": 11.597,
+			"channels": 1
+		},
+		"metal/anvil_1": {
+			"pack": "vsco",
+			"path": "Percussion/Anvil_Hit1_v1_Sum.wav",
+			"sha256": "0664753c4388899873f666afaf95cd34c8e2e4ad9c2013fccf6487ba9e146cbe",
+			"made_from": "830c44afe8e8e3ff",
+			"seconds": 1.317,
+			"channels": 1
+		},
+		"metal/anvil_2": {
+			"pack": "vsco",
+			"path": "Percussion/Anvil_Hit1_v2_Sum.wav",
+			"sha256": "dfef593c86cb8ce18ee38b249dffc07f7c5ebb176ec827530bb3f80ce5aaec7d",
+			"made_from": "fce2ee1f0856a47b",
+			"seconds": 1.194,
+			"channels": 1
+		},
+		"metal/anvil_3": {
+			"pack": "vsco",
+			"path": "Percussion/Anvil_Hit1_v3_Sum.wav",
+			"sha256": "ac62de051bfb948a022bb2b06e785f0f62dadd8ef39a11a8d5304869a013945a",
+			"made_from": "7a23031f20345a93",
+			"seconds": 1.281,
+			"channels": 1
+		},
+		"metal/bell_1": {
+			"pack": "kenney_impact",
+			"path": "impactBell_heavy_001.ogg",
+			"sha256": "9df61e3ae9a83dc65e5a1fd3ed19d480876f3b22b963a1b9ef6fa293592dcec4",
+			"made_from": "7d42e86e93052178",
+			"seconds": 1.741,
+			"channels": 1
+		},
+		"metal/bell_3": {
+			"pack": "kenney_impact",
+			"path": "impactBell_heavy_003.ogg",
+			"sha256": "5572ccdeb3b62373b86fa955355b3a222c36e815f0636ba16165189a21cf2514",
+			"made_from": "dc11cb3df4e4e534",
+			"seconds": 0.654,
+			"channels": 1
+		},
+		"metal/bfh_fall_2": {
+			"pack": "rd_break",
+			"path": "bfh1_metal_falling_02.ogg",
+			"sha256": "e40e73a05a9b1ae7d45e24aa898bf610b32334dae80a5c00abe3e2ce0f7d207a",
+			"made_from": "8810136462bd19d6",
+			"seconds": 0.695,
+			"channels": 1
+		},
+		"metal/bfh_fall_3": {
+			"pack": "rd_break",
+			"path": "bfh1_metal_falling_03.ogg",
+			"sha256": "968284eeb6838bd6f41ec721a763d12eab5130b541f120aa1887008b0b1c73ae",
+			"made_from": "d35dcff85c6519cf",
+			"seconds": 0.273,
+			"channels": 1
+		},
+		"metal/bfh_fall_5": {
+			"pack": "rd_break",
+			"path": "bfh1_metal_falling_05.ogg",
+			"sha256": "476c97d3a5011977a01e3ed2774d1a879cb009879294a013976eb50d4864cb20",
+			"made_from": "25abc7970c2691f9",
+			"seconds": 0.367,
+			"channels": 1
+		},
+		"metal/bfh_hit_1": {
+			"pack": "rd_break",
+			"path": "bfh1_metal_hit_01.ogg",
+			"sha256": "fcb2e28730c725b794af2e48c784ca933396cf5792f9e24869ed969ae4d888ed",
+			"made_from": "5211f3b71e06ae21",
+			"seconds": 0.215,
+			"channels": 1
+		},
+		"metal/bfh_hit_3": {
+			"pack": "rd_break",
+			"path": "bfh1_metal_hit_03.ogg",
+			"sha256": "9ae472059557118675f843f5a0a16eea20331d1d1ee2a60a1b4757580579f00f",
+			"made_from": "4cd7aecba2e41e8b",
+			"seconds": 0.35,
+			"channels": 1
+		},
+		"metal/blade_1": {
+			"pack": "bb_mech",
+			"path": "Spring Loaded Blade 1.wav",
+			"sha256": "f748a1d0915b2e84267d9c73d791b5725d133f5bc7a2c92f8e18de9e64ad6ddc",
+			"made_from": "7aaacc1a40863e24",
+			"seconds": 0.804,
+			"channels": 1
+		},
+		"metal/blade_3": {
+			"pack": "bb_mech",
+			"path": "Spring Loaded Blade 3.wav",
+			"sha256": "c59bbd4e776460727bcdfc7270ce4cb275e1a87f1ca2ed8987f4cf038576605c",
+			"made_from": "47a4da69a21e7f9b",
+			"seconds": 0.754,
+			"channels": 1
+		},
+		"metal/brake_3": {
+			"pack": "vsco",
+			"path": "Percussion/BrakeDrum1_Hammer_v3_Sum.wav",
+			"sha256": "612fe89b182a6c6b7754d8788c7a0b6b97b585ab49b16bb89065c1f3a22b98c5",
+			"made_from": "04d80266635bc766",
+			"seconds": 0.849,
+			"channels": 1
+		},
+		"metal/brake_fff": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varMetal/various/brake_fff.wav",
+			"sha256": "fab7244671d857239625654dbf0d92f608e3e409c4830b87782852a843cbf20f",
+			"made_from": "64c662a54b892021",
+			"seconds": 0.855,
+			"channels": 1
+		},
+		"metal/chain_1": {
+			"pack": "rd_rpg",
+			"path": "chain_01.ogg",
+			"sha256": "d376caf0f61384b1d2e0b447f64f06be56d0ee0622ba70dd01cfdd78b3a10687",
+			"made_from": "829a9c6e46c6b248",
+			"seconds": 0.465,
+			"channels": 1
+		},
+		"metal/chain_2": {
+			"pack": "rd_rpg",
+			"path": "chain_02.ogg",
+			"sha256": "dd3b753e54fd4e6ed94c36231d1950fafd681ff4a93462cfa3980099a6454ecb",
+			"made_from": "259b646b696831f0",
+			"seconds": 0.411,
+			"channels": 1
+		},
+		"metal/chain_3": {
+			"pack": "rd_rpg",
+			"path": "chain_03.ogg",
+			"sha256": "ae2247dc68aa85bca15d87355353b5858441644b6a65172e9659f4d0819b42d6",
+			"made_from": "9702e82073ece0a9",
+			"seconds": 0.789,
+			"channels": 1
+		},
+		"metal/chain_grind_loop": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/chaingrindLoop.wav",
+			"sha256": "9f97699cc87f2589461182ad200658a43cd9e84616f365492d5f254c970db813",
+			"made_from": "5d9f720383c72696",
+			"seconds": 8.967,
+			"channels": 1
+		},
+		"metal/close": {
+			"pack": "rd_woodmetal",
+			"path": "metal_close_01.ogg",
+			"sha256": "f504b912782760ff3ec25814db6c27bd2d884a94cda2a94d0ffbec921ab478b6",
+			"made_from": "3c47df4849f1fe21",
+			"seconds": 0.643,
+			"channels": 1
+		},
+		"metal/coil_1": {
+			"pack": "rd_100",
+			"path": "spring_01.ogg",
+			"sha256": "d672b3d444685f29dab4229c2d09bb5f59e0f31e92ceac8773e24beddf506155",
+			"made_from": "2c305dbd776b5cc3",
+			"seconds": 1.276,
+			"channels": 1
+		},
+		"metal/coil_2": {
+			"pack": "rd_100",
+			"path": "spring_02.ogg",
+			"sha256": "024b00be17500bc7d272089f95e4ce615c1bde6c6680926f61ea44a1e425fe58",
+			"made_from": "f0b13cc010011cc7",
+			"seconds": 1.211,
+			"channels": 1
+		},
+		"metal/coil_5": {
+			"pack": "rd_100",
+			"path": "spring_05.ogg",
+			"sha256": "9fd8a51395a7d95cb1f945318efc60ecf5f331448e931d8837b8ab661274da9a",
+			"made_from": "679e1ed8d9f3e07a",
+			"seconds": 0.597,
+			"channels": 1
+		},
+		"metal/coiler_3": {
+			"pack": "bb_mech",
+			"path": "Cable Coiler 3.wav",
+			"sha256": "9a76dd89fea343bb5796cc5b736b876b6aff8a425200b26d4566ecb600f10f3a",
+			"made_from": "51ee3a563782a8c0",
+			"seconds": 1.279,
+			"channels": 1
+		},
+		"metal/coiler_4": {
+			"pack": "bb_mech",
+			"path": "Cable Coiler 4.wav",
+			"sha256": "f8ff4851175fe8bbe08aef528e25836086e9a9d9ae790a49b3788444411cb344",
+			"made_from": "0be9ba15b00ec641",
+			"seconds": 1.532,
+			"channels": 1
+		},
+		"metal/fall_1": {
+			"pack": "rd_woodmetal",
+			"path": "metal_falling_01.ogg",
+			"sha256": "84f68de4298918630f328087486619e4b80892f7655724f9d391af730b37cea0",
+			"made_from": "9340ed9a0bbfb1f9",
+			"seconds": 1.562,
+			"channels": 1
+		},
+		"metal/fall_2": {
+			"pack": "rd_woodmetal",
+			"path": "metal_falling_02.ogg",
+			"sha256": "df317939deadccb4c1b4c83f7b18d549cb0b4d46ed996607d703f1a6122fea6f",
+			"made_from": "39c83d74093a3c3d",
+			"seconds": 0.853,
+			"channels": 1
+		},
+		"metal/heavy_0": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_heavy_000.ogg",
+			"sha256": "e07045693e4a2b3d165c424e3dab4c781d9ff8880a386880ac89a51315d7f831",
+			"made_from": "17f156967d84a32f",
+			"seconds": 0.168,
+			"channels": 1
+		},
+		"metal/heavy_1": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_heavy_001.ogg",
+			"sha256": "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae",
+			"made_from": "17735aa534db349e",
+			"seconds": 0.359,
+			"channels": 1
+		},
+		"metal/heavy_2": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_heavy_002.ogg",
+			"sha256": "b914c8f1eb7c0f34bb165d7c77f4be0351f6be0660c13c53e65424e262e2c093",
+			"made_from": "720cc8deea2a42ed",
+			"seconds": 0.117,
+			"channels": 1
+		},
+		"metal/heavy_3": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_heavy_003.ogg",
+			"sha256": "b0f2ba4dabde9a87eb9c188a19d31e0c2300fd321adeba08d3b9b8aa011d7037",
+			"made_from": "8be53b9cc68840ef",
+			"seconds": 0.207,
+			"channels": 1
+		},
+		"metal/heavy_4": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_heavy_004.ogg",
+			"sha256": "6d65b463c0555dd5be16b8db6d2cbe23a94e07a4637779b8ad17d0db3e500a87",
+			"made_from": "9a199389bd8ec5d0",
+			"seconds": 0.134,
+			"channels": 1
+		},
+		"metal/hinge_1": {
+			"pack": "bb_toolbox",
+			"path": "Metal Hinge 1.wav",
+			"sha256": "c1fcb7d7234a74435e71650e529d5c5b1c5d54a297105ca418f7b68a26f9b522",
+			"made_from": "5c30f748adde0462",
+			"seconds": 4.853,
+			"channels": 1
+		},
+		"metal/hinge_2": {
+			"pack": "bb_toolbox",
+			"path": "Metal Hinge 2.wav",
+			"sha256": "1ce36197df1d9d8825d0570a4af0bee2fce0a90146faf8643e217525b5cea78f",
+			"made_from": "bf85dc66c0443881",
+			"seconds": 2.423,
+			"channels": 1
+		},
+		"metal/key_open_1": {
+			"pack": "rd_100",
+			"path": "key_open_01.ogg",
+			"sha256": "47f5317c0e76cb7e5873e24e9a4a6596e06454b7a278c103b3e07ab902001497",
+			"made_from": "2a0f0f8e65d53bc1",
+			"seconds": 0.409,
+			"channels": 1
+		},
+		"metal/keys_1": {
+			"pack": "rd_woodmetal",
+			"path": "keys_01.ogg",
+			"sha256": "8bc33b2545a8bd9c1b0e2c47665c6bb9ca981ab972415f66a2d468d0b4921a5a",
+			"made_from": "fbc9d173765e3a03",
+			"seconds": 0.307,
+			"channels": 1
+		},
+		"metal/keys_2": {
+			"pack": "rd_woodmetal",
+			"path": "keys_02.ogg",
+			"sha256": "ce802cc346ef49a71fcae75ec2a45bbf8c7a1cfe365d3d5b6755b902ce4b9523",
+			"made_from": "f1c97aefc7eb53e9",
+			"seconds": 0.45,
+			"channels": 1
+		},
+		"metal/keys_3": {
+			"pack": "rd_woodmetal",
+			"path": "keys_03.ogg",
+			"sha256": "7feae62edb5f00bff8f798aca958413a058a3ec3c341677235834903291e6fe4",
+			"made_from": "79ef92621c913337",
+			"seconds": 0.458,
+			"channels": 1
+		},
+		"metal/lock_1": {
+			"pack": "rd_rpg",
+			"path": "lock_01.ogg",
+			"sha256": "e828ad2a936e34a0212f3309c5ac706c0ded412b9b383a87f10bcfa1d1445271",
+			"made_from": "94fc40c0a84cbedb",
+			"seconds": 0.341,
+			"channels": 1
+		},
+		"metal/lock_2": {
+			"pack": "rd_rpg",
+			"path": "lock_02.ogg",
+			"sha256": "e183464a4e28c1764c70e980465faaf6ea8c33c8ea4a2b636a3ae2c58e8740f5",
+			"made_from": "2d1c8adc98914b8f",
+			"seconds": 0.26,
+			"channels": 1
+		},
+		"metal/lock_3": {
+			"pack": "rd_rpg",
+			"path": "lock_03.ogg",
+			"sha256": "5fdb74f95dc42dfd06eb89c548c2ab6a3c008a3c9ce3badcdb0e51409e0a4f44",
+			"made_from": "68b283f7ebc32ba4",
+			"seconds": 0.337,
+			"channels": 1
+		},
+		"metal/lock_open": {
+			"pack": "rd_woodmetal",
+			"path": "lock_open_01.ogg",
+			"sha256": "f37728690c9559d32527b55e25102a1acb7beafdfab7ad12e099285d13d29e01",
+			"made_from": "a4d6464212ed0901",
+			"seconds": 0.714,
+			"channels": 1
+		},
+		"metal/medium_0": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_medium_000.ogg",
+			"sha256": "a96f879fec0864a8938e0c745b6996a6c5679c16a234ce31a01cc995e8401003",
+			"made_from": "b9b884bea5251424",
+			"seconds": 0.272,
+			"channels": 1
+		},
+		"metal/medium_1": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_medium_001.ogg",
+			"sha256": "e8a9eaba7c4d27422e4eeb3e6c7100d5d7dc0f83e005efc98c960adcc5265337",
+			"made_from": "a5c3459e957ea6f9",
+			"seconds": 0.143,
+			"channels": 1
+		},
+		"metal/medium_2": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_medium_002.ogg",
+			"sha256": "7e89ce2ca0dbda95ea2b78d4b50791cab35c10d20e9f5ccd45dd0b00e99ff548",
+			"made_from": "695dd6576cf619b7",
+			"seconds": 0.119,
+			"channels": 1
+		},
+		"metal/medium_3": {
+			"pack": "kenney_impact",
+			"path": "impactMetal_medium_003.ogg",
+			"sha256": "2a185e2e57211d02c1bdd33b872d6b6a2fe83e6c14f4e56f426a95e717acf08e",
+			"made_from": "b9c8820921c47c10",
+			"seconds": 0.254,
+			"channels": 1
+		},
+		"metal/nails_1": {
+			"pack": "bb_toolbox",
+			"path": "Shake Nail Box 1.wav",
+			"sha256": "ce1208668681f9a2332e1a904193dbd6387f600dba98b947824a8c7457b211ee",
+			"made_from": "6717498fbc026131",
+			"seconds": 1.658,
+			"channels": 1
+		},
+		"metal/nails_2": {
+			"pack": "bb_toolbox",
+			"path": "Shake Nail Box 2.wav",
+			"sha256": "c488a2cdf6e90d958a4970a43a59837a08b77b3be9501f9387cd1ca289f903a1",
+			"made_from": "fc78545b66ac7ec4",
+			"seconds": 1.579,
+			"channels": 1
+		},
+		"metal/nails_3": {
+			"pack": "bb_toolbox",
+			"path": "Shake Nail Box 3.wav",
+			"sha256": "cda7acefbfc36c4c10c16a311fdfefb298c79a5c7deac2655f3c5edb7cf317ad",
+			"made_from": "3dc39189d19b78c7",
+			"seconds": 0.411,
+			"channels": 1
+		},
+		"metal/plate_0": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_heavy_000.ogg",
+			"sha256": "112d4f93ddcc370b410630f971c0f5d991856102da9c76bc5c5540d388e75aaa",
+			"made_from": "16201c0aee899a6d",
+			"seconds": 0.489,
+			"channels": 1
+		},
+		"metal/plate_2": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_heavy_002.ogg",
+			"sha256": "b0cab75d1befa32b4cf215d8ee7e1c400a39182e8b105963b8e310f825b198a1",
+			"made_from": "3d1116c4cc9c644d",
+			"seconds": 0.494,
+			"channels": 1
+		},
+		"metal/plate_3": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_heavy_003.ogg",
+			"sha256": "59775f8979a396c8a793b0a1db206d5bdc651eae808d858e9acaee8ebda5bc6d",
+			"made_from": "2e15d773bcd343b9",
+			"seconds": 0.347,
+			"channels": 1
+		},
+		"metal/pot_1": {
+			"pack": "kenney_rpg",
+			"path": "metalPot1.ogg",
+			"sha256": "159def979e8e386c2c539f5e99cc30a080eb2dcb6c911fa2e4ccc0785b2522fd",
+			"made_from": "54991b9ef9ad08f7",
+			"seconds": 1.392,
+			"channels": 1
+		},
+		"metal/ratchet_3": {
+			"pack": "bb_mech",
+			"path": "Ratchet Muted 3.wav",
+			"sha256": "9bfc93178e23261eaacea8c32061997218ea4ad0f97ce13d5cec6dd9696c5697",
+			"made_from": "2e919be7e0516174",
+			"seconds": 1.434,
+			"channels": 1
+		},
+		"metal/ratchet_harsh_1": {
+			"pack": "bb_mech",
+			"path": "Ratchet Harsh 1.wav",
+			"sha256": "4e8362fc83baa6e11b6129e495575b5fc844ebead2960623a81ae7d730a45e9f",
+			"made_from": "825f57c2b76dd0a1",
+			"seconds": 1.957,
+			"channels": 1
+		},
+		"metal/ratchet_harsh_2": {
+			"pack": "bb_mech",
+			"path": "Ratchet Harsh 2.wav",
+			"sha256": "766d560e214c5cfe64892617dfb280d7ea7f3d61bf75b1e0a412534d7ebd5da4",
+			"made_from": "808815a5622088fe",
+			"seconds": 3.473,
+			"channels": 1
+		},
+		"metal/ratchet_harsh_3": {
+			"pack": "bb_mech",
+			"path": "Ratchet Harsh 3.wav",
+			"sha256": "7f6d2c1e699dc1ef523930e7bb227ba853dc48ae5e893dcc2c466cb16c5cd0ea",
+			"made_from": "091e318ad69484e9",
+			"seconds": 3.451,
+			"channels": 1
+		},
+		"metal/scissors_1": {
+			"pack": "bb_mech",
+			"path": "Jagged Scissors 1.wav",
+			"sha256": "9b586fc27209aa583ff7897bef47fa1e04fc2de65f1da41ac25bb59311a35ba7",
+			"made_from": "0a8bf2f93877eaa7",
+			"seconds": 1.057,
+			"channels": 1
+		},
+		"metal/scissors_2": {
+			"pack": "bb_mech",
+			"path": "Jagged Scissors 2.wav",
+			"sha256": "d7341f4c1b27ea7088761912c9eeace23f5e21b7b02713023f86087ce4ea131b",
+			"made_from": "732c0e9ce45e913d",
+			"seconds": 0.954,
+			"channels": 1
+		},
+		"metal/sheet_1": {
+			"pack": "rd_woodmetal",
+			"path": "metal_sheet_01.ogg",
+			"sha256": "114002a50404928b5e257d1d188d1da5f197c251868ef37182e9aba15bca7a72",
+			"made_from": "07ceafb97ef064d2",
+			"seconds": 0.408,
+			"channels": 1
+		},
+		"metal/sheet_2": {
+			"pack": "rd_woodmetal",
+			"path": "metal_sheet_02.ogg",
+			"sha256": "152604697b4a7e36f7b0644bb4ffc9fbb96831c2387313e9e14c732068420606",
+			"made_from": "80754d5cc01c5962",
+			"seconds": 0.429,
+			"channels": 1
+		},
+		"metal/sheet_3": {
+			"pack": "rd_woodmetal",
+			"path": "metal_sheet_03.ogg",
+			"sha256": "f7938996a1271dcd4e54e0b3fcbbbaa9960ec93dcc745dd4d0dbd7d300b0a9bc",
+			"made_from": "ee4eff09184ad9c1",
+			"seconds": 0.571,
+			"channels": 1
+		},
+		"metal/sheet_4": {
+			"pack": "rd_woodmetal",
+			"path": "metal_sheet_04.ogg",
+			"sha256": "4c3a2db2940ce846d745fea57407dd8644e60dc15ecc203dee2d02713ebb2fd4",
+			"made_from": "14b5a8061236825b",
+			"seconds": 0.393,
+			"channels": 1
+		},
+		"metal/sheet_5": {
+			"pack": "rd_woodmetal",
+			"path": "metal_sheet_05.ogg",
+			"sha256": "cea32d672ee3bbc4098cdfc9c5984858071b2a8255ff2abd30e4c900822dfd7f",
+			"made_from": "7402a38e1c8a592e",
+			"seconds": 0.271,
+			"channels": 1
+		},
+		"metal/sheet_6": {
+			"pack": "rd_woodmetal",
+			"path": "metal_sheet_06.ogg",
+			"sha256": "d420000a04be527a1cbd6ddf9f9d4a77e7929c8941364b2dc575c1254204a8c2",
+			"made_from": "114d1abe67d19163",
+			"seconds": 0.596,
+			"channels": 1
+		},
+		"metal/slam": {
+			"pack": "rd_woodmetal",
+			"path": "metal_slam_01.ogg",
+			"sha256": "a335ccf202578bd740f930f0648a4dcbbbce3ebb2519335be023532578f56176",
+			"made_from": "1532bd17d324fa7a",
+			"seconds": 0.462,
+			"channels": 1
+		},
+		"metal/snap": {
+			"pack": "bb_toolbox",
+			"path": "SNAP.wav",
+			"sha256": "aa4d2eebf43c755f4cd7e07fd7705fe04afc79c21748b1361b12048c207aba85",
+			"made_from": "2752f4f6b0358da5",
+			"seconds": 0.591,
+			"channels": 1
+		},
+		"metal/spring_1": {
+			"pack": "rd_woodmetal",
+			"path": "metal_spring_01.ogg",
+			"sha256": "bc7d84bf0353ef884c62dc0a9ef29e05864d452ac8509a40e125fb9d7507f98f",
+			"made_from": "478ed38292068136",
+			"seconds": 0.565,
+			"channels": 1
+		},
+		"metal/spring_2": {
+			"pack": "rd_woodmetal",
+			"path": "metal_spring_02.ogg",
+			"sha256": "373fb40c3f895e04623633057160a217005b04816a957094ae3c3d66fe21dca0",
+			"made_from": "72a4edf6ee1b8cc8",
+			"seconds": 0.473,
+			"channels": 1
+		},
+		"metal/vs_hit_10": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit10.wav",
+			"sha256": "cae0324916126b27314c9a2e7f598d3e094c97b1b37d3e5b62f1680aecfaf8c2",
+			"made_from": "3a34cdc971611560",
+			"seconds": 1.555,
+			"channels": 1
+		},
+		"metal/vs_hit_13": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit13.wav",
+			"sha256": "47f9bcd46bad1c033248d4b5f3686e1035e4978f30b981e4ca4882469864d9a5",
+			"made_from": "c9591d8dde026724",
+			"seconds": 1.505,
+			"channels": 1
+		},
+		"metal/vs_hit_2": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit2.wav",
+			"sha256": "4445c950ea82e35f924cda2d696df3a11822b02ed5c6ca14f8fab66cad3e0bcd",
+			"made_from": "b2288a7e68cf48f9",
+			"seconds": 1.145,
+			"channels": 1
+		},
+		"metal/vs_hit_5": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit5.wav",
+			"sha256": "130af1645d01a41b17c8be4c3a6f6eb7fa136a47622c6b3c8ad835ed11b934eb",
+			"made_from": "9971063a4b910f91",
+			"seconds": 1.187,
+			"channels": 1
+		},
+		"metal/vs_hit_6": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit6.wav",
+			"sha256": "89644336ac19f04337698e9d58689a268ecbe893f03e3f8a5d9770e0a3c020ae",
+			"made_from": "8d4c59d1e0188f66",
+			"seconds": 1.961,
+			"channels": 1
+		},
+		"metal/vs_hit_8": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit8.wav",
+			"sha256": "8d2fda0698ab4d7cbc36f92eba501d64c9776a292219012d515ed927dd576b20",
+			"made_from": "c2436becf90aec84",
+			"seconds": 1.731,
+			"channels": 1
+		},
+		"metal/vs_hit_9": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/metal_hit9.wav",
+			"sha256": "896fdcca7cccc913fbf6391b9aca237e6210aa486ca86bf08c2693791a32fa3d",
+			"made_from": "cf86656bb4a58edb",
+			"seconds": 1.193,
+			"channels": 1
+		},
+		"paper/book_close": {
+			"pack": "kenney_rpg",
+			"path": "bookClose.ogg",
+			"sha256": "81e976532565f4372abd14e83d2684195fa548d0a28d345de221e56052454f32",
+			"made_from": "d3d09b2abc5b7230",
+			"seconds": 0.231,
+			"channels": 1
+		},
+		"paper/book_flip_1": {
+			"pack": "kenney_rpg",
+			"path": "bookFlip1.ogg",
+			"sha256": "fa81ac2fedc8c641661b87e349630a36c9800e795e0c800e029214efdbe26a7d",
+			"made_from": "0639add442246394",
+			"seconds": 0.7,
+			"channels": 1
+		},
+		"paper/book_flip_2": {
+			"pack": "kenney_rpg",
+			"path": "bookFlip2.ogg",
+			"sha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c",
+			"made_from": "8de49f28f966a932",
+			"seconds": 0.43,
+			"channels": 1
+		},
+		"paper/book_flip_3": {
+			"pack": "kenney_rpg",
+			"path": "bookFlip3.ogg",
+			"sha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be",
+			"made_from": "bf414f5a44a0edac",
+			"seconds": 0.231,
+			"channels": 1
+		},
+		"paper/book_place_1": {
+			"pack": "kenney_rpg",
+			"path": "bookPlace1.ogg",
+			"sha256": "26f3ce60fbde85b678b0ad7f6624d80535fe540d88232ad1e38e47a96662d977",
+			"made_from": "f5b01e843688b416",
+			"seconds": 0.277,
+			"channels": 1
+		},
+		"paper/floppy": {
+			"pack": "bb_cutter",
+			"path": "Floppy Paper.wav",
+			"sha256": "b8d09b9d4bb2fae9d05a6249a8cbdd4f1a863fd141a45c123a62e84d56183a68",
+			"made_from": "dbdb0d4f8209ef10",
+			"seconds": 2.424,
+			"channels": 1
+		},
+		"paper/flutter_3": {
+			"pack": "bb_cutter",
+			"path": "Paper Flutter 3.wav",
+			"sha256": "85f300f862721939a92db78b3b5dc922cd30a2b1e496ab2a7d4144cbbe5497c7",
+			"made_from": "9f143692a2e2fcae",
+			"seconds": 1.631,
+			"channels": 1
+		},
+		"paper/lid_snap": {
+			"pack": "bb_cutter",
+			"path": "Lid Snap.wav",
+			"sha256": "a978088d651c87edb58e986ece94d18d7008943b804a27780e51e844bce0b979",
+			"made_from": "efc7afe026487785",
+			"seconds": 0.281,
+			"channels": 1
+		},
+		"paper/page_1": {
+			"pack": "bb_paper",
+			"path": "Page Turn 1.wav",
+			"sha256": "5dabe0b0a2b89d9ede1e6420a5f815a8d4da924a12b636136eb423fce7235c69",
+			"made_from": "a8ede74eb7b85f98",
+			"seconds": 3.436,
+			"channels": 1
+		},
+		"paper/page_2": {
+			"pack": "bb_paper",
+			"path": "Page Turn 2.wav",
+			"sha256": "5ac80ad4588fd880f2b2e6df61bd9635ff5894e52fe05e261e7bf8ebb0344719",
+			"made_from": "91a31c23513eeb90",
+			"seconds": 3.282,
+			"channels": 1
+		},
+		"paper/page_3": {
+			"pack": "bb_paper",
+			"path": "Page Turn 3.wav",
+			"sha256": "281618b71ec8769375ae402c12f4e6fb3cfe567478a696ccb3dfaa1706edd6d8",
+			"made_from": "5361d47ca3dded7a",
+			"seconds": 2.94,
+			"channels": 1
+		},
+		"paper/pencil_1": {
+			"pack": "bb_paper",
+			"path": "Mech Pencil Click 1.wav",
+			"sha256": "d6994b2645edbdc6145c21ad9e9d19cecc97aa4a56375601833b10d3e5ffe53c",
+			"made_from": "79f47bf3c15f0543",
+			"seconds": 0.746,
+			"channels": 1
+		},
+		"paper/pencil_2": {
+			"pack": "bb_paper",
+			"path": "Mech Pencil Click 2.wav",
+			"sha256": "c8f883d256f255335a2a98ae075efaf2c4b47d7fbf6da36d879759c5d0b7e62c",
+			"made_from": "45f68c0f3708ef41",
+			"seconds": 0.685,
+			"channels": 1
+		},
+		"paper/riffle_2": {
+			"pack": "bb_paper",
+			"path": "Riffle Pages 2.wav",
+			"sha256": "f94f7f11085408caba932b4bc683573914d2f3a0cc42fa6c6a55293527552c38",
+			"made_from": "48bf869415237a53",
+			"seconds": 1.776,
+			"channels": 1
+		},
+		"paper/soft_tap": {
+			"pack": "bb_paper",
+			"path": "Softcover Tap 1.wav",
+			"sha256": "81cd86c9b7794f24310cffe5899c9bf658f6ddb9a230fc981d84aee1694d5156",
+			"made_from": "ded0926aeae8c833",
+			"seconds": 0.4,
+			"channels": 1
+		},
+		"paper/tap_1": {
+			"pack": "bb_paper",
+			"path": "Hardcover Tap 1.wav",
+			"sha256": "8861b76b670efe5571c3a689cec6f06b6eb8740492025cc16412aac75c59be47",
+			"made_from": "6bfea240b8d06972",
+			"seconds": 1.118,
+			"channels": 1
+		},
+		"paper/tap_2": {
+			"pack": "bb_paper",
+			"path": "Hardcover Tap 2.wav",
+			"sha256": "05580269dd2d5947495f26b3c978aeddddb0efd926cfc436c7331a42bac403d2",
+			"made_from": "a30e1c73041d3aa3",
+			"seconds": 0.234,
+			"channels": 1
+		},
+		"paper/taps_1": {
+			"pack": "bb_paper",
+			"path": "Hardcover Taps 1.wav",
+			"sha256": "74bd3d23fcd6f3a6f5d32878548efa2836f549b4a76c0274841c817de16df632",
+			"made_from": "a8722f88b57655d7",
+			"seconds": 1.534,
+			"channels": 1
+		},
+		"perc/claves_mf": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/claves_mf.wav",
+			"sha256": "7906ca75132d3374a00d12c23b030807107e4576716b6a437a9a6a8c7824b291",
+			"made_from": "02c853f3b586322f",
+			"seconds": 0.43,
+			"channels": 1
+		},
+		"perc/claves_pp1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/claves_pp1.wav",
+			"sha256": "0e6cd83418789c62e53520f6e569a4875ceb57d1fb1e6c87ed113619a13ed64e",
+			"made_from": "ffd51048f2429da9",
+			"seconds": 0.145,
+			"channels": 1
+		},
+		"perc/guiro_fast": {
+			"pack": "vsco",
+			"path": "Percussion/Guiro-Fast_v1_Sum.wav",
+			"sha256": "d56a487fb74d3042a847e237c8bdf8a2857772b987d712336986e5499aced5c7",
+			"made_from": "d0eed6c285782f28",
+			"seconds": 1.259,
+			"channels": 1
+		},
+		"perc/ratchet1_fast": {
+			"pack": "vsco",
+			"path": "Percussion/Ratchet1-Fast_v1_rr1_Sum.wav",
+			"sha256": "131aa744d29fa806727ab6afa012f1150c8240ba0e006f9acd4e62e9ea0c05c8",
+			"made_from": "ad40271ed72acf3e",
+			"seconds": 5.769,
+			"channels": 1
+		},
+		"perc/ratchet1_slow": {
+			"pack": "vsco",
+			"path": "Percussion/Ratchet1-Slow_v1_rr1_Sum.wav",
+			"sha256": "0801c7ad5a882d89608a191d6d1bdfcd91fd0dbbdfa394bd54a0d64d9733a770",
+			"made_from": "a45b38c08457bb1e",
+			"seconds": 7.81,
+			"channels": 1
+		},
+		"perc/slapstick1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/slapstick1.wav",
+			"sha256": "e73b38bf43b385d95e2c790e7424526a91af8d1cdf484002912a4a8eabe73300",
+			"made_from": "a8b5646101c1446c",
+			"seconds": 0.416,
+			"channels": 1
+		},
+		"perc/slapstick2": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/slapstick2.wav",
+			"sha256": "c1fef8439ef3e5c1db60c074255fc072807bde049026ef9e3b199deb75acc1e8",
+			"made_from": "0f8789fc68bcaa39",
+			"seconds": 0.366,
+			"channels": 1
+		},
+		"perc/slapstick3": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/slapstick3.wav",
+			"sha256": "ff174981835a265ad48c922d5bd5914d1a1a45c8d13e0f4ad979f8b7e1335731",
+			"made_from": "e8e4a5900e251f6d",
+			"seconds": 0.406,
+			"channels": 1
+		},
+		"perc/slapstick_quiet1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/slapstick_quiet1.wav",
+			"sha256": "e183168c1b9085ba2ab922e9e93eecbfc8f37a43803634827f37826cbe773325",
+			"made_from": "09093752dffc9c66",
+			"seconds": 0.206,
+			"channels": 1
+		},
+		"perc/wood_click3": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/wood_click3.wav",
+			"sha256": "b38a06f037de70bb2cf98fd89f06af8d104d4123773d2e625691189a67495be5",
+			"made_from": "076b9ea0b49a069d",
+			"seconds": 0.515,
+			"channels": 1
+		},
+		"perc/wood_click_mp": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/wood_click_mp.wav",
+			"sha256": "00b76f9fe96c118f29dfc69866c12ec11f2e1264f6cb9c0b36912c2210b015fe",
+			"made_from": "235d9b8d593c688d",
+			"seconds": 0.49,
+			"channels": 1
+		},
+		"perc/wood_click_pp_1": {
+			"pack": "vsco",
+			"path": "VSCO 1 Percussion/varWood/wood_click_pp_1.wav",
+			"sha256": "2c21a5de6f3ddd51ce851325ba6caa4a187422c51299da7b2fdc4f51ae5e9ee1",
+			"made_from": "57ababc1d6b77cd6",
+			"seconds": 0.403,
+			"channels": 1
+		},
+		"scrape/brick_1": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/brick_scrape.wav",
+			"sha256": "3cd736cd915a0dd1767022513b3f4074ec63948c4c2f7f6ddddacadd09376356",
+			"made_from": "bed022bdd01dac08",
+			"seconds": 1.144,
+			"channels": 1
+		},
+		"scrape/brick_2": {
+			"pack": "vsco",
+			"path": "Miscellania Raw/Misc 1/brick_scrape2.wav",
+			"sha256": "398bf1d53c7bc7544d8b9b0585b78dff536011cdbf7567191957f3f93ebba204",
+			"made_from": "6b0c298ab3a8725d",
+			"seconds": 1.19,
+			"channels": 1
+		},
+		"scrape/tap_1": {
+			"pack": "bb_knives",
+			"path": "Big Knife - Tap 1.wav",
+			"sha256": "d02823e1b7ad5454ec008797c4ebb03c9d0c1c43cf706e04c08cfd688f2cd850",
+			"made_from": "5aaa1617b60409a0",
+			"seconds": 2.357,
+			"channels": 1
+		},
+		"scrape/tap_2": {
+			"pack": "bb_knives",
+			"path": "Big Knife - Tap 2.wav",
+			"sha256": "cabc34f5ecf3a57dd449410da6f57482c8b9476404b6de25a1e524399084d0ce",
+			"made_from": "15e5f0a33464bead",
+			"seconds": 1.35,
+			"channels": 1
+		},
+		"scrape/tap_3": {
+			"pack": "bb_knives",
+			"path": "Big Knife - Tap 3.wav",
+			"sha256": "6ebc2baf987827455f805bd83a0fcc9490d059be1156f81a956c379d5a36c3cf",
+			"made_from": "35df82189fbd738b",
+			"seconds": 0.798,
+			"channels": 1
+		},
+		"scrape/unpleasant_3": {
+			"pack": "bb_knives",
+			"path": "Unpleasant Scraping 3.wav",
+			"sha256": "abec70ca38d60aa2abafde04a51d227f0ddb737c0d2a1bd9bc5aa3072388287e",
+			"made_from": "cdde7cad5046a0c4",
+			"seconds": 6.101,
+			"channels": 1
+		},
+		"static/clean": {
+			"pack": "bb_record",
+			"path": "Good Clean Noise.wav",
+			"sha256": "3147f7a36058b7a04d23d98068d53428beabd4844488fc474d01ad4f87d3f31b",
+			"made_from": "de4caf50702eba09",
+			"seconds": 12.0,
+			"channels": 1,
+			"cut": [
+				1.0,
+				13.0
+			]
+		},
+		"static/crackle": {
+			"pack": "bb_record",
+			"path": "Big Crackle.wav",
+			"sha256": "56d8c94f7457d76e2cf6f6ede8ee1d87b80e11579a15e966198bd39425e9aa22",
+			"made_from": "7dcc0abf093d0e32",
+			"seconds": 6.0,
+			"channels": 1,
+			"cut": [
+				0.2,
+				6.2
+			]
+		},
+		"static/dirty": {
+			"pack": "bb_record",
+			"path": "Dirty Intro.wav",
+			"sha256": "da5ca5a86f3c1731bcf542fa9ff55bee52adea130a179b3058b70248bda38991",
+			"made_from": "711b92f0f2b9bff4",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"static/needle_drop": {
+			"pack": "bb_record",
+			"path": "Needle Drop.wav",
+			"sha256": "906650a054726997f8a066ddc8cd3068b313430525650696a837a32832e15f80",
+			"made_from": "f251a03902f5f23a",
+			"seconds": 6.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				6.0
+			]
+		},
+		"step/boot_0": {
+			"pack": "kenney_rpg",
+			"path": "footstep00.ogg",
+			"sha256": "6fe61ef1fc3bcf0e253bf2eb64759db6cb69e2fe452f4d88cc597ecf78a3d601",
+			"made_from": "aa5128d08d8f1b2e",
+			"seconds": 0.238,
+			"channels": 1
+		},
+		"step/boot_1": {
+			"pack": "kenney_rpg",
+			"path": "footstep01.ogg",
+			"sha256": "313472dba31fd0c855376069fa368bb5a198c27251cc8398ef464578b7047a4c",
+			"made_from": "46746c1cab36e355",
+			"seconds": 0.282,
+			"channels": 1
+		},
+		"step/boot_2": {
+			"pack": "kenney_rpg",
+			"path": "footstep02.ogg",
+			"sha256": "2d9575b7dead6e1217ca113991fc5229e9b6d998ea0726ebbb277e7398ab888f",
+			"made_from": "cd051a4ddbc4a048",
+			"seconds": 0.242,
+			"channels": 1
+		},
+		"step/boot_3": {
+			"pack": "kenney_rpg",
+			"path": "footstep03.ogg",
+			"sha256": "a86756b9af9f370455ab47844239bb07fd1bee7a113068c91f0fcd9b72703fae",
+			"made_from": "230d2693711cb85f",
+			"seconds": 0.26,
+			"channels": 1
+		},
+		"step/boot_4": {
+			"pack": "kenney_rpg",
+			"path": "footstep04.ogg",
+			"sha256": "fd264d72a7cd622b82abde202f4ed09fa7de95d34c36473ee938ce66cdf39830",
+			"made_from": "91c4728c270ee8ce",
+			"seconds": 0.308,
+			"channels": 1
+		},
+		"step/boot_5": {
+			"pack": "kenney_rpg",
+			"path": "footstep05.ogg",
+			"sha256": "817957e1f95d97fd36870064c41673895575cde17bccb245f50364c86ed10198",
+			"made_from": "31e9dca0e0e70d3d",
+			"seconds": 0.276,
+			"channels": 1
+		},
+		"step/boot_6": {
+			"pack": "kenney_rpg",
+			"path": "footstep06.ogg",
+			"sha256": "6cabfe7ae95d227a84066c6e17014ac31cc7c89b14ef51d7877e98352d4a64fb",
+			"made_from": "5cc7bea03b572908",
+			"seconds": 0.242,
+			"channels": 1
+		},
+		"step/boot_7": {
+			"pack": "kenney_rpg",
+			"path": "footstep07.ogg",
+			"sha256": "42924cdbf998d5b3db180a339fd74afc94c570d594a536687e337ef1bdfdb346",
+			"made_from": "ce473cf536e84bad",
+			"seconds": 0.254,
+			"channels": 1
+		},
+		"step/boot_8": {
+			"pack": "kenney_rpg",
+			"path": "footstep08.ogg",
+			"sha256": "668f14dc1254d0d0f33025e9c7dbcdf2c2f00462ed0e07fb8f099c1d711c1337",
+			"made_from": "f4bcb688b17ad9f6",
+			"seconds": 0.256,
+			"channels": 1
+		},
+		"step/carpet": {
+			"pack": "esc50",
+			"path": "5-234855-A-25.wav",
+			"sha256": "d1b33538a11d787c1f9ff9e33a9160a66570e0830b2e9b349df3d10d16179f8a",
+			"made_from": "e85a7d62848b06e6",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Footsteps_Carpet.wav",
+				"author": "mlsulli",
+				"url": "http://www.freesound.org/people/mlsulli/sounds/234855/"
+			}
+		},
+		"step/grate_1": {
+			"pack": "warfork",
+			"path": "world/ft_step_met1.ogg",
+			"sha256": "d1a20e5e21bef337a0bfe0ace911f8e76e539bb55e4a4883f76f4806846306e6",
+			"made_from": "7e3976c7f423bd2e",
+			"seconds": 0.697,
+			"channels": 1
+		},
+		"step/grate_2": {
+			"pack": "warfork",
+			"path": "world/ft_step_met2.ogg",
+			"sha256": "d693e087cdf560b97a5679d93dd1c693de47eb5ea244095a80d68e96e4045ad9",
+			"made_from": "d3d0092a4b502940",
+			"seconds": 0.669,
+			"channels": 1
+		},
+		"step/grate_3": {
+			"pack": "warfork",
+			"path": "world/ft_step_met3.ogg",
+			"sha256": "4e615013221af9de8d198ba0424a98da5d14bfe94c138f8fade0c7d9c4859117",
+			"made_from": "0ae007921f440f31",
+			"seconds": 0.631,
+			"channels": 1
+		},
+		"step/hall_e": {
+			"pack": "esc50",
+			"path": "1-155858-E-25.wav",
+			"sha256": "f20bcbe29484e399bda52e2e2dba9de478ae0147a7b588242b0d6acc1534b9d9",
+			"made_from": "f11e59d45131c7c2",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Footsteps in Factory Hall on Wood and Concrete.wav",
+				"author": "RutgerMuller",
+				"url": "http://www.freesound.org/people/RutgerMuller/sounds/155858/"
+			}
+		},
+		"step/puddle_1": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_footstep_wet_01.ogg",
+			"sha256": "c2663b62fc7239972c044719b95daec4004976fc9bd0a1678c06170d99a3d408",
+			"made_from": "f835210693d21161",
+			"seconds": 0.283,
+			"channels": 1
+		},
+		"step/puddle_2": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_footstep_wet_02.ogg",
+			"sha256": "b2cfbdd75ee970dcb68cc157fec818eda2f5802989b0da684aa67817cb914b52",
+			"made_from": "5a27af1ef94416ca",
+			"seconds": 0.4,
+			"channels": 1
+		},
+		"step/puddle_3": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_footstep_wet_03.ogg",
+			"sha256": "4d475dd54d72a862cb72fcff4d1970161e619352f500f8b75755a2f5e987513e",
+			"made_from": "06ab41d7692cc5ae",
+			"seconds": 0.383,
+			"channels": 1
+		},
+		"step/wet": {
+			"pack": "esc50",
+			"path": "1-51147-A-25.wav",
+			"sha256": "c5c88b84b54d976693bf3c55575d065986a00e46362f6b111536fcfae7fabb1d",
+			"made_from": "0e9d1546c6f6d747",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Wet Footsteps in Small Shower Cabin.wav",
+				"author": "RutgerMuller",
+				"url": "http://www.freesound.org/people/RutgerMuller/sounds/51147/"
+			}
+		},
+		"stone/break_1": {
+			"pack": "rd_break",
+			"path": "bfh1_rock_breaking_01.ogg",
+			"sha256": "970cac3139e1530009ca87f8ee0dd800dc4da61917a5e62bdc83d475a9bf4da7",
+			"made_from": "fc3e3f70e59881dc",
+			"seconds": 0.566,
+			"channels": 1
+		},
+		"stone/break_2": {
+			"pack": "rd_break",
+			"path": "bfh1_rock_breaking_02.ogg",
+			"sha256": "3e06b794511f693b6aaca5eee1d47491bab74d814746a68de6c8bf4eec744ccc",
+			"made_from": "bf97e44db7c2e091",
+			"seconds": 0.865,
+			"channels": 1
+		},
+		"stone/fall_1": {
+			"pack": "rd_break",
+			"path": "bfh1_rock_falling_01.ogg",
+			"sha256": "9e58d2d3302c1bad27267cef6a2b3b47bb636f49f77d8e4b986ac81a26e80d7b",
+			"made_from": "1dde0a7ca8de8d91",
+			"seconds": 0.829,
+			"channels": 1
+		},
+		"stone/fall_4": {
+			"pack": "rd_break",
+			"path": "bfh1_rock_falling_04.ogg",
+			"sha256": "a60fb182abebc50819d4794adbed365c940219307b713c3224d93b7f384635e9",
+			"made_from": "1a4018a9e70f4a7b",
+			"seconds": 0.257,
+			"channels": 1
+		},
+		"stone/fall_7": {
+			"pack": "rd_break",
+			"path": "bfh1_rock_falling_07.ogg",
+			"sha256": "66a659f0082ab3a282804a3ce5c42f096d41706fff1fa24a5328905fe41883fc",
+			"made_from": "f291d49f4911bcb0",
+			"seconds": 0.298,
+			"channels": 1
+		},
+		"stone/item_1": {
+			"pack": "rd_rpg",
+			"path": "item_stone_01.ogg",
+			"sha256": "ca630a5d7420d031588b4f5f4e60273d5e6e30b71c6e5a34ec733fb10089b829",
+			"made_from": "640f68d084a1ad06",
+			"seconds": 0.646,
+			"channels": 1
+		},
+		"stone/item_2": {
+			"pack": "rd_rpg",
+			"path": "item_stone_02.ogg",
+			"sha256": "bc9d36c83f44415b16411878f460a5005bea1ede42259daeb179f59d82a754b5",
+			"made_from": "59a8e5f1d5ab6b7e",
+			"seconds": 0.252,
+			"channels": 1
+		},
+		"stone/item_3": {
+			"pack": "rd_rpg",
+			"path": "item_stone_03.ogg",
+			"sha256": "91bc96742252fedcfed2b664f03336c33f6ffbc2039ba6fcaada32b9bb758da6",
+			"made_from": "9a38ca0e4d8f8e52",
+			"seconds": 0.391,
+			"channels": 1
+		},
+		"stone/mining_0": {
+			"pack": "kenney_impact",
+			"path": "impactMining_000.ogg",
+			"sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd",
+			"made_from": "dd8b1ea6d352bbad",
+			"seconds": 0.847,
+			"channels": 1
+		},
+		"stone/mining_1": {
+			"pack": "kenney_impact",
+			"path": "impactMining_001.ogg",
+			"sha256": "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6",
+			"made_from": "eb81a9134d6d62da",
+			"seconds": 0.789,
+			"channels": 1
+		},
+		"stone/mining_2": {
+			"pack": "kenney_impact",
+			"path": "impactMining_002.ogg",
+			"sha256": "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c",
+			"made_from": "35b22bca4e4c7fb9",
+			"seconds": 0.805,
+			"channels": 1
+		},
+		"stone/pebbles_1": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_stones_01.ogg",
+			"sha256": "20d293a892e1fa6330da2569065aa260a822198bddce2b183f8c11642e7deb4d",
+			"made_from": "ae61ee7fbead9c0b",
+			"seconds": 0.475,
+			"channels": 1
+		},
+		"stone/pebbles_2": {
+			"pack": "rd_100b",
+			"path": "sfx100v2_stones_02.ogg",
+			"sha256": "23f8c7335eb656ea759899946ed665712ec41f4572656f421f7f5652bea66279",
+			"made_from": "bf40c0255b6c811d",
+			"seconds": 0.401,
+			"channels": 1
+		},
+		"stone/plaster_1": {
+			"pack": "bb_cutter",
+			"path": "Plaster Clatter.wav",
+			"sha256": "46549dbec44fac36157de4926443ab5aeb27b386fbc663caef20bf974495d15f",
+			"made_from": "584905fc13b94c12",
+			"seconds": 3.01,
+			"channels": 1
+		},
+		"stone/plaster_2": {
+			"pack": "bb_cutter",
+			"path": "Plaster Clatter 2.wav",
+			"sha256": "54e5fa8d51f7fb4d940d774343900c101bcf760dcefd769005a84b74d50b8fc8",
+			"made_from": "991a78159192e49b",
+			"seconds": 3.662,
+			"channels": 1
+		},
+		"throat/breath": {
+			"pack": "rd_creature",
+			"path": "breath.ogg",
+			"sha256": "d6ecfd092c261059701fe81581957ce6e67c1737978449bbd98ec6d4f30abb7f",
+			"made_from": "e6c4dbdccfe71977",
+			"seconds": 0.603,
+			"channels": 1
+		},
+		"throat/grunt_1": {
+			"pack": "rd_creature",
+			"path": "grunt_01.ogg",
+			"sha256": "73ee84f2bb3e1b371a72dd66a09f150c98c9000bcb735c3bdd7f607e59385206",
+			"made_from": "9baf23467ac8b93d",
+			"seconds": 0.814,
+			"channels": 1
+		},
+		"throat/grunt_2": {
+			"pack": "rd_creature",
+			"path": "grunt_02.ogg",
+			"sha256": "76d78154f2f22b3f373bd3ec4ff0edabb459322f72adabfa285b738f37987cbb",
+			"made_from": "1069cd1c33961adc",
+			"seconds": 0.525,
+			"channels": 1
+		},
+		"throat/grunt_3": {
+			"pack": "rd_creature",
+			"path": "grunt_03.ogg",
+			"sha256": "f2a23b32fcf9cbdabf059339d346ce7eead018fda778067827e71b96936989f1",
+			"made_from": "1881bb5628b592ba",
+			"seconds": 0.666,
+			"channels": 1
+		},
+		"throat/grunt_4": {
+			"pack": "rd_creature",
+			"path": "grunt_04.ogg",
+			"sha256": "4fbc2b361ce055a3b94d43489108582313dd999e5761d4e69d59c9c7abcec295",
+			"made_from": "fed2861ab3245f32",
+			"seconds": 0.599,
+			"channels": 1
+		},
+		"throat/grunt_5": {
+			"pack": "rd_creature",
+			"path": "grunt_05.ogg",
+			"sha256": "164059a171a8a7d8f1a2fcfdb195a9d50da3ab67bed0b52f4c2c3409fe5df049",
+			"made_from": "3aea49c93edb30e3",
+			"seconds": 0.574,
+			"channels": 1
+		},
+		"throat/grunt_6": {
+			"pack": "rd_creature2",
+			"path": "grunt_06.ogg",
+			"sha256": "406b88a519f2b067f99dedbce1b3dc2f472c7f5a50f8443e8dddbcf5e0edaf53",
+			"made_from": "69260e0ec1dfb166",
+			"seconds": 0.561,
+			"channels": 1
+		},
+		"throat/grunt_7": {
+			"pack": "rd_creature2",
+			"path": "grunt_07.ogg",
+			"sha256": "3cfc82e16c9a40d8a82505877746836110735cae60f6abe98c77e325764e92af",
+			"made_from": "4e43555ea56c1647",
+			"seconds": 0.774,
+			"channels": 1
+		},
+		"throat/grunt_8": {
+			"pack": "rd_creature2",
+			"path": "grunt_08.ogg",
+			"sha256": "2bcb2c8fad6bec49d289a2b8455c2c56d58c63d43628abf24bd11e21012a74a6",
+			"made_from": "8c17a82d1ce748ac",
+			"seconds": 0.441,
+			"channels": 1
+		},
+		"throat/grunt_9": {
+			"pack": "rd_creature2",
+			"path": "grunt_09.ogg",
+			"sha256": "b138762382a073bc661baca09c167bc4b774adfaff32bddffb843e22a66dc1cb",
+			"made_from": "5a14183b7e278ad2",
+			"seconds": 0.476,
+			"channels": 1
+		},
+		"throat/nose": {
+			"pack": "rd_creature",
+			"path": "nose.ogg",
+			"sha256": "c54f2937d705bda30a9618531d62752356ba9e1cae258687131e1582b36e53ce",
+			"made_from": "40d9384630a652ee",
+			"seconds": 0.33,
+			"channels": 1
+		},
+		"thunder/deep_b": {
+			"pack": "esc50",
+			"path": "5-156999-B-19.wav",
+			"sha256": "c793c4f1a0a03d26b5118a93fd8d164136d2f06c3c05c65625ac27fbd2a43a28",
+			"made_from": "a985360a704e681f",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Lightening.wav",
+				"author": "chrscrwfrd18",
+				"url": "http://www.freesound.org/people/chrscrwfrd18/sounds/156999/"
+			}
+		},
+		"thunder/deep_c": {
+			"pack": "esc50",
+			"path": "5-156999-C-19.wav",
+			"sha256": "d14031f85c1b95b992fb0d10e694222bfe9c217dc09f1a5ccf14d33d043447f9",
+			"made_from": "63b009ae3ee75768",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "Lightening.wav",
+				"author": "chrscrwfrd18",
+				"url": "http://www.freesound.org/people/chrscrwfrd18/sounds/156999/"
+			}
+		},
+		"trombone/sus_as1": {
+			"pack": "vsco",
+			"path": "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v3_1.wav",
+			"sha256": "9385dcf9b1a1b32db2d29b696d051fe8fe00aac9bfbd81270ff3570c57970d39",
+			"made_from": "ce258ab901c26056",
+			"seconds": 5.277,
+			"channels": 1,
+			"cut": [
+				0.0,
+				7.0
+			]
+		},
+		"trombone/sus_d2": {
+			"pack": "vsco",
+			"path": "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v3_1.wav",
+			"sha256": "aad670ae4e1c97487c000c7e8b47f90486d1b835e6244de4ddad18e06b70465b",
+			"made_from": "855315ba0f5a9176",
+			"seconds": 6.588,
+			"channels": 1,
+			"cut": [
+				0.0,
+				7.0
+			]
+		},
+		"tuba/sus_ds1": {
+			"pack": "vsco",
+			"path": "Brass/Tuba/sus/Tuba3_sus_D#1_v2_rr1_Mid.wav",
+			"sha256": "f97bec1f3266319482635f19c3717a5d3b8579c7c2c62e3f5f0ea3ed58365744",
+			"made_from": "b7d9a3e1aeef9752",
+			"seconds": 6.381,
+			"channels": 1,
+			"cut": [
+				0.0,
+				7.0
+			]
+		},
+		"viola/trem_b4_v2": {
+			"pack": "vsco",
+			"path": "Strings/Viola Section/trem/Violas_trem_B4_v2_rr1.wav",
+			"sha256": "d6f9dc461260abd4fc2498112fd3e269e1b3e2d5e1485e09edcf69e56ea49c9b",
+			"made_from": "3820f568b6544f11",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"viola/trem_c4_v1": {
+			"pack": "vsco",
+			"path": "Strings/Viola Section/trem/Violas_trem_C4_v1_rr1.wav",
+			"sha256": "f39ead2b9cbba5807295a93f8760cd5f4c282039f5d96784eab09578edfafd01",
+			"made_from": "827ad5b7b8ebc4dd",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"viola/trem_c4_v2": {
+			"pack": "vsco",
+			"path": "Strings/Viola Section/trem/Violas_trem_C4_v2_rr1.wav",
+			"sha256": "d3e0ff1979eb7981f8e89696ce4fe30d1cd721eb3daa5d560b146a1a418fcbcf",
+			"made_from": "f1e9680297e46f65",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"viola/trem_e4_v2": {
+			"pack": "vsco",
+			"path": "Strings/Viola Section/trem/Violas_trem_E4_v2_rr1.wav",
+			"sha256": "b282474bf41c11acb9582db5f754f9657b7a4aa2b647690f69b9e29288589f6e",
+			"made_from": "7917f10a07a87fe9",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"viola/trem_g4_v1": {
+			"pack": "vsco",
+			"path": "Strings/Viola Section/trem/Violas_trem_G4_v1_rr1.wav",
+			"sha256": "c187f21eb522ab5e718a0624be248d5feba36d7311c6fe683e4032cec28c7803",
+			"made_from": "e09f52e5a75e2362",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"viola/trem_g4_v2": {
+			"pack": "vsco",
+			"path": "Strings/Viola Section/trem/Violas_trem_G4_v2_rr1.wav",
+			"sha256": "21cdf30cd2d39b0a1c71422d668a523cae9811a9782feb0ab95cd6d5100af3d2",
+			"made_from": "5f370bd35a55dcaa",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"violin/sus_b4_v1": {
+			"pack": "vsco",
+			"path": "Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav",
+			"sha256": "ec4cea41ac77f251bf5f4158fe9cbeeae13755e3785106e505808de18fdddc0d",
+			"made_from": "2cee108ff48bec55",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"violin/sus_d5_v1": {
+			"pack": "vsco",
+			"path": "Strings/Violin Section/susVib/VlnEns_susVib_D5_v1.wav",
+			"sha256": "f8d870457826c94270b9c3ead8e8ec02cb7e6c4a3481cded055641b7fab7df62",
+			"made_from": "f8700ccf0c719a99",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"violin/sus_e4_v1": {
+			"pack": "vsco",
+			"path": "Strings/Violin Section/susVib/VlnEns_susVib_E4_v1.wav",
+			"sha256": "787fb4bcfb47d5c88ee1573c8db15f32d345386301be4a8eea6a825847413ae2",
+			"made_from": "3f1fafa38d63b201",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"violin/trem_b4_v1": {
+			"pack": "vsco",
+			"path": "Strings/Violin Section/Trem/VlnEns_Trem_B4_v1.wav",
+			"sha256": "24c3f2efd0951cdae7c3844a2ecbfbd542636220b0ab17aadd1ad01122310d26",
+			"made_from": "0c3910022773044e",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"violin/trem_d5_v1": {
+			"pack": "vsco",
+			"path": "Strings/Violin Section/Trem/VlnEns_Trem_D5_v1.wav",
+			"sha256": "76e614bfc224b8b53d2d31e35e5657d242059a5f69378efcc0b476a9e0d77657",
+			"made_from": "1f674bf219d3aa39",
+			"seconds": 7.963,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"violin/trem_d5_v2": {
+			"pack": "vsco",
+			"path": "Strings/Violin Section/Trem/VlnEns_Trem_D5_v2.wav",
+			"sha256": "e1d0fb1f01a2c9c7d4a6b19bf3988534b1a0c0c321d6066af143f50d54f3fd82",
+			"made_from": "cfb35d6980d22df4",
+			"seconds": 8.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				8.0
+			]
+		},
+		"wind/gusts": {
+			"pack": "esc50",
+			"path": "5-179496-A-16.wav",
+			"sha256": "d84895990f4738c2d28c2045add1c49310081994b9bf344861537b1b76c6c482",
+			"made_from": "94f7302f742eee04",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "111224_04 wind.WAV",
+				"author": "toiletrolltube",
+				"url": "http://www.freesound.org/people/toiletrolltube/sounds/179496/"
+			}
+		},
+		"wind/roaring": {
+			"pack": "esc50",
+			"path": "5-117773-A-16.wav",
+			"sha256": "d14a14512b9d39a4be54b218136bf188336f7798a193fd20623e4fdafa5fdf18",
+			"made_from": "101b3e2dafa2f123",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "roaring wind.aiff",
+				"author": "klangfabrik",
+				"url": "http://www.freesound.org/people/klangfabrik/sounds/117773/"
+			}
+		},
+		"wind/winter_a": {
+			"pack": "esc50",
+			"path": "3-117504-A-16.wav",
+			"sha256": "e8870d76a3bb29b43606231859c1b75ffc6dfaded319944028d122993470669e",
+			"made_from": "5bd457def470ce0b",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "winter wind 01a.aiff",
+				"author": "klangfabrik",
+				"url": "http://www.freesound.org/people/klangfabrik/sounds/117504/"
+			}
+		},
+		"wind/winter_b": {
+			"pack": "esc50",
+			"path": "3-117504-B-16.wav",
+			"sha256": "c57afdb76acf9b99fa15282bca63f411c280a158e905c2619488aabbf53ef04e",
+			"made_from": "57d53f1ffbea6886",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "winter wind 01a.aiff",
+				"author": "klangfabrik",
+				"url": "http://www.freesound.org/people/klangfabrik/sounds/117504/"
+			}
+		},
+		"woman/death": {
+			"pack": "warfork",
+			"path": "players/female/death.ogg",
+			"sha256": "ebaaa4c575f6602de0678efe33892e3c45c6815ee4d630e0446e313aad61e99e",
+			"made_from": "c3249e434db81823",
+			"seconds": 0.957,
+			"channels": 1
+		},
+		"woman/gasp": {
+			"pack": "warfork",
+			"path": "players/female/gasp.ogg",
+			"sha256": "248de60012e42be1db679e940c10dbeef07b7e1881216fb870f204f4a5195595",
+			"made_from": "89e6cfe4fe18bc89",
+			"seconds": 1.007,
+			"channels": 1
+		},
+		"wood/bfh_break_1": {
+			"pack": "rd_break",
+			"path": "bfh1_wood_breaking_01.ogg",
+			"sha256": "24e84b95c0fc94a1a5fb9e04edcdabbbfed987e787fcbd9c55c4651ced5c37f8",
+			"made_from": "31aee74805629802",
+			"seconds": 0.199,
+			"channels": 1
+		},
+		"wood/bfh_break_2": {
+			"pack": "rd_break",
+			"path": "bfh1_wood_breaking_02.ogg",
+			"sha256": "6ff0b54f0efd9e0c87b6bfb0870b79f2d4328080c70da6824110460fcc1872c2",
+			"made_from": "1aa5da68d1092c42",
+			"seconds": 0.217,
+			"channels": 1
+		},
+		"wood/bfh_break_3": {
+			"pack": "rd_break",
+			"path": "bfh1_wood_breaking_03.ogg",
+			"sha256": "0d230f703fe558b61e93cbd4d7cc6ebb5b73e752bcdd13f5c4347c013b405ca7",
+			"made_from": "51d3979df37e0b51",
+			"seconds": 0.324,
+			"channels": 1
+		},
+		"wood/box_open": {
+			"pack": "rd_100",
+			"path": "wooded_box_open.ogg",
+			"sha256": "f564d93620fa150f6a85f86f26c3dc61ca42b62c887bc833b3af3a564897796f",
+			"made_from": "2c2507910bd7eed7",
+			"seconds": 0.358,
+			"channels": 1
+		},
+		"wood/break_1": {
+			"pack": "rd_woodmetal",
+			"path": "wood_breaking_01.ogg",
+			"sha256": "83a0e17e536a17897d5915e88c9e70d0be06d0a43bb3a38f44314ada46b06a3e",
+			"made_from": "9221003032c91783",
+			"seconds": 0.549,
+			"channels": 1
+		},
+		"wood/break_2": {
+			"pack": "rd_woodmetal",
+			"path": "wood_breaking_02.ogg",
+			"sha256": "042e97ceaa551dd3fcccba0e9bdf1e8145133ac4d2ee0b0cbcd0ee698b7cb229",
+			"made_from": "4b2fea4671544b5c",
+			"seconds": 0.52,
+			"channels": 1
+		},
+		"wood/close_1": {
+			"pack": "rd_woodmetal",
+			"path": "wood_close_01.ogg",
+			"sha256": "e4cbbaa6331b42a32cc3a63d643f4849c65c39a45e7c57d568eb1790619af06d",
+			"made_from": "d0cec0c0109e5297",
+			"seconds": 0.381,
+			"channels": 1
+		},
+		"wood/close_2": {
+			"pack": "rd_woodmetal",
+			"path": "wood_close_02.ogg",
+			"sha256": "250275ce07101fa11ee8f371972e67e1024737a2d1d6b23a6772c2935b193f39",
+			"made_from": "cdb7e8f6e63255f2",
+			"seconds": 0.373,
+			"channels": 1
+		},
+		"wood/crack_1": {
+			"pack": "rd_woodmetal",
+			"path": "wood_cracking_01.ogg",
+			"sha256": "ee00fa26ec72a2bd05adc71a4edf6627db2adedc6f0416ef6788c4790c1d2724",
+			"made_from": "4b3a2cfaeea31135",
+			"seconds": 0.176,
+			"channels": 1
+		},
+		"wood/crack_2": {
+			"pack": "rd_woodmetal",
+			"path": "wood_cracking_02.ogg",
+			"sha256": "128a798ebb92958c9bee5a71c420c3f61f59c241ecaca75f0bbde780bb086abd",
+			"made_from": "35a97922f3aededb",
+			"seconds": 0.243,
+			"channels": 1
+		},
+		"wood/crack_3": {
+			"pack": "rd_woodmetal",
+			"path": "wood_cracking_03.ogg",
+			"sha256": "9d0a3e8ee99fbf4e83472fcc26a48f834a6ac01c60769b9712e93f1e2a7f3116",
+			"made_from": "87d4a6b4a604709f",
+			"seconds": 0.302,
+			"channels": 1
+		},
+		"wood/crack_4": {
+			"pack": "rd_woodmetal",
+			"path": "wood_cracking_04.ogg",
+			"sha256": "9ac6d1ab3bce4a872bbde85fc1dc73f8243c1cfed95b0d135f3632be8b632e38",
+			"made_from": "4282081c016f5b7b",
+			"seconds": 0.24,
+			"channels": 1
+		},
+		"wood/drawer_move": {
+			"pack": "bb_toolbox",
+			"path": "Drawer Move.wav",
+			"sha256": "8e238b89d9fc7195ced43b25e460cc7f5f5d5b43dd6d202a44cb761891766403",
+			"made_from": "932308ea1e41b63e",
+			"seconds": 2.103,
+			"channels": 1
+		},
+		"wood/fall_1": {
+			"pack": "rd_woodmetal",
+			"path": "wood_falling_01.ogg",
+			"sha256": "38c5307455f35c3b61e06fbd01cae41f245cd45b12807747bd5830b2ff7448d1",
+			"made_from": "1a7daa6ef7f40ae3",
+			"seconds": 0.584,
+			"channels": 1
+		},
+		"wood/fall_2": {
+			"pack": "rd_woodmetal",
+			"path": "wood_falling_02.ogg",
+			"sha256": "b5f8794539fb13d73444d1b955877dbf5e5bf4ad37723dc08e7d3eb1d75273f5",
+			"made_from": "847f2175e94e3dff",
+			"seconds": 0.45,
+			"channels": 1
+		},
+		"wood/fall_3": {
+			"pack": "rd_woodmetal",
+			"path": "wood_falling_03.ogg",
+			"sha256": "e844780ce472459cf1ee90e0cf8f49f05a0e0be5566ada20db42523f67fd0233",
+			"made_from": "e1bc8ba744ac2c73",
+			"seconds": 0.455,
+			"channels": 1
+		},
+		"wood/fall_4": {
+			"pack": "rd_woodmetal",
+			"path": "wood_falling_04.ogg",
+			"sha256": "c0e6c75ce6eac3cd7a05008dff45e65dcd313d7d6706585de06d1948c01f3cf6",
+			"made_from": "174f6c01cb9eeaff",
+			"seconds": 0.342,
+			"channels": 1
+		},
+		"wood/heavy_0": {
+			"pack": "kenney_impact",
+			"path": "impactWood_heavy_000.ogg",
+			"sha256": "15ff82332f342c30e469215539e1cc57e11b221aa2cf7e11e811d313a9927f3d",
+			"made_from": "f7ee6acd140d412e",
+			"seconds": 0.313,
+			"channels": 1
+		},
+		"wood/heavy_1": {
+			"pack": "kenney_impact",
+			"path": "impactWood_heavy_001.ogg",
+			"sha256": "f1b07a53ac10c615fff9ba470511fdeb722b5902e1a8520759fc20ad6f546015",
+			"made_from": "09ba04109fba0829",
+			"seconds": 0.313,
+			"channels": 1
+		},
+		"wood/heavy_2": {
+			"pack": "kenney_impact",
+			"path": "impactWood_heavy_002.ogg",
+			"sha256": "ce1e06f2a05f2634c645cb72f6a1623e64bc2d92be34917430a61031fb6597d4",
+			"made_from": "187b92a33f5c0042",
+			"seconds": 0.313,
+			"channels": 1
+		},
+		"wood/heavy_3": {
+			"pack": "kenney_impact",
+			"path": "impactWood_heavy_003.ogg",
+			"sha256": "af07511902b309b3f6d8f0e1fafbe93869127fb88099ebdc0aa6a00a98dc3cb0",
+			"made_from": "3a42681de5139082",
+			"seconds": 0.313,
+			"channels": 1
+		},
+		"wood/hit_2": {
+			"pack": "rd_woodmetal",
+			"path": "wood_hit_02.ogg",
+			"sha256": "533144d0633e756d91a7ee6d3a1f00bed81ad85d221232c5e4812e4fd7b14177",
+			"made_from": "68a2be6692e6b511",
+			"seconds": 0.332,
+			"channels": 1
+		},
+		"wood/hit_6": {
+			"pack": "rd_woodmetal",
+			"path": "wood_hit_06.ogg",
+			"sha256": "6224beb74c930ac6b88358ced7c024b23a50d71acfe565e83cc29ffbe383676e",
+			"made_from": "76b1452cb77fad7f",
+			"seconds": 0.251,
+			"channels": 1
+		},
+		"wood/slam_1": {
+			"pack": "rd_woodmetal",
+			"path": "wood_slam_01.ogg",
+			"sha256": "a6c0789f549c57bf2022d2bc131b5d78b66c2ea9483d7bf2f6d2d5f74302137c",
+			"made_from": "0f9c54a49be4467f",
+			"seconds": 0.268,
+			"channels": 1
+		},
+		"wood/slam_2": {
+			"pack": "rd_woodmetal",
+			"path": "wood_slam_02.ogg",
+			"sha256": "73606869502682f640ebc0ab330c66801650a58a363f90c93c7882cd1abb587f",
+			"made_from": "4a799c13d2de047d",
+			"seconds": 0.439,
+			"channels": 1
+		},
+		"wood/slam_3": {
+			"pack": "rd_woodmetal",
+			"path": "wood_slam_03.ogg",
+			"sha256": "fe61f296255b041c3bad6bbde0c7cf1325965b252d03833fe35deebaa7a1bd76",
+			"made_from": "9765d7696a70bf87",
+			"seconds": 0.429,
+			"channels": 1
+		},
+		"wood/thing_1": {
+			"pack": "rd_100",
+			"path": "wooden_01.ogg",
+			"sha256": "e7f7b1243ecd6ff3487eee1540de56f38fac606fe6218bdd49a91efc29ae1b9a",
+			"made_from": "65f7e8b75db554b6",
+			"seconds": 0.358,
+			"channels": 1
+		},
+		"wood/thing_2": {
+			"pack": "rd_100",
+			"path": "wooden_02.ogg",
+			"sha256": "a6f6edf91a63c5af9059f70df0ac4e3fcee2c57342dc41dd3a166810365392fd",
+			"made_from": "9ee9191c4422d16f",
+			"seconds": 0.347,
+			"channels": 1
+		},
+		"wood/thing_3": {
+			"pack": "rd_100",
+			"path": "wooden_03.ogg",
+			"sha256": "864c68b8622eaf900f2b9932d2998cc9840dc95b61a148e37550ddb382c92777",
+			"made_from": "acb45fcec45712df",
+			"seconds": 0.396,
+			"channels": 1
+		}
+	},
+	"packs": {
+		"bb_can": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - Small Can",
+			"title": "Micro Pack: Small Can",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_chairmat": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - Chairmat",
+			"title": "Micro Pack: Chairmat",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_cutter": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - Paper Cutter",
+			"title": "Micro Pack: Paper Cutter",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_em": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - NazdyNate - Electromagnetic Sounds",
+			"title": "Micro Pack: Electromagnetic Sounds",
+			"author": "NazdyNate, published by Ben Burnes",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_fans": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "bb - Fans and Drones (Jul 2021)",
+			"title": "Fans and Drones",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_knives": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - Kitchen Knives",
+			"title": "Micro Pack: Kitchen Knives",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_mech": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "bb - Smol Mechanisms (May 2021)",
+			"title": "Smol Mechanisms",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_melon": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - CaptSubtle - Melon",
+			"title": "Micro Pack: Melon",
+			"author": "CaptSubtle, published by Ben Burnes",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_paper": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "bb - Books, Paper, Writing (Jan 2021)",
+			"title": "Books, Paper, Writing",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_pills": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "bb - Pill Bottles (Jun 2021)",
+			"title": "Pill Bottles",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_record": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - Record Fuzzies",
+			"title": "Micro Pack: Record Fuzzies",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_toolbox": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "bb - Toolbox Rummaging (Sept 2021)",
+			"title": "Toolbox Rummaging",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"bb_woosh": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "Micro Pack - Organic Wooshes",
+			"title": "Micro Pack: Organic Wooshes",
+			"author": "Ben Burnes (abstractionmusic.com)",
+			"licence": "CC0-1.0",
+			"notice": "These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack"
+		},
+		"esc50": {
+			"repository": "https://github.com/karolpiczak/ESC-50",
+			"commit": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+			"folder": "audio",
+			"title": "ESC-50: clips whose Freesound originals are CC0",
+			"author": "Freesound contributors (each clip's author is in the index)",
+			"licence": "CC0-1.0",
+			"notice": "Clips of the ESC-50 dataset (K. J. Piczak); the dataset's LICENSE file marks the original of each of these [CC0]"
+		},
+		"kenney_impact": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "kenney_impactsounds/Audio",
+			"title": "Impact Sounds",
+			"author": "Kenney (kenney.nl)",
+			"licence": "CC0-1.0",
+			"notice": "License: (Creative Commons Zero, CC0). — License.txt of the pack"
+		},
+		"kenney_rpg": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "kenney_rpgaudio/Audio",
+			"title": "RPG Audio",
+			"author": "Kenney (kenney.nl)",
+			"licence": "CC0-1.0",
+			"notice": "License: (Creative Commons Zero, CC0). — License.txt of the pack"
+		},
+		"kenney_ui": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "kenney_uiaudio/Audio",
+			"title": "UI Audio",
+			"author": "Kenney (kenney.nl)",
+			"licence": "CC0-1.0",
+			"notice": "License: (Creative Commons Zero, CC0). — License.txt of the pack"
+		},
+		"lav_beast": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "beast_or_animal",
+			"title": "Beast or animal",
+			"author": "collected by lavenderdotpet",
+			"licence": "CC0-1.0",
+			"notice": "CC0 1.0 Universal — the LICENSE of CC0-Public-Domain-Sounds"
+		},
+		"lav_dog": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "angerdog",
+			"title": "Angerdog",
+			"author": "lavenderdotpet",
+			"licence": "CC0-1.0",
+			"notice": "CC0 1.0 Universal — the LICENSE of CC0-Public-Domain-Sounds"
+		},
+		"rd_100": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "100-CC0-SFX",
+			"title": "100 CC0 SFX",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_100b": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "100-cc0-sfx-2",
+			"title": "100 CC0 SFX #2",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_bang": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "25-CC0-bang-sfx",
+			"title": "25 CC0 bang / firework SFX",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_break": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "75-cc0-breaking-falling-hit-sfx",
+			"title": "75 CC0 breaking / falling / hit SFX",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_creature": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "80-CC0-creature-SFX",
+			"title": "80 CC0 creature SFX",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_creature2": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "80-CC0-creature-sfx-2",
+			"title": "80 CC0 creature SFX #2",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_loops": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "30-cc0-sfx-loops",
+			"title": "30 CC0 SFX loops",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_rpg": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "80-CC0-RPG-SFX",
+			"title": "80 CC0 RPG SFX",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"rd_woodmetal": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "100-CC0-wood-metal-SFX",
+			"title": "100 CC0 metal and wood SFX",
+			"author": "rubberduck (opengameart.org)",
+			"licence": "CC0-1.0",
+			"notice": "Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds"
+		},
+		"vcsl": {
+			"repository": "https://github.com/sgossner/VCSL",
+			"commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+			"folder": "",
+			"title": "Versilian Community Sample Library",
+			"author": "Versilian Studios (Sam Gossner) and contributors",
+			"licence": "CC0-1.0",
+			"notice": "CC0 1.0 Universal (LICENSE)"
+		},
+		"vsco": {
+			"repository": "https://github.com/sgossner/VSCO-2-CE",
+			"commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+			"folder": "",
+			"title": "VSCO 2: Community Edition",
+			"author": "Versilian Studios (Sam Gossner, Simon Dalzell)",
+			"licence": "CC0-1.0",
+			"notice": "CC0 1.0 Universal (LICENSE). «You are permitted to use these samples for ANY purpose.» — Readme.txt"
+		},
+		"warfork": {
+			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+			"folder": "warfork-cc0/sounds",
+			"title": "Warfork: CC0 assets",
+			"author": "Team Forbidden",
+			"licence": "CC0-1.0",
+			"notice": "«The files in /cc0/ are licensed as CC0 1.0 Universal … Team Forbidden has waived all copyright» — warfork_assets_cc0.txt"
+		}
+	}
+}

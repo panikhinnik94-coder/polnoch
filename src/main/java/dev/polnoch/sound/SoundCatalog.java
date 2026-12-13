@@ -22,13 +22,16 @@ import com.google.gson.JsonParser;
 /**
  * The catalog of the mod's sounds (stage 10): {@value #PATH} in the jar, written by {@code tools/gen_sounds.py} together
  * with the sound files and {@code assets/polnoch/sounds.json}. Both sides read it: the server registers the sound events
- * with the range each is heard at and knows how long a voice line lasts; the client plays the lines and their subtitles.
+ * with the range each is heard at and knows how long a line lasts; the client plays the lines and their subtitles.
  *
  * <ul>
  * <li><b>events</b> — every sound event of the mod: how far it carries ({@code reach}, blocks; 0 — it is not in the
  *     world: music, accents, the interface) and how long its longest file plays ({@code ticks});</li>
- * <li><b>speakers</b> — who speaks: how far the voice carries and whether it comes from the one who speaks;</li>
- * <li><b>lines</b> — the voice lines: the speaker, the length of every variant, whether it has words.</li>
+ * <li><b>speakers</b> — whose a line is: how far the voice carries and whether it comes from the one who makes it;</li>
+ * <li><b>lines</b> — the lines: the speaker, how long every variant lasts, whether it has words. Nobody speaks in the
+ *     mod (the owner's playtest of 0.4.3 cut the synthesized speech): a line with words is a line of text that stays
+ *     for as long as it takes to read, marked by a short sound of its speaker ({@code sound}); a line without words is
+ *     a sound of an enemy's throat with a file for every variant.</li>
  * </ul>
  * A catalog that cannot be read is a bug of the build: the game does not start with it.
  */
@@ -53,7 +56,7 @@ public final class SoundCatalog {
 	}
 
 	/**
-	 * Who speaks a voice line.
+	 * Whose a line is.
 	 *
 	 * @param id         {@code announcer}, {@code orderly}...
 	 * @param reach      how far the voice carries, blocks; 0 — it is heard by everyone in the round wherever they are
@@ -67,24 +70,33 @@ public final class SoundCatalog {
 	}
 
 	/**
-	 * A voice line.
+	 * A line.
 	 *
 	 * @param id      {@code orderly.spotted}, {@code announcer.white_hospital.hint}
-	 * @param speaker who says it
-	 * @param ticks   how long each of its variants plays, game ticks
-	 * @param speech  whether it has words (a growl has none: no subtitle of speech)
+	 * @param speaker whose it is
+	 * @param ticks   how long each of its variants lasts, game ticks: the time it takes to read a line of text, the
+	 *                length of the file of a wordless one
+	 * @param words   whether it has words: a line of text, shown as «Speaker: words» and written to the chat (a growl
+	 *                has none: its text says what the sound means)
+	 * @param sound   for a line of text — the sound event that marks it, a carrier of its speaker ({@code air.pa});
+	 *                empty for a wordless line, which has a sound event of its own for every variant
 	 */
-	public record Line(String id, String speaker, List<Integer> ticks, boolean speech) {
+	public record Line(String id, String speaker, List<Integer> ticks, boolean words, Optional<String> sound) {
 		public int variants() {
 			return this.ticks.size();
 		}
 
-		/** The sound event of a variant, without the namespace: {@code voice.orderly.spotted.2}. */
-		public String event(int variant) {
-			return "voice." + this.id + "." + (variant + 1);
+		/** Whether every variant is a sound event of its own ({@code voice.orderly.spotted.2}), not a shared carrier. */
+		public boolean ownEvents() {
+			return this.sound.isEmpty();
 		}
 
-		/** The lang key of what a variant says. */
+		/** The sound event of a variant, without the namespace: {@code voice.orderly.spotted.2}, or the line's carrier. */
+		public String event(int variant) {
+			return this.sound.orElse("voice." + this.id + "." + (variant + 1));
+		}
+
+		/** The lang key of a variant: its words, or what its sound means. */
 		public String textKey(int variant) {
 			return "voice.polnoch." + this.id + "." + (variant + 1);
 		}
@@ -142,7 +154,13 @@ public final class SoundCatalog {
 				throw new IllegalStateException("line " + entry.getKey() + " has no variants");
 			}
 
-			newLines.put(entry.getKey(), new Line(entry.getKey(), speaker, List.copyOf(ticks), line.get("speech").getAsBoolean()));
+			Optional<String> sound = line.has("sound") ? Optional.of(line.get("sound").getAsString()) : Optional.empty();
+
+			if (sound.isPresent() && !newEvents.containsKey(sound.get())) {
+				throw new IllegalStateException("line " + entry.getKey() + " is marked by the sound '" + sound.get() + "', which is not in the catalog");
+			}
+
+			newLines.put(entry.getKey(), new Line(entry.getKey(), speaker, List.copyOf(ticks), line.get("words").getAsBoolean(), sound));
 		}
 
 		events = Collections.unmodifiableMap(newEvents);
@@ -177,5 +195,13 @@ public final class SoundCatalog {
 	/** The speaker of a line (a line without one is not in the catalog). */
 	public static Speaker speakerOf(Line line) {
 		return speakers.get(line.speaker());
+	}
+
+	/**
+	 * How long what is heard of a variant lasts, game ticks: the whole of a wordless line, only the carrier of a line
+	 * of text (the text itself stays for {@link Line#ticks}).
+	 */
+	public static int heardTicks(Line line, int variant) {
+		return line.sound().flatMap(SoundCatalog::event).map(Event::ticks).orElse(line.ticks().get(variant));
 	}
 }

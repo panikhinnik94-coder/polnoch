@@ -1,4 +1,63 @@
 {
+	"air.announcer": {
+		"sounds": [
+			{
+				"name": "polnoch:air/announcer_1"
+			},
+			{
+				"name": "polnoch:air/announcer_2"
+			},
+			{
+				"name": "polnoch:air/announcer_3"
+			}
+		],
+		"subtitle": "subtitles.polnoch.air.announcer"
+	},
+	"air.pa": {
+		"sounds": [
+			{
+				"name": "polnoch:air/pa_1",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:air/pa_2",
+				"volume": 0.8
+			},
+			{
+				"name": "polnoch:air/pa_3",
+				"volume": 0.8
+			}
+		],
+		"subtitle": "subtitles.polnoch.air.pa"
+	},
+	"air.polygon": {
+		"sounds": [
+			{
+				"name": "polnoch:air/polygon_1"
+			},
+			{
+				"name": "polnoch:air/polygon_2"
+			}
+		],
+		"subtitle": "subtitles.polnoch.air.polygon"
+	},
+	"air.shelest": {
+		"sounds": [
+			{
+				"name": "polnoch:air/shelest_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:air/shelest_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:air/shelest_3",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.air.shelest"
+	},
 	"alarm.bell": {
 		"sounds": [
 			{
@@ -7,6 +66,26 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.alarm.bell"
+	},
+	"amb.boom": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/boom_1",
+				"volume": 0.9,
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:amb/boom_2",
+				"volume": 0.9,
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:amb/boom_3",
+				"volume": 0.9,
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.boom"
 	},
 	"amb.buzz": {
 		"sounds": [
@@ -80,7 +159,7 @@
 		"sounds": [
 			{
 				"name": "polnoch:amb/phone_1",
-				"volume": 0.6,
+				"volume": 0.8,
 				"attenuation_distance": 32
 			}
 		],
@@ -122,6 +201,21 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.amb.pipe_tick"
+	},
+	"amb.scrape": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/scrape_1",
+				"volume": 0.9,
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:amb/scrape_2",
+				"volume": 0.9,
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.scrape"
 	},
 	"amb.static": {
 		"sounds": [
@@ -1265,10 +1359,9 @@
 	"item.pickup": {
 		"sounds": [
 			{
-				"name": "minecraft:entity.item.pickup",
-				"type": "event",
-				"volume": 0.35,
-				"pitch": 0.7
+				"name": "polnoch:item/pickup_1",
+				"volume": 0.9,
+				"attenuation_distance": 8
 			}
 		],
 		"subtitle": "subtitles.polnoch.item.pickup"
@@ -2735,279 +2828,6 @@
 		],
 		"subtitle": "subtitles.polnoch.use.syringe"
 	},
-	"voice.announcer.on_air.lull.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/on_air_lull_1"
-			}
-		]
-	},
-	"voice.announcer.on_air.peak.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/on_air_peak_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.alarm_speaker.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_alarm_speaker_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.downed.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_downed_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.fuses.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_fuses_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.gate.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_gate_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.hint.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_hint_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.hint_card.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_hint_card_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.keycard.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_keycard_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.scene_intro_speaker1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_scene_intro_speaker1_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.scene_intro_speaker2.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_scene_intro_speaker2_1"
-			}
-		]
-	},
-	"voice.announcer.white_block.tripwire.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_block_tripwire_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.downed.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_downed_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.files.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_files_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.fuses.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_fuses_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.gate.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_gate_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.hint.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_hint_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.hint_card.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_hint_card_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.hint_code.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_hint_code_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.hint_lab.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_hint_lab_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.hint_lift.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_hint_lift_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.hint_samples.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_hint_samples_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.keycard.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_keycard_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.lift.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_lift_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.records.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_records_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.samples.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_samples_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.scene_blackout_breakers.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_scene_blackout_breakers_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.scene_intro_speaker1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_scene_intro_speaker1_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.scene_intro_speaker2.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_scene_intro_speaker2_1"
-			}
-		]
-	},
-	"voice.announcer.white_hospital.tripwire.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_hospital_tripwire_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.alarm_speaker.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_alarm_speaker_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.downed.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_downed_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.fuses.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_fuses_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.hint.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_hint_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.keycard.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_keycard_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.record.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_record_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.scene_intro_speaker1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_scene_intro_speaker1_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.scene_intro_speaker2.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_scene_intro_speaker2_1"
-			}
-		]
-	},
-	"voice.announcer.white_wing.tripwire.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/announcer/white_wing_tripwire_1"
-			}
-		]
-	},
 	"voice.brute.alert.1": {
 		"sounds": [
 			{
@@ -3266,7 +3086,8 @@
 				"name": "polnoch:voice/orderly/alert_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.alert.1"
 	},
 	"voice.orderly.alert.2": {
 		"sounds": [
@@ -3274,7 +3095,8 @@
 				"name": "polnoch:voice/orderly/alert_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.alert.2"
 	},
 	"voice.orderly.alert.3": {
 		"sounds": [
@@ -3282,7 +3104,8 @@
 				"name": "polnoch:voice/orderly/alert_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.alert.3"
 	},
 	"voice.orderly.alert.4": {
 		"sounds": [
@@ -3290,7 +3113,8 @@
 				"name": "polnoch:voice/orderly/alert_4",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.alert.4"
 	},
 	"voice.orderly.chase.1": {
 		"sounds": [
@@ -3298,7 +3122,8 @@
 				"name": "polnoch:voice/orderly/chase_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.chase.1"
 	},
 	"voice.orderly.chase.2": {
 		"sounds": [
@@ -3306,7 +3131,8 @@
 				"name": "polnoch:voice/orderly/chase_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.chase.2"
 	},
 	"voice.orderly.chase.3": {
 		"sounds": [
@@ -3314,7 +3140,8 @@
 				"name": "polnoch:voice/orderly/chase_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.chase.3"
 	},
 	"voice.orderly.chase.4": {
 		"sounds": [
@@ -3322,7 +3149,8 @@
 				"name": "polnoch:voice/orderly/chase_4",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.chase.4"
 	},
 	"voice.orderly.found.1": {
 		"sounds": [
@@ -3330,7 +3158,8 @@
 				"name": "polnoch:voice/orderly/found_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.found.1"
 	},
 	"voice.orderly.found.2": {
 		"sounds": [
@@ -3338,7 +3167,8 @@
 				"name": "polnoch:voice/orderly/found_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.found.2"
 	},
 	"voice.orderly.give_up.1": {
 		"sounds": [
@@ -3346,7 +3176,8 @@
 				"name": "polnoch:voice/orderly/give_up_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.give_up.1"
 	},
 	"voice.orderly.give_up.2": {
 		"sounds": [
@@ -3354,7 +3185,8 @@
 				"name": "polnoch:voice/orderly/give_up_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.give_up.2"
 	},
 	"voice.orderly.give_up.3": {
 		"sounds": [
@@ -3362,7 +3194,8 @@
 				"name": "polnoch:voice/orderly/give_up_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.give_up.3"
 	},
 	"voice.orderly.grab.1": {
 		"sounds": [
@@ -3370,7 +3203,8 @@
 				"name": "polnoch:voice/orderly/grab_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.grab.1"
 	},
 	"voice.orderly.grab.2": {
 		"sounds": [
@@ -3378,7 +3212,8 @@
 				"name": "polnoch:voice/orderly/grab_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.grab.2"
 	},
 	"voice.orderly.hiding_search.1": {
 		"sounds": [
@@ -3386,7 +3221,8 @@
 				"name": "polnoch:voice/orderly/hiding_search_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.hiding_search.1"
 	},
 	"voice.orderly.hiding_search.2": {
 		"sounds": [
@@ -3394,7 +3230,8 @@
 				"name": "polnoch:voice/orderly/hiding_search_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.hiding_search.2"
 	},
 	"voice.orderly.hiding_search.3": {
 		"sounds": [
@@ -3402,7 +3239,8 @@
 				"name": "polnoch:voice/orderly/hiding_search_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.hiding_search.3"
 	},
 	"voice.orderly.idle.1": {
 		"sounds": [
@@ -3410,7 +3248,8 @@
 				"name": "polnoch:voice/orderly/idle_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.idle.1"
 	},
 	"voice.orderly.idle.2": {
 		"sounds": [
@@ -3418,7 +3257,8 @@
 				"name": "polnoch:voice/orderly/idle_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.idle.2"
 	},
 	"voice.orderly.idle.3": {
 		"sounds": [
@@ -3426,7 +3266,8 @@
 				"name": "polnoch:voice/orderly/idle_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.idle.3"
 	},
 	"voice.orderly.idle.4": {
 		"sounds": [
@@ -3434,23 +3275,8 @@
 				"name": "polnoch:voice/orderly/idle_4",
 				"attenuation_distance": 24
 			}
-		]
-	},
-	"voice.orderly.idle.5": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/orderly/idle_5",
-				"attenuation_distance": 24
-			}
-		]
-	},
-	"voice.orderly.idle.6": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/orderly/idle_6",
-				"attenuation_distance": 24
-			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.idle.4"
 	},
 	"voice.orderly.investigate.1": {
 		"sounds": [
@@ -3458,7 +3284,8 @@
 				"name": "polnoch:voice/orderly/investigate_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.investigate.1"
 	},
 	"voice.orderly.investigate.2": {
 		"sounds": [
@@ -3466,7 +3293,8 @@
 				"name": "polnoch:voice/orderly/investigate_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.investigate.2"
 	},
 	"voice.orderly.investigate.3": {
 		"sounds": [
@@ -3474,7 +3302,8 @@
 				"name": "polnoch:voice/orderly/investigate_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.investigate.3"
 	},
 	"voice.orderly.lost.1": {
 		"sounds": [
@@ -3482,7 +3311,8 @@
 				"name": "polnoch:voice/orderly/lost_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.lost.1"
 	},
 	"voice.orderly.lost.2": {
 		"sounds": [
@@ -3490,7 +3320,8 @@
 				"name": "polnoch:voice/orderly/lost_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.lost.2"
 	},
 	"voice.orderly.lost.3": {
 		"sounds": [
@@ -3498,7 +3329,8 @@
 				"name": "polnoch:voice/orderly/lost_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.lost.3"
 	},
 	"voice.orderly.roll_answer.1": {
 		"sounds": [
@@ -3506,7 +3338,8 @@
 				"name": "polnoch:voice/orderly/roll_answer_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.roll_answer.1"
 	},
 	"voice.orderly.roll_answer.2": {
 		"sounds": [
@@ -3514,7 +3347,8 @@
 				"name": "polnoch:voice/orderly/roll_answer_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.roll_answer.2"
 	},
 	"voice.orderly.roll_answer.3": {
 		"sounds": [
@@ -3522,7 +3356,8 @@
 				"name": "polnoch:voice/orderly/roll_answer_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.roll_answer.3"
 	},
 	"voice.orderly.roll_call.1": {
 		"sounds": [
@@ -3530,7 +3365,8 @@
 				"name": "polnoch:voice/orderly/roll_call_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.roll_call.1"
 	},
 	"voice.orderly.roll_call.2": {
 		"sounds": [
@@ -3538,7 +3374,8 @@
 				"name": "polnoch:voice/orderly/roll_call_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.roll_call.2"
 	},
 	"voice.orderly.roll_call.3": {
 		"sounds": [
@@ -3546,7 +3383,8 @@
 				"name": "polnoch:voice/orderly/roll_call_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.roll_call.3"
 	},
 	"voice.orderly.search.1": {
 		"sounds": [
@@ -3554,7 +3392,8 @@
 				"name": "polnoch:voice/orderly/search_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.search.1"
 	},
 	"voice.orderly.search.2": {
 		"sounds": [
@@ -3562,7 +3401,8 @@
 				"name": "polnoch:voice/orderly/search_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.search.2"
 	},
 	"voice.orderly.search.3": {
 		"sounds": [
@@ -3570,7 +3410,8 @@
 				"name": "polnoch:voice/orderly/search_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.search.3"
 	},
 	"voice.orderly.search.4": {
 		"sounds": [
@@ -3578,7 +3419,8 @@
 				"name": "polnoch:voice/orderly/search_4",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.search.4"
 	},
 	"voice.orderly.spotted.1": {
 		"sounds": [
@@ -3586,7 +3428,8 @@
 				"name": "polnoch:voice/orderly/spotted_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.spotted.1"
 	},
 	"voice.orderly.spotted.2": {
 		"sounds": [
@@ -3594,7 +3437,8 @@
 				"name": "polnoch:voice/orderly/spotted_2",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.spotted.2"
 	},
 	"voice.orderly.spotted.3": {
 		"sounds": [
@@ -3602,7 +3446,8 @@
 				"name": "polnoch:voice/orderly/spotted_3",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.spotted.3"
 	},
 	"voice.orderly.spotted.4": {
 		"sounds": [
@@ -3610,7 +3455,8 @@
 				"name": "polnoch:voice/orderly/spotted_4",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.spotted.4"
 	},
 	"voice.orderly.stunned.1": {
 		"sounds": [
@@ -3618,7 +3464,8 @@
 				"name": "polnoch:voice/orderly/stunned_1",
 				"attenuation_distance": 24
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.stunned.1"
 	},
 	"voice.orderly.stunned.2": {
 		"sounds": [
@@ -3626,56 +3473,8 @@
 				"name": "polnoch:voice/orderly/stunned_2",
 				"attenuation_distance": 24
 			}
-		]
-	},
-	"voice.pa.white_hospital.scene_announcement_1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/pa/white_hospital_scene_announcement_1_1"
-			}
-		]
-	},
-	"voice.pa.white_hospital.scene_announcement_2.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/pa/white_hospital_scene_announcement_2_1"
-			}
-		]
-	},
-	"voice.polygon.polygon_0.downed.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/polygon/polygon_0_downed_1"
-			}
-		]
-	},
-	"voice.polygon.polygon_0.hint.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/polygon/polygon_0_hint_1"
-			}
-		]
-	},
-	"voice.polygon.polygon_0.power_on.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/polygon/polygon_0_power_on_1"
-			}
-		]
-	},
-	"voice.polygon.polygon_0.scene_intro_speaker1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/polygon/polygon_0_scene_intro_speaker1_1"
-			}
-		]
-	},
-	"voice.polygon.polygon_0.scene_intro_speaker2.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/polygon/polygon_0_scene_intro_speaker2_1"
-			}
-		]
+		],
+		"subtitle": "voice.polnoch.orderly.stunned.2"
 	},
 	"voice.shelest.alert.1": {
 		"sounds": [
@@ -3683,7 +3482,8 @@
 				"name": "polnoch:voice/shelest/alert_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.alert.1"
 	},
 	"voice.shelest.alert.2": {
 		"sounds": [
@@ -3691,7 +3491,8 @@
 				"name": "polnoch:voice/shelest/alert_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.alert.2"
 	},
 	"voice.shelest.alert.3": {
 		"sounds": [
@@ -3699,7 +3500,8 @@
 				"name": "polnoch:voice/shelest/alert_3",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.alert.3"
 	},
 	"voice.shelest.breaker.1": {
 		"sounds": [
@@ -3707,7 +3509,8 @@
 				"name": "polnoch:voice/shelest/breaker_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.breaker.1"
 	},
 	"voice.shelest.breaker.2": {
 		"sounds": [
@@ -3715,7 +3518,8 @@
 				"name": "polnoch:voice/shelest/breaker_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.breaker.2"
 	},
 	"voice.shelest.chase.1": {
 		"sounds": [
@@ -3723,7 +3527,8 @@
 				"name": "polnoch:voice/shelest/chase_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.chase.1"
 	},
 	"voice.shelest.chase.2": {
 		"sounds": [
@@ -3731,7 +3536,8 @@
 				"name": "polnoch:voice/shelest/chase_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.chase.2"
 	},
 	"voice.shelest.chase.3": {
 		"sounds": [
@@ -3739,7 +3545,8 @@
 				"name": "polnoch:voice/shelest/chase_3",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.chase.3"
 	},
 	"voice.shelest.found.1": {
 		"sounds": [
@@ -3747,7 +3554,8 @@
 				"name": "polnoch:voice/shelest/found_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.found.1"
 	},
 	"voice.shelest.found.2": {
 		"sounds": [
@@ -3755,7 +3563,8 @@
 				"name": "polnoch:voice/shelest/found_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.found.2"
 	},
 	"voice.shelest.give_up.1": {
 		"sounds": [
@@ -3763,7 +3572,8 @@
 				"name": "polnoch:voice/shelest/give_up_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.give_up.1"
 	},
 	"voice.shelest.give_up.2": {
 		"sounds": [
@@ -3771,7 +3581,8 @@
 				"name": "polnoch:voice/shelest/give_up_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.give_up.2"
 	},
 	"voice.shelest.grab.1": {
 		"sounds": [
@@ -3779,7 +3590,8 @@
 				"name": "polnoch:voice/shelest/grab_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.grab.1"
 	},
 	"voice.shelest.grab.2": {
 		"sounds": [
@@ -3787,7 +3599,8 @@
 				"name": "polnoch:voice/shelest/grab_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.grab.2"
 	},
 	"voice.shelest.hiding_search.1": {
 		"sounds": [
@@ -3795,7 +3608,8 @@
 				"name": "polnoch:voice/shelest/hiding_search_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.hiding_search.1"
 	},
 	"voice.shelest.hiding_search.2": {
 		"sounds": [
@@ -3803,7 +3617,8 @@
 				"name": "polnoch:voice/shelest/hiding_search_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.hiding_search.2"
 	},
 	"voice.shelest.idle.1": {
 		"sounds": [
@@ -3811,7 +3626,8 @@
 				"name": "polnoch:voice/shelest/idle_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.idle.1"
 	},
 	"voice.shelest.idle.2": {
 		"sounds": [
@@ -3819,7 +3635,8 @@
 				"name": "polnoch:voice/shelest/idle_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.idle.2"
 	},
 	"voice.shelest.idle.3": {
 		"sounds": [
@@ -3827,7 +3644,8 @@
 				"name": "polnoch:voice/shelest/idle_3",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.idle.3"
 	},
 	"voice.shelest.idle.4": {
 		"sounds": [
@@ -3835,7 +3653,8 @@
 				"name": "polnoch:voice/shelest/idle_4",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.idle.4"
 	},
 	"voice.shelest.investigate.1": {
 		"sounds": [
@@ -3843,7 +3662,8 @@
 				"name": "polnoch:voice/shelest/investigate_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.investigate.1"
 	},
 	"voice.shelest.investigate.2": {
 		"sounds": [
@@ -3851,7 +3671,8 @@
 				"name": "polnoch:voice/shelest/investigate_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.investigate.2"
 	},
 	"voice.shelest.lost.1": {
 		"sounds": [
@@ -3859,7 +3680,8 @@
 				"name": "polnoch:voice/shelest/lost_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.lost.1"
 	},
 	"voice.shelest.lost.2": {
 		"sounds": [
@@ -3867,7 +3689,8 @@
 				"name": "polnoch:voice/shelest/lost_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.lost.2"
 	},
 	"voice.shelest.search.1": {
 		"sounds": [
@@ -3875,7 +3698,8 @@
 				"name": "polnoch:voice/shelest/search_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.search.1"
 	},
 	"voice.shelest.search.2": {
 		"sounds": [
@@ -3883,15 +3707,8 @@
 				"name": "polnoch:voice/shelest/search_2",
 				"attenuation_distance": 32
 			}
-		]
-	},
-	"voice.shelest.search.3": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/shelest/search_3",
-				"attenuation_distance": 32
-			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.search.2"
 	},
 	"voice.shelest.spotted.1": {
 		"sounds": [
@@ -3899,7 +3716,8 @@
 				"name": "polnoch:voice/shelest/spotted_1",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.spotted.1"
 	},
 	"voice.shelest.spotted.2": {
 		"sounds": [
@@ -3907,7 +3725,8 @@
 				"name": "polnoch:voice/shelest/spotted_2",
 				"attenuation_distance": 32
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.spotted.2"
 	},
 	"voice.shelest.spotted.3": {
 		"sounds": [
@@ -3915,31 +3734,8 @@
 				"name": "polnoch:voice/shelest/spotted_3",
 				"attenuation_distance": 32
 			}
-		]
-	},
-	"voice.shelest.white_hospital.scene_blackout_shelest.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/shelest/white_hospital_scene_blackout_shelest_1",
-				"attenuation_distance": 32
-			}
-		]
-	},
-	"voice.shelest.white_hospital.scene_morgue_chase_1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/shelest/white_hospital_scene_morgue_chase_1_1",
-				"attenuation_distance": 32
-			}
-		]
-	},
-	"voice.shelest.white_hospital.scene_ward_round_1.1": {
-		"sounds": [
-			{
-				"name": "polnoch:voice/shelest/white_hospital_scene_ward_round_1_1",
-				"attenuation_distance": 32
-			}
-		]
+		],
+		"subtitle": "voice.polnoch.shelest.spotted.3"
 	},
 	"voice.whisperer.steal.1": {
 		"sounds": [
@@ -3947,7 +3743,8 @@
 				"name": "polnoch:voice/whisperer/steal_1",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.steal.1"
 	},
 	"voice.whisperer.steal.2": {
 		"sounds": [
@@ -3955,7 +3752,8 @@
 				"name": "polnoch:voice/whisperer/steal_2",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.steal.2"
 	},
 	"voice.whisperer.whisper.1": {
 		"sounds": [
@@ -3963,7 +3761,8 @@
 				"name": "polnoch:voice/whisperer/whisper_1",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.whisper.1"
 	},
 	"voice.whisperer.whisper.2": {
 		"sounds": [
@@ -3971,7 +3770,8 @@
 				"name": "polnoch:voice/whisperer/whisper_2",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.whisper.2"
 	},
 	"voice.whisperer.whisper.3": {
 		"sounds": [
@@ -3979,7 +3779,8 @@
 				"name": "polnoch:voice/whisperer/whisper_3",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.whisper.3"
 	},
 	"voice.whisperer.whisper.4": {
 		"sounds": [
@@ -3987,7 +3788,8 @@
 				"name": "polnoch:voice/whisperer/whisper_4",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.whisper.4"
 	},
 	"voice.whisperer.whisper.5": {
 		"sounds": [
@@ -3995,7 +3797,8 @@
 				"name": "polnoch:voice/whisperer/whisper_5",
 				"attenuation_distance": 12
 			}
-		]
+		],
+		"subtitle": "voice.polnoch.whisperer.whisper.5"
 	},
 	"whisperer.steal": {
 		"sounds": [

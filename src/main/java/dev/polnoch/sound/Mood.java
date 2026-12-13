@@ -8,10 +8,10 @@ import java.util.Locale;
  * One mood — one layer of the music, so the state of the game is heard without looking at anything:
  *
  * <ul>
- * <li>{@link #CALM} — nobody knows about the player: the hum of the building, a slow pad;</li>
- * <li>{@link #TENSION} — an enemy is near, has heard something or has half seen the player: a held dissonance, no rhythm;</li>
- * <li>{@link #SEARCH} — they are looked for (the target is lost, hiding spots are checked): a clock ticks;</li>
- * <li>{@link #CHASE} — an enemy runs at them: drums;</li>
+ * <li>{@link #CALM} — nobody knows about the player: the hum of the building, one low string held;</li>
+ * <li>{@link #TENSION} — an enemy is near, has heard something or has half seen the player: trembling strings, no rhythm;</li>
+ * <li>{@link #SEARCH} — they are looked for (the target is lost, hiding spots are checked): a bass string struck now and then;</li>
+ * <li>{@link #CHASE} — an enemy runs at them: the bass drum and the low strings;</li>
  * <li>{@link #GRABBED} — an enemy holds them: the chase goes on, choked;</li>
  * <li>{@link #DOWNED} — they lie unconscious: everything far away and under water.</li>
  * </ul>
