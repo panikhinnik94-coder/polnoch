@@ -18,11 +18,15 @@ everything the body can do:
 
 It has no rooms (zones room_*): enemies find their way and noises spread over its blocks, as since stage 4. The
 coordinates the server tests use are constants of PolygonZero (LOCKER_X, CRATE_X, ...): keep them in step.
+
+Stage 23: it builds from the zone set "polygon" (the Institute's blocks; its floors are plain on purpose, so the
+footsteps of the server tests sound as the balance says), the same shapes in the same places; the switches, buttons,
+the lectern and the "monitors" stay vanilla (tag polnoch:map_allowed).
 """
 
 from __future__ import annotations
 
-from maplib import AIR, MapPlan
+from maplib import AIR, MapPlan, lamp_state
 
 SIZE_X, SIZE_Y, SIZE_Z = 45, 6, 31
 BARRIER_X = 24
@@ -34,13 +38,15 @@ GLASS_X, PUDDLE_X, GRATE_X = 30, 32, 34
 SIDE_DOOR_Z = 22
 STRONGBOX_X, STRONGBOX_Z = 22, 18
 
-FLOOR = "minecraft:polished_andesite"
-CORRIDOR_FLOOR = "minecraft:gray_concrete"
-CEILING = "minecraft:smooth_stone"
-WALL_LOW = "minecraft:cyan_terracotta"
-WALL_HIGH = "minecraft:white_terracotta"
-SHELF = "minecraft:spruce_planks"
-LANTERN = "minecraft:lantern[hanging=true]"
+FLOOR = "zone:floor_room"
+CORRIDOR_FLOOR = "zone:floor_corridor"
+CEILING = "zone:slab"
+WALL_LOW = "zone:paint_blue"
+WALL_HIGH = "zone:wall"
+SHELF = "zone:counter"
+TABLE = "zone:table"
+DESK = "zone:desk"
+LANTERN = lamp_state("plafond", "bright", True)
 
 
 def door(facing: str, half: str, lock: str, hinge: str = "left") -> str:
@@ -54,6 +60,7 @@ def container(name: str, facing: str) -> str:
 class PolygonZero:
     def __init__(self) -> None:
         m = MapPlan("polnoch:polygon_0", SIZE_X, SIZE_Y, SIZE_Z)
+        m.look = "polygon"
         m.floors = [("ground", 0)]
         m.height = 4
         # A test map: no rooms, no zones to chain; the counts of the roadmap and the distance of the patrols from the
@@ -125,9 +132,9 @@ class PolygonZero:
     def barrier(self) -> None:
         """A barricade 1.5 blocks high to vault over and a duct one block high to crawl under, across the corridor."""
         m = self.m
-        m.fill(BARRIER_X, 1, 14, BARRIER_X, 1, 15, "minecraft:polished_andesite")
-        m.fill(BARRIER_X, 2, 14, BARRIER_X, 2, 15, "minecraft:smooth_stone_slab[type=bottom]")
-        m.fill(BARRIER_X, 2, 16, BARRIER_X, 4, 16, "minecraft:gray_concrete")
+        m.fill(BARRIER_X, 1, 14, BARRIER_X, 1, 15, "zone:wall_concrete")
+        m.fill(BARRIER_X, 2, 14, BARRIER_X, 2, 15, "zone:step_slab")
+        m.fill(BARRIER_X, 2, 16, BARRIER_X, 4, 16, "zone:wall_concrete")
         m.zone("barrier", BARRIER_X - 1, 1, 14, BARRIER_X + 1, 4, 16)
 
     def stealth(self) -> None:
@@ -146,7 +153,7 @@ class PolygonZero:
         m.fill(GLASS_X, 1, 14, GLASS_X, 1, 16, "polnoch:broken_glass")
         m.fill(PUDDLE_X, 1, 14, PUDDLE_X, 1, 16, "polnoch:puddle")
         m.fill(GRATE_X, 0, 14, GRATE_X + 1, 0, 16, "polnoch:floor_grate")
-        m.fill(4, 1, 7, 7, 1, 7, "minecraft:red_carpet")
+        m.fill(4, 1, 7, 7, 1, 7, "zone:rug_red")
 
     def enemy_hints(self) -> None:
         """Two patrol routes, search points in every room and along the corridor, the duct forbidden (stage 4)."""
@@ -175,7 +182,7 @@ class PolygonZero:
         m.object("door_side", 11, 1, SIDE_DOOR_Z, door("west", "lower", "bolted"))
         m.set(11, 2, SIDE_DOOR_Z, door("west", "upper", "bolted"))
         # A broken pipe on the radio room's ceiling: the gas comes from here.
-        m.set(40, 4, 6, "minecraft:iron_bars")
+        m.set(40, 4, 6, "zone:bars_x")
 
     def lights(self) -> None:
         m = self.m
@@ -184,9 +191,9 @@ class PolygonZero:
         # The east half of the loading bay (the dock and the niche) has no lamp of its own: it is dark (stage 3).
         for x, z in ((5, 6), (16, 6), (27, 6), (38, 6), (5, 23), (17, 23)):
             m.set(x, 4, z, LANTERN)
-        # The exit hall is lit from the ceiling above the way out.
-        m.set(38, 5, 27, "minecraft:sea_lantern")
-        m.set(39, 5, 27, "minecraft:sea_lantern")
+        # The exit hall is lit from the ceiling above the way out: two lamps set into the slab.
+        m.set(38, 5, 27, lamp_state("panel", "bright", True))
+        m.set(39, 5, 27, lamp_state("panel", "bright", True))
 
     def spawn_room(self) -> None:
         m = self.m
@@ -194,8 +201,8 @@ class PolygonZero:
         # Benches along the west wall and a table with a "monitor".
         for z in range(3, 11):
             if z != 7:
-                m.set(1, 1, z, "minecraft:spruce_stairs[facing=west]")
-        m.set(9, 1, 2, "minecraft:spruce_planks")
+                m.set(1, 1, z, "zone:bench")
+        m.set(9, 1, 2, DESK)
         m.set(9, 2, 2, "minecraft:observer[facing=south]")
 
     def storage(self) -> None:
@@ -204,15 +211,15 @@ class PolygonZero:
         # Two shelf rows; the fuse slots are on top of them.
         m.fill(13, 1, 2, 20, 1, 2, SHELF)
         m.fill(13, 1, 9, 20, 1, 9, SHELF)
-        m.fill(13, 3, 1, 20, 3, 1, "minecraft:spruce_slab[type=top]")
+        m.fill(13, 3, 1, 20, 3, 1, "polnoch:step[type=top,waterlogged=false]")
         for x, y, z in ((13, 2, 2), (16, 2, 2), (19, 2, 2), (14, 2, 9), (17, 2, 9), (20, 2, 9)):
             m.slot("fuse", x, y, z)
         # Boxes on the floor.
-        m.set(12, 1, 12, "minecraft:spruce_log")
-        m.set(12, 1, 11, "minecraft:spruce_log")
-        m.set(12, 2, 12, "minecraft:spruce_log")
+        m.set(12, 1, 12, "zone:drum")
+        m.set(12, 1, 11, "zone:drum")
+        m.set(12, 2, 12, "zone:drum")
         # Crates stacked two high in the south-east corner, a ladder up their west side; a fuse and a key card may lie on top.
-        m.fill(19, 1, 11, 21, 2, 12, "minecraft:barrel[facing=up]")
+        m.fill(19, 1, 11, 21, 2, 12, "zone:drum")
         m.set(18, 1, 12, "minecraft:ladder[facing=west]")
         m.set(18, 2, 12, "minecraft:ladder[facing=west]")
         m.slot("fuse", 20, 3, 11)
@@ -220,33 +227,34 @@ class PolygonZero:
 
     def switchboard(self) -> None:
         m = self.m
-        # Fuse box on the north wall and the main switch next to it (waxed copper: it must not change by itself).
-        m.object("fuse_box", 26, 2, 1, "minecraft:waxed_copper_bulb[lit=false]")
+        # Fuse box on the north wall (its signal lamp) and the main switch next to it.
+        m.object("fuse_box", 26, 2, 1, "zone:signal_lamp")
         m.object("switch", 29, 2, 1, "minecraft:lever[face=wall,facing=south,powered=false]")
         # Cabinets along the wall.
-        m.fill(23, 1, 1, 24, 3, 1, "minecraft:iron_block")
-        m.fill(31, 1, 1, 32, 3, 1, "minecraft:iron_block")
-        m.set(27, 1, 1, "minecraft:iron_bars")
+        for x in (23, 24, 31, 32):
+            m.fill(x, 1, 1, x, 2, 1, "zone:cabinet")
+            m.set(x, 3, 1, "zone:wall_plaster")
+        m.set(27, 1, 1, "zone:bars_x")
         # Work table with a fuse slot and a key card slot.
-        m.set(24, 1, 10, SHELF)
-        m.set(25, 1, 10, SHELF)
+        m.set(24, 1, 10, TABLE)
+        m.set(25, 1, 10, TABLE)
         m.slot("fuse", 24, 2, 10)
         m.slot("keycard", 25, 2, 10)
         # A broken panel with bare wires on the east wall: touching it gives a shock (the trial's script).
-        m.set(32, 3, 6, "minecraft:red_concrete")
+        m.set(32, 3, 6, "polnoch:code_plate[color=red]")
         m.object("shock_panel", 32, 2, 6, "minecraft:observer[facing=west]", "trial.polnoch.polygon_0.object.shock_panel")
 
     def radio_room(self) -> None:
         m = self.m
         m.zone("radio", 36, 1, 4, 41, 4, 9)
-        m.fill(36, 0, 4, 41, 0, 9, "minecraft:orange_concrete")
+        m.fill(36, 0, 4, 41, 0, 9, "polnoch:linoleum[color=brown,wear=intact]")
         # Radio desk with "equipment".
-        m.fill(37, 1, 1, 41, 1, 1, SHELF)
+        m.fill(37, 1, 1, 41, 1, 1, DESK)
         m.set(37, 2, 1, "minecraft:jukebox")
         m.set(38, 2, 1, "minecraft:note_block")
         m.set(40, 2, 1, "minecraft:note_block")
         m.set(41, 2, 1, "minecraft:observer[facing=south]")
-        m.set(39, 2, 1, "minecraft:spruce_trapdoor[facing=south,half=bottom]")
+        m.set(39, 2, 1, "minecraft:observer[facing=south]")
         # Side tables with a fuse slot and a key card slot.
         m.set(42, 1, 11, SHELF)
         m.slot("fuse", 42, 2, 11)
@@ -257,7 +265,7 @@ class PolygonZero:
         m = self.m
         # Four coloured buttons on the south wall; the colour plates are in the wall above them.
         colours = ("red", "green", "blue", "yellow")
-        plates = ("minecraft:red_concrete", "minecraft:lime_concrete", "minecraft:blue_concrete", "minecraft:yellow_concrete")
+        plates = tuple(f"polnoch:code_plate[color={colour}]" for colour in colours)
         for i, colour in enumerate(colours):
             x = 3 + i * 2
             m.set(x, 3, SIZE_Z - 1, plates[i])
@@ -266,20 +274,20 @@ class PolygonZero:
         # The note with the code lies on a lectern in the middle of the room.
         m.object("note", 5, 1, 23, "minecraft:lectern[facing=south]")
         # Desk with "monitors" along the west wall.
-        m.fill(1, 1, 19, 1, 1, 21, SHELF)
+        m.fill(1, 1, 19, 1, 1, 21, DESK)
         m.set(1, 2, 19, "minecraft:observer[facing=east]")
         m.set(1, 2, 21, "minecraft:observer[facing=east]")
 
     def loading_bay(self) -> None:
         m = self.m
-        m.object("crate", 14, 1, 26, "minecraft:barrel[facing=up]")
+        m.object("crate", 14, 1, 26, "zone:drum")
         m.zone("dock", 28, 1, 20, 31, 4, 27)
-        m.fill(28, 0, 20, 31, 0, 27, "minecraft:yellow_concrete")
-        # Stacks of logs: obstacles to carry the crate around.
-        m.fill(19, 1, 20, 20, 2, 21, "minecraft:stripped_spruce_log")
-        m.fill(23, 1, 25, 24, 1, 28, "minecraft:stripped_spruce_log")
-        m.set(23, 2, 26, "minecraft:stripped_spruce_log")
-        m.fill(12, 1, 28, 13, 3, 29, "minecraft:stripped_spruce_log")
+        m.fill(28, 0, 20, 31, 0, 27, "zone:floor_corridor")
+        # Stacks of drums: obstacles to carry the crate around.
+        m.fill(19, 1, 20, 20, 2, 21, "zone:drum")
+        m.fill(23, 1, 25, 24, 1, 28, "zone:drum")
+        m.set(23, 2, 26, "zone:drum")
+        m.fill(12, 1, 28, 13, 3, 29, "zone:drum")
 
     def exit_hall(self) -> None:
         m = self.m
@@ -288,7 +296,7 @@ class PolygonZero:
             m.object(name, x, 1, 17, door("south", "lower", "sealed", hinge))
             m.set(x, 2, 17, door("south", "upper", "sealed", hinge))
         m.zone("exit", 35, 1, 25, 42, 4, 29)
-        m.fill(35, 0, 25, 42, 0, 29, "minecraft:lime_concrete")
+        m.fill(35, 0, 25, 42, 0, 29, "polnoch:floor_tile[wear=intact]")
 
 
 def build_polygon_0() -> MapPlan:

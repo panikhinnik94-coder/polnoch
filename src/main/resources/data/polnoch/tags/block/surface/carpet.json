@@ -1,6 +1,7 @@
 {
 	"values": [
 		"#minecraft:wool_carpets",
-		"#minecraft:wool"
+		"#minecraft:wool",
+		"polnoch:rug"
 	]
 }

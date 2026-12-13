@@ -568,6 +568,22 @@
 			"reach": 11.5,
 			"ticks": 6
 		},
+		"step.linoleum": {
+			"reach": 16.0,
+			"ticks": 7
+		},
+		"step.linoleum.run": {
+			"reach": 12.8,
+			"ticks": 7
+		},
+		"step.linoleum.sneak": {
+			"reach": 4.0,
+			"ticks": 7
+		},
+		"step.linoleum.walk": {
+			"reach": 8.0,
+			"ticks": 7
+		},
 		"step.metal": {
 			"reach": 16.0,
 			"ticks": 8
@@ -615,6 +631,22 @@
 		"step.shards.walk": {
 			"reach": 14.0,
 			"ticks": 7
+		},
+		"step.tile": {
+			"reach": 16.0,
+			"ticks": 8
+		},
+		"step.tile.run": {
+			"reach": 17.92,
+			"ticks": 8
+		},
+		"step.tile.sneak": {
+			"reach": 5.6000000000000005,
+			"ticks": 8
+		},
+		"step.tile.walk": {
+			"reach": 11.200000000000001,
+			"ticks": 8
 		},
 		"step.water": {
 			"reach": 16.0,

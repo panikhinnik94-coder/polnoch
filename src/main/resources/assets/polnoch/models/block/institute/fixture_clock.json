@@ -1,0 +1,67 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/fixture_clock",
+		"f": "polnoch:block/institute/fixture_clock"
+	},
+	"elements": [
+		{
+			"from": [
+				1,
+				1,
+				15
+			],
+			"to": [
+				15,
+				15,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						1,
+						15,
+						15
+					],
+					"texture": "#f"
+				},
+				"up": {
+					"uv": [
+						1,
+						1,
+						15,
+						2
+					],
+					"texture": "#f"
+				},
+				"down": {
+					"uv": [
+						1,
+						14,
+						15,
+						15
+					],
+					"texture": "#f"
+				},
+				"east": {
+					"uv": [
+						1,
+						1,
+						2,
+						15
+					],
+					"texture": "#f"
+				},
+				"west": {
+					"uv": [
+						14,
+						1,
+						15,
+						15
+					],
+					"texture": "#f"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,94 @@
+{
+	"variants": {
+		"wear=intact": [
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_1",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_2",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_3"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_intact_3",
+				"y": 180
+			}
+		],
+		"wear=worn": [
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_1",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_2",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_3"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_worn_3",
+				"y": 180
+			}
+		],
+		"wear=ruined": [
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_1",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_2",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_3"
+			},
+			{
+				"model": "polnoch:block/institute/concrete_floor_ruined_3",
+				"y": 180
+			}
+		]
+	}
+}

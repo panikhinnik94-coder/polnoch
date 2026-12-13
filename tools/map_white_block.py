@@ -39,22 +39,24 @@ SX, SY, SZ = 106, 11, 68
 # The wall between the zones A and B of the ground floor.
 ZONE_WALL_X = 45
 # The low band of the walls tells the zones apart.
-BAND = {"a": "minecraft:cyan_terracotta", "b": "minecraft:yellow_terracotta", "c": "minecraft:light_gray_terracotta"}
-QUARTZ = "minecraft:smooth_quartz"
-SCREEN = "minecraft:white_wool"
-PARTITION = "minecraft:white_concrete"
-POST = "minecraft:stripped_spruce_log"
-BARREL = "minecraft:barrel[facing=up,open=false]"
-BARS_X = "minecraft:iron_bars[east=true,west=true]"
-BARS_Z = "minecraft:iron_bars[north=true,south=true]"
+# Stage 23: the paint of each zone at the foot of its walls (tools/dress.py carries it up the wall), and the furniture
+# of the zone set.
+BAND = {"a": "zone:paint_green", "b": "zone:paint_ochre", "c": "zone:paint_blue"}
+QUARTZ = "zone:operating_table"
+SCREEN = "zone:screen"
+PARTITION = "zone:partition"
+POST = "zone:post"
+BARREL = "zone:drum"
+BARS_X = "zone:bars_x"
+BARS_Z = "zone:bars_z"
 
 # Furniture by its letter: (block, how many blocks high).
 SOLID = {
     "T": (TABLE, 1), "D": (DESK, 1), "K": (COUNTER, 1), "Q": (QUARTZ, 1), "G": (BARREL, 1), "H": (SHELF, 2), "I": (CABINET, 2),
     "W": (PARTITION, 2), "U": (SCREEN, 2), "P": (POST, 2), "J": (BARREL, 2),
 }
-FLOOR = {"b": BENCH, "~": "polnoch:puddle", "x": "polnoch:broken_glass", "c": "minecraft:cauldron", "1": "minecraft:red_carpet",
-         "2": "minecraft:green_carpet", "3": "minecraft:gray_carpet"}
+FLOOR = {"b": BENCH, "~": "polnoch:puddle", "x": "polnoch:broken_glass", "c": "zone:bucket", "1": "zone:rug_red",
+         "2": "zone:rug_green", "3": "zone:rug_gray"}
 SLOTS = {"f": ("fuse", TABLE), "k": ("keycard", DESK), "r": ("record", CABINET)}
 BOXES = {"S": ("supply_box", 1), "N": ("nightstand", 1), "M": ("medicine_cabinet", 2), "X": ("strongbox", 1)}
 # What may lie where a door opens or a duct comes out.
@@ -350,12 +352,13 @@ class WhiteBlock:
         x, z = at(8, 0)
         self.niches += 1
         m.zone(f"niche_{self.niches}", x, G1 + 1, z, x, G1 + 2, z)
-        # Night lights, on both levels: over the strip and over the lobby.
+        # Night lights, on both levels: over the strip and over the lobby (stage 23: dim, not faint — a stairwell reads as
+        # one from its landing, while the flights go up into the dark).
         for base in (G1, G2):
             x, z = at(1, 6)
             self.night_light(x, base + H, z)
             x, z = at(5, 11)
-            self.night_light(x, base + H, z, sort="oxidized_")
+            self.night_light(x, base + H, z)
             self.points(base, at(1, 2), at(1, 10), at(5, 11), at(5, 1))
 
     def wall_column(self, x: int, z: int) -> None:
@@ -389,7 +392,7 @@ class WhiteBlock:
         b = G1
 
         # --- The way out: a vestibule behind two sealed doors, a lamp between them.
-        self.room("vestibule", b, 1, 30, 4, 36, "Тамбур", "Vestibule", "minecraft:lime_concrete")
+        self.room("vestibule", b, 1, 30, 4, 36, "Тамбур", "Vestibule", TILE)
         m.zone("exit", 1, b + 1, 30, 4, b + H, 36)
 
         # --- «Приёмный покой»: the hall the subjects are brought into, two floors high, a gallery of the upper floor
@@ -403,7 +406,7 @@ class WhiteBlock:
                     m.set(x, b, z, TILE)
         for z, hinge, name in ((32, "left", "exit_door_left"), (34, "right", "exit_door_right")):
             self.door(b, 5, z, "east", "sealed", hinge, name)
-        m.object("exit_lamp", 5, b + 3, 33, bulb("", False))
+        m.object("exit_lamp", 5, b + 3, 33, "zone:signal_lamp")
         for x, z in ((8, 32), (8, 34), (7, 33), (9, 33)):
             m.spawns.append([x, b + 1, z, -90.0])
             self.keep_free.add((x, b, z))
@@ -519,7 +522,7 @@ class WhiteBlock:
         # The gate of the main corridor: the script opens it when the power comes on; a lamp between its leaves.
         for z, hinge, name in ((32, "left", "gate_north"), (34, "right", "gate_south")):
             self.door(G1, ZONE_WALL_X, z, "east", "sealed", hinge, name)
-        m.object("lamp_gate", ZONE_WALL_X, G1 + 3, 33, bulb("exposed_", False))
+        m.object("lamp_gate", ZONE_WALL_X, G1 + 3, 33, "zone:signal_lamp")
         m.powered.add((ZONE_WALL_X, G1 + 3, 33))
         # The way up: stairwell B behind a card reader. The key card lies somewhere in zone B.
         self.door(G1, 95, 33, "east", "keycard", name="door_stairs")
@@ -623,7 +626,7 @@ class WhiteBlock:
                      points=((40, 21), (40, 26)),
                      lamps=[])
         m.set(44, b + 1, 23, CABINET)
-        m.object("fuse_box", 44, b + 2, 23, bulb("", False))
+        m.object("fuse_box", 44, b + 2, 23, "zone:signal_lamp")
         m.set(44, b + 1, 24, CABINET)
         m.object("switch", 44, b + 2, 24, "minecraft:lever[face=wall,facing=west,powered=false]")
         self.night_light(40, b + H, 24, sort="oxidized_")
@@ -857,8 +860,8 @@ class WhiteBlock:
                      points=((27, 3), (35, 7), (43, 3), (32, 11), (38, 15), (27, 17), (43, 21), (35, 25), (29, 28), (41, 28)),
                      lamps=[(31, 7), (39, 7), (35, 16), (31, 25), (39, 25)])
         for index, (x, z) in enumerate(((30, 11), (40, 11), (30, 21), (40, 21)), start=1):
-            m.object(f"alarm_lamp_{index}", x, b + H, z, "minecraft:redstone_lamp[lit=false]")
-        m.object("alarm", 35, b + H, 27, "minecraft:note_block")
+            m.object(f"alarm_lamp_{index}", x, b + H, z, "zone:alarm_lamp")
+        m.object("alarm", 35, b + H, 27, "zone:alarm_lamp")
         self.furnish("preop",
                      north="50:KK 53:KK 56:KK 59:M 61:KK 64:KK 67:KK 70:L",
                      south="50:L 60:C 70:N",

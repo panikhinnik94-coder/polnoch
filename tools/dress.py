@@ -1,0 +1,783 @@
+"""Dresses a map plan in the look of its zone (stage 23).
+
+A plan (tools/map_*.py) lays out walls, floors, doors and furniture from the roles of its zone set; this pass makes
+the rooms look lived in and left in a hurry, by rules, the same on every run (all randomness is a hash of the cell and
+the map's id):
+
+* walls — each block of a painted wall gets its part (low with the baseboard, band with the border line at 1.5 m,
+  high whitewash) from its height over the floor, and the paint of the zone from the foot of its column;
+* wear — walls and floors are intact, worn or ruined in patches (a smooth noise, not single blocks): dirtier by the
+  doors, more in the rooms whose finish says so (the morgue, the operating block, the basement);
+* finishes — a room is painted, tiled to the ceiling or to 2 m, plastered or bare concrete: anything but paint is a
+  cladding of plates on the inside of its walls (a wall block is shared by two rooms; the corridor keeps its paint);
+* ceilings — corridors and offices get a suspended ceiling one block under the slab, its lamps drop into the grid, and
+  a few panels have fallen out (a dark gap, plaster on the floor under it);
+* lamps — fluorescent tubes along the room, milk-glass plafonds, lamps of the grid; a lamp set in a wall is a signal lamp;
+* details — windows painted over or boarded up in the outer walls, radiators under them, pipes, grilles, switches by
+  the doors, a clock stopped at midnight, signs with the names of rooms, posters of the Institute;
+* marks — dirt by the doors, drag marks towards the morgue, papers in the offices, damp in the wet rooms, rust running
+  down the walls, cracks.
+
+Nothing here changes how the map plays: what it adds stops nobody (marks, plates, panels, lamps under the ceiling),
+except radiators, which stand only where nothing of the plan is (no spawn, route, search point, door front or hiding
+spot front). Slots, tripwire places, objects, vents and the cells the plan keeps (`MapPlan.undressed`) are never touched.
+tools/maplib.validate runs on the dressed plan.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+from dataclasses import dataclass, field
+
+from maplib import DIRS, AIR, MapPlan, kind, split, zone_set
+from gen_env_textures import SIGNS, sign_blocks
+
+# --- Finishes ------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Finish:
+    walls: str = "paint"          # paint | tile | tile_low | plaster | concrete
+    floor: str | None = None      # a role of the zone set (floor_wood...) or None: as the plan laid it
+    ceiling: str = "plain"        # plain | grid
+    lamp: str = "plafond"         # tube | plafond (in a grid: panel)
+    wear: float = 1.0             # 1 — as the zone set says; more — worn, ruined
+    extras: frozenset = frozenset()  # windows, radiators, pipes, damp, drag, papers, posters, clock, stains, vent
+    sign: str | None = None       # the sign beside its doors on the corridor side (gen_env_textures.SIGNS)
+
+
+def F(walls="paint", floor=None, ceiling="plain", lamp="plafond", wear=1.0, extras="", sign=None) -> Finish:
+    return Finish(walls, floor, ceiling, lamp, wear, frozenset(extras.split()), sign)
+
+
+# By the room's name, first match wins (fnmatch). The rooms of the corpus and the hospital, the wing and the annex.
+FINISHES: list[tuple[str, Finish]] = [
+    ("corridor_morgue", F("concrete", "floor_concrete", lamp="tube", wear=2.0, extras="pipes drag damp stains")),
+    ("freight_tunnel", F("concrete", "floor_concrete", lamp="tube", wear=2.2, extras="pipes drag damp")),
+    ("wing_corridor_lower", F("concrete", "floor_concrete", lamp="tube", wear=1.8, extras="pipes drag")),
+    ("wing_passage_*", F("plaster", None, lamp="tube", wear=1.6, extras="pipes")),
+    ("corridor_lab", F("paint", "floor_corridor", "grid", wear=1.1, extras="")),
+    ("corridor*", F("paint", "floor_corridor", "grid", wear=1.2, extras="")),
+    ("gallery", F("paint", "floor_corridor", lamp="plafond", wear=1.3, extras="posters")),
+    ("hall", F("paint", "floor_corridor", lamp="plafond", wear=1.2, extras="posters clock stains")),
+    ("reception", F("paint", "floor_corridor", lamp="plafond", wear=1.3, extras="posters clock stains", sign="reception")),
+    ("vestibule", F("tile_low", "floor_tile", lamp="plafond", wear=1.6, extras="stains")),
+    ("cloakroom", F("paint", "floor_room", lamp="tube", wear=1.3, extras="windows radiators")),
+    ("decontamination", F("tile", "floor_tile", lamp="tube", wear=1.8, extras="damp stains")),
+    ("showers*", F("tile", "floor_tile", lamp="tube", wear=1.9, extras="damp pipes")),
+    ("washroom*", F("tile", "floor_tile", lamp="tube", wear=1.8, extras="damp")),
+    ("lavatory*", F("tile", "floor_tile", lamp="tube", wear=2.0, extras="damp stains")),
+    ("exam*", F("tile_low", "floor_room", lamp="plafond", wear=1.1, extras="windows radiators")),
+    ("registry", F("paint", None, "grid", wear=1.1, extras="papers", sign="registry")),
+    ("duty*", F("paint", None, "grid", wear=1.1, extras="papers")),
+    ("ward*", F("paint", "floor_wood", lamp="plafond", wear=1.35, extras="windows radiators clock stains posters", sign="ward")),
+    ("canteen*", F("paint", "floor_room", lamp="plafond", wear=1.3, extras="posters clock stains")),
+    ("kitchen*", F("tile_low", "floor_tile", lamp="tube", wear=1.7, extras="pipes stains")),
+    ("pantry", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="")),
+    ("laundry", F("tile_low", "floor_tile", lamp="tube", wear=1.8, extras="pipes damp")),
+    ("procedure", F("tile_low", "floor_tile", lamp="tube", wear=1.3, extras="stains", sign="procedure")),
+    ("dressing", F("tile_low", "floor_tile", lamp="tube", wear=1.3, extras="stains", sign="procedure")),
+    ("nurse*", F("paint", None, lamp="plafond", wear=1.1, extras="papers clock", sign="nurses")),
+    ("doctors", F("paint", None, "grid", wear=1.1, extras="papers", sign="doctors")),
+    ("surgeons", F("paint", None, "grid", wear=1.1, extras="papers", sign="doctors")),
+    ("head_office", F("paint", None, "grid", wear=1.0, extras="papers clock", sign="head")),
+    ("isolation", F("tile_low", "floor_room", lamp="plafond", wear=1.6, extras="stains windows")),
+    ("lounge*", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
+    ("supplies", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="windows", sign="staff")),
+    ("utility", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="staff")),
+    ("store", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="", sign="staff")),
+    ("storage*", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="")),
+    ("depot*", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="")),
+    ("equipment", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="", sign="staff")),
+    ("linen*", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="", sign="staff")),
+    ("closet", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="staff")),
+    ("drug_store", F("plaster", "floor_room", lamp="tube", wear=1.3, extras="")),
+    ("switchboard", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="no_entry")),
+    ("stairs*", F("paint", None, lamp="plafond", wear=1.3, extras="")),
+    ("lift*", F("paint", "floor_metal", lamp="plafond", wear=1.4, extras="")),
+    ("operating*", F("tile", "floor_corridor", lamp="tube", wear=2.3, extras="stains", sign="operating")),
+    ("preop", F("tile_low", "floor_corridor", lamp="tube", wear=1.6, extras="windows")),
+    ("icu", F("paint", "floor_room", lamp="tube", wear=1.4, extras="windows radiators stains")),
+    ("laboratory", F("tile_low", "floor_room", lamp="tube", wear=1.3, extras="")),
+    ("pharmacy*", F("tile_low", "floor_room", lamp="tube", wear=1.2, extras="")),
+    ("archive", F("plaster", "floor_wood", lamp="tube", wear=1.4, extras="papers", sign="archive")),
+    ("security", F("paint", None, "grid", wear=1.2, extras="windows papers")),
+    ("dispatch", F("paint", None, "grid", wear=1.1, extras="papers clock")),
+    ("staff_room", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
+    ("office*", F("paint", None, "grid", wear=1.1, extras="papers")),
+    ("autopsy", F("tile", "floor_tile", lamp="tube", wear=2.2, extras="damp stains drag", sign="morgue")),
+    ("morgue", F("tile", "floor_tile", lamp="tube", wear=2.4, extras="damp stains drag", sign="cold")),
+    ("morgue_office", F("paint", None, lamp="plafond", wear=1.6, extras="papers")),
+    ("morgue_store", F("concrete", "floor_concrete", lamp="tube", wear=2.0, extras="pipes damp")),
+    ("morgue_receiving", F("tile_low", "floor_concrete", lamp="tube", wear=2.0, extras="drag damp stains")),
+    ("freight_gate", F("concrete", "floor_concrete", lamp="tube", wear=2.2, extras="damp")),
+    ("lab", F("tile_low", "floor_tile", lamp="tube", wear=1.2, extras="", sign="lab")),
+    ("lab_office", F("paint", None, "grid", wear=1.1, extras="papers")),
+    ("lab_wash", F("tile", "floor_tile", lamp="tube", wear=1.7, extras="damp")),
+    ("cold_store", F("tile", "floor_tile", lamp="tube", wear=1.6, extras="", sign="cold")),
+    ("lab_boxes", F("tile", "floor_room", lamp="tube", wear=1.3, extras="")),
+    ("lab_electrical", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="no_entry")),
+    ("lab_staff", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
+    ("operating", F("tile", "floor_corridor", lamp="tube", wear=2.2, extras="stains", sign="operating")),
+]
+DEFAULT = F()
+
+
+def finish_of(plan: MapPlan, room: str | None) -> Finish:
+    if room is None:
+        return DEFAULT
+    own = plan.finishes.get(room)
+    if own is not None:
+        return dict(FINISHES)[own] if own in dict(FINISHES) else DEFAULT
+    for pattern, finish in FINISHES:
+        if fnmatch.fnmatchcase(room, pattern):
+            return finish
+    return DEFAULT
+
+
+# --- Determinism -----------------------------------------------------------------------------------------------------
+
+def _mix(value: int) -> int:
+    value &= 0xFFFFFFFF
+    value ^= value >> 16
+    value = (value * 0x7FEB352D) & 0xFFFFFFFF
+    value ^= value >> 15
+    value = (value * 0x846CA68B) & 0xFFFFFFFF
+    value ^= value >> 16
+    return value
+
+
+class Dice:
+    """A hash of a cell and a purpose: the same answer on every run for the same map."""
+
+    def __init__(self, seed: str) -> None:
+        value = 0x811C9DC5
+        for char in seed.encode("utf-8"):
+            value = ((value ^ char) * 0x01000193) & 0xFFFFFFFF
+        self.seed = value
+
+    def roll(self, purpose: int, x: int, y: int, z: int) -> int:
+        """0..65535."""
+        return _mix(self.seed ^ _mix(purpose * 0x9E3779B1 + x * 0x85EBCA77 + y * 0xC2B2AE3D + z * 0x27D4EB2F)) & 0xFFFF
+
+    def chance(self, purpose: int, x: int, y: int, z: int, p: float) -> bool:
+        return self.roll(purpose, x, y, z) < int(p * 65536)
+
+    def smooth(self, purpose: int, x: int, y: int, z: int, cell: int = 3) -> float:
+        """A smooth noise 0..1 over a lattice of `cell` blocks (patches of wear, not single blocks)."""
+        gx, fx = divmod(x, cell)
+        gy, fy = divmod(y, 2)
+        gz, fz = divmod(z, cell)
+        total = 0.0
+        for dx in (0, 1):
+            wx = fx / cell if dx else 1 - fx / cell
+            for dy in (0, 1):
+                wy = fy / 2 if dy else 1 - fy / 2
+                for dz in (0, 1):
+                    wz = fz / cell if dz else 1 - fz / cell
+                    total += wx * wy * wz * (self.roll(purpose, gx + dx, gy + dy, gz + dz) / 65535.0)
+        return total
+
+
+# --- Block states ------------------------------------------------------------------------------------------------------
+
+def state(path: str, **props) -> str:
+    if not props:
+        return f"polnoch:{path}"
+    return f"polnoch:{path}[" + ",".join(f"{key}={value}" for key, value in sorted(props.items())) + "]"
+
+
+def with_props(current: str, **changes) -> str:
+    namespace, path, props = split(current)
+    merged = dict(props)
+    merged.update({key: str(value) for key, value in changes.items()})
+    return f"{namespace}:{path}[" + ",".join(f"{key}={value}" for key, value in sorted(merged.items())) + "]" if merged else f"{namespace}:{path}"
+
+
+OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
+CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
+COUNTER = {value: key for key, value in CLOCKWISE.items()}
+WALLS = {"painted_wall", "tiled_wall", "plaster_wall", "concrete_wall"}
+FLOORS = {"linoleum", "floor_tile", "terrazzo", "concrete_floor", "steel_floor"}
+CLADDING = {"tile": "tile", "tile_low": "tile", "plaster": "plaster", "concrete": "concrete"}
+
+# Purposes of the dice.
+WEAR, FLOOR_WEAR, HOLE, PANEL_WEAR, WINDOW, BOARDED, RADIATOR, SWITCH, DIRT, STAIN, PAPER, DAMP, DRIP, CRACK, DEBRIS, POSTER, CLAD = range(17)
+
+
+@dataclass
+class Context:
+    plan: MapPlan
+    dice: Dice
+    wear_base: dict
+    floor_ys: list[int] = field(default_factory=list)
+    room_at: dict = field(default_factory=dict)
+    rect_of: dict = field(default_factory=dict)
+    doors: list = field(default_factory=list)
+    keep: set = field(default_factory=set)      # never touched
+    no_solid: set = field(default_factory=set)  # nothing that blocks a body
+    near_door: set = field(default_factory=set)
+    grid_rooms: set = field(default_factory=set)
+    holes: list = field(default_factory=list)
+
+    def base_of(self, y: int) -> int:
+        below = [f for f in self.floor_ys if f < y]
+        return below[-1] if below else -1
+
+    def free(self, pos: tuple[int, int, int], solid: bool = False) -> bool:
+        if pos in self.keep or (solid and pos in self.no_solid):
+            return False
+        return self.plan.inside(*pos) and self.plan.get(*pos) == AIR
+
+    def put(self, pos: tuple[int, int, int], block: str) -> None:
+        self.plan.cells[pos] = block
+
+    def wall_at(self, pos: tuple[int, int, int]) -> bool:
+        namespace, path, _ = split(self.plan.get(*pos))
+        return namespace == "polnoch" and path in WALLS
+
+    def finish(self, room: str | None) -> Finish:
+        return finish_of(self.plan, room)
+
+
+def context(plan: MapPlan) -> Context:
+    zone = zone_set(plan.look)
+    ctx = Context(plan, Dice(plan.id), zone.get("wear", {}))
+    ctx.floor_ys = sorted({y for _, y in plan.floors} | {0})
+    height = plan.height
+    for name, (base, x1, z1, x2, z2) in plan.rooms.items():
+        ctx.rect_of[name] = (base, x1, z1, x2, z2)
+        for y in range(base + 1, base + height + 1):
+            for x in range(x1, x2 + 1):
+                for z in range(z1, z2 + 1):
+                    ctx.room_at[(x, y, z)] = name
+    for pos, block in plan.cells.items():
+        namespace, path, props = split(block)
+        if namespace == "polnoch" and path == "door":
+            ctx.keep.add(pos)
+            if props.get("half") == "lower":
+                ctx.doors.append((pos, props["facing"]))
+    for pos, facing in ctx.doors:
+        x, y, z = pos
+        fx, fz = DIRS[facing]
+        for side in (1, -1):
+            front = (x + fx * side, y, z + fz * side)
+            ctx.no_solid.add(front)
+            ctx.no_solid.add((front[0], y + 1, front[2]))
+        for dx in range(-2, 3):
+            for dz in range(-2, 3):
+                for dy in range(0, 4):
+                    ctx.near_door.add((x + dx, y + dy, z + dz))
+    # What the plan's systems need as it is.
+    for group in plan.slots.values():
+        for slot in group:
+            ctx.keep.add(tuple(slot))
+    for line in plan.tripwires:
+        for cell in line:
+            ctx.keep.add(tuple(cell))
+    for entry in plan.objects.values():
+        ctx.keep.add(tuple(entry["pos"]))
+    for vent in plan.vents:
+        ctx.keep.add(tuple(vent))
+        x, y, z = vent
+        for dx, dz in DIRS.values():
+            ctx.no_solid.add((x + dx, y, z + dz))
+    for box in plan.forbidden.values():
+        for x in range(box[0], box[3] + 1):
+            for y in range(box[1], box[4] + 1):
+                for z in range(box[2], box[5] + 1):
+                    ctx.keep.add((x, y, z))
+    ctx.keep |= plan.undressed
+    for spawn in plan.spawns:
+        ctx.no_solid.add(tuple(spawn[:3]))
+    for points in plan.routes.values():
+        for point in points:
+            ctx.no_solid.add(tuple(point))
+    for point in plan.search_points:
+        ctx.no_solid.add(tuple(point))
+    for name, box in plan.zones.items():
+        if name.startswith("niche") or name == "exit" or name.startswith("trigger"):
+            for x in range(box[0], box[3] + 1):
+                for y in range(box[1], box[4] + 1):
+                    for z in range(box[2], box[5] + 1):
+                        ctx.no_solid.add((x, y, z))
+    for (x, y, z), block in plan.cells.items():
+        namespace, path, props = split(block)
+        if namespace == "polnoch" and path in ("locker", "crate", "cot") and "facing" in props:
+            dx, dz = DIRS[props["facing"]]
+            ctx.no_solid.add((x + dx, y, z + dz))
+            ctx.no_solid.add((x + dx, y + 1, z + dz))
+    return ctx
+
+
+def wear_name(ctx: Context, score: float, factor: float) -> str:
+    worn = min(0.85, ctx.wear_base.get("worn", 0.34) * factor)
+    ruined = min(0.5, ctx.wear_base.get("ruined", 0.07) * factor * factor)
+    if score < ruined:
+        return "ruined"
+    if score < ruined + worn:
+        return "worn"
+    return "intact"
+
+
+def neighbour_rooms(ctx: Context, pos: tuple[int, int, int]) -> list[str]:
+    x, y, z = pos
+    rooms = []
+    for dx, dz in DIRS.values():
+        room = ctx.room_at.get((x + dx, y, z + dz))
+        if room is not None and room not in rooms:
+            rooms.append(room)
+    return rooms
+
+
+# --- The passes -----------------------------------------------------------------------------------------------------------
+
+def walls(ctx: Context) -> None:
+    """Parts and paint of the painted walls; wear of every wall."""
+    plan = ctx.plan
+    for pos in sorted(plan.cells):
+        block = plan.cells[pos]
+        namespace, path, props = split(block)
+        if namespace != "polnoch" or path not in WALLS or pos in ctx.keep:
+            continue
+        x, y, z = pos
+        rooms = neighbour_rooms(ctx, pos) or neighbour_rooms(ctx, (x, y - 1, z))
+        factor = max((ctx.finish(room).wear for room in rooms), default=1.0)
+        score = 0.75 * ctx.dice.smooth(WEAR, x, y, z) + 0.25 * ctx.dice.roll(WEAR + 100, x, y, z) / 65535.0
+        if pos in ctx.near_door:
+            score -= 0.12
+        changes = {"wear": wear_name(ctx, score, factor)}
+        if path == "painted_wall":
+            base = ctx.base_of(y)
+            height = y - base
+            changes["part"] = "low" if height == 1 else "band" if height == 2 else "high"
+            foot = split(plan.get(x, base + 1, z))
+            if foot[0] == "polnoch" and foot[1] == "painted_wall":
+                changes["paint"] = foot[2]["paint"]
+        plan.cells[pos] = with_props(block, **changes)
+
+
+def floors(ctx: Context) -> None:
+    """The floor of each room by its finish, and wear: in patches, dirtier by the doors."""
+    plan = ctx.plan
+    zone = zone_set(plan.look)["palette"]
+    for name, (base, x1, z1, x2, z2) in ctx.rect_of.items():
+        role = ctx.finish(name).floor
+        if role is None:
+            continue
+        floor = zone[role]
+        for x in range(x1, x2 + 1):
+            for z in range(z1, z2 + 1):
+                pos = (x, base, z)
+                namespace, path, _ = split(plan.get(*pos))
+                if namespace == "polnoch" and path in FLOORS and pos not in ctx.keep:
+                    plan.cells[pos] = floor
+    for pos in sorted(plan.cells):
+        block = plan.cells[pos]
+        namespace, path, props = split(block)
+        if namespace != "polnoch" or path not in FLOORS or pos in ctx.keep:
+            continue
+        x, y, z = pos
+        room = ctx.room_at.get((x, y + 1, z))
+        factor = ctx.finish(room).wear if room else 1.0
+        score = 0.7 * ctx.dice.smooth(FLOOR_WEAR, x, y, z, 4) + 0.3 * ctx.dice.roll(FLOOR_WEAR + 100, x, y, z) / 65535.0
+        if (x, y + 1, z) in ctx.near_door:
+            score -= 0.18
+        plan.cells[pos] = with_props(block, wear=wear_name(ctx, score, factor))
+
+
+def furniture(ctx: Context) -> None:
+    """Halves of tall furniture, the direction of furniture with a front, of screens and runners."""
+    plan = ctx.plan
+    for pos in sorted(plan.cells):
+        block = plan.cells[pos]
+        namespace, path, props = split(block)
+        if namespace != "polnoch":
+            continue
+        x, y, z = pos
+        if path in ("shelf", "steel_cabinet", "screen"):
+            below = split(plan.get(x, y - 1, z))
+            props_half = "upper" if below[0] == "polnoch" and below[1] == path else "lower"
+            block = with_props(block, half=props_half)
+        if path in ("desk", "counter", "shelf", "steel_cabinet", "operating_table"):
+            room = ctx.room_at.get(pos)
+            facing = None
+            for side in ("south", "north", "east", "west"):
+                dx, dz = DIRS[side]
+                behind = (x - dx, y, z - dz)
+                if kind(plan.get(*behind)) == "full" and plan.get(x + dx, y, z + dz) == AIR:
+                    facing = side
+                    break
+            if facing is None:
+                for side in ("south", "north", "east", "west"):
+                    dx, dz = DIRS[side]
+                    if plan.get(x + dx, y, z + dz) == AIR:
+                        facing = side
+                        break
+            if facing is not None:
+                block = with_props(block, facing=facing)
+            del room
+        if path == "screen":
+            along_x = any(split(plan.get(x + dx, y, z))[1] == "screen" for dx in (-1, 1))
+            along_z = any(split(plan.get(x, y, z + dz))[1] == "screen" for dz in (-1, 1))
+            block = with_props(block, axis="z" if along_z and not along_x else "x")
+        if path == "rug":
+            along_x = any(split(plan.get(x + dx, y, z))[1] == "rug" for dx in (-1, 1))
+            block = with_props(block, axis="x" if along_x else "z")
+        plan.cells[pos] = block
+
+
+def cladding(ctx: Context) -> None:
+    """Tiles, plaster or concrete on the inside of the walls of a room whose finish is not paint."""
+    plan = ctx.plan
+    for name in sorted(ctx.rect_of):
+        base, x1, z1, x2, z2 = ctx.rect_of[name]
+        finish = ctx.finish(name)
+        material = CLADDING.get(finish.walls)
+        if material is None or finish.ceiling == "grid":
+            continue
+        top = base + (2 if finish.walls == "tile_low" else plan.height)
+        for y in range(base + 1, top + 1):
+            for x in range(x1, x2 + 1):
+                for z in range(z1, z2 + 1):
+                    if x not in (x1, x2) and z not in (z1, z2):
+                        continue
+                    pos = (x, y, z)
+                    if not ctx.free(pos):
+                        continue
+                    sides = {}
+                    for side, (dx, dz) in DIRS.items():
+                        outside = (x + dx, y, z + dz)
+                        if x1 <= outside[0] <= x2 and z1 <= outside[2] <= z2:
+                            continue
+                        if ctx.wall_at(outside):
+                            sides[side] = "true"
+                    if not sides:
+                        continue
+                    score = 0.7 * ctx.dice.smooth(CLAD, x, y, z) + 0.3 * ctx.dice.roll(CLAD + 100, x, y, z) / 65535.0
+                    props = {side: sides.get(side, "false") for side in DIRS}
+                    ctx.put(pos, state("cladding", material=material, wear=wear_name(ctx, score, finish.wear), mark="none", **props))
+
+
+def ceilings(ctx: Context) -> None:
+    """A suspended ceiling one block under the slab in the rooms whose finish says so; its lamps drop into the grid."""
+    plan = ctx.plan
+    if plan.height < 4:
+        return
+    panel = zone_set(plan.look)["palette"]["ceiling"]
+    for name in sorted(ctx.rect_of):
+        base, x1, z1, x2, z2 = ctx.rect_of[name]
+        finish = ctx.finish(name)
+        if finish.ceiling != "grid":
+            continue
+        ctx.grid_rooms.add(name)
+        grid = base + plan.height - 1
+        top = base + plan.height
+        # The lamps of the room (at the top of the room) come down into the grid.
+        moved = {}
+        for x in range(x1, x2 + 1):
+            for z in range(z1, z2 + 1):
+                lamp = plan.get(x, top, z)
+                namespace, path, props = split(lamp)
+                if namespace == "polnoch" and path == "lamp" and plan.get(x, grid, z) == AIR:
+                    moved[(x, top, z)] = (x, grid, z)
+        for old, new in moved.items():
+            lamp = plan.cells.pop(old)
+            plan.cells[new] = with_props(lamp, kind="panel")
+            if old in plan.powered:
+                plan.powered.discard(old)
+                plan.powered.add(new)
+            for entry in plan.objects.values():
+                if tuple(entry["pos"]) == old:
+                    entry["pos"] = list(new)
+            ctx.keep.discard(old)
+            ctx.keep.add(new)
+        factor = finish.wear
+        for x in range(x1, x2 + 1):
+            for z in range(z1, z2 + 1):
+                pos = (x, grid, z)
+                if not ctx.free(pos):
+                    continue
+                if ctx.dice.smooth(HOLE, x, grid, z, 2) < 0.07 * factor * factor:
+                    ctx.holes.append((x, base + 1, z))
+                    continue
+                score = 0.7 * ctx.dice.smooth(PANEL_WEAR, x, grid, z) + 0.3 * ctx.dice.roll(PANEL_WEAR + 100, x, grid, z) / 65535.0
+                ctx.put(pos, with_props(panel, wear=wear_name(ctx, score, factor)))
+
+
+def lamps(ctx: Context) -> None:
+    """The kind and direction of the lamps of the rooms: tubes along the room, plafonds (by the room's finish)."""
+    plan = ctx.plan
+    for pos in sorted(plan.cells):
+        block = plan.cells[pos]
+        namespace, path, props = split(block)
+        if namespace != "polnoch" or path != "lamp" or props.get("kind") in ("alarm", "panel"):
+            continue
+        x, y, z = pos
+        room = ctx.room_at.get(pos)
+        finish = ctx.finish(room)
+        if room is not None:
+            _, x1, z1, x2, z2 = ctx.rect_of[room]
+            axis = "x" if (x2 - x1) >= (z2 - z1) else "z"
+        else:
+            axis = "x"
+        plan.cells[pos] = with_props(block, kind=finish.lamp if finish.lamp in ("tube", "plafond") else "plafond", axis=axis)
+
+
+def wall_cells(ctx: Context, name: str, y: int):
+    """The cells of a room along its walls at height y, with the side of the wall: (pos, side)."""
+    base, x1, z1, x2, z2 = ctx.rect_of[name]
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            if x not in (x1, x2) and z not in (z1, z2):
+                continue
+            for side, (dx, dz) in DIRS.items():
+                outside = (x + dx, y, z + dz)
+                if x1 <= outside[0] <= x2 and z1 <= outside[2] <= z2:
+                    continue
+                if ctx.wall_at(outside):
+                    yield (x, y, z), side
+
+
+def outer(ctx: Context, wall: tuple[int, int, int], side: str) -> bool:
+    """Whether a wall block is in the outer wall of the building: beyond it, no room and no wall (or the plan's edge)."""
+    x, y, z = wall
+    dx, dz = DIRS[side]
+    beyond = (x + dx, y, z + dz)
+    if not ctx.plan.inside(*beyond):
+        return True
+    return beyond not in ctx.room_at and ctx.plan.get(*beyond) == AIR
+
+
+def details(ctx: Context) -> None:
+    plan = ctx.plan
+    zone = zone_set(plan.look)["palette"]
+    for name in sorted(ctx.rect_of):
+        base, x1, z1, x2, z2 = ctx.rect_of[name]
+        finish = ctx.finish(name)
+        extras = finish.extras
+        grid = name in ctx.grid_rooms
+        # Windows in the outer walls, every third block, and a radiator under some of them.
+        if "windows" in extras:
+            for (x, y, z), side in wall_cells(ctx, name, base + 2):
+                dx, dz = DIRS[side]
+                lower, upper = (x + dx, base + 2, z + dz), (x + dx, base + 3, z + dz)
+                along = x if side in ("north", "south") else z
+                if along % 3 != 1 or not outer(ctx, lower, side):
+                    continue
+                if not (ctx.wall_at(lower) and ctx.wall_at(upper)) or lower in ctx.keep or upper in ctx.keep:
+                    continue
+                boarded = ctx.dice.chance(BOARDED, *lower, 0.25 * finish.wear)
+                window_kind = "boarded" if boarded else "painted"
+                plan.cells[lower] = state("window", kind=window_kind, part="lower")
+                plan.cells[upper] = state("window", kind=window_kind, part="upper")
+                if "radiators" in extras and ctx.dice.chance(RADIATOR, *lower, 0.7):
+                    spot = (x, base + 1, z)
+                    if ctx.free(spot, solid=True) and spot not in ctx.near_door:
+                        plan.cells[spot] = state("radiator", facing=OPPOSITE[side])
+        # Pipes along the longest wall, at the top of the room (in a grid room: above the grid, seen through its gaps).
+        if "pipes" in extras or grid:
+            y = base + plan.height
+            run = "x" if (x2 - x1) >= (z2 - z1) else "z"
+            side = ("north" if run == "x" else "west")
+            for (x, yy, z), wall_side in wall_cells(ctx, name, y):
+                if wall_side != side:
+                    continue
+                if ctx.free((x, y, z)) and plan.get(x, y, z) == AIR:
+                    plan.cells[(x, y, z)] = state("pipes", facing=OPPOSITE[wall_side])
+        # A ventilation grille high on a wall.
+        if not grid and (x2 - x1 + 1) * (z2 - z1 + 1) >= 20:
+            for (x, y, z), side in wall_cells(ctx, name, base + 3):
+                if ctx.dice.chance(PAPER + 50, x, y, z, 0.08) and ctx.free((x, y, z)):
+                    plan.cells[(x, y, z)] = state("vent_grille", facing=OPPOSITE[side])
+                    break
+        # A clock stopped at midnight.
+        if "clock" in extras and not grid:
+            for (x, y, z), side in wall_cells(ctx, name, base + 3):
+                if ctx.free((x, y, z)) and (x + z) % 5 == 2:
+                    plan.cells[(x, y, z)] = state("wall_fixture", kind="clock", facing=OPPOSITE[side])
+                    break
+        # A poster of the Institute on a free stretch of wall (two blocks wide, two high).
+        if "posters" in extras and not grid:
+            placed = False
+            for (x, y, z), side in wall_cells(ctx, name, base + 2):
+                if placed:
+                    break
+                facing = OPPOSITE[side]
+                right = DIRS[COUNTER[facing]]
+                other = (x + right[0], y, z + right[1])
+                cells = [(x, y, z), other, (x, y + 1, z), (other[0], y + 1, other[2])]
+                if not all(ctx.free(cell) for cell in cells):
+                    continue
+                if not ctx.wall_at((other[0] + DIRS[side][0], y, other[2] + DIRS[side][1])):
+                    continue
+                if ctx.dice.roll(POSTER, x, y, z) > 16000:
+                    continue
+                poster = ("quiet", "rules", "rounds", "safe")[ctx.dice.roll(POSTER + 1, x, y, z) % 4]
+                # Part 0 top left, 1 top right, 2 bottom left, 3 bottom right as the reader sees it.
+                for cell, part in ((cells[2], 0), (cells[3], 1), (cells[0], 2), (cells[1], 3)):
+                    plan.cells[cell] = state("poster", kind=poster, part=part, facing=facing)
+                placed = True
+    switches_and_signs(ctx)
+    corridor_signs(ctx)
+
+
+def door_sides(ctx: Context, pos: tuple[int, int, int], facing: str):
+    """The two cells in front of a door and the rooms they are in: [(cell, room, the side of the door it is on)]."""
+    x, y, z = pos
+    fx, fz = DIRS[facing]
+    result = []
+    for sign, side in ((1, facing), (-1, OPPOSITE[facing])):
+        cell = (x + fx * sign, y, z + fz * sign)
+        result.append((cell, ctx.room_at.get(cell), side))
+    return result
+
+
+def switches_and_signs(ctx: Context) -> None:
+    plan = ctx.plan
+    for pos, facing in sorted(ctx.doors):
+        x, y, z = pos
+        for cell, room, side in door_sides(ctx, pos, facing):
+            if room is None:
+                continue
+            # The switch: on the room's side, beside the door, at the height of a hand.
+            along = DIRS[CLOCKWISE[side]]
+            for step in (1, -1):
+                spot = (cell[0] + along[0] * step, y + 1, cell[2] + along[1] * step)
+                wall = (x + along[0] * step, y + 1, z + along[1] * step)
+                if ctx.wall_at(wall) and ctx.free(spot) and ctx.dice.chance(SWITCH, *spot, 0.55):
+                    plan.cells[spot] = state("wall_fixture", kind="switch", facing=side)
+                    break
+        # The sign of the room, on the other side, to the right of the door as the reader sees it.
+        sides = door_sides(ctx, pos, facing)
+        for (cell, room, side), (other_cell, other_room, other_side) in ((sides[0], sides[1]), (sides[1], sides[0])):
+            if other_room is None or room is None:
+                continue
+            text = ctx.finish(other_room).sign
+            if text is None or ctx.finish(room).sign == text or text not in SIGNS:
+                continue
+            width = sign_blocks(SIGNS[text][0])
+            # The reader stands in `room` looking at the wall; the sign faces him (`side`).
+            right = DIRS[COUNTER[side]]
+            cells = [(cell[0] + right[0] * k, y + 1, cell[2] + right[1] * k) for k in range(1, width + 1)]
+            walls = [(x + right[0] * k, y + 1, z + right[1] * k) for k in range(1, width + 1)]
+            if all(ctx.free(c) for c in cells) and all(ctx.wall_at(w) for w in walls) and not any(c in ctx.no_solid for c in cells):
+                for part, c in enumerate(cells):
+                    plan.cells[c] = state("sign", text=text, part=part, facing=side)
+
+
+def corridor_signs(ctx: Context) -> None:
+    """«ТИШЕ! ИДЁТ ЭФИР» and «ТИХИЙ ЧАС» on long free walls of the corridors."""
+    plan = ctx.plan
+    for name in sorted(ctx.rect_of):
+        if not name.startswith("corridor") or ctx.finish(name).walls != "paint":
+            continue
+        base, x1, z1, x2, z2 = ctx.rect_of[name]
+        text = "on_air" if ctx.dice.roll(DRIP + 7, x1, base, z1) % 2 == 0 else "quiet"
+        width = sign_blocks(SIGNS[text][0])
+        y = base + 2
+        for (x, _, z), side in wall_cells(ctx, name, y):
+            facing = OPPOSITE[side]
+            right = DIRS[COUNTER[facing]]
+            cells = [(x + right[0] * k, y, z + right[1] * k) for k in range(width)]
+            walls = [(c[0] + DIRS[side][0], y, c[2] + DIRS[side][1]) for c in cells]
+            if not all(ctx.free(c) and c not in ctx.no_solid and c not in ctx.near_door for c in cells):
+                continue
+            if not all(ctx.wall_at(w) for w in walls):
+                continue
+            if ctx.dice.roll(DRIP + 8, x, y, z) > 9000:
+                continue
+            for part, c in enumerate(cells):
+                plan.cells[c] = state("sign", text=text, part=part, facing=facing)
+            break
+
+
+def marks(ctx: Context) -> None:
+    plan = ctx.plan
+    # Dirt before the doors.
+    for pos, facing in ctx.doors:
+        for cell, room, _ in door_sides(ctx, pos, facing):
+            if ctx.free(cell) and ctx.dice.chance(DIRT, *cell, 0.55):
+                plan.cells[cell] = state("floor_mark", mark="dirt", facing=facing)
+    # Plaster under the gaps of the suspended ceiling.
+    for cell in ctx.holes:
+        if ctx.free(cell) and ctx.dice.chance(DEBRIS, *cell, 0.6):
+            plan.cells[cell] = state("floor_mark", mark="debris", facing="north")
+    for name in sorted(ctx.rect_of):
+        base, x1, z1, x2, z2 = ctx.rect_of[name]
+        finish = ctx.finish(name)
+        extras = finish.extras
+        floor_y = base + 1
+        cells = [(x, floor_y, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)]
+        # Drag marks down the middle of the room, along it: something was taken towards the morgue.
+        if "drag" in extras:
+            along_x = (x2 - x1) >= (z2 - z1)
+            middle = (z1 + z2) // 2 if along_x else (x1 + x2) // 2
+            length = x2 - x1 + 1 if along_x else z2 - z1 + 1
+            start = ctx.dice.roll(STAIN + 9, x1, base, z1) % max(1, length // 3)
+            for i in range(start, min(length, start + max(6, length // 2))):
+                cell = (x1 + i, floor_y, middle) if along_x else (middle, floor_y, z1 + i)
+                if ctx.free(cell):
+                    plan.cells[cell] = state("floor_mark", mark="drag", facing="east" if along_x else "south")
+        for cell in cells:
+            if not ctx.free(cell):
+                continue
+            if "papers" in extras and ctx.dice.chance(PAPER, *cell, 0.05):
+                plan.cells[cell] = state("floor_mark", mark="papers", facing=("north", "east", "south", "west")[ctx.dice.roll(PAPER + 1, *cell) % 4])
+            elif "stains" in extras and ctx.dice.chance(STAIN, *cell, 0.025 * finish.wear):
+                plan.cells[cell] = state("floor_mark", mark="stain", facing=("north", "east", "south", "west")[ctx.dice.roll(STAIN + 1, *cell) % 4])
+            elif finish.wear >= 1.8 and ctx.dice.chance(DEBRIS + 1, *cell, 0.03):
+                plan.cells[cell] = state("floor_mark", mark="debris", facing="north")
+            elif finish.wear >= 1.3 and ctx.dice.chance(DIRT + 1, *cell, 0.025):
+                plan.cells[cell] = state("floor_mark", mark="dirt", facing="north")
+        # Marks on the walls.
+        grid = name in ctx.grid_rooms
+        for y in range(base + 1, base + plan.height + 1):
+            if grid and y >= base + plan.height - 1:
+                continue
+            for pos, side in wall_cells(ctx, name, y):
+                current = split(plan.get(*pos))
+                clad = current[0] == "polnoch" and current[1] == "cladding" and current[2].get("mark") == "none"
+                if not clad and not ctx.free(pos):
+                    continue
+                if clad and pos in ctx.keep:
+                    continue
+                wall = (pos[0] + DIRS[side][0], y, pos[2] + DIRS[side][1])
+                wall_wear = current[2]["wear"] if clad else split(plan.get(*wall))[2].get("wear", "intact")
+                facing = OPPOSITE[side]
+                height = y - base
+                # Marks come in patches (a smooth noise over the walls), not block by block: damp rises from the floor
+                # of the wet rooms, rust runs down from under the ceiling where the wall is worn, ruined plaster cracks.
+                mark = None
+                patch = ctx.dice.smooth(DAMP, *pos, 4)
+                if "damp" in extras and height <= 2 and patch > 0.72:
+                    mark = "damp"
+                elif height >= 3 and wall_wear != "intact" and ctx.dice.smooth(DRIP, *pos, 3) > 0.86 - 0.05 * finish.wear:
+                    mark = "drip"
+                elif wall_wear == "ruined" and ctx.dice.chance(CRACK, *pos, 0.12):
+                    mark = "crack"
+                elif not clad and height <= 2 and pos in ctx.near_door and finish.wear >= 1.3 and ctx.dice.chance(CRACK + 1, *pos, 0.06):
+                    mark = "scratches"
+                if mark is None:
+                    continue
+                if clad:
+                    plan.cells[pos] = with_props(plan.get(*pos), mark=mark)
+                else:
+                    plan.cells[pos] = state("wall_mark", mark=mark, facing=facing)
+
+
+def dress(plan: MapPlan) -> MapPlan:
+    """Dresses the plan in place (once) and returns it."""
+    if plan.dressed or plan.look is None:
+        return plan
+    ctx = context(plan)
+    walls(ctx)
+    floors(ctx)
+    furniture(ctx)
+    cladding(ctx)
+    ceilings(ctx)
+    lamps(ctx)
+    details(ctx)
+    marks(ctx)
+    plan.dressed = True
+    return plan

@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mappack  # noqa: E402
+from dress import dress  # noqa: E402
 from maplib import AIR, package, room_graph, validate  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
 from map_white_annex import SPEC, build_white_annex  # noqa: E402
@@ -26,6 +27,8 @@ from map_white_wing import build_white_wing  # noqa: E402
 from mapgen import Spec, generate  # noqa: E402
 
 PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_block": build_white_block, "white_annex": build_white_annex}
+# The maps as the game gets them: dressed in the look of their zone (stage 23).
+DRESSED = {name: (lambda build=build: dress(build())) for name, build in PLANS.items()}
 
 
 class PackageFormat(unittest.TestCase):
@@ -98,7 +101,7 @@ class Validator(unittest.TestCase):
     """«Валидатор ловит ошибки разметки»: each mistake a person can make in the editor is named."""
 
     def test_shipped_maps_pass(self) -> None:
-        for name, build in PLANS.items():
+        for name, build in {**PLANS, **{f"{name} dressed": build for name, build in DRESSED.items()}}.items():
             plan = build()
             self.assertEqual(validate(plan), [], name)
 
@@ -122,7 +125,7 @@ class Validator(unittest.TestCase):
         box = plan.zones[room]
         for (x, y, z), state in list(plan.cells.items()):
             if "polnoch:door" in state and box[0] <= x <= box[3] and (z == box[2] - 1 or z == box[5] + 1) and box[1] <= y <= box[1] + 1:
-                plan.set(x, y, z, "minecraft:calcite")
+                plan.set(x, y, z, "zone:wall")
         problems = validate(plan)
         self.assertTrue(any(f"nobody gets into {room}" in problem for problem in problems), problems)
 

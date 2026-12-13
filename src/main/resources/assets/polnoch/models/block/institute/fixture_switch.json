@@ -1,0 +1,67 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/fixture_switch",
+		"f": "polnoch:block/institute/fixture_switch"
+	},
+	"elements": [
+		{
+			"from": [
+				5,
+				4,
+				15.5
+			],
+			"to": [
+				11,
+				12,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						5,
+						4,
+						11,
+						12
+					],
+					"texture": "#f"
+				},
+				"up": {
+					"uv": [
+						5,
+						4,
+						11,
+						5
+					],
+					"texture": "#f"
+				},
+				"down": {
+					"uv": [
+						5,
+						11,
+						11,
+						12
+					],
+					"texture": "#f"
+				},
+				"east": {
+					"uv": [
+						5,
+						4,
+						6,
+						12
+					],
+					"texture": "#f"
+				},
+				"west": {
+					"uv": [
+						10,
+						4,
+						11,
+						12
+					],
+					"texture": "#f"
+				}
+			}
+		}
+	]
+}

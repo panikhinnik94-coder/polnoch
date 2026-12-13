@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"top": "polnoch:block/institute/drum_top",
+		"bottom": "polnoch:block/institute/drum_top",
+		"side": "polnoch:block/institute/drum_side"
+	}
+}

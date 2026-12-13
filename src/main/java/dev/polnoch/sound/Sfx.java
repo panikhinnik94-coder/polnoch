@@ -202,9 +202,12 @@ public final class Sfx {
 
 	public static final SoundEvent STEP_CARPET = PolnochSounds.require("step.carpet");
 	public static final SoundEvent STEP_GLASS = PolnochSounds.require("step.glass");
+	/** Stage 23: the floors of the Institute (played by {@link #step}, by the surface's name). */
+	public static final SoundEvent STEP_LINOLEUM = PolnochSounds.require("step.linoleum");
 	public static final SoundEvent STEP_METAL = PolnochSounds.require("step.metal");
 	public static final SoundEvent STEP_PLAIN = PolnochSounds.require("step.plain");
 	public static final SoundEvent STEP_SHARDS = PolnochSounds.require("step.shards");
+	public static final SoundEvent STEP_TILE = PolnochSounds.require("step.tile");
 	public static final SoundEvent STEP_WATER = PolnochSounds.require("step.water");
 
 	public static final SoundEvent STINGER_CLEAR = PolnochSounds.require("stinger.clear");

@@ -114,9 +114,19 @@ public final class RoundObjects {
 		});
 	}
 
-	/** Replaces the block of an object (a lamp lights up). */
+	/**
+	 * Replaces the block of an object (a lamp lights up). Where the object's block can be lit and so can the block
+	 * written, the object only lights up or goes out (stage 23): a lamp of the map keeps its kind, power and direction,
+	 * and a signal lamp stays one, when a script lights a group ({@code "lamp_*"}) with {@code "polnoch:lamp[lit=true]"}.
+	 */
 	void setBlock(String objectId, BlockState state) {
 		ServerLevel level = this.round.level();
-		named(objectId).forEach(object -> level.setBlock(object.pos(), state, BlockPlacer.FLAGS));
+		named(objectId).forEach(object -> {
+			BlockState current = level.getBlockState(object.pos());
+			BlockState next = current.hasProperty(BlockStateProperties.LIT) && state.hasProperty(BlockStateProperties.LIT)
+					? current.setValue(BlockStateProperties.LIT, state.getValue(BlockStateProperties.LIT))
+					: state;
+			level.setBlock(object.pos(), next, BlockPlacer.FLAGS);
+		});
 	}
 }

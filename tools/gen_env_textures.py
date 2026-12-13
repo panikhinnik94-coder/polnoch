@@ -1,0 +1,1608 @@
+#!/usr/bin/env python3
+"""Generates the textures of the Institute's own blocks (stage 23) and their sample sheet.
+
+    python tools/gen_env_textures.py            write the textures into src/main/resources and the sample sheet
+    python tools/gen_env_textures.py --check    fail if a committed texture differs from what this script draws
+    python tools/gen_env_textures.py --preview-only
+
+The art direction is docs/ART.md, «Окружение»: a late-Soviet hospital left in a hurry. Every surface is drawn in
+layers — the base colour, broad unevenness, 2-pixel mottle, grime, cracks, chips and worn edges — and every surface
+has several variants (the block state picks one by position, so no pattern repeats block after block) and three
+states of wear: intact, worn, ruined. Textures are 16x16, like the game's blocks and the mod's items.
+
+A texture drawn by hand replaces the generated one: put the PNG at art/overrides/<its path under assets/polnoch>
+(art/overrides/textures/block/institute/linoleum_brown_worn_0.png). This script then copies the override instead of
+drawing and never writes over it; --check compares the committed texture with the override.
+
+The sample sheet (build/previews/env_textures.png, CI prints it into the log) shows every texture enlarged and the
+walls, floors and ceilings put together as a room would show them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from envlib import (GLYPHS, RGB, S, Rand, blend, blob, canvas, clear, crack, draw_text, drips, finish, gradient_rows, hash_grid, mottle,  # noqa: E402
+                    outline, put, ragged_rows, rect, ring_stain, scale, seed_of, shade_mask, speckle, text_width, tint_mask, unevenness,
+                    value_noise)
+from polnoch_tools import ASSETS, BUILD, ROOT, annotate  # noqa: E402
+
+OVERRIDES = ROOT / "art" / "overrides"
+FOLDER = "textures/block/institute"
+WEARS = ("intact", "worn", "ruined")
+# How many variants a surface has: the block state picks one by position (docs/ART.md: 3–6).
+VARIANTS = 4
+
+
+@dataclass(frozen=True)
+class Texture:
+    name: str  # under textures/block/institute, without .png
+    draw: Callable[[], np.ndarray]  # an (16, 16, 4) uint8 array
+    group: str  # the row of the sample sheet
+
+    @property
+    def path(self) -> str:
+        return f"{FOLDER}/{self.name}.png"
+
+
+TEXTURES: list[Texture] = []
+
+
+def texture(name: str, group: str):
+    def register(draw: Callable[[], np.ndarray]) -> Callable[[], np.ndarray]:
+        TEXTURES.append(Texture(name, draw, group))
+        return draw
+    return register
+
+
+def add(name: str, group: str, draw: Callable[[], np.ndarray]) -> None:
+    TEXTURES.append(Texture(name, draw, group))
+
+
+# --- Palette (docs/ART.md, «Окружение»: muted, nothing pure) -------------------------------------------------
+# Not darker than this: the zone's darkness (world.fsh) sinks the dim pixels of a lit room to black, so a surface is
+# grimy by its stains and its grey, not by being dark (the frames of the sample rooms, stage 23).
+
+PAINT: dict[str, RGB] = {
+    "green": (94, 114, 99),     # «больничная» зелень: zone A, the reception
+    "ochre": (128, 112, 84),    # zone B, the wards
+    "blue": (90, 104, 118),     # zone C, the operating block and the archive
+    "gray": (102, 104, 99),     # the basement, the laboratory
+}
+WHITEWASH: RGB = (186, 180, 164)
+PLASTER: RGB = (150, 143, 128)  # under the whitewash, where it came off
+BASEBOARD: RGB = (58, 42, 32)
+GRIME: RGB = (54, 50, 42)
+RUST: RGB = (100, 66, 44)
+WATER: RGB = (118, 102, 70)     # the tide line of a stain: yellow-brown
+DAMP: RGB = (52, 60, 50)
+CONCRETE: RGB = (118, 118, 113)
+BRICK: RGB = (104, 66, 54)
+SOOT: RGB = (34, 32, 30)
+TILE: RGB = (176, 184, 180)
+GROUT: RGB = (138, 142, 136)
+LINOLEUM: dict[str, RGB] = {"brown": (112, 80, 64), "gray": (104, 108, 100)}
+TERRAZZO: RGB = (132, 128, 118)
+BRASS: RGB = (106, 92, 62)
+STEEL: RGB = (102, 104, 106)
+
+
+def wear_index(wear: str) -> int:
+    return WEARS.index(wear)
+
+
+# --- Walls -------------------------------------------------------------------------------------------------------
+
+def paint_layer(image: np.ndarray, region: np.ndarray, color: RGB, seed: int, wear: int) -> None:
+    """Oil paint: flat, a little thicker in places, brush marks running down."""
+    tint_mask(image, region, color, 256)
+    unevenness(image, seed, 10 + 6 * wear, 4, region)
+    mottle(image, seed + 1, 266, 244, 120 + 140 * wear, region)
+    # Brush marks: faint vertical streaks of thicker paint.
+    rand = Rand(seed + 2)
+    for _ in range(3):
+        x = rand.between(1, S - 2)
+        mask = np.zeros((S, S), dtype=bool)
+        mask[:, x] = True
+        shade_mask(image, mask & region, 262)
+
+
+def whitewash_layer(image: np.ndarray, region: np.ndarray, seed: int, wear: int) -> None:
+    """Whitewash over plaster: warm dirty white, uneven, dust settling in it."""
+    tint_mask(image, region, WHITEWASH, 256)
+    unevenness(image, seed, 12 + 6 * wear, 8, region)
+    mottle(image, seed + 1, 262, 238, 140 + 160 * wear, region)
+
+
+def peel(image: np.ndarray, rand: Rand, region: np.ndarray, under: RGB, count: int, size: tuple[int, int], margin: int = 1) -> np.ndarray:
+    """Paint that came off in patches: the layer under it shows, with a darker rim of curled paint around it."""
+    peeled = np.zeros((S, S), dtype=bool)
+    for _ in range(count):
+        cx = rand.between(margin + 2, S - 3 - margin)
+        cy = rand.between(margin + 2, S - 3 - margin)
+        rx = rand.between(*size)
+        ry = rand.between(max(1, size[0] - 1), size[1])
+        patch = blob(rand, S, S, cx, cy, rx, ry, 3) & region
+        inside = np.zeros((S, S), dtype=bool)
+        inside[margin:S - margin, margin:S - margin] = True
+        peeled |= patch & inside
+    rim = np.zeros_like(peeled)
+    rim[1:, :] |= peeled[:-1, :]
+    rim[:-1, :] |= peeled[1:, :]
+    rim[:, 1:] |= peeled[:, :-1]
+    rim[:, :-1] |= peeled[:, 1:]
+    rim &= ~peeled & region
+    tint_mask(image, peeled, under, 256)
+    mottle(image, rand.next(), 270, 236, 400, peeled)
+    shade_mask(image, rim, 196)
+    return peeled
+
+
+def wall_base(seed: int) -> np.ndarray:
+    return canvas(WHITEWASH)
+
+
+def flakes(image: np.ndarray, rand: Rand, region: np.ndarray, under: RGB, count: int) -> None:
+    """Small flakes of paint gone (1–3 pixels, ragged), the layer under them showing."""
+    for _ in range(count):
+        x, y = rand.between(1, S - 3), rand.between(1, S - 3)
+        mask = np.zeros((S, S), dtype=bool)
+        mask[y, x] = True
+        for _ in range(rand.between(0, 2)):
+            mask[y + rand.below(2), x + rand.below(2)] = True
+        tint_mask(image, mask & region, under, 200)
+
+
+def draw_painted(paint: str, part: str, wear_name: str, variant: int) -> np.ndarray:
+    """
+    The two-coloured wall of the Institute: oil paint up to 1.5 m, a dark border line, whitewash above.
+    low — the bottom metre: paint and a baseboard (2 px) at the floor;
+    band — the second metre: paint in its lower half, the border line, whitewash in its upper half;
+    high — whitewash only (drawn by draw_whitewash).
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("painted", paint, part, wear_name, variant)
+    rand = Rand(seed)
+    color = PAINT[paint]
+    image = canvas(WHITEWASH)
+    ys = np.mgrid[0:S, 0:S][0]
+    if part == "low":
+        painted = ys < 14
+        board = ys >= 14
+    else:
+        painted = ys >= 8
+        board = np.zeros((S, S), dtype=bool)
+    paint_layer(image, painted, color, seed, wear)
+    if part == "band":
+        white = ys <= 6
+        whitewash_layer(image, white, seed + 7, wear)
+        line = ys == 7
+        tint_mask(image, line, scale(color, 150), 256)
+        # The whitewash over the line is greyer: hands, shoulders and dust.
+        gradient_rows(image, range(3, 7), GRIME, 0, 24 + 10 * wear, white)
+    if part == "low":
+        tint_mask(image, board, BASEBOARD, 256)
+        shade_mask(image, ys == 14, 290)  # the lip of the baseboard catches the light
+        mottle(image, seed + 9, 270, 232, 200, board, size=1)
+        shade_mask(image, ys == 13, 228)  # its shadow on the paint
+    if wear >= 1:
+        # Scuffs at the height of shoes and gurney bumpers.
+        scuff_rows = (9, 12) if part == "low" else (10, 13)
+        for _ in range(1 + wear):
+            y = rand.between(*scuff_rows)
+            x = rand.between(1, S - 6)
+            mask = np.zeros((S, S), dtype=bool)
+            mask[y, x:x + rand.between(3, 5)] = True
+            tint_mask(image, mask & painted, GRIME, 90)
+        flakes(image, rand, painted, PLASTER, 1 + wear)
+        if part == "low":
+            # Dirt settles over the baseboard.
+            gradient_rows(image, range(9, 14), GRIME, 0, 64 + 24 * wear, painted)
+    if wear == 2:
+        if part == "low":
+            # Rising damp: a dark tide with a ragged edge; a piece of the baseboard gone.
+            ragged_rows(image, seed + 11, 8, 13, DAMP, 76, 2)
+            gap = rand.between(2, 10)
+            rect(image, gap, 14, gap + rand.between(2, 4), 16, SOOT)
+        under = PLASTER if rand.below(4) else BRICK
+        peel(image, rand, painted, under, 1, (2, 4))
+        if rand.below(2) == 0:
+            crack(image, rand, rand.between(3, 12), 0 if part == "band" else 1, rand.between(5, 9), scale(color, 150), True)
+    return finish(image)
+
+
+def draw_whitewash(wear_name: str, variant: int) -> np.ndarray:
+    """The wall above the paint: whitewash, grey with dust, yellow where water ran."""
+    wear = wear_index(wear_name)
+    seed = seed_of("whitewash", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(WHITEWASH)
+    everywhere = np.ones((S, S), dtype=bool)
+    whitewash_layer(image, everywhere, seed, wear)
+    if wear >= 1:
+        drips(image, rand, wear, WATER, 36 + 16 * wear, 0, S - 1)
+        gradient_rows(image, range(0, 5), GRIME, 36, 0)
+        if rand.below(3) == 0:
+            ring_stain(image, rand, rand.between(4, 11), rand.between(4, 11), rand.between(3, 5), rand.between(2, 4), WATER, 50 + 20 * wear)
+    if wear == 2:
+        peel(image, rand, everywhere, PLASTER if rand.below(2) else CONCRETE, 1, (2, 4))
+        if rand.below(2) == 0:
+            crack(image, rand, rand.between(2, 13), 0, rand.between(6, 12), scale(WHITEWASH, 150), True)
+    return finish(image)
+
+
+def draw_tiled(wear_name: str, variant: int) -> np.ndarray:
+    """Glazed wall tiles, 4 px (25 cm): pale, uneven glaze, grey grout; chipped in the operating block, gone in places."""
+    wear = wear_index(wear_name)
+    seed = seed_of("tiled", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(TILE)
+    ys, xs = np.mgrid[0:S, 0:S]
+    grout = (xs % 4 == 3) | (ys % 4 == 3)
+    tiles = ~grout
+    # Each tile its own shade of glaze.
+    for ty in range(4):
+        for tx in range(4):
+            cell = (xs // 4 == tx) & (ys // 4 == ty) & tiles
+            shade_mask(image, cell, 248 + rand.below(16))
+            put(image, tx * 4, ty * 4, scale(TILE, 270))  # the glint of the glaze in the corner
+    tint_mask(image, grout, GROUT, 256)
+    mottle(image, seed + 1, 262, 246, 60 + 80 * wear, tiles, size=1)
+    if wear >= 1:
+        tint_mask(image, grout, GRIME, 40 + 40 * wear)
+        for _ in range(wear):
+            tx, ty = rand.below(4), rand.below(4)
+            # A crack across a tile, corner to corner.
+            for i in range(3):
+                put(image, tx * 4 + i, ty * 4 + (i if rand.below(2) else 2 - i), scale(GROUT, 160))
+        for _ in range(wear * 2):
+            tx, ty = rand.below(4), rand.below(4)
+            put(image, tx * 4 + rand.below(3), ty * 4 + rand.below(3), CONCRETE)
+    if wear == 2:
+        # Tiles knocked off: the grey cement with the marks of the comb.
+        for _ in range(rand.between(2, 4)):
+            tx, ty = rand.below(4), rand.below(4)
+            x0, y0 = tx * 4, ty * 4
+            rect(image, x0, y0, x0 + 4, y0 + 4, scale(CONCRETE, 230))
+            for row in range(4):
+                if row % 2 == 0:
+                    rect(image, x0, y0 + row, x0 + 4, y0 + row + 1, scale(CONCRETE, 196))
+        drips(image, rand, 1, RUST, 70, 0, 12)
+    return finish(image)
+
+
+def draw_plaster(wear_name: str, variant: int) -> np.ndarray:
+    """Whitewashed plaster (stores, stairs, the tunnel): uneven from the trowel; bricks show where it fell off."""
+    wear = wear_index(wear_name)
+    seed = seed_of("plaster", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(scale(WHITEWASH, 236))
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 16 + 6 * wear, 4)
+    mottle(image, seed + 1, 264, 234, 200 + 160 * wear, everywhere)
+    if wear >= 1:
+        gradient_rows(image, range(10, 16), GRIME, 0, 60 + 30 * wear)
+        if rand.below(2) == 0:
+            crack(image, rand, rand.between(2, 13), rand.between(0, 4), rand.between(4, 8), scale(WHITEWASH, 160), True)
+    if wear == 2:
+        cx, cy = rand.between(5, 10), rand.between(5, 10)
+        hole = blob(rand, S, S, cx, cy, rand.between(3, 5), rand.between(3, 4), 3)
+        inside = np.zeros((S, S), dtype=bool)
+        inside[1:S - 1, 1:S - 1] = True
+        hole &= inside
+        ys, xs = np.mgrid[0:S, 0:S]
+        mortar = (ys % 4 == 3) | (((xs + (ys // 4) % 2 * 4) % 8) == 7)
+        tint_mask(image, hole, BRICK, 256)
+        tint_mask(image, hole & mortar, (96, 88, 78), 256)
+        mottle(image, seed + 3, 270, 232, 400, hole, size=1)
+        rim = np.zeros_like(hole)
+        rim[1:, :] |= hole[:-1, :]
+        rim[:-1, :] |= hole[1:, :]
+        rim[:, 1:] |= hole[:, :-1]
+        rim[:, :-1] |= hole[:, 1:]
+        shade_mask(image, rim & ~hole, 200)
+    return finish(image)
+
+
+def draw_concrete(wear_name: str, variant: int) -> np.ndarray:
+    """Cast concrete (the basement, the tunnel, the edges of floors): marks of the formwork boards, pores; rebar where it spalled."""
+    wear = wear_index(wear_name)
+    seed = seed_of("concrete", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(CONCRETE)
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 14 + 6 * wear, 4)
+    ys = np.mgrid[0:S, 0:S][0]
+    # The joints of the formwork boards every 8 px.
+    shade_mask(image, ys % 8 == 0, 232)
+    speckle(image, seed + 1, [(scale(CONCRETE, 190), 30), (scale(CONCRETE, 150), 10)])
+    mottle(image, seed + 2, 262, 238, 160 + 140 * wear, everywhere)
+    if wear >= 1:
+        drips(image, rand, 1 + wear, DAMP, 50 + 20 * wear, 0, S - 1)
+    if wear == 2:
+        cx, cy = rand.between(5, 10), rand.between(5, 10)
+        spall = blob(rand, S, S, cx, cy, rand.between(2, 4), rand.between(2, 3), 3)
+        tint_mask(image, spall, scale(CONCRETE, 170), 256)
+        mottle(image, seed + 3, 280, 220, 600, spall, size=1)
+        y = cy
+        mask = np.zeros((S, S), dtype=bool)
+        mask[y, max(1, cx - 3):min(S - 1, cx + 4)] = True
+        tint_mask(image, mask & spall, RUST, 256)
+        crack(image, rand, rand.between(2, 13), 0, rand.between(6, 12), scale(CONCRETE, 150), True)
+    return finish(image)
+
+
+# --- Floors (the top face) and ceilings (the bottom face of the same block) ----------------------------------------
+
+def draw_linoleum(color_name: str, wear_name: str, variant: int) -> np.ndarray:
+    """Sheet linoleum with a faint marbling; worn paths, black heel marks; torn in places down to the concrete."""
+    wear = wear_index(wear_name)
+    seed = seed_of("linoleum", color_name, wear_name, variant)
+    rand = Rand(seed)
+    base = LINOLEUM[color_name]
+    image = canvas(base)
+    everywhere = np.ones((S, S), dtype=bool)
+    # The marbling: soft lighter veins.
+    veins = value_noise(S, S, 4, seed) + value_noise(S, S, 8, seed + 1) // 2
+    shade_mask(image, (veins > 230) & (veins < 250), 272)
+    shade_mask(image, veins < 60, 242)
+    mottle(image, seed + 2, 264, 240, 140 + 160 * wear, everywhere)
+    if wear >= 1:
+        # A worn path: the colour goes grey and dull.
+        path = value_noise(S, S, 8, seed + 3) > 170 - 20 * wear
+        tint_mask(image, path, (100, 94, 86), 26 + 16 * wear)
+        for _ in range(2 + 2 * wear):
+            x, y = rand.between(1, S - 4), rand.between(1, S - 2)
+            mask = np.zeros((S, S), dtype=bool)
+            mask[y, x:x + rand.between(1, 3)] = True
+            tint_mask(image, mask, SOOT, 170)
+    if wear == 2:
+        cx, cy = rand.between(4, 11), rand.between(4, 11)
+        tear = blob(rand, S, S, cx, cy, rand.between(2, 4), rand.between(2, 3), 3)
+        inside = np.zeros((S, S), dtype=bool)
+        inside[1:S - 1, 1:S - 1] = True
+        tear &= inside
+        tint_mask(image, tear, scale(CONCRETE, 210), 256)
+        mottle(image, seed + 4, 270, 230, 500, tear, size=1)
+        rim = np.zeros_like(tear)
+        rim[1:, :] |= tear[:-1, :]
+        rim[:, 1:] |= tear[:, :-1]
+        shade_mask(image, rim & ~tear, 156)
+        rim2 = np.zeros_like(tear)
+        rim2[:-1, :] |= tear[1:, :]
+        rim2[:, :-1] |= tear[:, 1:]
+        shade_mask(image, rim2 & ~tear & ~rim, 300)  # the curled edge
+    return finish(image)
+
+
+def draw_floor_tile(wear_name: str, variant: int) -> np.ndarray:
+    """«Метлахская» floor tile: small squares, brick-red and sand in a chequer, dark grout."""
+    wear = wear_index(wear_name)
+    seed = seed_of("floor_tile", wear_name, variant)
+    rand = Rand(seed)
+    red, sand, grout = (122, 88, 70), (146, 132, 108), (84, 74, 64)
+    image = canvas(red)
+    ys, xs = np.mgrid[0:S, 0:S]
+    seams = (xs % 4 == 3) | (ys % 4 == 3)
+    light = ((xs // 4 + ys // 4) % 2 == 0) & ~seams
+    tint_mask(image, light, sand, 256)
+    for ty in range(4):
+        for tx in range(4):
+            cell = (xs // 4 == tx) & (ys // 4 == ty) & ~seams
+            shade_mask(image, cell, 244 + rand.below(24))
+    tint_mask(image, seams, grout, 256)
+    mottle(image, seed + 1, 262, 240, 100 + 120 * wear, ~seams, size=1)
+    if wear >= 1:
+        tint_mask(image, seams, GRIME, 80)
+        dirt = value_noise(S, S, 8, seed + 2) > 170 - 30 * wear
+        tint_mask(image, dirt & ~seams, GRIME, 40 + 20 * wear)
+    if wear == 2:
+        for _ in range(rand.between(1, 3)):
+            tx, ty = rand.below(4), rand.below(4)
+            rect(image, tx * 4, ty * 4, tx * 4 + 3, ty * 4 + 3, scale(CONCRETE, 200))
+            put(image, tx * 4 + rand.below(3), ty * 4 + rand.below(3), scale(CONCRETE, 150))
+        crack(image, rand, rand.between(1, 14), 0, rand.between(6, 14), SOOT, True)
+    return finish(image)
+
+
+def draw_terrazzo(wear_name: str, variant: int) -> np.ndarray:
+    """«Мраморная крошка»: grey with dark and white chips, a brass strip along two edges (squares of a metre)."""
+    wear = wear_index(wear_name)
+    seed = seed_of("terrazzo", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(TERRAZZO)
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 10, 8)
+    speckle(image, seed + 1, [((82, 80, 74), 70), ((150, 146, 136), 46), ((124, 94, 78), 10), ((96, 100, 94), 30)])
+    mottle(image, seed + 2, 262, 242, 80 + 140 * wear, everywhere)
+    ys, xs = np.mgrid[0:S, 0:S]
+    strip = (xs == 0) | (ys == 0)
+    tint_mask(image, strip, BRASS, 256)
+    shade_mask(image, (xs == 1) & (ys > 0) | (ys == 1) & (xs > 0), 236)
+    if wear >= 1:
+        dirt = value_noise(S, S, 8, seed + 3) > 160 - 30 * wear
+        tint_mask(image, dirt & ~strip, GRIME, 36 + 20 * wear)
+        tint_mask(image, strip, SOOT, 60)
+    if wear == 2:
+        crack(image, rand, rand.between(2, 13), 1, rand.between(8, 14), scale(TERRAZZO, 140), True, None, scale(TERRAZZO, 270))
+        cx, cy = rand.between(4, 11), rand.between(4, 11)
+        hole = blob(rand, S, S, cx, cy, 2, 2, 2) & ~strip
+        tint_mask(image, hole, scale(CONCRETE, 170), 256)
+        mottle(image, seed + 4, 280, 220, 600, hole, size=1)
+    return finish(image)
+
+
+def draw_concrete_floor(wear_name: str, variant: int) -> np.ndarray:
+    """A concrete floor (the basement, the tunnel, stores): trowelled, oil stains, cracks; rubble where it broke."""
+    wear = wear_index(wear_name)
+    seed = seed_of("concrete_floor", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(scale(CONCRETE, 240))
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 16 + 4 * wear, 8)
+    speckle(image, seed + 1, [(scale(CONCRETE, 150), 30), (scale(CONCRETE, 290), 20)])
+    mottle(image, seed + 2, 264, 236, 180 + 140 * wear, everywhere)
+    if wear >= 1:
+        cx, cy = rand.between(4, 11), rand.between(4, 11)
+        stain = blob(rand, S, S, cx, cy, rand.between(2, 4), rand.between(2, 3), 3)
+        tint_mask(image, stain, SOOT, 70 + 30 * wear)
+    if wear == 2:
+        crack(image, rand, rand.between(2, 13), 0, S, scale(CONCRETE, 130), True)
+        if rand.below(2) == 0:
+            crack(image, rand, 0, rand.between(2, 13), S, scale(CONCRETE, 130), False)
+        speckle(image, seed + 3, [(scale(CONCRETE, 200), 60), (scale(CONCRETE, 130), 50)])
+    return finish(image)
+
+
+def draw_steel_floor(wear_name: str, variant: int) -> np.ndarray:
+    """Checker plate: raised diamonds in rows; rust spreads from the edges and the joints."""
+    wear = wear_index(wear_name)
+    seed = seed_of("steel_floor", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(STEEL)
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 10, 8)
+    ys, xs = np.mgrid[0:S, 0:S]
+    # The diamonds: a light pixel with its shadow, two directions in turn.
+    row = ys // 4
+    lit = ((xs + 2 * (row % 2)) % 4 == 1) & (ys % 4 == 1)
+    shadow = ((xs + 2 * (row % 2)) % 4 == 2) & (ys % 4 == 2)
+    shade_mask(image, lit, 320)
+    shade_mask(image, shadow, 176)
+    shade_mask(image, (xs == 0) | (ys == 0), 200)
+    mottle(image, seed + 1, 262, 240, 80 + 100 * wear, everywhere)
+    if wear >= 1:
+        rust = value_noise(S, S, 4, seed + 2) > 200 - 30 * wear
+        tint_mask(image, rust, RUST, 70 + 30 * wear)
+    if wear == 2:
+        speckle(image, seed + 3, [(scale(RUST, 150), 80), (scale(RUST, 230), 60)])
+    return finish(image)
+
+
+def draw_ceiling(wear_name: str, variant: int) -> np.ndarray:
+    """A whitewashed ceiling: grey with dust, yellow rings where the floor above leaked; peeled down to the slab."""
+    wear = wear_index(wear_name)
+    seed = seed_of("ceiling", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(scale(WHITEWASH, 244))
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 12 + 6 * wear, 8)
+    mottle(image, seed + 1, 262, 236, 140 + 160 * wear, everywhere)
+    if wear >= 1:
+        ring_stain(image, rand, rand.between(4, 11), rand.between(4, 11), rand.between(3, 6), rand.between(3, 5), WATER, 80 + 30 * wear)
+    if wear == 2:
+        peel(image, rand, everywhere, CONCRETE, 1, (2, 4))
+        crack(image, rand, rand.between(1, 14), 0, S, scale(WHITEWASH, 150), True)
+    return finish(image)
+
+
+def draw_ceiling_panel(wear_name: str, variant: int) -> np.ndarray:
+    """
+    A suspended ceiling seen from below: four mineral panels (8 px, 50 cm) in a grid of light T-bars along two edges,
+    fissured and pinholed; brown rings where water came through, a sagging panel, a broken corner.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("ceiling_panel", wear_name, variant)
+    rand = Rand(seed)
+    panel = (158, 154, 142)
+    image = canvas(panel)
+    ys, xs = np.mgrid[0:S, 0:S]
+    bars = (xs % 8 == 0) | (ys % 8 == 0)
+    inner = ~bars
+    for py in range(2):
+        for px in range(2):
+            cell = (xs // 8 == px) & (ys // 8 == py) & inner
+            shade_mask(image, cell, 244 + rand.below(18))
+    # The fissures of the mineral board: short dark dashes, and pinholes on a grid.
+    pin = (xs % 2 == 1) & (ys % 3 == 1) & inner & (hash_grid(S, S, seed + 1) % 3 == 0)
+    shade_mask(image, pin, 214)
+    mottle(image, seed + 2, 260, 240, 100 + 100 * wear, inner, size=1)
+    tint_mask(image, bars, (136, 136, 132), 256)
+    if wear >= 1:
+        px, py = rand.below(2), rand.below(2)
+        ring_stain(image, rand, px * 8 + 4, py * 8 + 4, 3, 3, WATER, 90 + 40 * wear, (xs // 8 == px) & (ys // 8 == py) & inner)
+        dirt = value_noise(S, S, 4, seed + 3) > 180 - 30 * wear
+        tint_mask(image, dirt & inner, GRIME, 30 + 20 * wear)
+    if wear == 2:
+        px, py = rand.below(2), rand.below(2)
+        sag = (xs // 8 == px) & (ys // 8 == py) & inner
+        shade_mask(image, sag, 196)
+        x0, y0 = px * 8 + 1 + rand.below(2) * 4, py * 8 + 1 + rand.below(2) * 4
+        rect(image, x0, y0, x0 + 3, y0 + 3, (24, 24, 24))  # a broken corner: the dark above the grid
+    return finish(image)
+
+
+def draw_panel_back() -> np.ndarray:
+    """The back of a ceiling panel, seen only through a gap in the grid: dusty brown fibre board."""
+    seed = seed_of("panel_back")
+    image = canvas((70, 64, 56))
+    mottle(image, seed, 264, 230, 300, np.ones((S, S), dtype=bool))
+    return finish(image)
+
+
+add("panel_back", "ceilings: suspended", draw_panel_back)
+
+
+# --- Registration of the surfaces -------------------------------------------------------------------------------
+
+for _wear in WEARS:
+    for _v in range(VARIANTS):
+        for _paint in PAINT:
+            for _part in ("low", "band"):
+                add(f"painted_{_paint}_{_part}_{_wear}_{_v}", "walls: painted",
+                    lambda p=_paint, q=_part, w=_wear, v=_v: draw_painted(p, q, w, v))
+        add(f"whitewash_{_wear}_{_v}", "walls: whitewash", lambda w=_wear, v=_v: draw_whitewash(w, v))
+        add(f"tiled_{_wear}_{_v}", "walls: tiles", lambda w=_wear, v=_v: draw_tiled(w, v))
+        add(f"plaster_{_wear}_{_v}", "walls: plaster", lambda w=_wear, v=_v: draw_plaster(w, v))
+        add(f"concrete_{_wear}_{_v}", "walls: concrete", lambda w=_wear, v=_v: draw_concrete(w, v))
+        for _color in LINOLEUM:
+            add(f"linoleum_{_color}_{_wear}_{_v}", "floors: linoleum", lambda c=_color, w=_wear, v=_v: draw_linoleum(c, w, v))
+        add(f"floor_tile_{_wear}_{_v}", "floors: tile", lambda w=_wear, v=_v: draw_floor_tile(w, v))
+        add(f"terrazzo_{_wear}_{_v}", "floors: terrazzo", lambda w=_wear, v=_v: draw_terrazzo(w, v))
+        add(f"concrete_floor_{_wear}_{_v}", "floors: concrete", lambda w=_wear, v=_v: draw_concrete_floor(w, v))
+        add(f"steel_floor_{_wear}_{_v}", "floors: steel", lambda w=_wear, v=_v: draw_steel_floor(w, v))
+        add(f"ceiling_{_wear}_{_v}", "ceilings", lambda w=_wear, v=_v: draw_ceiling(w, v))
+        add(f"ceiling_panel_{_wear}_{_v}", "ceilings: suspended", lambda w=_wear, v=_v: draw_ceiling_panel(w, v))
+
+
+# --- Lamps (stage 23: the light sources of the rooms; stage 22's light field, stage 9's flicker) ------------------
+
+ENAMEL: RGB = (150, 150, 142)
+LIT_WHITE: RGB = (236, 244, 246)
+LIT_CORE: RGB = (255, 255, 255)
+GLASS_OFF: RGB = (118, 122, 120)
+
+
+def draw_lamp_housing() -> np.ndarray:
+    """The steel body of a fixture: white enamel gone grey, a seam, two screws, rust at the edges."""
+    seed = seed_of("lamp_housing")
+    image = canvas(ENAMEL)
+    unevenness(image, seed, 10, 4)
+    mottle(image, seed + 1, 262, 236, 260, np.ones((S, S), dtype=bool))
+    ys, xs = np.mgrid[0:S, 0:S]
+    shade_mask(image, (ys == 0) | (ys == S - 1), 180)
+    put(image, 3, 7, (70, 70, 66))
+    put(image, 12, 7, (70, 70, 66))
+    speckle(image, seed + 2, [(RUST, 30)], (xs == 0) | (xs == S - 1) | (ys == S - 1))
+    return finish(image)
+
+
+def draw_tube(lit: bool) -> np.ndarray:
+    """A fluorescent fixture from below: two tubes along x behind a cracked prismatic grid; lit — they glare."""
+    seed = seed_of("tube", lit)
+    image = canvas(ENAMEL)
+    ys, xs = np.mgrid[0:S, 0:S]
+    rect(image, 1, 3, 15, 13, (58, 60, 58))
+    for y in (5, 10):
+        rect(image, 1, y - 1, 15, y + 1, LIT_WHITE if lit else GLASS_OFF)
+        rect(image, 1, y, 15, y + 1, LIT_CORE if lit else scale(GLASS_OFF, 230))
+        # The dark ends of an old tube.
+        put(image, 1, y - 1, (60, 58, 52))
+        put(image, 1, y, (60, 58, 52))
+        put(image, 14, y, (90, 86, 76) if not lit else (210, 214, 210))
+    grid = (xs % 3 == 0) & (ys >= 3) & (ys < 13) & (xs > 0) & (xs < 15)
+    shade_mask(image, grid, 210 if lit else 170)
+    if lit:
+        glow = (ys >= 3) & (ys < 13) & ~grid & (image[:, :, 0] < 120)
+        tint_mask(image, glow, (196, 206, 210), 256)
+    shade_mask(image, (xs == 0) | (xs == 15) | (ys <= 1) | (ys >= 14), 200)
+    return finish(image)
+
+
+def draw_plafond(lit: bool) -> np.ndarray:
+    """A milk-glass «таблетка» from below: a disc, a dark rim, the shadows of dead flies inside."""
+    seed = seed_of("plafond", lit)
+    rand = Rand(seed)
+    image = clear()
+    ys, xs = np.mgrid[0:S, 0:S]
+    d2 = (xs * 2 - 15) ** 2 + (ys * 2 - 15) ** 2
+    disc = d2 <= 13 * 13
+    rim = disc & (d2 > 11 * 11)
+    glass = (236, 238, 230) if lit else (150, 150, 140)
+    tint_mask(image, disc, glass, 256)
+    image[disc, 3] = 255
+    shade_mask(image, rim, 150 if not lit else 200)
+    if lit:
+        core = d2 <= 6 * 6
+        tint_mask(image, core, LIT_CORE, 256)
+    for _ in range(4):
+        x, y = rand.between(5, 10), rand.between(5, 10)
+        put(image, x, y, (60, 56, 46) if not lit else (150, 140, 110))
+    return finish(image)
+
+
+def draw_plafond_side(lit: bool) -> np.ndarray:
+    """The rim of the plafond from the side: a band of glass under a steel ring."""
+    image = clear()
+    rect(image, 0, 12, 16, 16, (236, 238, 228) if lit else (140, 140, 132))
+    rect(image, 0, 11, 16, 12, (84, 84, 80))
+    return finish(image)
+
+
+def draw_panel_lamp(lit: bool) -> np.ndarray:
+    """A lamp in the suspended ceiling: the grid of the panels around a diffuser with two tubes behind it."""
+    image = canvas((158, 154, 142))
+    ys, xs = np.mgrid[0:S, 0:S]
+    bars = (xs % 8 == 0) | (ys % 8 == 0)
+    rect(image, 2, 2, 15, 15, (226, 234, 236) if lit else (128, 130, 126))
+    for y in (5, 11):
+        rect(image, 2, y, 15, y + 1, LIT_CORE if lit else (104, 106, 102))
+    grid = ((xs % 2 == 0) | (ys % 2 == 0)) & (xs >= 2) & (xs < 15) & (ys >= 2) & (ys < 15)
+    shade_mask(image, grid, 236 if lit else 214)
+    tint_mask(image, (xs == 0) | (ys == 0), (136, 136, 132), 256)
+    shade_mask(image, (xs == 1) | (ys == 1) | (xs == 15) | (ys == 15), 170)
+    return finish(image)
+
+
+def draw_alarm(lit: bool) -> np.ndarray:
+    """An alarm lamp: red glass in a wire cage (the scripts light it when the alarm rings)."""
+    image = clear()
+    ys, xs = np.mgrid[0:S, 0:S]
+    d2 = (xs * 2 - 15) ** 2 + (ys * 2 - 15) ** 2
+    disc = d2 <= 11 * 11
+    tint_mask(image, disc, (250, 120, 90) if lit else (96, 34, 30), 256)
+    image[disc, 3] = 255
+    if lit:
+        tint_mask(image, d2 <= 5 * 5, (255, 220, 190), 256)
+    cage = disc & ((xs == 7) | (xs == 8) | (ys == 7) | (ys == 8) | (d2 > 9 * 9))
+    tint_mask(image, cage, (40, 40, 40), 256)
+    return finish(image)
+
+
+def draw_signal(lit: bool) -> np.ndarray:
+    """A small signal lamp on a panel (the light of a fuse box): a lens in a black bezel."""
+    image = canvas((54, 56, 54))
+    mottle(image, seed_of("signal"), 264, 236, 200, np.ones((S, S), dtype=bool))
+    ys, xs = np.mgrid[0:S, 0:S]
+    d2 = (xs * 2 - 15) ** 2 + (ys * 2 - 15) ** 2
+    rect(image, 3, 3, 13, 13, (30, 30, 30))
+    lens = d2 <= 7 * 7
+    tint_mask(image, lens, (210, 255, 170) if lit else (60, 78, 56), 256)
+    if lit:
+        tint_mask(image, d2 <= 3 * 3, (250, 255, 240), 256)
+    return finish(image)
+
+
+add("lamp_housing", "lamps", draw_lamp_housing)
+for _lit in (False, True):
+    _state = "on" if _lit else "off"
+    add(f"tube_{_state}", "lamps", lambda l=_lit: draw_tube(l))
+    add(f"plafond_{_state}", "lamps", lambda l=_lit: draw_plafond(l))
+    add(f"plafond_side_{_state}", "lamps", lambda l=_lit: draw_plafond_side(l))
+    add(f"panel_lamp_{_state}", "lamps", lambda l=_lit: draw_panel_lamp(l))
+    add(f"alarm_{_state}", "lamps", lambda l=_lit: draw_alarm(l))
+    add(f"signal_{_state}", "lamps", lambda l=_lit: draw_signal(l))
+
+
+# --- Details --------------------------------------------------------------------------------------------------------
+
+IRON: RGB = (116, 116, 110)   # «серебрянка» over cast iron
+DARK_IRON: RGB = (48, 46, 44)
+
+
+def draw_radiator_front() -> np.ndarray:
+    """Cast-iron sections, silver paint coming off, rust running from the valve."""
+    seed = seed_of("radiator_front")
+    rand = Rand(seed)
+    image = canvas(IRON)
+    ys, xs = np.mgrid[0:S, 0:S]
+    gaps = (xs % 3 == 2)
+    shade_mask(image, gaps, 120)
+    shade_mask(image, (xs % 3 == 0) & ~gaps, 292)
+    shade_mask(image, (ys <= 1) | (ys >= 14), 170)
+    mottle(image, seed + 1, 266, 230, 300, ~gaps, size=1)
+    speckle(image, seed + 2, [(RUST, 70), (DARK_IRON, 40)])
+    drips(image, rand, 2, RUST, 120, 2, 15)
+    return finish(image)
+
+
+def draw_radiator_side() -> np.ndarray:
+    seed = seed_of("radiator_side")
+    image = canvas(scale(IRON, 230))
+    mottle(image, seed, 266, 230, 300, np.ones((S, S), dtype=bool), size=1)
+    speckle(image, seed + 1, [(RUST, 60), (DARK_IRON, 40)])
+    return finish(image)
+
+
+def draw_pipe() -> np.ndarray:
+    """A pipe along x: grey paint, a lighter top, the dark underside, rust at the joint."""
+    seed = seed_of("pipe")
+    image = canvas((104, 106, 102))
+    ys = np.mgrid[0:S, 0:S][0]
+    for y in range(S):
+        shade = 300 - abs(y - 5) * 22
+        shade_mask(image, ys == y, max(120, shade))
+    mottle(image, seed, 266, 230, 220, np.ones((S, S), dtype=bool), size=1)
+    xs = np.mgrid[0:S, 0:S][1]
+    joint = (xs == 7) | (xs == 8)
+    tint_mask(image, joint, RUST, 150)
+    speckle(image, seed + 1, [(RUST, 40)])
+    return finish(image)
+
+
+def draw_vent_grille() -> np.ndarray:
+    """A ventilation grille: white-painted louvres, dust and soot blown out over them."""
+    seed = seed_of("vent")
+    image = canvas((140, 140, 134))
+    ys, xs = np.mgrid[0:S, 0:S]
+    slots = (ys % 2 == 1) & (xs >= 2) & (xs <= 13) & (ys >= 2) & (ys <= 13)
+    tint_mask(image, slots, (22, 22, 22), 256)
+    shade_mask(image, (xs == 0) | (ys == 0), 280)
+    shade_mask(image, (xs == 15) | (ys == 15), 170)
+    gradient_rows(image, range(0, 8), SOOT, 120, 0, ~slots)
+    mottle(image, seed, 264, 232, 200, ~slots, size=1)
+    return finish(image)
+
+
+def draw_fixture(kind: str) -> np.ndarray:
+    """Small things on the wall: a switch, a socket, a fire bell, a clock that stopped at midnight."""
+    image = clear()
+    if kind == "switch":
+        rect(image, 5, 4, 11, 12, (190, 184, 168))
+        rect(image, 7, 6, 9, 10, (60, 54, 46))
+        put(image, 7, 6, (120, 112, 96))
+        shade_mask(image, (np.mgrid[0:S, 0:S][0] == 11) & (image[:, :, 3] > 0), 200)
+    elif kind == "socket":
+        rect(image, 5, 4, 11, 12, (52, 48, 44))
+        rect(image, 6, 5, 10, 11, (66, 62, 56))
+        put(image, 7, 8, (10, 10, 10))
+        put(image, 8, 8, (10, 10, 10))
+    elif kind == "bell":
+        ys, xs = np.mgrid[0:S, 0:S]
+        d2 = (xs * 2 - 15) ** 2 + (ys * 2 - 15) ** 2
+        dome = d2 <= 11 * 11
+        tint_mask(image, dome, (132, 40, 34), 256)
+        image[dome, 3] = 255
+        tint_mask(image, d2 <= 3 * 3, (70, 22, 20), 256)
+        shade_mask(image, dome & (xs + ys < 12), 300)
+    elif kind == "clock":
+        ys, xs = np.mgrid[0:S, 0:S]
+        d2 = (xs * 2 - 15) ** 2 + (ys * 2 - 15) ** 2
+        face = d2 <= 14 * 14
+        tint_mask(image, face, (196, 190, 172), 256)
+        image[face, 3] = 255
+        shade_mask(image, face & (d2 > 12 * 12), 110)
+        for x, y in ((7, 2), (8, 2), (13, 7), (13, 8), (7, 13), (8, 13), (2, 7), (2, 8)):
+            put(image, x, y, (40, 38, 34))
+        # Both hands up: midnight.
+        for y in range(3, 8):
+            put(image, 7, y, (24, 22, 20))
+            put(image, 8, y, (24, 22, 20))
+        put(image, 7, 8, (24, 22, 20))
+        crack_rand = Rand(seed_of("clock_crack"))
+        crack(image, crack_rand, 10, 3, 7, (110, 106, 96), True, face)
+    return finish(image)
+
+
+def draw_window(kind: str, part: str) -> np.ndarray:
+    """
+    A window two blocks high: a wooden frame, its glass painted over from inside (brush strokes, a scratched patch the
+    dark shows through), bars outside; boarded — planks nailed across.
+    """
+    seed = seed_of("window", kind, part)
+    rand = Rand(seed)
+    image = canvas(WHITEWASH)
+    whitewash_layer(image, np.ones((S, S), dtype=bool), seed, 1)
+    ys, xs = np.mgrid[0:S, 0:S]
+    frame = (xs >= 1) & (xs <= 14) & ((ys >= 1) if part == "upper" else (ys <= 14))
+    tint_mask(image, frame, (150, 146, 132), 256)
+    glass_top, glass_bottom = (2, 15) if part == "upper" else (0, 13)
+    glass = (xs >= 2) & (xs <= 13) & (ys >= glass_top) & (ys <= glass_bottom) & (xs != 7) & (xs != 8)
+    tint_mask(image, glass, (176, 178, 168), 256)
+    strokes = value_noise(S, S, 2, seed + 1, None, None)
+    shade_mask(image, glass & (strokes > 170), 236)
+    # Where the paint was scratched off: the dark behind.
+    cx, cy = rand.between(4, 11), rand.between(5, 10)
+    scratch = blob(rand, S, S, cx, cy, 2, 1, 2) & glass
+    tint_mask(image, scratch, (14, 16, 18), 256)
+    tint_mask(image, (xs == 7) | (xs == 8), (122, 118, 106), 256)
+    if part == "lower":
+        tint_mask(image, (ys >= 14) & (xs >= 1) & (xs <= 14), (128, 124, 112), 256)  # the sill
+    if kind == "boarded":
+        for y0 in ((2, 8) if part == "upper" else (3, 9)):
+            board = (ys >= y0) & (ys <= y0 + 3) & (xs >= 0)
+            tint_mask(image, board, (104, 84, 60), 256)
+            shade_mask(image, board & (ys == y0 + 3), 180)
+            mottle(image, seed + y0, 266, 230, 300, board, size=1)
+            put(image, 2, y0 + 1, (40, 36, 30))
+            put(image, 13, y0 + 2, (40, 36, 30))
+    else:
+        bars = ((xs == 3) | (xs == 12)) & ~((ys == 15) & (part == "lower"))
+        tint_mask(image, bars, (40, 40, 40), 256)
+    return finish(image)
+
+
+def draw_code_plate(color: str) -> np.ndarray:
+    """A coloured steel plate by the buttons of a code lock (the colours are the code: they must stay clear)."""
+    colors = {"red": (150, 50, 40), "green": (70, 130, 60), "blue": (50, 76, 140), "yellow": (190, 160, 50)}
+    seed = seed_of("code_plate", color)
+    image = canvas((70, 72, 70))
+    mottle(image, seed, 262, 236, 200, np.ones((S, S), dtype=bool), size=1)
+    rect(image, 3, 3, 13, 13, colors[color])
+    mottle(image, seed + 1, 266, 230, 200, np.ones((S, S), dtype=bool), size=1)
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        put(image, x, y, (36, 36, 36))
+    return finish(image)
+
+
+add("radiator_front", "details", draw_radiator_front)
+add("radiator_side", "details", draw_radiator_side)
+add("pipe", "details", draw_pipe)
+add("vent_grille", "details", draw_vent_grille)
+for _kind in ("switch", "socket", "bell", "clock"):
+    add(f"fixture_{_kind}", "details", lambda k=_kind: draw_fixture(k))
+for _kind in ("painted", "boarded"):
+    for _part in ("lower", "upper"):
+        add(f"window_{_kind}_{_part}", "details", lambda k=_kind, p=_part: draw_window(k, p))
+for _color in ("red", "green", "blue", "yellow"):
+    add(f"code_plate_{_color}", "details", lambda c=_color: draw_code_plate(c))
+
+
+# --- Marks over walls and floors (no naturalism: rust, soot, damp, dark spots of no telling what) -----------------
+
+def draw_floor_mark(mark: str, variant: int) -> np.ndarray:
+    seed = seed_of("floor_mark", mark, variant)
+    rand = Rand(seed)
+    image = clear()
+    ys, xs = np.mgrid[0:S, 0:S]
+    if mark == "dirt":
+        field = value_noise(S, S, 4, seed) + value_noise(S, S, 2, seed + 1) // 3
+        mask = field > 170
+        tint_mask(image, mask, GRIME, 256)
+        image[mask, 3] = 150 + (field[mask] - 170)
+    elif mark == "stain":
+        stain = blob(rand, S, S, rand.between(6, 9), rand.between(6, 9), rand.between(4, 6), rand.between(3, 5), 4)
+        tint_mask(image, stain, (30, 24, 22), 256)
+        image[stain, 3] = 200
+        rim = stain & ~blob(rand, S, S, 8, 8, 3, 3, 4)
+        image[rim, 3] = 230
+        for _ in range(3):
+            x, y = rand.between(1, 14), rand.between(1, 14)
+            put(image, x, y, (30, 24, 22), 190)
+    elif mark == "drag":
+        # Two dark streaks along z (the block state turns them), smeared, uneven: something was dragged.
+        for x0 in (5, 10):
+            for y in range(S):
+                x = x0 + (1 if (y + variant * 3) % 7 == 0 else 0)
+                put(image, x, y, (44, 38, 34), 170 + rand.below(60))
+                if rand.below(3) == 0:
+                    put(image, x + 1, y, (54, 48, 42), 110)
+    elif mark == "scratches":
+        for _ in range(5):
+            x, y = rand.between(1, 12), rand.between(1, 14)
+            for i in range(rand.between(3, 6)):
+                put(image, x + i, y - i // 3, (160, 154, 140), 170)
+    elif mark == "debris":
+        for _ in range(9):
+            x, y = rand.between(1, 13), rand.between(1, 13)
+            color = rand.pick([WHITEWASH, scale(WHITEWASH, 200), (158, 154, 142), CONCRETE])
+            rect(image, x, y, x + rand.between(1, 3), y + rand.between(1, 2), color)
+            put(image, x, y + 1, scale(color, 150))
+        speckle(image, seed + 1, [(scale(WHITEWASH, 220), 50)])
+        image[:, :, 3] = np.where(image[:, :, 0:3].sum(axis=2) > 0, 255, 0)
+    elif mark == "papers":
+        for _ in range(3):
+            x, y = rand.between(1, 9), rand.between(1, 10)
+            w, h = rand.between(4, 6), rand.between(3, 5)
+            rect(image, x, y, x + w, y + h, (180, 176, 160))
+            for line in range(y + 1, y + h - 1, 2):
+                rect(image, x + 1, line, x + w - 1, line + 1, (120, 118, 112))
+            shade_mask(image, (ys == y + h - 1) & (xs >= x) & (xs < x + w), 210)
+    return finish(image)
+
+
+def draw_wall_mark(mark: str, variant: int) -> np.ndarray:
+    seed = seed_of("wall_mark", mark, variant)
+    rand = Rand(seed)
+    image = clear()
+    ys, xs = np.mgrid[0:S, 0:S]
+    if mark == "drip":
+        for _ in range(3 + variant):
+            x = rand.between(1, 14)
+            length = rand.between(6, 16)
+            for y in range(length):
+                put(image, x, y, RUST, max(60, 210 - y * 150 // length))
+                if y < 4:
+                    put(image, x + 1, y, RUST, 120)
+    elif mark == "crack":
+        mask = crack(image, rand, rand.between(4, 11), 0, S + 4, (30, 28, 26), True)
+        image[mask, 3] = 230
+        branch = crack(image, rand, rand.between(4, 11), rand.between(5, 10), 6, (30, 28, 26), True)
+        image[branch, 3] = 200
+    elif mark == "damp":
+        field = value_noise(S, S, 4, seed) + (ys * 10)
+        mask = field > 200
+        tint_mask(image, mask, DAMP, 256)
+        image[mask, 3] = np.clip(120 + (field[mask] - 200), 0, 210)
+        edge = mask & (field < 230)
+        tint_mask(image, edge, (70, 88, 60), 256)
+    elif mark == "soot":
+        field = value_noise(S, S, 4, seed) + (S - ys) * 8
+        mask = field > 190
+        tint_mask(image, mask, SOOT, 256)
+        image[mask, 3] = np.clip(90 + (field[mask] - 190) * 2, 0, 220)
+    elif mark == "scratches":
+        for _ in range(4):
+            x, y = rand.between(2, 12), rand.between(3, 8)
+            for i in range(rand.between(4, 7)):
+                put(image, x + (i // 4), y + i, (40, 36, 32), 200)
+    return finish(image)
+
+
+FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers")
+WALL_MARKS = ("drip", "crack", "damp", "soot", "scratches")
+for _v in range(2):
+    for _mark in FLOOR_MARKS:
+        add(f"floor_mark_{_mark}_{_v}", "marks", lambda m=_mark, v=_v: draw_floor_mark(m, v))
+    for _mark in WALL_MARKS:
+        add(f"wall_mark_{_mark}_{_v}", "marks", lambda m=_mark, v=_v: draw_wall_mark(m, v))
+
+
+# --- Signs and posters: original texts of the Institute ------------------------------------------------------------
+
+# A sign: (text, plate colour, ink colour). Each is 1–4 blocks wide; the plate hangs in the middle of the block.
+SIGNS: dict[str, tuple[str, RGB, RGB]] = {
+    "reception": ("ПРИЁМНЫЙ ПОКОЙ", (40, 52, 70), (188, 186, 170)),
+    "registry": ("РЕГИСТРАТУРА", (40, 52, 70), (188, 186, 170)),
+    "ward": ("ПАЛАТА", (40, 52, 70), (188, 186, 170)),
+    "doctors": ("ОРДИНАТОРСКАЯ", (40, 52, 70), (188, 186, 170)),
+    "nurses": ("СЕСТРИНСКАЯ", (40, 52, 70), (188, 186, 170)),
+    "head": ("ЗАВЕДУЮЩИЙ", (40, 52, 70), (188, 186, 170)),
+    "procedure": ("ПРОЦЕДУРНАЯ", (40, 52, 70), (188, 186, 170)),
+    "operating": ("ОПЕРАЦИОННАЯ", (40, 52, 70), (188, 186, 170)),
+    "archive": ("АРХИВ", (40, 52, 70), (188, 186, 170)),
+    "lab": ("ЛАБОРАТОРИЯ", (40, 52, 70), (188, 186, 170)),
+    "morgue": ("МОРГ", (40, 52, 70), (188, 186, 170)),
+    "cold": ("ХОЛОДИЛЬНИК", (40, 52, 70), (188, 186, 170)),
+    "staff": ("СЛУЖЕБНЫЙ ВХОД", (120, 116, 104), (40, 38, 34)),
+    "no_entry": ("ВХОД ЗАПРЕЩЁН", (120, 116, 104), (110, 30, 26)),
+    "quiet": ("ТИХИЙ ЧАС", (120, 116, 104), (40, 38, 34)),
+    "on_air": ("ТИШЕ! ИДЁТ ЭФИР", (84, 24, 22), (210, 190, 160)),
+    "exit": ("ВЫХОД", (40, 84, 52), (210, 220, 200)),
+    # Paper notes of the subjects before (the staged stories of the hospital): a strip of paper, pencil, tape.
+    "note_quiet": ("НЕ ШУМИ", (176, 168, 146), (52, 50, 58)),
+    "note_light": ("ОНИ ВИДЯТ СВЕТ", (176, 168, 146), (52, 50, 58)),
+}
+# The signs drawn as paper, not enamel.
+PAPER_SIGNS = frozenset({"note_quiet", "note_light"})
+
+
+# The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).
+MAX_SIGN_BLOCKS = 5
+
+
+def sign_blocks(text: str) -> int:
+    blocks = (text_width(text) + 6 + S - 1) // S
+    if blocks > MAX_SIGN_BLOCKS:
+        raise ValueError(f"the sign «{text}» takes {blocks} blocks, more than {MAX_SIGN_BLOCKS} (SignBlock.MAX_PARTS)")
+    return blocks
+
+
+def draw_sign_strip(name: str) -> np.ndarray:
+    """The whole sign as one strip (its blocks side by side), 16 px high, the plate in rows 4–11."""
+    text, plate, ink = SIGNS[name]
+    if name in PAPER_SIGNS:
+        return draw_note_strip(name)
+    blocks = sign_blocks(text)
+    width = blocks * S
+    seed = seed_of("sign", name)
+    image = clear(width, S)
+    rect(image, 0, 4, width, 12, plate)
+    region = np.zeros((S, width), dtype=bool)
+    region[4:12, :] = True
+    mottle(image, seed, 268, 232, 260, region, size=1)
+    shade_mask(image, region & (np.mgrid[0:S, 0:width][0] == 11), 170)
+    shade_mask(image, region & (np.mgrid[0:S, 0:width][0] == 4), 260)
+    draw_text(image, text, (width - text_width(text)) // 2, 6, ink)
+    rand = Rand(seed + 1)
+    # Chips of enamel: the steel under it.
+    for _ in range(2 + blocks):
+        x = rand.between(1, width - 2)
+        put(image, x, rand.pick([4, 11]), (60, 58, 54))
+    for x in (1, width - 2):
+        put(image, x, 7, (24, 24, 24))
+    return image
+
+
+def draw_note_strip(name: str) -> np.ndarray:
+    """A note on paper: a strip a little narrower than its blocks, ragged at the edges, taped at the ends, in pencil."""
+    text, paper, ink = SIGNS[name]
+    blocks = sign_blocks(text)
+    width = blocks * S
+    seed = seed_of("note", name)
+    rand = Rand(seed)
+    image = clear(width, S)
+    left, right = 2, width - 2
+    rect(image, left, 4, right, 12, paper)
+    region = np.zeros((S, width), dtype=bool)
+    region[4:12, left:right] = True
+    mottle(image, seed, 270, 236, 240, region, size=1)
+    ring_stain(image, rand, rand.between(left + 4, right - 4), rand.between(5, 10), 3, 2, WATER, 90, region)
+    # Ragged edges: bites out of the top and the bottom row.
+    for x in range(left, right):
+        for y in (4, 11):
+            if rand.chance(0.35):
+                image[y, x, 3] = 0
+    # Tape at both ends, yellowed.
+    for x0 in (left, right - 3):
+        rect(image, x0, 4, x0 + 3, 7, (186, 178, 140))
+    draw_text(image, text, (width - text_width(text)) // 2, 6, ink)
+    return image
+
+
+def draw_sign_part(name: str, part: int) -> np.ndarray:
+    strip = draw_sign_strip(name)
+    return finish(strip[:, part * S:(part + 1) * S])
+
+
+POSTERS = ("quiet", "rules", "rounds", "safe")
+
+
+def draw_poster_sheet(name: str) -> np.ndarray:
+    """A poster 2 x 2 blocks (32 x 32): yellowed paper, a title, a picture or lines, a stamp, torn corners."""
+    seed = seed_of("poster", name)
+    rand = Rand(seed)
+    size = 2 * S
+    image = clear(size, size)
+    paper = (168, 160, 136)
+    rect(image, 1, 1, size - 1, size - 1, paper)
+    region = image[:, :, 3] > 0
+    unevenness(image, seed, 14, 8, region)
+    mottle(image, seed + 1, 262, 236, 240, region, size=2)
+    ink, red = (40, 36, 32), (120, 36, 30)
+    if name == "quiet":
+        draw_text(image, "ТИХИЙ", 5, 3, ink)
+        draw_text(image, "ЧАС", 10, 10, red)
+        # A head in profile with a finger at its lips.
+        ys, xs = np.mgrid[0:size, 0:size]
+        head = ((xs - 13) ** 2 + (ys - 23) ** 2) <= 16
+        tint_mask(image, head, (70, 64, 56), 256)
+        rect(image, 17, 20, 18, 27, (70, 64, 56))
+        rect(image, 16, 24, 19, 25, (70, 64, 56))
+    elif name == "rules":
+        draw_text(image, "ПРАВИЛА", 3, 3, ink)
+        for row, width in enumerate((18, 14, 20, 12, 16)):
+            put(image, 4, 11 + row * 4, ink)
+            rect(image, 7, 11 + row * 4, 7 + width, 12 + row * 4, (96, 90, 80))
+    elif name == "rounds":
+        draw_text(image, "ОБХОД", 6, 3, ink)
+        draw_text(image, "00:00", 6, 10, red)
+        for row in range(3):
+            rect(image, 4, 18 + row * 4, 28, 19 + row * 4, (96, 90, 80))
+            rect(image, 4, 17 + row * 4, 5, 20 + row * 4, (96, 90, 80))
+    elif name == "safe":
+        draw_text(image, "ВСЁ", 10, 3, ink)
+        draw_text(image, "ХОРОШО", 4, 10, ink)
+        ys, xs = np.mgrid[0:size, 0:size]
+        face = ((xs - 16) ** 2 + (ys - 23) ** 2) <= 30
+        ring = face & (((xs - 16) ** 2 + (ys - 23) ** 2) > 18)
+        tint_mask(image, ring, ink, 256)
+        put(image, 14, 21, ink)
+        put(image, 18, 21, ink)
+        for x in range(13, 20):
+            put(image, x, 25 + (1 if x in (14, 15, 16, 17, 18) else 0), ink)
+    # The stamp of the Institute, a little crooked.
+    sx, sy = rand.between(20, 24), rand.between(22, 25)
+    ys, xs = np.mgrid[0:size, 0:size]
+    stamp = (((xs - sx) ** 2 + (ys - sy) ** 2) <= 12) & (((xs - sx) ** 2 + (ys - sy) ** 2) >= 6)
+    tint_mask(image, stamp & region, (86, 60, 104), 110)
+    # Torn corners and a water stain.
+    for cx, cy in ((1, 1), (size - 2, size - 2)):
+        if rand.below(2) == 0:
+            image[cy - 1:cy + 2, cx - 1:cx + 2, 3] = 0
+    ring_stain(image, rand, rand.between(8, 24), rand.between(8, 24), 5, 4, WATER, 80, region)
+    return image
+
+
+def draw_poster_part(name: str, part: int) -> np.ndarray:
+    sheet = draw_poster_sheet(name)
+    x, y = (part % 2) * S, (part // 2) * S
+    return finish(sheet[y:y + S, x:x + S])
+
+
+for _name, (_text, _plate, _ink) in SIGNS.items():
+    for _part in range(sign_blocks(_text)):
+        add(f"sign_{_name}_{_part}", "signs", lambda n=_name, p=_part: draw_sign_part(n, p))
+for _name in POSTERS:
+    for _part in range(4):
+        add(f"poster_{_name}_{_part}", "posters", lambda n=_name, p=_part: draw_poster_part(n, p))
+
+
+# --- Furniture of the Institute (instead of planks, bookshelves and blocks of iron) ------------------------------
+
+WOOD_LACQUER: RGB = (88, 58, 40)
+WHITE_ENAMEL: RGB = (156, 156, 148)
+STEEL_PAINT: RGB = (92, 102, 96)
+LAMINATE: RGB = (128, 136, 128)
+
+
+def wood(image: np.ndarray, region: np.ndarray, seed: int, color: RGB = WOOD_LACQUER) -> None:
+    """Lacquered wood: grain along x, a few knots, the lacquer worn grey at the edges."""
+    tint_mask(image, region, color, 256)
+    grain = value_noise(S, S, 2, seed, None, None)
+    ys = np.mgrid[0:S, 0:S][0]
+    shade_mask(image, region & (grain > 160) & (ys % 2 == 0), 224)
+    mottle(image, seed + 1, 262, 236, 200, region, size=1)
+
+
+def draw_table_top() -> np.ndarray:
+    """A table top: grey-green laminate, chipped at the edge, a cup's ring and a burn."""
+    seed = seed_of("table_top")
+    rand = Rand(seed)
+    image = canvas(LAMINATE)
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 10, 8)
+    mottle(image, seed + 1, 262, 238, 200, everywhere)
+    ys, xs = np.mgrid[0:S, 0:S]
+    edge = (xs == 0) | (xs == 15) | (ys == 0) | (ys == 15)
+    tint_mask(image, edge, (90, 70, 52), 256)
+    ring_stain(image, rand, rand.between(4, 11), rand.between(4, 11), 2, 2, (88, 70, 50), 140)
+    return finish(image)
+
+
+def draw_table_side() -> np.ndarray:
+    """The apron and legs of a table: white enamel steel gone grey (the model cuts the legs out of it)."""
+    seed = seed_of("table_side")
+    image = canvas(WHITE_ENAMEL)
+    mottle(image, seed, 262, 232, 260, np.ones((S, S), dtype=bool), size=1)
+    ys = np.mgrid[0:S, 0:S][0]
+    tint_mask(image, ys <= 1, (90, 70, 52), 256)
+    speckle(image, seed + 1, [(DARK_IRON, 30), (RUST, 20)])
+    return finish(image)
+
+
+def draw_desk(face: str) -> np.ndarray:
+    """A heavy office desk: drawers with brass handles on the front, lacquer gone dull; green baize on the top."""
+    seed = seed_of("desk", face)
+    image = canvas(WOOD_LACQUER)
+    everywhere = np.ones((S, S), dtype=bool)
+    wood(image, everywhere, seed)
+    ys, xs = np.mgrid[0:S, 0:S]
+    if face == "front":
+        for y0 in (1, 6, 11):
+            rect(image, 1, y0, 15, y0 + 4, scale(WOOD_LACQUER, 280))
+            shade_mask(image, (ys == y0 + 3) & (xs >= 1) & (xs < 15), 170)
+            rect(image, 6, y0 + 1, 10, y0 + 2, (140, 118, 70))
+    elif face == "top":
+        rect(image, 1, 1, 15, 15, (56, 74, 58))
+        mottle(image, seed + 2, 262, 232, 300, (xs >= 1) & (xs < 15) & (ys >= 1) & (ys < 15), size=2)
+        rect(image, 9, 3, 13, 8, (176, 170, 150))  # a forgotten sheet of paper
+    shade_mask(image, (xs == 0) | (xs == 15), 200)
+    return finish(image)
+
+
+def draw_counter(face: str) -> np.ndarray:
+    """A white enamel cabinet with a grey worktop: two doors with long handles, chipped black at the corners."""
+    seed = seed_of("counter", face)
+    rand = Rand(seed)
+    image = canvas(WHITE_ENAMEL)
+    everywhere = np.ones((S, S), dtype=bool)
+    mottle(image, seed, 262, 236, 240, everywhere, size=1)
+    ys, xs = np.mgrid[0:S, 0:S]
+    if face == "top":
+        tint_mask(image, everywhere, (100, 102, 98), 256)
+        mottle(image, seed + 1, 264, 232, 300, everywhere, size=2)
+        shade_mask(image, (xs == 0) | (ys == 0) | (xs == 15) | (ys == 15), 200)
+        return finish(image)
+    tint_mask(image, ys <= 1, (100, 102, 98), 256)
+    if face == "front":
+        shade_mask(image, (xs == 7) | (xs == 8), 190)
+        rect(image, 5, 4, 6, 9, (60, 60, 58))
+        rect(image, 10, 4, 11, 9, (60, 60, 58))
+        tint_mask(image, ys >= 15, (40, 40, 38), 256)
+    for _ in range(3):
+        put(image, rand.pick([1, 14, 2, 13]), rand.between(2, 15), (34, 34, 32))
+    return finish(image)
+
+
+def draw_operating_table(face: str) -> np.ndarray:
+    """The operating table: a black rubber mattress cracked with age over a steel frame."""
+    seed = seed_of("operating_table", face)
+    image = canvas((130, 134, 134))
+    everywhere = np.ones((S, S), dtype=bool)
+    mottle(image, seed, 264, 232, 240, everywhere, size=1)
+    ys, xs = np.mgrid[0:S, 0:S]
+    if face == "top":
+        rect(image, 1, 1, 15, 15, (34, 34, 34))
+        mottle(image, seed + 1, 290, 230, 260, (xs >= 1) & (xs < 15) & (ys >= 1) & (ys < 15), size=1)
+        crack(image, Rand(seed + 2), 4, 2, 10, (60, 58, 54), True)
+        shade_mask(image, (ys == 7), 150)
+    else:
+        tint_mask(image, ys <= 2, (34, 34, 34), 256)
+        speckle(image, seed + 3, [(RUST, 30)])
+    return finish(image)
+
+
+def draw_shelf(face: str, half: str) -> np.ndarray:
+    """Open shelves of a records room: box files and folders in faded colours, some fallen over, some gone."""
+    seed = seed_of("shelf", face, half)
+    rand = Rand(seed)
+    image = canvas(scale(WOOD_LACQUER, 240))
+    everywhere = np.ones((S, S), dtype=bool)
+    wood(image, everywhere, seed, scale(WOOD_LACQUER, 230))
+    if face != "front":
+        return finish(image)
+    spines = [(96, 70, 56), (70, 80, 70), (120, 112, 92), (66, 70, 86), (110, 96, 70), (150, 146, 130)]
+    for y0 in (1, 9):
+        rect(image, 1, y0, 15, y0 + 6, (22, 18, 16))
+        x = 1
+        while x < 15:
+            width = rand.between(1, 3)
+            if rand.below(6) == 0:
+                x += width
+                continue
+            color = rand.pick(spines)
+            top = y0 + rand.below(2)
+            if rand.below(7) == 0:
+                rect(image, x, y0 + 4, min(15, x + 4), y0 + 6, color)  # one lying flat
+                x += 4
+                continue
+            rect(image, x, top, min(15, x + width), y0 + 6, color)
+            put(image, x, top + 2, scale(color, 150))
+            x += width
+        rect(image, 0, y0 + 6, 16, y0 + 7, scale(WOOD_LACQUER, 280))
+    return finish(image)
+
+
+def draw_cabinet(face: str, half: str) -> np.ndarray:
+    """A steel cabinet two blocks high, painted grey-green: two doors, a handle with a lock, a card holder; glass above."""
+    seed = seed_of("cabinet", face, half)
+    rand = Rand(seed)
+    image = canvas(STEEL_PAINT)
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 8, 8)
+    mottle(image, seed + 1, 264, 236, 220, everywhere, size=1)
+    ys, xs = np.mgrid[0:S, 0:S]
+    if face == "front":
+        shade_mask(image, (xs == 7) | (xs == 8), 170)
+        shade_mask(image, (xs == 0) | (xs == 15), 190)
+        if half == "upper":
+            for x0 in (2, 10):
+                rect(image, x0, 2, x0 + 4, 13, (40, 46, 46))
+                for _ in range(2):
+                    put(image, x0 + rand.below(4), rand.between(6, 12), (130, 120, 96))  # jars behind the glass
+                put(image, x0, 3, (120, 130, 130))
+            shade_mask(image, ys == 0, 180)
+        else:
+            rect(image, 6, 3, 7, 8, (40, 40, 38))
+            rect(image, 9, 3, 10, 8, (40, 40, 38))
+            put(image, 6, 9, (150, 130, 80))
+            rect(image, 2, 3, 5, 5, (170, 166, 150))
+            shade_mask(image, ys == 15, 160)
+    speckle(image, seed + 2, [(RUST, 20), (DARK_IRON, 16)])
+    return finish(image)
+
+
+def draw_screen(half: str) -> np.ndarray:
+    """A hospital screen: grey-white cloth on a steel frame, stained; under the cloth, the dark (the block is solid)."""
+    seed = seed_of("screen", half)
+    rand = Rand(seed)
+    image = canvas((166, 164, 154))
+    ys, xs = np.mgrid[0:S, 0:S]
+    cloth = (xs >= 1) & (xs <= 14)
+    unevenness(image, seed, 14, 4, cloth)
+    # Folds.
+    shade_mask(image, cloth & (xs % 4 == 0), 220)
+    shade_mask(image, cloth & (xs % 4 == 1), 268)
+    tint_mask(image, ~cloth, (110, 112, 112), 256)
+    if half == "upper":
+        tint_mask(image, ys <= 0, (110, 112, 112), 256)
+        ring_stain(image, rand, rand.between(4, 11), rand.between(6, 11), 3, 3, WATER, 110, cloth)
+    else:
+        tint_mask(image, ys >= 13, (110, 112, 112), 256)
+        tint_mask(image, (ys >= 13) & (xs >= 2) & (xs <= 13), (24, 24, 22), 256)
+        gradient_rows(image, range(6, 13), GRIME, 0, 80, cloth)
+    return finish(image)
+
+
+def draw_bench(face: str) -> np.ndarray:
+    seed = seed_of("bench", face)
+    image = canvas(scale(WOOD_LACQUER, 250))
+    everywhere = np.ones((S, S), dtype=bool)
+    wood(image, everywhere, seed, scale(WOOD_LACQUER, 250))
+    ys, xs = np.mgrid[0:S, 0:S]
+    if face == "top":
+        shade_mask(image, ys % 4 == 3, 140)
+    else:
+        tint_mask(image, ys >= 10, (60, 62, 60), 256)
+    return finish(image)
+
+
+def draw_rug(color: str) -> np.ndarray:
+    """A corridor runner: a field with a darker border and two stripes, threadbare in the middle."""
+    colors = {"red": ((104, 44, 38), (60, 74, 52)), "green": ((60, 76, 54), (104, 44, 38)), "gray": ((84, 84, 80), (60, 58, 56))}
+    field, stripe = colors[color]
+    seed = seed_of("rug", color)
+    image = canvas(field)
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 12, 4)
+    xs = np.mgrid[0:S, 0:S][1]
+    tint_mask(image, (xs == 1) | (xs == 14), stripe, 256)
+    tint_mask(image, (xs == 3) | (xs == 12), scale(stripe, 230), 200)
+    worn = value_noise(S, S, 4, seed + 1) > 170
+    tint_mask(image, worn & (xs > 3) & (xs < 12), (110, 100, 90), 70)
+    mottle(image, seed + 2, 262, 236, 200, everywhere, size=1)
+    return finish(image)
+
+
+def draw_bucket(face: str) -> np.ndarray:
+    """An enamel bucket: white with a blue rim, black where the enamel chipped; a mop in it."""
+    seed = seed_of("bucket", face)
+    rand = Rand(seed)
+    image = canvas((176, 176, 168))
+    everywhere = np.ones((S, S), dtype=bool)
+    mottle(image, seed, 262, 236, 200, everywhere, size=1)
+    ys = np.mgrid[0:S, 0:S][0]
+    if face == "top":
+        tint_mask(image, everywhere, (60, 56, 48), 256)
+        speckle(image, seed + 1, [((120, 112, 90), 200)])
+    else:
+        tint_mask(image, ys <= 1, (56, 74, 120), 256)
+        for _ in range(4):
+            put(image, rand.between(1, 14), rand.between(2, 14), (30, 30, 30))
+    return finish(image)
+
+
+def draw_drum(face: str) -> np.ndarray:
+    """A steel drum: grey-blue paint, two rolling hoops, rust in the creases; the lid with a bung."""
+    seed = seed_of("drum", face)
+    image = canvas((80, 90, 96))
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 10, 4)
+    ys, xs = np.mgrid[0:S, 0:S]
+    if face == "top":
+        shade_mask(image, (xs == 0) | (ys == 0) | (xs == 15) | (ys == 15), 170)
+        rect(image, 10, 3, 13, 6, (50, 52, 54))
+        speckle(image, seed + 1, [(RUST, 80)])
+    else:
+        shade_mask(image, (ys == 4) | (ys == 11), 160)
+        shade_mask(image, (ys == 3) | (ys == 10), 290)
+        rust = value_noise(S, S, 4, seed + 2) > 200
+        tint_mask(image, rust, RUST, 120)
+        shade_mask(image, (xs == 0) | (xs == 15), 200)
+    mottle(image, seed + 3, 262, 236, 200, everywhere, size=1)
+    return finish(image)
+
+
+def draw_bars() -> np.ndarray:
+    """Steel bars: three rods and two crossbars, dark paint, rust at the welds; the rest is see-through."""
+    image = clear()
+    for x in (2, 7, 12):
+        rect(image, x, 0, x + 2, S, (56, 56, 54))
+        rect(image, x, 0, x + 1, S, (74, 74, 70))
+    for y in (3, 12):
+        rect(image, 0, y, S, y + 1, (48, 48, 46))
+    speckle(image, seed_of("bars"), [(RUST, 60)], image[:, :, 3] > 0)
+    return finish(image)
+
+
+def draw_step(face: str) -> np.ndarray:
+    """A stair step: terrazzo tread with a steel nosing; concrete under it."""
+    if face == "top":
+        image = draw_terrazzo("worn", 1).astype(np.int32)
+        image[0:2, :, 0:3] = (70, 72, 72)
+        image[2, :, 0:3] = (150, 150, 146)
+        return finish(image)
+    image = draw_concrete("worn", 2).astype(np.int32)
+    image[0:1, :, 0:3] = (70, 72, 72)
+    return finish(image)
+
+
+add("table_top", "furniture", draw_table_top)
+add("table_side", "furniture", draw_table_side)
+for _face in ("front", "side", "top"):
+    add(f"desk_{_face}", "furniture", lambda f=_face: draw_desk(f))
+    add(f"counter_{_face}", "furniture", lambda f=_face: draw_counter(f))
+for _face in ("top", "side"):
+    add(f"operating_table_{_face}", "furniture", lambda f=_face: draw_operating_table(f))
+    add(f"bench_{_face}", "furniture", lambda f=_face: draw_bench(f))
+    add(f"bucket_{_face}", "furniture", lambda f=_face: draw_bucket(f))
+    add(f"drum_{_face}", "furniture", lambda f=_face: draw_drum(f))
+    add(f"step_{_face}", "furniture", lambda f=_face: draw_step(f))
+for _half in ("lower", "upper"):
+    add(f"shelf_front_{_half}", "furniture", lambda h=_half: draw_shelf("front", h))
+    add(f"cabinet_front_{_half}", "furniture", lambda h=_half: draw_cabinet("front", h))
+    add(f"screen_{_half}", "furniture", lambda h=_half: draw_screen(h))
+add("shelf_side", "furniture", lambda: draw_shelf("side", "lower"))
+add("cabinet_side", "furniture", lambda: draw_cabinet("side", "lower"))
+for _color in ("red", "green", "gray"):
+    add(f"rug_{_color}", "furniture", lambda c=_color: draw_rug(c))
+add("bars", "furniture", draw_bars)
+
+
+# --- Output ------------------------------------------------------------------------------------------------------
+
+def override_of(item: Texture) -> Path:
+    return OVERRIDES / item.path
+
+
+def pixels(item: Texture) -> np.ndarray:
+    """What the texture is: the hand-drawn override if there is one, else the drawing."""
+    override = override_of(item)
+    if override.exists():
+        with Image.open(override) as image:
+            return np.asarray(image.convert("RGBA"))
+    return item.draw()
+
+
+def to_image(array: np.ndarray) -> Image.Image:
+    return Image.fromarray(np.ascontiguousarray(array, dtype=np.uint8))
+
+
+def write_textures() -> None:
+    names = set()
+    for item in TEXTURES:
+        if item.name in names:
+            raise ValueError(f"texture {item.name} twice")
+        names.add(item.name)
+        target = ASSETS / item.path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        override = override_of(item)
+        if override.exists():
+            shutil.copyfile(override, target)
+            print(f"copied override {override.relative_to(ROOT)}")
+            continue
+        to_image(item.draw()).save(target, format="PNG")
+    stale = [path for path in (ASSETS / FOLDER).glob("*.png") if path.stem not in names]
+    for path in stale:
+        path.unlink()
+        print(f"removed {path.relative_to(ROOT)} (no longer drawn)")
+    print(f"wrote {len(TEXTURES)} textures into {(ASSETS / FOLDER).relative_to(ROOT)}")
+
+
+def check_textures() -> int:
+    failures = 0
+    names = {item.name for item in TEXTURES}
+    for item in TEXTURES:
+        target = ASSETS / item.path
+        relative = str(target.relative_to(ROOT))
+        if not target.exists():
+            annotate("error", "texture is missing; run python tools/gen_env_textures.py", relative)
+            failures += 1
+            continue
+        with Image.open(target) as committed:
+            actual = np.asarray(committed.convert("RGBA"))
+        expected = pixels(item)
+        if actual.shape != expected.shape or not np.array_equal(actual, expected):
+            source = "art/overrides" if override_of(item).exists() else "tools/gen_env_textures.py"
+            annotate("error", f"texture differs from {source}; run python tools/gen_env_textures.py and commit the result", relative)
+            failures += 1
+    for path in sorted((ASSETS / FOLDER).glob("*.png")):
+        if path.stem not in names:
+            annotate("error", "texture is not drawn by tools/gen_env_textures.py; remove it or draw it", str(path.relative_to(ROOT)))
+            failures += 1
+    if failures == 0:
+        print(f"all {len(TEXTURES)} Institute textures match the generator")
+    return failures
+
+
+def write_preview(path: Path) -> None:
+    """The sample sheet: every texture at x4 by group, then a wall, a floor and a ceiling assembled as in a room."""
+    font = ImageFont.load_default()
+    zoom, pad, label = 4, 6, 14
+    groups: dict[str, list[Texture]] = {}
+    for item in TEXTURES:
+        groups.setdefault(item.group, []).append(item)
+    tile = S * zoom
+    per_row = 24
+    rows = []
+    for group, items in groups.items():
+        for start in range(0, len(items), per_row):
+            rows.append((group if start == 0 else "", items[start:start + per_row]))
+    mock = room_mockups()
+    width = max(per_row * (tile + 2) + 2 * pad, mock.width + 2 * pad)
+    height = len(rows) * (tile + label + 4) + 2 * pad + mock.height + label + pad
+    sheet = Image.new("RGBA", (width, height), (24, 24, 26, 255))
+    draw = ImageDraw.Draw(sheet)
+    y = pad
+    for title, items in rows:
+        if title:
+            draw.text((pad, y), title, fill=(220, 220, 220, 255), font=font)
+        y += label
+        for index, item in enumerate(items):
+            image = to_image(pixels(item)).resize((tile, tile), Image.Resampling.NEAREST)
+            sheet.alpha_composite(image, (pad + index * (tile + 2), y))
+        y += tile + 4
+    draw.text((pad, y), "assembled: walls of each paint (intact | worn | ruined), the floors and the ceilings", fill=(220, 220, 220, 255), font=font)
+    sheet.alpha_composite(mock, (pad, y + label))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.convert("RGB").save(path, format="PNG")
+    print(f"wrote sample sheet {path.relative_to(ROOT)}")
+
+
+def by_name() -> dict[str, Texture]:
+    return {item.name: item for item in TEXTURES}
+
+
+def room_mockups() -> Image.Image:
+    """Walls 3 blocks high and 4 wide for each paint and wear (low, band, high), the floors below them, x3."""
+    names = by_name()
+    zoom = 3
+    blocks_w, gap = 4, 8
+    panels = []
+    for paint in PAINT:
+        for wear in WEARS:
+            wall = np.zeros((S * 4, S * blocks_w, 4), dtype=np.uint8)
+            for bx in range(blocks_w):
+                v = (bx * 7 + len(paint) + WEARS.index(wear)) % VARIANTS
+                wall[0:S, bx * S:(bx + 1) * S] = pixels(names[f"whitewash_{wear}_{v}"])
+                wall[S:2 * S, bx * S:(bx + 1) * S] = pixels(names[f"painted_{paint}_band_{wear}_{v}"])
+                wall[2 * S:3 * S, bx * S:(bx + 1) * S] = pixels(names[f"painted_{paint}_low_{wear}_{v}"])
+                floor = "linoleum_brown" if paint in ("green", "ochre") else "terrazzo"
+                wall[3 * S:4 * S, bx * S:(bx + 1) * S] = pixels(names[f"{floor}_{wear}_{(v + 1) % VARIANTS}"])
+            panels.append(to_image(wall).resize((S * blocks_w * zoom, S * 4 * zoom), Image.Resampling.NEAREST))
+    per_row = 6
+    rows = (len(panels) + per_row - 1) // per_row
+    pw, ph = panels[0].size
+    sheet = Image.new("RGBA", (per_row * (pw + gap), rows * (ph + gap) + (S * 2 * zoom + gap) * 2), (24, 24, 26, 255))
+    for index, panel in enumerate(panels):
+        sheet.alpha_composite(panel, ((index % per_row) * (pw + gap), (index // per_row) * (ph + gap)))
+    # Floors and ceilings as strips 8 blocks long (two rows each, the variants mixed).
+    y = rows * (ph + gap)
+    strips = [f"linoleum_brown", "linoleum_gray", "floor_tile", "terrazzo", "concrete_floor", "steel_floor", "ceiling", "ceiling_panel",
+              "tiled", "plaster", "concrete"]
+    x = 0
+    for strip in strips:
+        for wear in WEARS:
+            image = np.zeros((S * 2, S * 2, 4), dtype=np.uint8)
+            for by in range(2):
+                for bx in range(2):
+                    v = (bx * 3 + by * 5 + WEARS.index(wear)) % VARIANTS
+                    image[by * S:(by + 1) * S, bx * S:(bx + 1) * S] = pixels(names[f"{strip}_{wear}_{v}"])
+            scaled = to_image(image).resize((S * 2 * zoom, S * 2 * zoom), Image.Resampling.NEAREST)
+            if x + scaled.width > sheet.width:
+                x = 0
+                y += scaled.height + gap
+            sheet.alpha_composite(scaled, (x, y))
+            x += scaled.width + gap
+    return sheet
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="only compare committed textures with the generator")
+    mode.add_argument("--preview-only", action="store_true", help="only write the sample sheet")
+    parser.add_argument("--preview", type=Path, default=BUILD / "previews" / "env_textures.png", help="sample sheet path")
+    args = parser.parse_args()
+    if args.check:
+        failures = check_textures()
+        write_preview(args.preview)
+        return 1 if failures else 0
+    if not args.preview_only:
+        write_textures()
+    write_preview(args.preview)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

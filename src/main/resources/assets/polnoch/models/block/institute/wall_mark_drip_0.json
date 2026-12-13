@@ -1,0 +1,31 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/wall_mark_drip_0",
+		"mark": "polnoch:block/institute/wall_mark_drip_0"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				15.75
+			],
+			"to": [
+				16,
+				16,
+				15.75
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#mark"
+				}
+			}
+		}
+	]
+}

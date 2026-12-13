@@ -29,6 +29,7 @@ import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.gear.ConsumableDefinition;
 import dev.polnoch.gear.LootTable;
 import dev.polnoch.gear.ModuleDefinition;
+import dev.polnoch.institute.ZoneSet;
 import dev.polnoch.player.HabitDefinition;
 import dev.polnoch.trap.TrapDefinition;
 import dev.polnoch.trial.DifficultyDefinition;
@@ -77,6 +78,9 @@ public final class ContentManager {
 	/** Difficulties of a round (stage 7): easy, normal, hard. */
 	public static final ContentType<DifficultyDefinition> DIFFICULTY = register(new ContentType<>("difficulty", DifficultyDefinition.CODEC,
 			DifficultyDefinition::validate));
+
+	/** The sets of blocks the maps of a zone are built of (stage 23): the palette of the editor. */
+	public static final ContentType<ZoneSet> ZONE_SET = register(new ContentType<>("zone_set", ZoneSet.CODEC, ZoneSet::validate));
 
 	private static volatile ContentReport lastReport = ContentReport.EMPTY;
 

@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"kind=painted,part=lower": {
+			"model": "polnoch:block/institute/window_painted_lower"
+		},
+		"kind=painted,part=upper": {
+			"model": "polnoch:block/institute/window_painted_upper"
+		},
+		"kind=boarded,part=lower": {
+			"model": "polnoch:block/institute/window_boarded_lower"
+		},
+		"kind=boarded,part=upper": {
+			"model": "polnoch:block/institute/window_boarded_upper"
+		}
+	}
+}

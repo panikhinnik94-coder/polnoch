@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/institute/desk_side",
+		"north": "polnoch:block/institute/desk_front",
+		"south": "polnoch:block/institute/desk_side",
+		"east": "polnoch:block/institute/desk_side",
+		"west": "polnoch:block/institute/desk_side",
+		"up": "polnoch:block/institute/desk_top",
+		"down": "polnoch:block/institute/desk_side"
+	}
+}

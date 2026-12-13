@@ -1,0 +1,18 @@
+{
+	"variants": {
+		"axis=x,half=lower": {
+			"model": "polnoch:block/institute/screen_lower"
+		},
+		"axis=z,half=lower": {
+			"model": "polnoch:block/institute/screen_lower",
+			"y": 90
+		},
+		"axis=x,half=upper": {
+			"model": "polnoch:block/institute/screen_upper"
+		},
+		"axis=z,half=upper": {
+			"model": "polnoch:block/institute/screen_upper",
+			"y": 90
+		}
+	}
+}

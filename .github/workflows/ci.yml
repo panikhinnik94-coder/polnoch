@@ -54,9 +54,13 @@ jobs:
       # recording no sound uses, fails it. It draws the sheet of the music's layers and accents into build/previews/sounds,
       # printed into the log further down. import_sound_sources.py --check: every recording in tools/sound_sources is
       # what its index says it was made from, in the public domain (CC0), and credited in docs/CREDITS.md.
+      # Stage 23: gen_env_textures.py --check compares the textures of the Institute's own blocks (walls, floors,
+      # ceilings, lamps, details, marks, signs, furniture) with what it draws, or with the hand-drawn file in
+      # art/overrides; its sample sheet (build/previews/env_textures.png) goes into the log further down.
       - name: Check generated textures, models, enemies, maps, sounds and lang files
         run: |
           python tools/gen_textures.py --check
+          python tools/gen_env_textures.py --check
           python tools/gen_models.py --check
           python tools/gen_entities.py --check
           python tools/gen_maps.py --check
@@ -91,7 +95,7 @@ jobs:
           python tools/check_logs.py build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=6, enemy=8, behavior_tree=8, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 \(0 errors\)"
+          --require "Content loaded: balance=1, trial=6, enemy=8, behavior_tree=8, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 \(0 errors\)"
           --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_block"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_hospital"
@@ -266,8 +270,8 @@ jobs:
           python tools/check_logs.py build/smoke-server/*/logs/latest.log
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3 \(0 errors\)"
-          --require "network protocol 17"
+          --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 \(0 errors\)"
+          --require "network protocol 18"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

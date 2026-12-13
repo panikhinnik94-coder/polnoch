@@ -1,0 +1,284 @@
+{
+	"variants": {
+		"axis=x,kind=tube,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_tube_off"
+		},
+		"axis=x,kind=tube,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_tube_on"
+		},
+		"axis=x,kind=tube,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_tube_off"
+		},
+		"axis=x,kind=tube,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_tube_on"
+		},
+		"axis=x,kind=tube,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_tube_off"
+		},
+		"axis=x,kind=tube,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_tube_on"
+		},
+		"axis=x,kind=tube,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_tube_off"
+		},
+		"axis=x,kind=tube,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_tube_on"
+		},
+		"axis=x,kind=tube,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_tube_off"
+		},
+		"axis=x,kind=tube,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_tube_on"
+		},
+		"axis=z,kind=tube,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_tube_off",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_tube_on",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_tube_off",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_tube_on",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_tube_off",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_tube_on",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_tube_off",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_tube_on",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_tube_off",
+			"y": 90
+		},
+		"axis=z,kind=tube,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_tube_on",
+			"y": 90
+		},
+		"axis=x,kind=plafond,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_plafond_off"
+		},
+		"axis=x,kind=plafond,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_plafond_on"
+		},
+		"axis=x,kind=plafond,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_plafond_off"
+		},
+		"axis=x,kind=plafond,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_plafond_on"
+		},
+		"axis=x,kind=plafond,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_plafond_off"
+		},
+		"axis=x,kind=plafond,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_plafond_on"
+		},
+		"axis=x,kind=plafond,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_plafond_off"
+		},
+		"axis=x,kind=plafond,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_plafond_on"
+		},
+		"axis=x,kind=plafond,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_plafond_off"
+		},
+		"axis=x,kind=plafond,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_plafond_on"
+		},
+		"axis=z,kind=plafond,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_plafond_off",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_plafond_on",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_plafond_off",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_plafond_on",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_plafond_off",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_plafond_on",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_plafond_off",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_plafond_on",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_plafond_off",
+			"y": 90
+		},
+		"axis=z,kind=plafond,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_plafond_on",
+			"y": 90
+		},
+		"axis=x,kind=panel,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_panel_off"
+		},
+		"axis=x,kind=panel,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_panel_on"
+		},
+		"axis=x,kind=panel,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_panel_off"
+		},
+		"axis=x,kind=panel,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_panel_on"
+		},
+		"axis=x,kind=panel,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_panel_off"
+		},
+		"axis=x,kind=panel,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_panel_on"
+		},
+		"axis=x,kind=panel,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_panel_off"
+		},
+		"axis=x,kind=panel,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_panel_on"
+		},
+		"axis=x,kind=panel,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_panel_off"
+		},
+		"axis=x,kind=panel,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_panel_on"
+		},
+		"axis=z,kind=panel,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_panel_off",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_panel_on",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_panel_off",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_panel_on",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_panel_off",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_panel_on",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_panel_off",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_panel_on",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_panel_off",
+			"y": 90
+		},
+		"axis=z,kind=panel,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_panel_on",
+			"y": 90
+		},
+		"axis=x,kind=alarm,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_alarm_off"
+		},
+		"axis=x,kind=alarm,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_alarm_on"
+		},
+		"axis=x,kind=alarm,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_alarm_off"
+		},
+		"axis=x,kind=alarm,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_alarm_on"
+		},
+		"axis=x,kind=alarm,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_alarm_off"
+		},
+		"axis=x,kind=alarm,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_alarm_on"
+		},
+		"axis=x,kind=alarm,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_alarm_off"
+		},
+		"axis=x,kind=alarm,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_alarm_on"
+		},
+		"axis=x,kind=alarm,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_alarm_off"
+		},
+		"axis=x,kind=alarm,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_alarm_on"
+		},
+		"axis=z,kind=alarm,lit=false,power=bright": {
+			"model": "polnoch:block/institute/lamp_alarm_off",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=true,power=bright": {
+			"model": "polnoch:block/institute/lamp_alarm_on",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=false,power=normal": {
+			"model": "polnoch:block/institute/lamp_alarm_off",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=true,power=normal": {
+			"model": "polnoch:block/institute/lamp_alarm_on",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=false,power=soft": {
+			"model": "polnoch:block/institute/lamp_alarm_off",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=true,power=soft": {
+			"model": "polnoch:block/institute/lamp_alarm_on",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=false,power=dim": {
+			"model": "polnoch:block/institute/lamp_alarm_off",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=true,power=dim": {
+			"model": "polnoch:block/institute/lamp_alarm_on",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=false,power=faint": {
+			"model": "polnoch:block/institute/lamp_alarm_off",
+			"y": 90
+		},
+		"axis=z,kind=alarm,lit=true,power=faint": {
+			"model": "polnoch:block/institute/lamp_alarm_on",
+			"y": 90
+		}
+	}
+}

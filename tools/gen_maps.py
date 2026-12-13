@@ -9,7 +9,8 @@
     python tools/gen_maps.py --lang               add the names of the rooms of generated maps to the lang files
 
 Every map is a plan in a file of its own (tools/map_<name>.py; the plans made by the generator library tools/mapgen
-start from a seed). A plan may have hand edits, made in the game's editor: maps/<name>.edits.json in the repository is
+start from a seed), built from the roles of its zone set and dressed by tools/dress.py (stage 23: the paint, wear,
+ceilings, lamps, details and marks of the rooms). A plan may have hand edits, made in the game's editor: maps/<name>.edits.json in the repository is
 applied on top of the plan before anything is checked (see tools/mappack.py: blocks, spawns, search points, slots,
 routes, zones, forbidden zones, tripwire places, objects). The game reads the package
 src/main/resources/polnoch/maps/<name>/ (map.json and blocks.bin, see dev.polnoch.map.MapPackage).
@@ -38,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_white_annex  # noqa: E402
 import map_white_hospital  # noqa: E402
 import mappack  # noqa: E402
+from dress import dress  # noqa: E402
 from maplib import BUILD, MAPS, ROOT, annotate, metrics, package, preview, preview_iso, room_graph, stats, validate  # noqa: E402
 from map_menagerie import build_menagerie  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
@@ -58,9 +60,14 @@ def edits_file(name: str) -> Path:
     return EDITS / f"{name}.edits.json"
 
 
+def dressed(name: str):
+    """The plan of a map dressed in the look of its zone (tools/dress.py, stage 23), before any hand edits."""
+    return dress(PLANS[name]())
+
+
 def build(name: str):
-    """The plan of a map with its hand edits applied."""
-    plan = PLANS[name]()
+    """The plan of a map, dressed, with its hand edits applied."""
+    plan = dressed(name)
     edits = edits_file(name)
     if edits.exists():
         mappack.apply(plan, json.loads(edits.read_text(encoding="utf-8")))
@@ -74,7 +81,7 @@ def import_edits(folder: Path) -> int:
     if name not in PLANS:
         annotate("error", f"no plan for the map {meta['id']} (plans: {', '.join(PLANS)})", str(folder))
         return 1
-    plan = PLANS[name]()
+    plan = dressed(name)
     base_meta, base_raw = package(plan)
     base_size, base_palette, base_cells = mappack.decode_blocks(base_raw)
     edits = mappack.diff(base_meta, mappack.Blocks(base_size, base_palette, base_cells), meta, mappack.Blocks(size, palette, cells))

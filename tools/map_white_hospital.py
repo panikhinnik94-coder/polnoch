@@ -44,8 +44,8 @@ SX, SY, SZ = 132, ROOF + 1, 68
 WING_X1, WING_X2, WING_Z2 = 105, 131, 47
 CORRIDOR_X = (118, 120)
 # The band of the walls of each level of the wing (the block keeps its own: cyan A, yellow B, light grey C).
-WING_BAND = {B0: "minecraft:gray_terracotta", G1: "minecraft:yellow_terracotta", G2: "minecraft:light_gray_terracotta",
-             G3: "minecraft:white_terracotta"}
+# Stage 23: the paint of each floor of the wing at the foot of its walls (tools/dress.py carries it up the wall).
+WING_BAND = {B0: "zone:paint_gray", G1: "zone:paint_ochre", G2: "zone:paint_blue", G3: "zone:paint_green"}
 LEVEL_NAMES = {B0: ("подвал", "basement"), G1: ("1 этаж", "ground floor"), G2: ("2 этаж", "upper floor"), G3: ("3 этаж", "third floor")}
 # Lamps on the power line by level: the trial's power sections light and darken them as groups.
 SECTION = {G1: "g", G2: "u", G3: "t"}
@@ -148,7 +148,7 @@ class WhiteHospital(WhiteBlock):
         del m.objects["switch"]
         for index, z in enumerate((23, 24, 25), start=1):
             m.set(44, g + 1, z, map_white_block.CABINET)
-            m.object(f"fuse_box_{index}", 44, g + 2, z, bulb("", False), f"trial.polnoch.white_hospital.object.fuse_box_{index}")
+            m.object(f"fuse_box_{index}", 44, g + 2, z, "zone:signal_lamp", f"trial.polnoch.white_hospital.object.fuse_box_{index}")
         self.breaker("breaker_ground", 44, g + 2, 27, "west")
         # The breaker of the upper floor: on the west wall of the closet by stairwell B.
         self.breaker("breaker_upper", 96, u + 2, 22, "east")
@@ -156,8 +156,8 @@ class WhiteHospital(WhiteBlock):
         # The head's office is shut: its door opens when the code is pressed on the lock beside it (four buttons and the
         # colour plates above them, on the corridor's side); the code is in the duty log of the nurses' room.
         self.relock(40, u + 1, 36, "sealed", "door_office")
-        colours = (("red", "minecraft:red_concrete"), ("green", "minecraft:lime_concrete"), ("blue", "minecraft:blue_concrete"),
-                   ("yellow", "minecraft:yellow_concrete"))
+        colours = (("red", "polnoch:code_plate[color=red]"), ("green", "polnoch:code_plate[color=green]"), ("blue", "polnoch:code_plate[color=blue]"),
+                   ("yellow", "polnoch:code_plate[color=yellow]"))
         for (colour, plate), x in zip(colours, (37, 38, 42, 43)):
             m.set(x, u + 3, 36, plate)
             m.object(f"office_button_{colour}", x, u + 2, 35, "minecraft:stone_button[face=wall,facing=north,powered=false]",
@@ -294,11 +294,13 @@ class WhiteHospital(WhiteBlock):
         x, z = at(8, 0)
         self.niches += 1
         m.zone(f"niche_{self.niches}", x, low + 1, z, x, low + 2, z)
+        # The night lights of both levels: over the strip, and (stage 23: dim, not faint) over the lobby at the foot of the
+        # flights, so a stairwell reads as one from its landing while the flights go up into the dark.
         for base in (low, high):
             x, z = at(1, 6)
             self.night_light(x, base + H, z)
             x, z = at(5, 11)
-            self.night_light(x, base + H, z, sort=NIGHT)
+            self.night_light(x, base + H, z)
             self.points(base, at(1, 2), at(1, 10), at(5, 11), at(5, 1))
 
     def lift(self) -> None:
@@ -310,7 +312,7 @@ class WhiteHospital(WhiteBlock):
         m = self.m
         for base, name, door in ((G3, "lift_top", "lift_top_door"), (B0, "lift_bottom", "lift_bottom_door")):
             ru, en = ("Кабина лифта, 3 этаж", "Lift cabin, third floor") if base == G3 else ("Кабина лифта, морг", "Lift cabin, morgue")
-            self.room(name, base, 122, 18, 124, 20, ru, en, "minecraft:iron_block")
+            self.room(name, base, 122, 18, 124, 20, ru, en, "zone:floor_metal")
             m.zone(name, 122, base + 1, 18, 124, base + H, 20)
             self.door(base, 121, 19, "east", "sealed", "left", door)
             self.night_light(123, base + H, 19, sort="weathered_")
@@ -419,7 +421,7 @@ class WhiteHospital(WhiteBlock):
         self.room("morgue_store", b, 122, 1, 130, 15, "Склад морга", "Morgue store")
         self.room("morgue_receiving", b, 122, 23, 130, 31, "Приёмная морга", "Morgue receiving room", TILE)
         self.corridor("freight_tunnel", b, 70, 43, 117, 45, "Грузовой тоннель", "Freight tunnel")
-        self.room("freight_gate", b, 66, 43, 69, 45, "Грузовые ворота", "Freight gate", "minecraft:lime_concrete")
+        self.room("freight_gate", b, 66, 43, 69, 45, "Грузовые ворота", "Freight gate", "zone:floor_concrete")
         m.zone("exit", 66, b + 1, 43, 69, b + H, 45)
         for x, z, facing in ((117, 6, "east"), (117, 17, "east"), (117, 25, "east"), (117, 35, "east"), (121, 8, "east"),
                              (121, 27, "east"), (121, 39, "east")):
@@ -449,8 +451,10 @@ class WhiteHospital(WhiteBlock):
                      inside=((110, 17, "g"), (113, 17, "g"), (110, 21, "g"), (113, 25, "g"), (111, 19, "i")),
                      points=((108, 16), (114, 15), (111, 23), (108, 27), (114, 27)),
                      lamps=[])
-        for z in (17, 25):
-            self.night_light(111, b + H, z, sort=NIGHT)
+        # Stage 23: of the two tubes of the cold room the one over its south end still works (a pool of light on the
+        # overturned gurney of the story), the other barely glows.
+        self.night_light(111, b + H, 17, sort=NIGHT)
+        self.night_light(111, b + H, 25, sort="weathered_")
         self.furnish("morgue_office",
                      north="106:HH 109:I 112:H 114:L 116:L",
                      south="106:B 108:N 111:DD 114:S 116:L",
@@ -527,7 +531,52 @@ class WhiteHospital(WhiteBlock):
         self.lift()
         self.wing_traps()
         self.wing_enemies()
+        self.stories()
         return self.m
+
+    def stories(self) -> None:
+        """
+        Stage 23: small stories told by things, where the sample rooms and the ways of the players pass — what happened
+        here before the subjects came. tools/dress.py leaves them as they are (MapPlan.undressed); a solid thing stands
+        on no way, spawn, search point, door front or hiding spot front (dress.context knows them).
+        """
+        import dress
+
+        m = self.m
+        ctx = dress.context(m)
+
+        def put(x: int, y: int, z: int, state: str, solid: bool = False) -> None:
+            pos = (x, y, z)
+            if m.get(*pos) != AIR or pos in ctx.keep or (solid and pos in ctx.no_solid):
+                raise ValueError(f"story piece {state} at {pos}: the cell is taken or must stay clear ({m.get(*pos)})")
+            m.set(x, y, z, state)
+            m.undressed.add(pos)
+
+        b, g = B0 + 1, G1 + 1
+        # The morgue: a gurney went over on its side by the cold room's south doors, its IV stand with it; something was
+        # dragged out through the door, and the papers of the round lie where they fell.
+        put(108, b, 26, "polnoch:fallen_gurney[facing=east]", solid=True)
+        put(109, b, 27, "polnoch:iv_stand[facing=east,fallen=true]", solid=True)
+        for x in range(110, 116):
+            put(x, b, 26, "polnoch:floor_mark[facing=east,mark=drag]")
+        put(107, b, 27, "polnoch:floor_mark[facing=north,mark=papers]")
+        put(110, b, 27, "polnoch:floor_mark[facing=west,mark=stain]")
+        # The isolation ward was held from inside: a cabinet, drums and a desk against its door, pushed aside since — the
+        # boards were nailed on from the corridor. The scratches of the furniture before the door.
+        put(85, g, 29, "polnoch:steel_cabinet[facing=east,half=lower]", solid=True)
+        put(85, g + 1, 29, "polnoch:steel_cabinet[facing=east,half=upper]", solid=True)
+        put(87, g, 29, "polnoch:drum", solid=True)
+        put(87, g + 1, 29, "polnoch:bench", solid=True)
+        put(88, g, 29, "polnoch:desk[facing=north]", solid=True)
+        put(86, g, 28, "polnoch:floor_mark[facing=south,mark=scratches]")
+        put(86, g, 27, "polnoch:floor_mark[facing=south,mark=scratches]")
+        put(84, g, 28, "polnoch:floor_mark[facing=north,mark=debris]")
+        # Outside, by the boards, a note in pencil: «НЕ ШУМИ».
+        for part, x in enumerate((87, 88, 89)):
+            put(x, g + 1, 31, f"polnoch:sign[facing=south,part={part},text=note_quiet]")
+        # The reception, in sight of the start: «ОНИ ВИДЯТ СВЕТ» on the east wall.
+        for part, z in enumerate((26, 27, 28, 29)):
+            put(24, g + 1, z, f"polnoch:sign[facing=west,part={part},text=note_light]")
 
 
 def build_white_hospital() -> MapPlan:

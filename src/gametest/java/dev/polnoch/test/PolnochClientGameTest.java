@@ -203,6 +203,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playGear(context, world.getServer(), world.getConnection(), variant);
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
+			playSampleRooms(context, world.getServer(), world.getConnection(), variant);
 			playAtmosphere(context, world.getServer(), world.getConnection(), variant);
 			playSound(context, world.getServer(), world.getConnection(), variant);
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
@@ -1395,7 +1396,6 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch trial next_stage");
 		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
 		server.runCommand("title @a clear");
-		look(context, server, dimension, me, variant, "hospital-ward", 60, WhiteHospital.GROUND_Y, 27, 180.0F, 6.0F);
 		look(context, server, dimension, me, variant, "hospital-gurney", 74, WhiteHospital.GROUND_Y, 33, -68.0F, 18.0F);
 
 		// An IV stand walked into: it lies on the floor.
@@ -1403,16 +1403,102 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> StealthClientChecks.round(s).props().knocked() == 1, TIMEOUT_TICKS);
 		look(context, server, dimension, me, variant, "hospital-iv-stand", 69, WhiteHospital.GROUND_Y, 24, 0.0F, 30.0F);
 
-		look(context, server, dimension, me, variant, "hospital-lab", 113, WhiteHospital.TOP_Y, 19, 90.0F, 8.0F);
 		look(context, server, dimension, me, variant, "hospital-lift", 122, WhiteHospital.TOP_Y, 19, -90.0F, 35.0F);
-		look(context, server, dimension, me, variant, "hospital-morgue", 111, WhiteHospital.BASEMENT_Y, 28, 180.0F, 4.0F);
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
-		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, the ward, a gurney, a stand knocked over, the laboratory, the lift, "
-				+ "the morgue", variant);
+		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, a gurney, a stand knocked over, the lift", variant);
+	}
+
+	/** A room the look of the Institute is judged by (stage 23): where the camera stands on the map and where it looks. */
+	private record SampleRoom(String name, int x, int y, int z, float yaw, float pitch) {
+	}
+
+	/** «Образцовые комнаты» of the hospital: a ward, a corridor, the procedure room, the morgue, the laboratory, a stairwell. */
+	private static final List<SampleRoom> SAMPLE_ROOMS = List.of(
+			new SampleRoom("ward", 60, WhiteHospital.GROUND_Y, 27, 180.0F, 6.0F),
+			new SampleRoom("corridor", 62, WhiteHospital.GROUND_Y, 34, -105.0F, 4.0F),
+			new SampleRoom("procedure", 79, WhiteHospital.GROUND_Y, 11, 145.0F, 12.0F),
+			new SampleRoom("morgue", 111, WhiteHospital.BASEMENT_Y, 28, 150.0F, 8.0F),
+			new SampleRoom("lab", 113, WhiteHospital.TOP_Y, 19, 90.0F, 8.0F),
+			new SampleRoom("stairs", 103, WhiteHospital.GROUND_Y, 39, 180.0F, -18.0F));
+
+	/**
+	 * Stage 23, «Свой облик локаций: жуткая картинка целиком»: the sample rooms of the hospital, built of the Institute's
+	 * own blocks, each in the dark before the power, through the night vision device, in a beam like the lamp of Доктор
+	 * Шелест (level 15, ten blocks, 50°; from the player's eyes, so no enemy turns on the camera) and lit. The look of the
+	 * Institute is judged by these frames (ART.md, «Окружение»): Full HD without the HUD, but for the night vision ones
+	 * (the device's filter is a panel of the HUD, laid out for the window). The frames of v0.4.4 (hospital-ward, -lab,
+	 * -morgue, atmo-lit) are the "before".
+	 */
+	private static void playSampleRooms(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start white_hospital @a 2301 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		int roundId = server.computeOnServer(s -> StealthClientChecks.round(s).id());
+		context.getInput().pressKey(options -> options.keyToggleGui);
+
+		for (SampleRoom room : SAMPLE_ROOMS) {
+			film(context, server, dimension, me, variant, room, "dark");
+		}
+
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision() && ScreenEffects.applied()
+				&& ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
+
+		for (SampleRoom room : SAMPLE_ROOMS) {
+			look(context, server, dimension, me, variant, "rooms-" + room.name() + "-nv", room.x(), room.y(), room.z(), room.yaw(), room.pitch());
+		}
+
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		context.getInput().pressKey(options -> options.keyToggleGui);
+
+		for (SampleRoom room : SAMPLE_ROOMS) {
+			teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, room.x(), room.y(), room.z())), room.yaw(), room.pitch());
+			context.waitTicks(5);
+			int computes = context.computeOnClient(client -> ClientLights.computes());
+			server.runCommand("execute as " + me + " run polnoch light spot 15 10 50 " + roundId);
+			context.waitFor(client -> ClientLights.computes() > computes, TIMEOUT_TICKS);
+			context.waitTicks(20);
+			TurntableClientChecks.film(context, "polnoch-" + variant + "-rooms-" + room.name() + "-lamp");
+			server.runCommand("polnoch light clear " + roundId);
+			context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
+		}
+
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+
+		for (SampleRoom room : SAMPLE_ROOMS) {
+			film(context, server, dimension, me, variant, room, "light");
+		}
+
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Sample rooms ({}): {} rooms of the hospital in the dark, through the night vision device, in a lamp's beam and lit",
+				variant, SAMPLE_ROOMS.size());
+	}
+
+	/** A frame of a sample room in Full HD (the HUD is hidden by the caller). */
+	private static void film(ClientGameTestContext context, TestServerContext server, String dimension, String me, String variant, SampleRoom room,
+			String condition) {
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, room.x(), room.y(), room.z())), room.yaw(), room.pitch());
+		server.runCommand("polnoch gear battery " + me + " 100");
+		context.waitTicks(15);
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-rooms-" + room.name() + "-" + condition);
 	}
 
 	/**

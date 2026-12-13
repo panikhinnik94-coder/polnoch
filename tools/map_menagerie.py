@@ -23,18 +23,19 @@ crawler's route (crawl_lair) runs over the ceiling of its pen; its first point i
 
 from __future__ import annotations
 
-from maplib import AIR, MapPlan
+from maplib import AIR, MapPlan, lamp_state
 
 SIZE_X, SIZE_Y, SIZE_Z = 64, 6, 31
 CEILING_Y = 5
 
-FLOOR = "minecraft:polished_andesite"
-CORRIDOR_FLOOR = "minecraft:gray_concrete"
-PEN_FLOOR = "minecraft:smooth_stone"
-CEILING = "minecraft:smooth_stone"
-WALL_LOW = "minecraft:cyan_terracotta"
-WALL_HIGH = "minecraft:white_terracotta"
-LANTERN = "minecraft:lantern[hanging=true]"
+# Stage 23: the blocks of the zone set "polygon" (plain floors, so the steps of the tests sound as the balance says).
+FLOOR = "zone:floor_room"
+CORRIDOR_FLOOR = "zone:floor_corridor"
+PEN_FLOOR = "zone:floor_concrete"
+CEILING = "zone:slab"
+WALL_LOW = "zone:paint_gray"
+WALL_HIGH = "zone:wall"
+LANTERN = lamp_state("plafond", "bright", True)
 
 # The pens of the north row and their openings into the corridor (x of the opening's west block).
 BRUTE_X = (1, 20)
@@ -78,6 +79,7 @@ def door(facing: str, half: str, lock: str, hinge: str = "left") -> str:
 class Menagerie:
     def __init__(self) -> None:
         m = MapPlan("polnoch:menagerie", SIZE_X, SIZE_Y, SIZE_Z)
+        m.look = "polygon"
         m.floors = [("ground", 0)]
         m.height = 4
         # A test map: no rooms to count, the enemies are where the tests put them.
@@ -136,7 +138,7 @@ class Menagerie:
             m.object(name, EXIT_WALL_X, 1, z, door("west", "lower", "sealed", hinge))
             m.set(EXIT_WALL_X, 2, z, door("west", "upper", "sealed", hinge))
         m.zone("exit", EXIT_WALL_X + 1, 1, 13, SIZE_X - 2, 4, 15)
-        m.fill(EXIT_WALL_X + 1, 0, 13, SIZE_X - 2, 0, 15, "minecraft:lime_concrete")
+        m.fill(EXIT_WALL_X + 1, 0, 13, SIZE_X - 2, 0, 15, "polnoch:floor_tile[wear=intact]")
         m.set(61, 4, 14, LANTERN)
         # The button that ends the visit, on the corridor's south wall by the exit.
         m.object("done_button", 57, 2, 15, "minecraft:stone_button[face=wall,facing=north,powered=false]",
@@ -161,7 +163,7 @@ class Menagerie:
         """Dark: no lamps. Barrels in the corners."""
         m = self.m
         for x, z in ((22, 1), (35, 1), (35, 11)):
-            m.set(x, 1, z, "minecraft:barrel[facing=up]")
+            m.set(x, 1, z, "zone:drum")
         m.routes["listener"] = [[24, 1, 4], [33, 1, 4], [33, 1, 9], [24, 1, 9]]
         m.search_points.extend([[28, 1, 6], [24, 1, 10]])
 
@@ -169,7 +171,7 @@ class Menagerie:
         """Dark. The crawler's way runs over the ceiling; its lair is the north-east corner."""
         m = self.m
         m.routes["crawl_lair"] = [[49, 4, 1], [38, 4, 1], [38, 4, 10], [49, 4, 10]]
-        m.set(37, 1, 1, "minecraft:barrel[facing=up]")
+        m.set(37, 1, 1, "zone:drum")
         m.search_points.extend([[43, 1, 6], [48, 1, 9]])
 
     def whisperer_room(self) -> None:

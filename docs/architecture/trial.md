@@ -331,7 +331,10 @@
 Объект в действиях `door` и `set_block` можно назвать группой (v0.2.0): имя со звёздочкой в конце — это все объекты
 карты, чьё имя начинается с написанного до неё (`lamp_*` — все лампы, `gate_*` — обе створки ворот;
 `Round.objectsNamed`). Проверка файла требует, чтобы под группу подходил хотя бы один объект. На большой карте ламп
-больше сотни — перечислять их в каждой сцене нельзя.
+больше сотни — перечислять их в каждой сцене нельзя. С этапа 23 `set_block` блоку, который может гореть (свойство
+`lit`), когда и написанный блок может гореть, меняет только `lit` (`RoundObjects.setBlock`): лампа карты сохраняет вид,
+силу и направление, сигнальная лампа щитка остаётся собой — сценарий пишет `"polnoch:lamp[lit=true]"` для всей группы
+`lamp_*`, щиток — `"polnoch:signal_lamp[lit=true]"`, красные лампы тревоги — `"polnoch:lamp[kind=alarm,power=bright,lit=true]"`.
 
 ## Формат файла испытания
 
@@ -352,7 +355,7 @@
   ]}],
   "timers": [{"id": "hint", "seconds": 90, "autostart": true}],
   "triggers": [{"event": "task_completed", "id": "fuse_box", "actions": [
-    {"type": "set_block", "object": "fuse_box", "block": "minecraft:waxed_copper_bulb[lit=true]"}]}],
+    {"type": "set_block", "object": "fuse_box", "block": "polnoch:signal_lamp[lit=true]"}]}],
   "scenes": {"intro": {"steps": [{"at": 0, "actions": [
     {"type": "message", "text": "trial.polnoch.polygon_0.scene.intro.title", "display": "title"}]}]}}
 }

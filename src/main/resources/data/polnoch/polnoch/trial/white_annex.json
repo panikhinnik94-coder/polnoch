@@ -154,7 +154,7 @@
 				{
 					"type": "set_block",
 					"object": "fuse_box",
-					"block": "minecraft:waxed_copper_bulb[lit=true]"
+					"block": "polnoch:signal_lamp[lit=true]"
 				},
 				{
 					"type": "message",
@@ -205,7 +205,7 @@
 				{
 					"type": "set_block",
 					"object": "alarm_lamp_*",
-					"block": "minecraft:redstone_lamp[lit=true]"
+					"block": "polnoch:lamp[kind=alarm,power=bright,lit=true]"
 				},
 				{
 					"type": "sound",
@@ -225,7 +225,7 @@
 				{
 					"type": "set_block",
 					"object": "alarm_lamp_*",
-					"block": "minecraft:redstone_lamp[lit=false]"
+					"block": "polnoch:lamp[kind=alarm,power=bright,lit=false]"
 				}
 			]
 		},
@@ -240,7 +240,7 @@
 				{
 					"type": "set_block",
 					"object": "exit_lamp",
-					"block": "minecraft:waxed_copper_bulb[lit=true]"
+					"block": "polnoch:signal_lamp[lit=true]"
 				}
 			]
 		},
@@ -311,7 +311,7 @@
 						{
 							"type": "set_block",
 							"object": "lamp_*",
-							"block": "minecraft:waxed_exposed_copper_bulb[lit=true]"
+							"block": "polnoch:lamp[lit=true]"
 						},
 						{
 							"type": "sound",
@@ -335,7 +335,7 @@
 						{
 							"type": "set_block",
 							"object": "alarm_lamp_*",
-							"block": "minecraft:redstone_lamp[lit=true]"
+							"block": "polnoch:lamp[kind=alarm,power=bright,lit=true]"
 						},
 						{
 							"type": "sound",

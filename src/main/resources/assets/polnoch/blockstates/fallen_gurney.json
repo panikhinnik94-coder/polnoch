@@ -1,0 +1,23 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/gurney",
+			"x": 90
+		},
+		"facing=east": {
+			"model": "polnoch:block/gurney",
+			"x": 90,
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/gurney",
+			"x": 90,
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/gurney",
+			"x": 90,
+			"y": 270
+		}
+	}
+}

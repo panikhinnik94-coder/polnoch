@@ -7,6 +7,12 @@ are repeated here and played on the plan before the game ever sees it:
 * the way finding of the enemies (dev.polnoch.enemy.EnemyPaths: a body two blocks high, steps of at most 0.6, doors);
 * block light, flooded from the lamps;
 * the checks every map must pass (validate) and the pictures a person looks at instead of the game (preview).
+
+Stage 23: a plan builds from the zone set (data/polnoch/polnoch/zone_set/<zone>.json) — a block named "zone:<role>"
+is the block of that role in the plan's zone set (`MapPlan.look`), so the walls, floors and furniture of a map are the
+Institute's own. The vanilla blocks a map may still hold are the functional props of the block tag polnoch:map_allowed
+(levers, buttons, lecterns...): validate fails on any other. tools/dress.py then dresses the plan — the parts of the
+painted walls, wear, ceilings, lamps, cladding, details and marks.
 """
 
 from __future__ import annotations
@@ -23,6 +29,8 @@ from polnoch_tools import BUILD, RESOURCES, ROOT, annotate  # noqa: E402,F401
 
 MAPS = RESOURCES / "polnoch" / "maps"
 AIR = "minecraft:air"
+ZONE_SETS = RESOURCES / "data" / "polnoch" / "polnoch" / "zone_set"
+ALLOWED_TAG = RESOURCES / "data" / "polnoch" / "tags" / "block" / "map_allowed.json"
 
 # --- Blocks ----------------------------------------------------------------------------------------------
 
@@ -56,7 +64,7 @@ LIGHT = {
 ALWAYS_LIT = {"lantern", "soul_lantern", "sea_lantern"}
 # Blocks of objects only the script touches (lamps it lights, the bell of an alarm).
 SCRIPTED = {"waxed_copper_bulb", "waxed_exposed_copper_bulb", "waxed_weathered_copper_bulb", "waxed_oxidized_copper_bulb", "redstone_lamp",
-            "note_block"}
+            "note_block", "lamp", "signal_lamp"}
 MOD = {
     "door": "door", "locker": "hiding", "crate": "hiding", "cot": "hiding", "supply_box": "part", "nightstand": "part",
     "medicine_cabinet": "part", "strongbox": "part", "broken_glass": "none", "puddle": "none", "floor_grate": "full", "tripwire": "none",
@@ -66,7 +74,22 @@ MOD = {
     # Stage 7: the traps stand on the floor without stopping anyone; a camera and its fuse panel hang on walls.
     "bear_trap": "none", "gas_valve": "none", "signal_doll": "none", "door_bell": "none", "firecracker": "none",
     "camera": "none", "camera_panel": "none",
+    # Stage 23: the Institute's own blocks. Walls, floors, windows, plates, screens (the walls of niches) and the bulky
+    # furniture are whole cubes; the ceiling panels, lamps, cladding, things on walls, marks, signs and posters stop
+    # nobody; a radiator, bars and a bucket block their cell; a bench is stood on like a slab, a runner is a carpet.
+    "painted_wall": "full", "tiled_wall": "full", "plaster_wall": "full", "concrete_wall": "full",
+    "linoleum": "full", "floor_tile": "full", "terrazzo": "full", "concrete_floor": "full", "steel_floor": "full",
+    "ceiling_panel": "none", "lamp": "none", "signal_lamp": "full",
+    "radiator": "part", "pipes": "none", "vent_grille": "none", "wall_fixture": "none", "window": "full", "code_plate": "full",
+    "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none",
+    "table": "full", "desk": "full", "counter": "full", "operating_table": "full", "shelf": "full", "steel_cabinet": "full",
+    "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab",
+    "fallen_gurney": "full",
 }
+# Stage 23: the light of a lamp of the Institute by its power (dev.polnoch.institute.InstituteEnums.LampPower) and of a
+# lit signal lamp (SignalLampBlock.LIGHT).
+LAMP_POWER = {"bright": 15, "normal": 12, "soft": 10, "dim": 8, "faint": 4}
+SIGNAL_LIGHT = 10
 HIDING = {"locker", "crate", "cot"}
 CONTAINERS = {"supply_box", "nightstand", "medicine_cabinet", "strongbox"}
 DIRS = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
@@ -88,6 +111,8 @@ def split(state: str) -> tuple[str, str, dict[str, str]]:
 @functools.lru_cache(maxsize=None)
 def kind(state: str):
     """What the block does to a walking body (see VANILLA)."""
+    if state.startswith("zone:"):
+        state = resolve("white", state)
     namespace, path, props = split(state)
     table = VANILLA if namespace == "minecraft" else MOD
     if path not in table:
@@ -98,13 +123,58 @@ def kind(state: str):
     return value
 
 
+def lamp_level(state: str) -> int:
+    """The light a lamp gives when it is lit (0 for anything that is not a lamp)."""
+    namespace, path, props = split(state)
+    if namespace == "polnoch":
+        if path == "lamp":
+            return LAMP_POWER[props.get("power", "normal")]
+        if path == "signal_lamp":
+            return SIGNAL_LIGHT
+        return 0
+    return LIGHT.get(path, 0)
+
+
+def is_lamp(state: str) -> bool:
+    return lamp_level(state) > 0
+
+
 def light_of(state: str, power: bool) -> int:
     namespace, path, props = split(state)
-    if namespace != "minecraft" or path not in LIGHT:
+    if not is_lamp(state):
         return 0
     if path in ALWAYS_LIT or props.get("lit") == "true":
-        return LIGHT[path]
+        return lamp_level(state)
     return 0
+
+
+@functools.lru_cache(maxsize=None)
+def allowed_vanilla() -> frozenset[str]:
+    """The vanilla blocks a map may hold (the block tag polnoch:map_allowed): functional props, nothing to build of."""
+    values = json.loads(ALLOWED_TAG.read_text(encoding="utf-8"))["values"]
+    return frozenset(value.partition(":")[2] for value in values if isinstance(value, str) and value.startswith("minecraft:"))
+
+
+@functools.lru_cache(maxsize=None)
+def zone_set(name: str) -> dict:
+    """A zone set: {"palette": {role: block state}, ...} (data/polnoch/polnoch/zone_set/<name>.json)."""
+    path = ZONE_SETS / f"{name}.json"
+    if not path.exists():
+        raise KeyError(f"no zone set {name} ({path.relative_to(ROOT)})")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def resolve(zone: str | None, state: str) -> str:
+    """A block named "zone:<role>" is the block of that role in the zone set; any other name is itself."""
+    if not state.startswith("zone:"):
+        return state
+    if zone is None:
+        raise ValueError(f"{state}: the plan has no zone set")
+    role = state[5:]
+    palette = zone_set(zone)["palette"]
+    if role not in palette:
+        raise KeyError(f"zone set {zone} has no role {role}")
+    return palette[role]
 
 
 # --- The map under construction ---------------------------------------------------------------------------
@@ -144,6 +214,13 @@ class MapPlan:
     start: str | None = None
     # The longest walk (cells) from the start to an objective or the exit that the validator lets through.
     max_path: int = 400
+    # Stage 23: the zone set the plan builds from ("zone:<role>" blocks) and how tools/dress.py finishes its rooms
+    # (room name -> finish name of dress.FINISHES, or a function of the room name).
+    look: str | None = "white"
+    finishes: dict[str, str] = field(default_factory=dict)
+    # Cells dress.py must leave as they are (the plan's own staging), and whether the plan is dressed at all.
+    undressed: set[tuple[int, int, int]] = field(default_factory=set)
+    dressed: bool = False
     # Enemies do not start next to the players (CONVENTIONS): the first point of a route on the floor of the spawns is
     # farther than this from each of them, blocks across.
     start_distance: float = 24.0
@@ -157,6 +234,7 @@ class MapPlan:
     def set(self, x: int, y: int, z: int, state: str) -> None:
         if not self.inside(x, y, z):
             raise ValueError(f"{x} {y} {z} is outside map {self.id}")
+        state = resolve(self.look, state)
         kind(state)
         if state == AIR:
             self.cells.pop((x, y, z), None)
@@ -173,6 +251,7 @@ class MapPlan:
         if name in self.objects:
             raise ValueError(f"object {name} twice")
         if state is not None:
+            state = resolve(self.look, state)
             self.set(x, y, z, state)
         entry: dict = {"id": name, "pos": [x, y, z]}
         if label:
@@ -191,27 +270,38 @@ class MapPlan:
 
 # --- What the maps are built of ---------------------------------------------------------------------------------
 
-WALL_LOW = "minecraft:cyan_terracotta"
-WALL_HIGH = "minecraft:calcite"
-SLAB = "minecraft:smooth_stone"
-CORRIDOR = "minecraft:gray_concrete"
-ROOM = "minecraft:polished_andesite"
-TILE = "minecraft:polished_diorite"
-WOOD = "minecraft:spruce_planks"
-STEP = "minecraft:smooth_stone"
-STEP_SLAB = "minecraft:smooth_stone_slab[type=bottom]"
-TABLE = "minecraft:spruce_planks"
-DESK = "minecraft:dark_oak_planks"
-CABINET = "minecraft:iron_block"
-SHELF = "minecraft:bookshelf"
-COUNTER = "minecraft:polished_deepslate"
-BENCH = "minecraft:spruce_slab[type=bottom]"
+# Stage 23: the roles of the zone set (resolved by MapPlan.set); the walls get their part and paint from tools/dress.py.
+WALL_LOW = "zone:paint_green"
+WALL_HIGH = "zone:wall"
+SLAB = "zone:slab"
+CORRIDOR = "zone:floor_corridor"
+ROOM = "zone:floor_room"
+TILE = "zone:floor_tile"
+WOOD = "zone:floor_wood"
+STEP = "zone:step"
+STEP_SLAB = "zone:step_slab"
+TABLE = "zone:table"
+DESK = "zone:desk"
+CABINET = "zone:cabinet"
+SHELF = "zone:shelf"
+COUNTER = "zone:counter"
+BENCH = "zone:bench"
 # The floor of the ducts: steel (loud underfoot like a grate, but «Эхо» does not list it as a trap).
-GRATE = "minecraft:iron_block"
+GRATE = "zone:floor_metal"
+# The paint of a zone, at the foot of its walls (dress.py carries it up the wall).
+PAINT = {"green": "zone:paint_green", "ochre": "zone:paint_ochre", "blue": "zone:paint_blue", "gray": "zone:paint_gray"}
+
+# The power of a lamp by the copper bulb the plans of stages 6–15 spoke of (the same light: 15, 12, 8, 4).
+BULB_POWER = {"": "bright", "exposed_": "normal", "weathered_": "dim", "oxidized_": "faint"}
 
 
 def bulb(sort: str, lit: bool) -> str:
-    return f"minecraft:waxed_{sort}copper_bulb[lit={'true' if lit else 'false'}]"
+    """A lamp of the Institute as bright as the copper bulb `sort` was; dress.py gives it its kind and direction."""
+    return lamp_state("tube", BULB_POWER[sort], lit)
+
+
+def lamp_state(kind_name: str, power: str, lit: bool, axis: str = "x") -> str:
+    return f"polnoch:lamp[axis={axis},kind={kind_name},lit={'true' if lit else 'false'},power={power}]"
 
 
 def door_state(facing: str, half: str, lock: str = "none", hinge: str = "left") -> str:
@@ -365,9 +455,9 @@ def flood_light(plan: MapPlan, power: bool) -> dict[tuple[int, int, int], int]:
     for pos, state in plan.cells.items():
         namespace, path, props = split(state)
         level = 0
-        if namespace == "minecraft" and path in LIGHT:
+        if is_lamp(state):
             if path in ALWAYS_LIT or props.get("lit") == "true" or (power and pos in plan.powered):
-                level = LIGHT[path]
+                level = lamp_level(state)
         if level:
             light[pos] = level
             queue.append(pos)
@@ -643,8 +733,41 @@ def crawl_problems(plan: MapPlan) -> list[str]:
     return problems
 
 
+@functools.lru_cache(maxsize=None)
+def drawn_variants(path: str) -> tuple[dict[str, str], ...] | None:
+    """
+    The variants of the mod's block `path` in its block state file (assets/polnoch/blockstates), each as the properties
+    it asks for; () for a file of parts (multipart: a state no part matches is drawn as nothing), None for no file.
+    """
+    file = RESOURCES / "assets" / "polnoch" / "blockstates" / f"{path}.json"
+    if not file.exists():
+        return None
+    data = json.loads(file.read_text(encoding="utf-8"))
+    return tuple(dict(pair.partition("=")[::2] for pair in filter(None, key.split(","))) for key in data.get("variants", {}))
+
+
+def undrawn_states(plan: MapPlan) -> list[str]:
+    """
+    The mod's block states of the plan that no variant of their block state file matches: the game would draw them as
+    the purple cube of a missing model (one problem per state).
+    """
+    problems = []
+    for state in sorted(set(plan.cells.values())):
+        namespace, path, props = split(state)
+        if namespace != "polnoch":
+            continue
+        variants = drawn_variants(path)
+        if variants is None:
+            problems.append(f"block {namespace}:{path} has no block state file")
+        # A property the plan leaves out keeps its default in the game: it may be any value here.
+        elif variants and not any(all(props.get(key, value) == value for key, value in variant.items()) for variant in variants):
+            problems.append(f"block state {state}: no variant of blockstates/{path}.json draws it")
+    return problems
+
+
 def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
+    problems.extend(undrawn_states(plan))
     start = tuple(plan.spawns[0][:3])
     enemy = Walker(plan, {"none", "boarded"}).reach(start)
     anyone = Walker(plan, ANY_LOCK).reach(start)
@@ -758,6 +881,15 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     for name, box in plan.forbidden.items():
         if name.startswith("duct") and any(box[0] <= x <= box[3] and y == box[1] and box[2] <= z <= box[5] for (x, y, z) in enemy):
             problems.append(f"an enemy can walk into {name}")
+
+    # Stage 23: a map is built of the Institute's blocks; the vanilla blocks left are the props of polnoch:map_allowed.
+    stray: dict[str, tuple[int, int, int]] = {}
+    for pos, state in plan.cells.items():
+        namespace, path, _ = split(state)
+        if namespace == "minecraft" and path not in allowed_vanilla() and path not in stray:
+            stray[path] = pos
+    for path, pos in sorted(stray.items()):
+        problems.append(f"vanilla block minecraft:{path} at {list(pos)} is not of the zone set (allowed: the block tag polnoch:map_allowed)")
 
     counts = stats(plan)
     for what, least in plan.minimum.items():
@@ -1040,7 +1172,9 @@ def preview(plan: MapPlan, base: int, power: bool, path: Path) -> None:
             if label:
                 draw.text((x * scale + 6, z * scale + 4), label, fill=(240, 240, 240))
             lamp = plan.get(x, base + plan.height, z)
-            if split(lamp)[1] in LIGHT:
+            if not is_lamp(lamp):
+                lamp = plan.get(x, base + plan.height - 1, z)
+            if is_lamp(lamp):
                 on = light_of(lamp, False) or (power and (x, base + plan.height, z) in plan.powered)
                 draw.ellipse((x * scale + 6, z * scale + 6, x * scale + 13, z * scale + 13), fill=(255, 230, 90) if on else (110, 100, 60))
     for group, slots in plan.slots.items():
@@ -1086,6 +1220,14 @@ ISO_COLOURS = [
     ("andesite", (135, 135, 135)), ("diorite", (200, 200, 200)), ("smooth_stone", (165, 165, 165)), ("planks", (140, 105, 65)),
     ("log", (120, 90, 55)), ("bookshelf", (120, 80, 50)), ("barrel", (130, 95, 55)), ("iron", (200, 200, 205)), ("quartz", (235, 232, 226)),
     ("wool", (235, 235, 235)), ("deepslate", (70, 70, 75)), ("slab", (165, 165, 165)), ("stairs", (140, 105, 65)),
+    # Stage 23: the Institute's own blocks.
+    ("painted_wall", (150, 160, 150)), ("tiled_wall", (200, 210, 208)), ("plaster_wall", (200, 196, 186)), ("concrete_wall", (120, 120, 116)),
+    ("linoleum", (110, 72, 58)), ("floor_tile", (150, 110, 84)), ("terrazzo", (140, 138, 130)), ("concrete_floor", (120, 120, 116)),
+    ("steel_floor", (100, 104, 108)), ("ceiling_panel", (210, 206, 196)), ("signal_lamp", (120, 200, 120)), ("lamp", (255, 230, 150)),
+    ("radiator", (140, 140, 136)), ("window", (180, 182, 172)), ("table", (150, 158, 150)), ("desk", (110, 74, 52)),
+    ("counter", (196, 196, 188)), ("operating_table", (150, 154, 154)), ("shelf", (120, 84, 60)), ("steel_cabinet", (100, 112, 104)),
+    ("screen", (200, 198, 188)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
+    ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)), ("fallen_gurney", (150, 154, 150)),
 ]
 
 

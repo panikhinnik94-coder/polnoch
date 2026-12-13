@@ -21,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.sound.Sfx;
 
 /**
@@ -39,7 +40,7 @@ final class CarryTask extends TaskRuntime {
 
 	private final Map<UUID, Integer> grabs = new LinkedHashMap<>();
 	private final List<UUID> carriers = new ArrayList<>();
-	private BlockState load = Blocks.BARREL.defaultBlockState();
+	private BlockState load = PolnochBlocks.DRUM.defaultBlockState();
 	private Vec3 lastPosition = Vec3.ZERO;
 	private int carriedTicks;
 

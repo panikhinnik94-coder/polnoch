@@ -1,0 +1,67 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/tiled_intact_2",
+		"face": "polnoch:block/institute/tiled_intact_2"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				15.5
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#face"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						0.5
+					],
+					"texture": "#face"
+				},
+				"down": {
+					"uv": [
+						0,
+						15.5,
+						16,
+						16
+					],
+					"texture": "#face"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0.5,
+						16
+					],
+					"texture": "#face"
+				},
+				"west": {
+					"uv": [
+						15.5,
+						0,
+						16,
+						16
+					],
+					"texture": "#face"
+				}
+			}
+		}
+	]
+}

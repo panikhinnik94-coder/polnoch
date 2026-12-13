@@ -39,6 +39,9 @@ closed door (lock=locked). The containers are drawn facing north like the hiding
 Stage 7 adds the traps of the Bible, the surveillance camera and its fuse panel, drawn facing north like the rest:
 the bear trap (open and shut), the gas valve, the signal doll, the bell over a door (on the wall behind it), the
 firecracker (along x, like the tripwire), the camera (lamp lit or dark) and the panel (with its fuse or without).
+
+Stage 23 adds the Institute's own blocks — walls, floors, ceilings, lamps, details, marks, signs, posters and
+furniture; their block states and models are made by tools/env_models.py and written here with the rest.
 """
 
 from __future__ import annotations
@@ -49,6 +52,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import env_models  # noqa: E402
 from polnoch_tools import ASSETS, ROOT, annotate  # noqa: E402
 
 Json = dict
@@ -852,6 +856,9 @@ def files() -> dict[str, Json]:
     result["models/block/camera_panel_empty.json"] = camera_panel(fuse=False)
     for name in ("bear_trap", "gas_valve", "signal_doll", "door_bell", "firecracker", "camera", "camera_panel"):
         result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
+
+    # Stage 23: the Institute's own blocks (tools/env_models.py).
+    result.update(env_models.files())
     return result
 
 

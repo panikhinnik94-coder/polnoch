@@ -1,0 +1,11 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "polnoch:block/institute/bars"
+		},
+		"axis=z": {
+			"model": "polnoch:block/institute/bars",
+			"y": 90
+		}
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"values": [
+		"minecraft:air",
+		"minecraft:lever",
+		"minecraft:stone_button",
+		"minecraft:lectern",
+		"minecraft:observer",
+		"minecraft:grindstone",
+		"minecraft:note_block",
+		"minecraft:ladder",
+		"minecraft:heavy_weighted_pressure_plate",
+		"minecraft:birch_pressure_plate",
+		"minecraft:brewing_stand",
+		"minecraft:jukebox",
+		"minecraft:flower_pot"
+	]
+}

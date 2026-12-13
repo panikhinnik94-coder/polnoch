@@ -1,0 +1,508 @@
+{
+	"variants": {
+		"paint=green,part=low,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_green_low_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_intact_3"
+			}
+		],
+		"paint=green,part=low,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_green_low_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_worn_3"
+			}
+		],
+		"paint=green,part=low,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_green_low_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_low_ruined_3"
+			}
+		],
+		"paint=green,part=band,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_green_band_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_intact_3"
+			}
+		],
+		"paint=green,part=band,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_green_band_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_worn_3"
+			}
+		],
+		"paint=green,part=band,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_green_band_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_green_band_ruined_3"
+			}
+		],
+		"paint=green,part=high,wear=intact": [
+			{
+				"model": "polnoch:block/institute/whitewash_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_3"
+			}
+		],
+		"paint=green,part=high,wear=worn": [
+			{
+				"model": "polnoch:block/institute/whitewash_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_3"
+			}
+		],
+		"paint=green,part=high,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_3"
+			}
+		],
+		"paint=ochre,part=low,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_intact_3"
+			}
+		],
+		"paint=ochre,part=low,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_worn_3"
+			}
+		],
+		"paint=ochre,part=low,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_low_ruined_3"
+			}
+		],
+		"paint=ochre,part=band,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_intact_3"
+			}
+		],
+		"paint=ochre,part=band,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_worn_3"
+			}
+		],
+		"paint=ochre,part=band,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_ochre_band_ruined_3"
+			}
+		],
+		"paint=ochre,part=high,wear=intact": [
+			{
+				"model": "polnoch:block/institute/whitewash_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_3"
+			}
+		],
+		"paint=ochre,part=high,wear=worn": [
+			{
+				"model": "polnoch:block/institute/whitewash_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_3"
+			}
+		],
+		"paint=ochre,part=high,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_3"
+			}
+		],
+		"paint=blue,part=low,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_blue_low_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_intact_3"
+			}
+		],
+		"paint=blue,part=low,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_blue_low_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_worn_3"
+			}
+		],
+		"paint=blue,part=low,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_blue_low_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_low_ruined_3"
+			}
+		],
+		"paint=blue,part=band,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_blue_band_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_intact_3"
+			}
+		],
+		"paint=blue,part=band,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_blue_band_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_worn_3"
+			}
+		],
+		"paint=blue,part=band,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_blue_band_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_blue_band_ruined_3"
+			}
+		],
+		"paint=blue,part=high,wear=intact": [
+			{
+				"model": "polnoch:block/institute/whitewash_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_3"
+			}
+		],
+		"paint=blue,part=high,wear=worn": [
+			{
+				"model": "polnoch:block/institute/whitewash_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_3"
+			}
+		],
+		"paint=blue,part=high,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_3"
+			}
+		],
+		"paint=gray,part=low,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_gray_low_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_intact_3"
+			}
+		],
+		"paint=gray,part=low,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_gray_low_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_worn_3"
+			}
+		],
+		"paint=gray,part=low,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_gray_low_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_low_ruined_3"
+			}
+		],
+		"paint=gray,part=band,wear=intact": [
+			{
+				"model": "polnoch:block/institute/painted_gray_band_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_intact_3"
+			}
+		],
+		"paint=gray,part=band,wear=worn": [
+			{
+				"model": "polnoch:block/institute/painted_gray_band_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_worn_3"
+			}
+		],
+		"paint=gray,part=band,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/painted_gray_band_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/painted_gray_band_ruined_3"
+			}
+		],
+		"paint=gray,part=high,wear=intact": [
+			{
+				"model": "polnoch:block/institute/whitewash_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_intact_3"
+			}
+		],
+		"paint=gray,part=high,wear=worn": [
+			{
+				"model": "polnoch:block/institute/whitewash_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_worn_3"
+			}
+		],
+		"paint=gray,part=high,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/whitewash_ruined_3"
+			}
+		]
+	}
+}
