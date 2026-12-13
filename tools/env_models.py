@@ -11,7 +11,7 @@ The names of the blocks, their properties and values are those of dev.polnoch.in
 
 from __future__ import annotations
 
-from gen_env_textures import FLOOR_MARKS, LINOLEUM, PAINT, POSTERS, SIGNS, VARIANTS, WALL_MARKS, WEARS, sign_blocks
+from gen_env_textures import FLOOR_MARKS, LINOLEUM, MAX_SIGN_BLOCKS, PAINT, POSTERS, SIGNS, VARIANTS, WALL_MARKS, WEARS, sign_blocks
 
 Json = dict
 T = "polnoch:block/institute/"
@@ -357,11 +357,14 @@ def cladding(result: dict[str, Json]) -> None:
 
 
 def signs(result: dict[str, Json]) -> None:
-    """A sign: an enamel plate 8 px high on the wall; a long one is 2–4 blocks side by side (part 0 on the reader's left)."""
+    """
+    A sign: an enamel plate 8 px high on the wall; a long one is 2–5 blocks side by side (part 0 on the reader's left).
+    Every part the block has (SignBlock.MAX_PARTS) is drawn: past the end of a short text it repeats the last block.
+    """
     sign_variants: Json = {}
     for name, (text, _plate, _ink) in SIGNS.items():
         blocks = sign_blocks(text)
-        for part in range(4):
+        for part in range(MAX_SIGN_BLOCKS):
             texture_part = min(part, blocks - 1)
             texture = T + f"sign_{name}_{texture_part}"
             model_name = f"sign_{name}_{texture_part}"

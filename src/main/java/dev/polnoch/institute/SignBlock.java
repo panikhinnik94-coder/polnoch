@@ -21,11 +21,13 @@ import dev.polnoch.stealth.block.Shapes16;
 
 /**
  * «Табличка» (stage 23): an enamel plate on a wall with an original text of the Institute — names of rooms, «ТИХИЙ ЧАС»,
- * «ТИШЕ! ИДЁТ ЭФИР», «ВЫХОД». A long text takes 2–4 blocks side by side: {@code part} 0 is on the reader's left.
+ * «ТИШЕ! ИДЁТ ЭФИР», «ВЫХОД». A long text takes 2–5 blocks side by side ({@value #MAX_PARTS} at most, as
+ * tools/gen_env_textures.py draws them): {@code part} 0 is on the reader's left.
  */
 public final class SignBlock extends Block {
 	public static final EnumProperty<SignText> TEXT = EnumProperty.create("text", SignText.class);
-	public static final IntegerProperty PART = IntegerProperty.create("part", 0, 3);
+	public static final int MAX_PARTS = 5;
+	public static final IntegerProperty PART = IntegerProperty.create("part", 0, MAX_PARTS - 1);
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
 	private final Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);

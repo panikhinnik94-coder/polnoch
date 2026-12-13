@@ -732,8 +732,41 @@ def crawl_problems(plan: MapPlan) -> list[str]:
     return problems
 
 
+@functools.lru_cache(maxsize=None)
+def drawn_variants(path: str) -> tuple[dict[str, str], ...] | None:
+    """
+    The variants of the mod's block `path` in its block state file (assets/polnoch/blockstates), each as the properties
+    it asks for; () for a file of parts (multipart: a state no part matches is drawn as nothing), None for no file.
+    """
+    file = RESOURCES / "assets" / "polnoch" / "blockstates" / f"{path}.json"
+    if not file.exists():
+        return None
+    data = json.loads(file.read_text(encoding="utf-8"))
+    return tuple(dict(pair.partition("=")[::2] for pair in filter(None, key.split(","))) for key in data.get("variants", {}))
+
+
+def undrawn_states(plan: MapPlan) -> list[str]:
+    """
+    The mod's block states of the plan that no variant of their block state file matches: the game would draw them as
+    the purple cube of a missing model (one problem per state).
+    """
+    problems = []
+    for state in sorted(set(plan.cells.values())):
+        namespace, path, props = split(state)
+        if namespace != "polnoch":
+            continue
+        variants = drawn_variants(path)
+        if variants is None:
+            problems.append(f"block {namespace}:{path} has no block state file")
+        # A property the plan leaves out keeps its default in the game: it may be any value here.
+        elif variants and not any(all(props.get(key, value) == value for key, value in variant.items()) for variant in variants):
+            problems.append(f"block state {state}: no variant of blockstates/{path}.json draws it")
+    return problems
+
+
 def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
+    problems.extend(undrawn_states(plan))
     start = tuple(plan.spawns[0][:3])
     enemy = Walker(plan, {"none", "boarded"}).reach(start)
     anyone = Walker(plan, ANY_LOCK).reach(start)

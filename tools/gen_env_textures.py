@@ -989,8 +989,15 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
 }
 
 
+# The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).
+MAX_SIGN_BLOCKS = 5
+
+
 def sign_blocks(text: str) -> int:
-    return (text_width(text) + 6 + S - 1) // S
+    blocks = (text_width(text) + 6 + S - 1) // S
+    if blocks > MAX_SIGN_BLOCKS:
+        raise ValueError(f"the sign «{text}» takes {blocks} blocks, more than {MAX_SIGN_BLOCKS} (SignBlock.MAX_PARTS)")
+    return blocks
 
 
 def draw_sign_strip(name: str) -> np.ndarray:
