@@ -123,7 +123,7 @@
 			"event": "task_completed",
 			"id": "fuse_box",
 			"actions": [
-				{"type": "set_block", "object": "fuse_box", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "set_block", "object": "fuse_box", "block": "polnoch:signal_lamp[lit=true]"},
 				{"type": "message", "text": "trial.polnoch.polygon_0.msg.fuse_box", "display": "actionbar"}
 			]
 		},

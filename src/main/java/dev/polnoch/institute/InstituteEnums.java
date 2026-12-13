@@ -9,6 +9,31 @@ public final class InstituteEnums {
 	private InstituteEnums() {
 	}
 
+	/** What a room's walls are faced with over their paint (stage 23, «облицовка»). */
+	public enum CladdingMaterial implements StringRepresentable {
+		TILE,
+		PLASTER,
+		CONCRETE;
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/** A mark on a cladding: damp at the foot, rust running down, a crack. */
+	public enum CladdingMark implements StringRepresentable {
+		NONE,
+		DAMP,
+		DRIP,
+		CRACK;
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
 	/** The colour of linoleum. */
 	public enum FloorColor implements StringRepresentable {
 		BROWN,

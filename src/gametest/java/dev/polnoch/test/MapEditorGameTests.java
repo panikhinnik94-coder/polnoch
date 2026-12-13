@@ -90,8 +90,8 @@ public class MapEditorGameTests {
 
 	/**
 	 * What a person gets wrong is caught where it is: a search point in a wall, a slot in the air and one in the floor, a
-	 * point of a patrol route in a wall, a spawn in the outer wall — and the overlay shows the same problems; the marker
-	 * (sneaking) takes the nearest point away.
+	 * point of a patrol route in a wall, a spawn in the outer wall, a vanilla block that is not of the zone set (stage 23)
+	 * — and the overlay shows the same problems; the marker (sneaking) takes the nearest point away.
 	 */
 	@GameTest(environment = ENVIRONMENT, maxTicks = 200)
 	public void validatorCatchesBadMarkup(GameTestHelper helper) {
@@ -106,12 +106,14 @@ public class MapEditorGameTests {
 			MapEditor.put(player, session, EditSession.Tool.SLOT, "fuse", HALL_FLOOR);
 			MapEditor.put(player, session, EditSession.Tool.ROUTE, "ground", WALL);
 			session.markup().addSpawn(OUTER_WALL, 0.0F);
+			BlockPos stone = HALL.above(2);
+			session.level().setBlock(session.origin().offset(stone), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
 			List<MapValidator.Problem> problems = session.validate();
 			Set<String> added = keys(problems);
 			added.removeAll(before);
 			Set<String> expected = Set.of("search_point_unreachable  " + WALL.toShortString(), "slot_no_floor fuse " + HALL_AIR.toShortString(),
 					"slot_not_empty fuse " + HALL_FLOOR.toShortString(), "route_point_blocked ground " + WALL.toShortString(),
-					"spawn_blocked  " + OUTER_WALL.toShortString());
+					"spawn_blocked  " + OUTER_WALL.toShortString(), "vanilla_block minecraft:stone " + stone.toShortString());
 			helper.assertValueEqual(added, expected, "the problems put in");
 
 			MapMarkupPayload payload = session.payload();

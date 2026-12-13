@@ -124,7 +124,7 @@
 			"event": "task_completed",
 			"id": "fuse_box",
 			"actions": [
-				{"type": "set_block", "object": "fuse_box", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "set_block", "object": "fuse_box", "block": "polnoch:signal_lamp[lit=true]"},
 				{"type": "message", "text": "trial.polnoch.white_block.msg.fuse_box", "display": "actionbar"}
 			]
 		},
@@ -160,7 +160,7 @@
 			"id": "alarm_bell",
 			"once": false,
 			"actions": [
-				{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=true]"},
+				{"type": "set_block", "object": "alarm_lamp_*", "block": "polnoch:lamp[kind=alarm,power=bright,lit=true]"},
 				{"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"},
 				{"type": "start_timer", "timer": "alarm_dark"}
 			]
@@ -170,7 +170,7 @@
 			"id": "alarm_dark",
 			"once": false,
 			"actions": [
-				{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=false]"}
+				{"type": "set_block", "object": "alarm_lamp_*", "block": "polnoch:lamp[kind=alarm,power=bright,lit=false]"}
 			]
 		},
 		{
@@ -178,7 +178,7 @@
 			"id": "exit",
 			"actions": [
 				{"type": "door", "object": "exit_door_*"},
-				{"type": "set_block", "object": "exit_lamp", "block": "minecraft:waxed_copper_bulb[lit=true]"}
+				{"type": "set_block", "object": "exit_lamp", "block": "polnoch:signal_lamp[lit=true]"}
 			]
 		},
 		{
@@ -222,8 +222,7 @@
 				{
 					"at": 0,
 					"actions": [
-						{"type": "set_block", "object": "lamp_*", "block": "minecraft:waxed_exposed_copper_bulb[lit=true]"},
-						{"type": "set_block", "object": "lamp_bright_*", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+						{"type": "set_block", "object": "lamp_*", "block": "polnoch:lamp[lit=true]"},
 						{"type": "door", "object": "gate_*"},
 						{"type": "sound", "sound": "polnoch:power.on"},
 						{
@@ -245,7 +244,7 @@
 				{
 					"at": 0,
 					"actions": [
-						{"type": "set_block", "object": "alarm_lamp_*", "block": "minecraft:redstone_lamp[lit=true]"},
+						{"type": "set_block", "object": "alarm_lamp_*", "block": "polnoch:lamp[kind=alarm,power=bright,lit=true]"},
 						{"type": "sound", "sound": "polnoch:alarm.bell", "object": "alarm"},
 						{"type": "noise", "object": "alarm", "amount": 48},
 						{

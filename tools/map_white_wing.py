@@ -4,7 +4,7 @@ by code. The plan is build_white_wing(); the game reads the file tools/gen_maps.
 from __future__ import annotations
 
 from maplib import (AIR, BENCH, CABINET, CORRIDOR, COUNTER, DESK, GRATE, ROOM, SHELF, SLAB, STEP, STEP_SLAB, TABLE, TILE, WALL_HIGH,
-                    WALL_LOW, WOOD, MapPlan, bulb, door_state, kind)
+                    WALL_LOW, WOOD, MapPlan, bulb, door_state, kind, lamp_state)
 
 F1 = 0
 F2 = 4
@@ -161,10 +161,10 @@ class WhiteWing:
         m.fill(x0 + 2, F2, 4, x0 + 4, F2, 4, SLAB)
         # The railing of the upper floor: across the west end of the well (from the pier, over the second step) and
         # along its south side, on the edge of the floor.
-        m.set(x0 + 2, F2 + 1, 5, "minecraft:iron_bars[north=true,south=true]")
-        m.set(x0 + 2, F2 + 1, 6, "minecraft:iron_bars[east=true,north=true]")
+        m.set(x0 + 2, F2 + 1, 5, "zone:bars_z")
+        m.set(x0 + 2, F2 + 1, 6, "zone:bars_x")
         for x in range(x0 + 3, x0 + 6):
-            m.set(x, F2 + 1, 6, "minecraft:iron_bars[east=true,west=true]")
+            m.set(x, F2 + 1, 6, "zone:bars_x")
         # Under the stairs: a dark corner to crouch in.
         self.niche(name, F1, x0, 3)
         # The night light, on both levels.
@@ -196,7 +196,7 @@ class WhiteWing:
             for z in range(3, 20):
                 if (x + z) % 2 == 0:
                     m.set(x, b, z, TILE)
-        self.room("vestibule", b, 1, 2, (9, 13), "minecraft:lime_concrete")
+        self.room("vestibule", b, 1, 2, (9, 13), TILE)
         m.zone("exit", 1, b + 1, 9, 2, b + 3, 13)
         for z, hinge, name in ((10, "left", "exit_door_left"), (11, "right", "exit_door_right")):
             self.door(b, 3, z, "east", "sealed", hinge, name)
@@ -212,8 +212,8 @@ class WhiteWing:
         self.locker(b, 5, 3, "south")
         self.locker(b, 6, 3, "south")
         self.crate(b, 11, 19, "north")
-        self.block(b, 12, 4, "minecraft:stripped_spruce_log", 2)
-        self.block(b, 12, 18, "minecraft:stripped_spruce_log", 2)
+        self.block(b, 12, 4, "zone:post", 2)
+        self.block(b, 12, 18, "zone:post", 2)
         self.points(b, (8, 5), (8, 11), (8, 17), (11, 15), (5, 12))
 
         # --- The corridor: from the hall east to the far stairs, cut in three by fire doors.
@@ -255,13 +255,13 @@ class WhiteWing:
         self.box("medicine_cabinet", b, 30, 3, "south", dy=2)
         self.table(b, 32, 3, "fuse")
         self.box("nightstand", b, 32, 8, "west")
-        self.block(b, 28, 3, "minecraft:white_wool", 2)
+        self.block(b, 28, 3, "zone:screen", 2)
         self.points(b, (30, 5), (31, 7))
 
         self.room("switchboard", b, 34, 38, NORTH)
         self.door(b, 36, 9, "north")
         m.set(36, b + 1, 3, CABINET)
-        m.object("fuse_box", 36, b + 2, 3, bulb("", False))
+        m.object("fuse_box", 36, b + 2, 3, "zone:signal_lamp")
         m.object("switch", 37, b + 2, 3, "minecraft:lever[face=wall,facing=south,powered=false]")
         self.block(b, 35, 3, CABINET, 2)
         self.niche("switchboard", b, 34, 3)
@@ -304,7 +304,7 @@ class WhiteWing:
         for x in (30, 31, 32):
             self.table(b, x, 19, block=COUNTER)
         m.slot("fuse", 30, b + 2, 19)
-        m.set(31, b + 2, 19, "minecraft:cauldron")
+        m.set(31, b + 2, 19, "zone:bucket")
         self.locker(b, 34, 15, "west")
         self.crate(b, 34, 18, "west")
         self.box("supply_box", b, 34, 14, "west")
@@ -324,9 +324,9 @@ class WhiteWing:
 
         self.room("showers", b, 41, 45, SOUTH, TILE)
         self.door(b, 43, 13, "south")
-        self.block(b, 45, 18, "minecraft:white_concrete", 2)
+        self.block(b, 45, 18, "zone:partition", 2)
         self.niche("showers", b, 45, 19)
-        self.block(b, 45, 16, "minecraft:white_concrete", 2)
+        self.block(b, 45, 16, "zone:partition", 2)
         self.table(b, 41, 14, "fuse")
         self.locker(b, 41, 19, "north")
         m.set(42, b + 1, 16, "polnoch:puddle")
@@ -414,8 +414,8 @@ class WhiteWing:
         self.door(b, 4, 13, "south", hinge="left")
         self.door(b, 5, 13, "south", hinge="right")
         self.door(b, 9, 17, "east")
-        self.block(b, 4, 16, "minecraft:smooth_quartz")
-        self.block(b, 5, 16, "minecraft:smooth_quartz")
+        self.block(b, 4, 16, "zone:operating_table")
+        self.block(b, 5, 16, "zone:operating_table")
         self.lamp("lamp_operating_1", 4, b, 16, "")
         self.lamp("lamp_operating_2", 5, b, 16, "")
         self.locker(b, 1, 19, "east")
@@ -437,7 +437,7 @@ class WhiteWing:
         self.box("nightstand", b, 15, 14, "west")
         for x in (11, 12, 13):
             for z in (16, 17):
-                m.set(x, b + 1, z, "minecraft:red_carpet")
+                m.set(x, b + 1, z, "zone:rug_red")
         m.set(10, b + 1, 14, BENCH)
         m.set(10, b + 1, 15, BENCH)
         self.points(b, (12, 16), (14, 18))
@@ -447,7 +447,7 @@ class WhiteWing:
         for x in (18, 19, 20):
             self.table(b, x, 16, block=DESK)
         m.slot("keycard", 19, b + 2, 16)
-        m.set(20, b + 2, 16, "minecraft:soul_lantern[hanging=false]")
+        m.set(20, b + 2, 16, lamp_state("plafond", "soft", True))
         self.block(b, 17, 19, SHELF)
         m.slot("fuse", 17, b + 2, 19)
         self.box("medicine_cabinet", b, 21, 18, "west", dy=2)
@@ -473,7 +473,7 @@ class WhiteWing:
         self.box("supply_box", b, 34, 19, "west")
         for x in (30, 31, 32, 33):
             for z in (15, 16):
-                m.set(x, b + 1, z, "minecraft:green_carpet")
+                m.set(x, b + 1, z, "zone:rug_green")
         self.points(b, (31, 15), (33, 18))
 
         self.room("archive", b, 36, 45, SOUTH)
@@ -486,9 +486,9 @@ class WhiteWing:
         self.locker(b, 36, 14, "east")
         self.locker(b, 45, 19, "west")
         self.box("supply_box", b, 36, 17, "east")
-        m.object("alarm_lamp_1", 38, b + 3, 16, "minecraft:redstone_lamp[lit=false]")
-        m.object("alarm_lamp_2", 43, b + 3, 16, "minecraft:redstone_lamp[lit=false]")
-        m.object("alarm", 41, b + 3, 14, "minecraft:note_block")
+        m.object("alarm_lamp_1", 38, b + 3, 16, "zone:alarm_lamp")
+        m.object("alarm_lamp_2", 43, b + 3, 16, "zone:alarm_lamp")
+        m.object("alarm", 41, b + 3, 14, "zone:alarm_lamp")
         self.points(b, (38, 15), (41, 16), (43, 18), (45, 16), (38, 18))
 
     def vents_and_ladder(self) -> None:

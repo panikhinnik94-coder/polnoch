@@ -1,18 +1,26 @@
 package dev.polnoch.editor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import dev.polnoch.Polnoch;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.MapZone;
@@ -33,7 +41,9 @@ import dev.polnoch.stealth.block.HidingBlock;
  *     an empty cell over something to lie on, within arm's reach of a place to stand;</li>
  *     <li>hiding spots: an enemy can stand in front of each to look in;</li>
  *     <li>the room graph: every room has a cell somebody reaches (no dead zones), every portal a cell to pass;</li>
- *     <li>the exit zone is reached.</li>
+ *     <li>the exit zone is reached;</li>
+ *     <li>the map is built of the Institute's own blocks (stage 23): a vanilla block is allowed only if the tag
+ *     {@code polnoch:map_allowed} lists it (switches, buttons, lecterns, ladders...); each other kind is named once.</li>
  * </ul>
  */
 public final class MapValidator {
@@ -41,6 +51,8 @@ public final class MapValidator {
 	static final int REACH_LIMIT = 200_000;
 	/** Arm's reach: from the eyes of someone standing in a cell to the middle of a slot. */
 	static final double REACH = 3.2;
+	/** The vanilla blocks a map may have (stage 23): the rest of it is built of the zone set. */
+	public static final TagKey<Block> ALLOWED = TagKey.create(Registries.BLOCK, Polnoch.id("map_allowed"));
 
 	private MapValidator() {
 	}
@@ -137,11 +149,21 @@ public final class MapValidator {
 			}
 		}
 
+		Set<Block> vanilla = new HashSet<>();
+
 		for (int y = 0; y < template.sizeY(); y++) {
 			for (int z = 0; z < template.sizeZ(); z++) {
 				for (int x = 0; x < template.sizeX(); x++) {
 					BlockPos at = origin.offset(x, y, z);
 					BlockState state = level.getBlockState(at);
+
+					if (!state.isAir() && !state.is(ALLOWED) && vanilla.add(state.getBlock())) {
+						Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+
+						if ("minecraft".equals(id.getNamespace())) {
+							problems.add(new Problem("vanilla_block", id.toString(), new BlockPos(x, y, z)));
+						}
+					}
 
 					if (state.getBlock() instanceof HidingBlock hiding && hiding.spot(state, at).equals(at)) {
 						BlockPos front = at.relative(hiding.front(state));

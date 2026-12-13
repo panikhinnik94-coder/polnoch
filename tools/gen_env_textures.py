@@ -1261,7 +1261,7 @@ def draw_cabinet(face: str, half: str) -> np.ndarray:
 
 
 def draw_screen(half: str) -> np.ndarray:
-    """A hospital screen: grey-white cloth on a steel frame, stained, a tear."""
+    """A hospital screen: grey-white cloth on a steel frame, stained; under the cloth, the dark (the block is solid)."""
     seed = seed_of("screen", half)
     rand = Rand(seed)
     image = canvas((166, 164, 154))
@@ -1277,7 +1277,7 @@ def draw_screen(half: str) -> np.ndarray:
         ring_stain(image, rand, rand.between(4, 11), rand.between(6, 11), 3, 3, WATER, 110, cloth)
     else:
         tint_mask(image, ys >= 13, (110, 112, 112), 256)
-        image[13:16, 2:14, 3] = 0
+        tint_mask(image, (ys >= 13) & (xs >= 2) & (xs <= 13), (24, 24, 22), 256)
         gradient_rows(image, range(6, 13), GRIME, 0, 80, cloth)
     return finish(image)
 

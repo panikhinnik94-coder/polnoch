@@ -49,6 +49,7 @@ import dev.polnoch.objective.TaskType;
 import dev.polnoch.objective.UseResult;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PolnochAttachments;
+import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Rating;
@@ -374,7 +375,7 @@ public class TrialGameTests {
 					ServerLevel instance = round.level();
 					BlockPos crate = object(round, "crate");
 					helper.assertTrue(round.zoneBox("dock").contains(Vec3.atCenterOf(crate)), "the crate must lie in the dock, lies at " + crate);
-					helper.assertTrue(instance.getBlockState(crate).getBlock() == Blocks.BARREL, "the crate block must be back");
+					helper.assertTrue(instance.getBlockState(crate).is(PolnochBlocks.DRUM), "the crate block must be back");
 					helper.assertTrue(instance.getBlockState(object(round, "fuse_box")).getValue(BlockStateProperties.LIT), "the fuse box lamp is lit by a trigger");
 
 					List<String> code = round.objectives().puzzleCode("code");

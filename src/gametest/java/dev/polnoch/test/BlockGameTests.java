@@ -9,7 +9,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -30,11 +29,14 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.gear.StrongboxBlock;
+import dev.polnoch.institute.InstituteEnums.LampPower;
+import dev.polnoch.institute.LampBlock;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.MapZone;
 import dev.polnoch.map.WhiteBlock;
 import dev.polnoch.objective.StageDefinition;
 import dev.polnoch.objective.UseResult;
+import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.block.HidingBlock;
@@ -211,8 +213,13 @@ public class BlockGameTests {
 						if (lamp.startsWith("lamp_")) {
 							BlockState state = level.getBlockState(object(round, lamp));
 							helper.assertTrue(lit(round, lamp), "the power lights " + lamp);
-							helper.assertValueEqual(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(),
-									lamp.startsWith("lamp_bright_") ? "waxed_copper_bulb" : "waxed_exposed_copper_bulb", "the kind of " + lamp);
+							if (lamp.equals("lamp_gate")) {
+								helper.assertTrue(state.is(PolnochBlocks.SIGNAL_LAMP), "the lamp over the gate stays a signal lamp");
+							} else {
+								helper.assertTrue(state.is(PolnochBlocks.LAMP), "a lamp of the Institute: " + lamp);
+								helper.assertValueEqual(state.getValue(LampBlock.POWER), lamp.startsWith("lamp_bright_") ? LampPower.BRIGHT : LampPower.NORMAL,
+										"the power of " + lamp + " stays the map's when the script lights it");
+							}
 						}
 					}
 

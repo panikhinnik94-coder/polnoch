@@ -44,8 +44,8 @@ SX, SY, SZ = 132, ROOF + 1, 68
 WING_X1, WING_X2, WING_Z2 = 105, 131, 47
 CORRIDOR_X = (118, 120)
 # The band of the walls of each level of the wing (the block keeps its own: cyan A, yellow B, light grey C).
-WING_BAND = {B0: "minecraft:gray_terracotta", G1: "minecraft:yellow_terracotta", G2: "minecraft:light_gray_terracotta",
-             G3: "minecraft:white_terracotta"}
+# Stage 23: the paint of each floor of the wing at the foot of its walls (tools/dress.py carries it up the wall).
+WING_BAND = {B0: "zone:paint_gray", G1: "zone:paint_ochre", G2: "zone:paint_blue", G3: "zone:paint_green"}
 LEVEL_NAMES = {B0: ("подвал", "basement"), G1: ("1 этаж", "ground floor"), G2: ("2 этаж", "upper floor"), G3: ("3 этаж", "third floor")}
 # Lamps on the power line by level: the trial's power sections light and darken them as groups.
 SECTION = {G1: "g", G2: "u", G3: "t"}
@@ -148,7 +148,7 @@ class WhiteHospital(WhiteBlock):
         del m.objects["switch"]
         for index, z in enumerate((23, 24, 25), start=1):
             m.set(44, g + 1, z, map_white_block.CABINET)
-            m.object(f"fuse_box_{index}", 44, g + 2, z, bulb("", False), f"trial.polnoch.white_hospital.object.fuse_box_{index}")
+            m.object(f"fuse_box_{index}", 44, g + 2, z, "zone:signal_lamp", f"trial.polnoch.white_hospital.object.fuse_box_{index}")
         self.breaker("breaker_ground", 44, g + 2, 27, "west")
         # The breaker of the upper floor: on the west wall of the closet by stairwell B.
         self.breaker("breaker_upper", 96, u + 2, 22, "east")
@@ -156,8 +156,8 @@ class WhiteHospital(WhiteBlock):
         # The head's office is shut: its door opens when the code is pressed on the lock beside it (four buttons and the
         # colour plates above them, on the corridor's side); the code is in the duty log of the nurses' room.
         self.relock(40, u + 1, 36, "sealed", "door_office")
-        colours = (("red", "minecraft:red_concrete"), ("green", "minecraft:lime_concrete"), ("blue", "minecraft:blue_concrete"),
-                   ("yellow", "minecraft:yellow_concrete"))
+        colours = (("red", "polnoch:code_plate[color=red]"), ("green", "polnoch:code_plate[color=green]"), ("blue", "polnoch:code_plate[color=blue]"),
+                   ("yellow", "polnoch:code_plate[color=yellow]"))
         for (colour, plate), x in zip(colours, (37, 38, 42, 43)):
             m.set(x, u + 3, 36, plate)
             m.object(f"office_button_{colour}", x, u + 2, 35, "minecraft:stone_button[face=wall,facing=north,powered=false]",
@@ -310,7 +310,7 @@ class WhiteHospital(WhiteBlock):
         m = self.m
         for base, name, door in ((G3, "lift_top", "lift_top_door"), (B0, "lift_bottom", "lift_bottom_door")):
             ru, en = ("Кабина лифта, 3 этаж", "Lift cabin, third floor") if base == G3 else ("Кабина лифта, морг", "Lift cabin, morgue")
-            self.room(name, base, 122, 18, 124, 20, ru, en, "minecraft:iron_block")
+            self.room(name, base, 122, 18, 124, 20, ru, en, "zone:floor_metal")
             m.zone(name, 122, base + 1, 18, 124, base + H, 20)
             self.door(base, 121, 19, "east", "sealed", "left", door)
             self.night_light(123, base + H, 19, sort="weathered_")
@@ -419,7 +419,7 @@ class WhiteHospital(WhiteBlock):
         self.room("morgue_store", b, 122, 1, 130, 15, "Склад морга", "Morgue store")
         self.room("morgue_receiving", b, 122, 23, 130, 31, "Приёмная морга", "Morgue receiving room", TILE)
         self.corridor("freight_tunnel", b, 70, 43, 117, 45, "Грузовой тоннель", "Freight tunnel")
-        self.room("freight_gate", b, 66, 43, 69, 45, "Грузовые ворота", "Freight gate", "minecraft:lime_concrete")
+        self.room("freight_gate", b, 66, 43, 69, 45, "Грузовые ворота", "Freight gate", "zone:floor_concrete")
         m.zone("exit", 66, b + 1, 43, 69, b + H, 45)
         for x, z, facing in ((117, 6, "east"), (117, 17, "east"), (117, 25, "east"), (117, 35, "east"), (121, 8, "east"),
                              (121, 27, "east"), (121, 39, "east")):

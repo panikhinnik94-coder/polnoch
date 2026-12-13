@@ -186,21 +186,21 @@
 		{
 			"event": "task_completed", "id": "fuse_box_1",
 			"actions": [
-				{"type": "set_block", "object": "fuse_box_1", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "set_block", "object": "fuse_box_1", "block": "polnoch:signal_lamp[lit=true]"},
 				{"type": "power", "section": "ground"}
 			]
 		},
 		{
 			"event": "task_completed", "id": "fuse_box_2",
 			"actions": [
-				{"type": "set_block", "object": "fuse_box_2", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "set_block", "object": "fuse_box_2", "block": "polnoch:signal_lamp[lit=true]"},
 				{"type": "power", "section": "upper"}
 			]
 		},
 		{
 			"event": "task_completed", "id": "fuse_box_3",
 			"actions": [
-				{"type": "set_block", "object": "fuse_box_3", "block": "minecraft:waxed_copper_bulb[lit=true]"},
+				{"type": "set_block", "object": "fuse_box_3", "block": "polnoch:signal_lamp[lit=true]"},
 				{"type": "power", "section": "lab"}
 			]
 		},

@@ -26,6 +26,7 @@ import dev.polnoch.gear.SnareBlock;
 import dev.polnoch.gear.StrongboxBlock;
 import dev.polnoch.institute.BarsBlock;
 import dev.polnoch.institute.CeilingPanelBlock;
+import dev.polnoch.institute.CladdingBlock;
 import dev.polnoch.institute.CodePlateBlock;
 import dev.polnoch.institute.FloorMarkBlock;
 import dev.polnoch.institute.FurnitureBlock;
@@ -376,7 +377,7 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.replaceable()
 			.sound(SoundType.WOOL)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	/** «След на стене»: rust running down, a crack, damp, soot, scratches. */
 	public static final Block WALL_MARK = register("wall_mark", WallMarkBlock::new, BlockBehaviour.Properties.of()
@@ -386,7 +387,16 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.replaceable()
 			.sound(SoundType.WOOL)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Облицовка»: tiles, plaster or concrete over the inside of a room's walls (the corridor keeps its paint). */
+	public static final Block CLADDING = register("cladding", CladdingBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(1.5F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CALCITE)
+			.pushReaction(PushReaction.POPPED));
 
 	/** «Табличка»: an enamel plate with a text of the Institute. */
 	public static final Block SIGN = register("sign", SignBlock::new, BlockBehaviour.Properties.of()
@@ -446,7 +456,6 @@ public final class PolnochBlocks {
 	public static final Block SCREEN = register("screen", ScreenBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOL)
 			.strength(1.0F)
-			.noOcclusion()
 			.sound(SoundType.WOOL));
 
 	/** «Скамья»: a bench of slats; one stands on it like on a slab. */

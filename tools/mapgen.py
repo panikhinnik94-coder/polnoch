@@ -37,6 +37,7 @@ from maplib import (AIR, ANY_LOCK, BENCH, CABINET, COUNTER, DESK, DIRS, GRATE, S
 
 @dataclass(frozen=True)
 class Style:
+    """The roles of the zone set (maplib, "zone:<role>") a building takes its walls, floors and lamps from (stage 23)."""
     name: str
     wall_low: str
     wall_high: str
@@ -44,38 +45,43 @@ class Style:
     room_floor: str
     corridor_floor: str
     wet_floor: str
-    # The lamps on the power line: a copper bulb of this kind ("", "exposed_", "weathered_", "oxidized_").
+    # The lamps on the power line: their power by the old names of copper bulbs ("", "exposed_", "weathered_",
+    # "oxidized_"; maplib.BULB_POWER).
     lamp: str
     # The night lights, always on and weak.
     night: str
+    # The zone set (data/polnoch/polnoch/zone_set/<zone>.json).
+    zone: str = "white"
 
 
+# The zones of the Bible beyond the Institute get their own sets with their stages; until then their test buildings
+# take the Institute's set in their own combination.
 STYLES = {
-    # Корпус «Белый»: tiles, a cyan band, white walls (the corpus of v0.2.0).
-    "white": Style("white", "minecraft:cyan_terracotta", "minecraft:calcite", "minecraft:smooth_stone", "minecraft:polished_andesite",
-                   "minecraft:gray_concrete", "minecraft:polished_diorite", "exposed_", "weathered_"),
-    # Цех «Ржавчина»: steel and soot.
-    "rust": Style("rust", "minecraft:gray_terracotta", "minecraft:polished_deepslate", "minecraft:smooth_stone", "minecraft:gray_concrete",
-                  "minecraft:iron_block", "minecraft:polished_andesite", "weathered_", "oxidized_"),
-    # Архив «Тишина»: dark wood and paper.
-    "silence": Style("silence", "minecraft:light_gray_terracotta", "minecraft:white_terracotta", "minecraft:dark_oak_planks",
-                     "minecraft:spruce_planks", "minecraft:dark_oak_planks", "minecraft:polished_diorite", "weathered_", "oxidized_"),
-    # Станция «Глубина»: tiles of the metro.
-    "depth": Style("depth", "minecraft:yellow_terracotta", "minecraft:smooth_quartz", "minecraft:smooth_stone", "minecraft:polished_diorite",
-                   "minecraft:gray_concrete", "minecraft:smooth_stone", "exposed_", "oxidized_"),
-    # Посёлок «Сосны»: logs and planks.
-    "pines": Style("pines", "minecraft:stripped_spruce_log", "minecraft:spruce_planks", "minecraft:spruce_planks", "minecraft:birch_planks",
-                   "minecraft:spruce_planks", "minecraft:andesite", "weathered_", "oxidized_"),
+    # Корпус «Белый»: green paint, whitewash, terrazzo in the corridors (the corpus of v0.2.0, the set of stage 23).
+    "white": Style("white", "zone:paint_green", "zone:wall", "zone:slab", "zone:floor_room", "zone:floor_corridor", "zone:floor_tile",
+                   "exposed_", "weathered_"),
+    # Цех «Ржавчина»: steel and concrete.
+    "rust": Style("rust", "zone:paint_gray", "zone:wall_concrete", "zone:slab", "zone:floor_concrete", "zone:floor_metal",
+                  "zone:floor_concrete", "weathered_", "oxidized_"),
+    # Архив «Тишина»: brown linoleum and plaster.
+    "silence": Style("silence", "zone:paint_ochre", "zone:wall_plaster", "zone:slab", "zone:floor_wood", "zone:floor_wood",
+                     "zone:floor_tile", "weathered_", "oxidized_"),
+    # Станция «Глубина»: tiles.
+    "depth": Style("depth", "zone:paint_blue", "zone:wall_tile", "zone:slab", "zone:floor_corridor", "zone:floor_tile",
+                   "zone:floor_tile", "exposed_", "oxidized_"),
+    # Посёлок «Сосны»: ochre paint and brown floors.
+    "pines": Style("pines", "zone:paint_ochre", "zone:wall", "zone:slab", "zone:floor_wood", "zone:floor_wood", "zone:floor_concrete",
+                   "weathered_", "oxidized_"),
 }
 
 # Furniture by its letter: (block, how many blocks high).
 SOLID = {
-    "T": (TABLE, 1), "D": (DESK, 1), "K": (COUNTER, 1), "Q": ("minecraft:smooth_quartz", 1), "G": ("minecraft:barrel[facing=up,open=false]", 1),
-    "H": (SHELF, 2), "I": (CABINET, 2), "W": ("minecraft:white_concrete", 2), "U": ("minecraft:white_wool", 2),
-    "P": ("minecraft:stripped_spruce_log", 2), "J": ("minecraft:barrel[facing=up,open=false]", 2),
+    "T": (TABLE, 1), "D": (DESK, 1), "K": (COUNTER, 1), "Q": ("zone:operating_table", 1), "G": ("zone:drum", 1),
+    "H": (SHELF, 2), "I": (CABINET, 2), "W": ("zone:partition", 2), "U": ("zone:screen", 2),
+    "P": ("zone:post", 2), "J": ("zone:drum", 2),
 }
-FLOOR = {"b": BENCH, "~": "polnoch:puddle", "x": "polnoch:broken_glass", "c": "minecraft:cauldron", "1": "minecraft:red_carpet",
-         "2": "minecraft:green_carpet", "3": "minecraft:gray_carpet"}
+FLOOR = {"b": BENCH, "~": "polnoch:puddle", "x": "polnoch:broken_glass", "c": "zone:bucket", "1": "zone:rug_red",
+         "2": "zone:rug_green", "3": "zone:rug_gray"}
 SLOTS = {"f": ("fuse", TABLE), "k": ("keycard", DESK), "r": ("record", CABINET)}
 BOXES = {"S": ("supply_box", 1), "N": ("nightstand", 1), "M": ("medicine_cabinet", 2), "X": ("strongbox", 1)}
 # What may lie where a door opens or a duct comes out.
@@ -180,6 +186,7 @@ class Building:
         self.style = STYLES[spec.style]
         self.rng = random.Random(spec.seed)
         m = MapPlan(spec.id, spec.width, ROOF + 1, DEPTH)
+        m.look = self.style.zone
         m.floors = [("lower", G1), ("upper", G2)]
         m.height = H
         m.zoned = True
@@ -367,12 +374,12 @@ class Building:
             x, z = at(u, 3)
             m.set(x, G1 + 1, z, s.wall_low)
             m.fill(x, G1 + 2, z, x, G1 + H, z, s.wall_high)
-            m.set(x, G2 + 1, z, "minecraft:iron_bars[east=true,west=true]")
+            m.set(x, G2 + 1, z, "zone:bars_x")
         for u in (7, 8):
             x, z = at(u, 10)
-            m.set(x, G2 + 1, z, "minecraft:iron_bars[east=true,west=true]")
+            m.set(x, G2 + 1, z, "zone:bars_x")
         x, z = at(7, 0)
-        m.fill(x, G1 + 1, z, x, G1 + 2, z, "minecraft:barrel[facing=up,open=false]")
+        m.fill(x, G1 + 1, z, x, G1 + 2, z, "zone:drum")
         x, z = at(8, 0)
         self.niches += 1
         m.zone(f"niche_{self.niches}", x, G1 + 1, z, x, G1 + 2, z)
@@ -524,15 +531,15 @@ class Building:
             facing = "south" if room.toward == "south" else "north"
             if room.module.kind == "switchboard":
                 x = (room.x1 + room.x2) // 2
-                m.object("fuse_box", x, room.base + 2, wall_z, bulb("", False))
+                m.object("fuse_box", x, room.base + 2, wall_z, "zone:signal_lamp")
                 m.object("switch", x + 1, room.base + 2, wall_z, f"minecraft:lever[face=wall,facing={facing},powered=false]")
                 # Whoever puts the fuses in and throws the switch stands in front of them.
                 self.keep_free.update({(x, room.base, far_z), (x + 1, room.base, far_z)})
             if room.module.kind == "archive":
                 # The bell under the ceiling by the far wall (the lamp hangs in the middle).
-                m.object("alarm", (room.x1 + room.x2) // 2, room.base + H, far_z + (1 if room.toward == "south" else -1), "minecraft:note_block")
+                m.object("alarm", (room.x1 + room.x2) // 2, room.base + H, far_z + (1 if room.toward == "south" else -1), "zone:alarm_lamp")
                 for i, x in enumerate((room.x1 + 1, room.x2 - 1)):
-                    m.object(f"alarm_lamp_{i + 1}", x, room.base + H, (room.z1 + room.z2) // 2, "minecraft:redstone_lamp[lit=false]")
+                    m.object(f"alarm_lamp_{i + 1}", x, room.base + H, (room.z1 + room.z2) // 2, "zone:alarm_lamp")
 
     def hall(self) -> None:
         """Benches and lockers along the hall, four spawns facing east, two lamps and a night light."""

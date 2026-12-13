@@ -317,6 +317,45 @@ def marks(result: dict[str, Json]) -> None:
     result["items/wall_mark.json"] = item("wall_mark_drip_0")
 
 
+CLADDING = {"tile": "tiled", "plaster": "plaster", "concrete": "concrete"}
+CLADDING_MARKS = ("damp", "drip", "crack")
+# The side of the block a wall is on -> the turn of a model drawn with its wall to the south.
+WALL_SIDE_Y = {"south": 0, "west": 90, "north": 180, "east": 270}
+
+
+def cladding(result: dict[str, Json]) -> None:
+    """
+    Tiles, plaster or concrete over the inside of a room's walls: a plate half a pixel thick on each side of the block
+    where a wall is (multipart: a block in a corner has two), with damp, rust or a crack drawn over it.
+    """
+    parts: list[Json] = []
+    for material, texture in CLADDING.items():
+        for wear in WEARS:
+            names = []
+            for v in range(VARIANTS):
+                name = f"cladding_{material}_{wear}_{v}"
+                names.append(name)
+                face = T + f"{texture}_{wear}_{v}"
+                result[f"models/block/institute/{name}.json"] = model({"particle": face, "face": face}, [
+                    element(0, 0, 15.5, 16, 16, 16, {
+                        "north": ("#face", FULL), "up": ("#face", [0, 0, 16, 0.5]), "down": ("#face", [0, 15.5, 16, 16]),
+                        "east": ("#face", [0, 0, 0.5, 16]), "west": ("#face", [15.5, 0, 16, 16])})])
+            for side, y in WALL_SIDE_Y.items():
+                parts.append({"when": {side: "true", "material": material, "wear": wear}, "apply": variants_of(names, y)})
+    for mark in CLADDING_MARKS:
+        names = []
+        for v in range(2):
+            name = f"cladding_mark_{mark}_{v}"
+            names.append(name)
+            texture = T + f"wall_mark_{mark}_{v}"
+            result[f"models/block/institute/{name}.json"] = model({"particle": texture, "mark": texture}, [
+                element(0, 0, 15.25, 16, 16, 15.25, {"north": ("#mark", FULL)})])
+        for side, y in WALL_SIDE_Y.items():
+            parts.append({"when": {side: "true", "mark": mark}, "apply": variants_of(names, y)})
+    result["blockstates/cladding.json"] = {"multipart": parts}
+    result["items/cladding.json"] = item("cladding_tile_intact_0")
+
+
 def signs(result: dict[str, Json]) -> None:
     """A sign: an enamel plate 8 px high on the wall; a long one is 2–4 blocks side by side (part 0 on the reader's left)."""
     sign_variants: Json = {}
@@ -387,9 +426,10 @@ def furniture(result: dict[str, Json]) -> None:
     for half in ("lower", "upper"):
         texture = T + f"screen_{half}"
         name = f"screen_{half}"
-        result[f"models/block/institute/{name}.json"] = model({"particle": texture, "s": texture}, [
-            element(0, 0, 7.5, 16, 16, 8.5, {"north": ("#s", FULL), "south": ("#s", FULL), "east": ("#s", [0, 0, 1, 16]), "west": ("#s", [15, 0, 16, 16]),
-                                             "up": ("#s", [0, 0, 16, 1]), "down": ("#s", [0, 15, 16, 16])})])
+        # A solid block (the wall of a niche): cloth across, the steel frame at the ends and on top.
+        result[f"models/block/institute/{name}.json"] = {"parent": "minecraft:block/cube", "textures": {
+            "particle": texture, "north": texture, "south": texture, "east": T + "cabinet_side", "west": T + "cabinet_side",
+            "up": T + "cabinet_side", "down": T + "cabinet_side"}}
         screen_variants[key(axis="x", half=half)] = {"model": M + name}
         screen_variants[key(axis="z", half=half)] = {"model": M + name, "y": 90}
     result["blockstates/screen.json"] = {"variants": screen_variants}
@@ -458,6 +498,7 @@ def files() -> dict[str, Json]:
     lamps(result)
     details(result)
     marks(result)
+    cladding(result)
     signs(result)
     furniture(result)
     return result
