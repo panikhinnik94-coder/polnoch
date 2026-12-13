@@ -352,12 +352,13 @@ class WhiteBlock:
         x, z = at(8, 0)
         self.niches += 1
         m.zone(f"niche_{self.niches}", x, G1 + 1, z, x, G1 + 2, z)
-        # Night lights, on both levels: over the strip and over the lobby.
+        # Night lights, on both levels: over the strip and over the lobby (stage 23: dim, not faint — a stairwell reads as
+        # one from its landing, while the flights go up into the dark).
         for base in (G1, G2):
             x, z = at(1, 6)
             self.night_light(x, base + H, z)
             x, z = at(5, 11)
-            self.night_light(x, base + H, z, sort="oxidized_")
+            self.night_light(x, base + H, z)
             self.points(base, at(1, 2), at(1, 10), at(5, 11), at(5, 1))
 
     def wall_column(self, x: int, z: int) -> None:

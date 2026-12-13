@@ -294,11 +294,13 @@ class WhiteHospital(WhiteBlock):
         x, z = at(8, 0)
         self.niches += 1
         m.zone(f"niche_{self.niches}", x, low + 1, z, x, low + 2, z)
+        # The night lights of both levels: over the strip, and (stage 23: dim, not faint) over the lobby at the foot of the
+        # flights, so a stairwell reads as one from its landing while the flights go up into the dark.
         for base in (low, high):
             x, z = at(1, 6)
             self.night_light(x, base + H, z)
             x, z = at(5, 11)
-            self.night_light(x, base + H, z, sort=NIGHT)
+            self.night_light(x, base + H, z)
             self.points(base, at(1, 2), at(1, 10), at(5, 11), at(5, 1))
 
     def lift(self) -> None:
