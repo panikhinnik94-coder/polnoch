@@ -152,11 +152,11 @@ def step_carpet(rng, variant):
 
 
 def step_metal(rng, variant):
-    """A shoe on a grate or a steel plate: it rings and rattles."""
-    name, start = of(variant, ("step/grate_1", 0.135), ("step/grate_2", 0.165), ("step/grate_3", 0.135))
-    # The recordings begin with the foot coming down; the step is where the plate takes it.
-    return sl.mix(S(name, of(variant, -2.0, -2.0, -2.0, -4.0, 0.0), start=start, length=0.5, tail=0.2),
-                  sl.lowpass(hall_step(variant, -3.0, 0.2), 900.0) * sl.db(-8.0))
+    """A shoe on a grate or a steel plate: the heel, the plate ringing under it, the grate rattling in its frame."""
+    heel = sl.lowpass(hall_step(variant, -3.0, 0.3), 3000.0)
+    plate = S(f"metal/plate_light_{variant % 5}", of(variant, -3.0, -4.0, -2.0, -5.0, -3.5), -3.0, length=0.4, tail=0.15)
+    rattle = sl.highpass(S(f"metal/nails_{variant % 2 + 1}", 1.0, -12.0, start=of(variant, 0.62, 1.0, 1.22, 0.9, 1.4), length=0.16, tail=0.08), 1200.0)
+    return sl.mix(heel * sl.db(-4.0), (plate, 0.004), (rattle, 0.02))
 
 
 def step_glass(rng, variant):
@@ -199,7 +199,7 @@ for _surface, _maker in (("plain", step_plain), ("carpet", step_carpet), ("metal
 
 def body_land(rng, variant):
     """Both feet down after a jump or a vault."""
-    return sl.mix(S(f"body/fall_{variant % 3}", -3.0), sl.lowpass(hall_step(variant + 2, -4.0, 0.3), 1500.0) * sl.db(-6.0), weight(-2.0, -10.0))
+    return sl.mix(S(f"man/hurt_{(4, 5, 1)[variant % 3]}", -4.0, -8.0), sl.lowpass(hall_step(variant + 2, -4.0, 0.3), 1500.0) * sl.db(-3.0), weight(-2.0, -8.0))
 
 
 def body_vault(rng, variant):
@@ -224,15 +224,14 @@ def body_down(rng, variant):
 
 def body_revive(rng, variant):
     """Hauled back up: a sharp breath in, hands on cloth."""
-    gasp = S(of(variant, "man/gasp", "woman/gasp"), of(variant, -1.0, -4.0), length=1.0, tail=0.15)
+    gasp = of(variant, S("breath/frightened", -1.0, start=2.57, length=0.95, tail=0.15), S("breath/scared_a", -2.0, start=1.15, length=0.9, tail=0.15))
     return sl.mix(gasp, (S("cloth/belt_1", -2.0, -8.0), 0.1), (S(f"cloth/move_{variant + 1}", -2.0, -6.0), 0.5))
 
 
 def breath_gasp(rng, variant):
     """Out of breath in a hiding spot: a gasp anyone near can hear."""
-    if variant == 0:
-        return S("breath/frightened", -1.0, start=2.48, length=0.95, tail=0.1)
-    return S(of(variant, "man/gasp", "man/gasp", "woman/gasp"), of(variant, 0.0, -1.5, -4.0), length=1.1, tail=0.15)
+    name, start, length, pitch = of(variant, ("breath/frightened", 2.48, 0.95, -1.0), ("breath/scared_a", 1.1, 0.95, -1.5), ("breath/scared_b", 0.81, 0.85, -2.0))
+    return sl.fade(S(name, pitch, start=start, length=length, tail=0.1), 0.03, 0.0)
 
 
 def breath_hold(rng, variant):
@@ -697,7 +696,7 @@ def keypad_fail(rng, variant):
 
 def carry_lift(rng, variant):
     """A heavy crate taken off the floor."""
-    return sl.mix(S("wood/heavy_1", -5.0, -3.0), (S("cloth/move_1", -3.0, -4.0), 0.08), (S("man/jump_1", -3.0, -10.0), 0.12), (creak(1, -6.0, 0.4, -10.0), 0.15))
+    return sl.mix(S("wood/heavy_1", -5.0, -3.0), (S("cloth/move_1", -3.0, -4.0), 0.08), (S("man/hurt_4", -4.0, -12.0), 0.12), (creak(1, -6.0, 0.4, -10.0), 0.15))
 
 
 def carry_put(rng, variant):
@@ -806,8 +805,10 @@ def gas_hiss(rng, variant):
 
 
 def doll_scream(rng, variant):
-    """The signal doll: a voice box shrieking through a torn speaker, and the clockwork that drives it."""
-    shriek = sl.mix(S("woman/death", 6.0 - variant), S("beast/pig_scream", 5.0, -8.0, length=1.0, tail=0.3))
+    """The signal doll: what is left of a crying child in its voice box, played too slow through a torn speaker, and the
+    clockwork that drives it."""
+    name, start, length = of(variant, ("baby/cry_hard", 3.43, 1.4), ("baby/cry_long", 3.92, 0.9))
+    shriek = sl.mix(S(name, -2.0 - variant, start=start, length=length, tail=0.3), S("beast/pig_scream", 5.0, -14.0, length=1.0, tail=0.3))
     clockwork = S("perc/ratchet1_slow", 5.0, -12.0, length=len(shriek) / sl.SR + 0.3)
     return room(sl.mix(sl.speaker(shriek, rng, 500.0, 3600.0, 4.0, hiss=0.01, hum=0.0, peak=1800.0), clockwork), rng, 0.5, 0.2)
 
@@ -918,7 +919,7 @@ def power_off(rng, variant):
 
 def lift_start(rng, variant):
     """The cabin of the lift lets go and starts down: a brake, the cable taking the weight."""
-    motor = spin(sl.lowpass(S("machine/elevator_move", -5.0), 2500.0), 0.5, 1.0)[:samples(2.4)]
+    motor = spin(sl.lowpass(sl.source("fan/large")[:samples(4.0)], 1800.0), 0.5, 1.0)[:samples(2.4)]
     motor = motor * sl.env_points(len(motor), [(0, 0), (0.5, 1), (1.8, 0.8), (2.4, 0)])
     return hall(sl.mix(S("metal/heavy_0", -8.0), S("metal/slam", -7.0, -4.0), weight(-4.0, -2.0, hard=True), (motor, 0.15),
                        (S("metal/chain_grind_loop", -7.0, -8.0, start=4.0, length=2.0, tail=0.5), 0.3), (creak(4, -9.0, 1.2, -6.0), 0.2)), rng, 2.0, 0.28)
@@ -926,7 +927,7 @@ def lift_start(rng, variant):
 
 def lift_stop(rng, variant):
     """The cabin lands at the bottom of the shaft."""
-    motor = spin(sl.lowpass(S("machine/elevator_move", -5.0), 2500.0), 1.0, 0.3)[:samples(1.2)]
+    motor = spin(sl.lowpass(sl.source("fan/large")[:samples(3.0)], 1800.0), 1.0, 0.3)[:samples(1.2)]
     motor = motor * np.linspace(1.0, 0.0, len(motor))
     landing = sl.mix(S("drum/old_fff_1", -6.0, length=2.5, tail=1.2), S("metal/slam", -10.0), S("wood/heavy_2", -9.0, -3.0), (S("metal/chain_2", -6.0, -6.0), 0.2),
                      (S("metal/vs_hit_8", -10.0, -6.0, length=1.6), 0.03))
@@ -1065,7 +1066,8 @@ def enemy_throw(rng, variant):
 
 def enemy_stun(rng, variant):
     """It reels: a choked sound and a stumble."""
-    return sl.mix(S("man/drown", -5.0, start=0.25 + 0.5 * variant, length=0.75, tail=0.25), (boot(variant, -6.0) * sl.db(-8.0), 0.35), (boot(variant + 4, -5.0) * sl.db(-10.0), 0.62))
+    choke = S(of(variant, "man/die_1", "man/die_3"), -6.0, length=0.6, tail=0.2)
+    return sl.mix(choke, (boot(variant, -6.0) * sl.db(-8.0), 0.35), (boot(variant + 4, -5.0) * sl.db(-10.0), 0.62))
 
 
 def enemy_sheet(rng, variant):

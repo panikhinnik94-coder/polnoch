@@ -90,7 +90,7 @@
 		},
 		"body.land": {
 			"reach": 12.0,
-			"ticks": 15
+			"ticks": 14
 		},
 		"body.revive": {
 			"reach": 10.0,
@@ -126,7 +126,7 @@
 		},
 		"breath.gasp": {
 			"reach": 8.0,
-			"ticks": 22
+			"ticks": 19
 		},
 		"breath.hiding": {
 			"reach": 0.0,
@@ -198,7 +198,7 @@
 		},
 		"doll.scream": {
 			"reach": 32.0,
-			"ticks": 28
+			"ticks": 36
 		},
 		"door.ajar": {
 			"reach": 8.0,
@@ -310,7 +310,7 @@
 		},
 		"enemy.stun": {
 			"reach": 14.0,
-			"ticks": 21
+			"ticks": 20
 		},
 		"enemy.swish": {
 			"reach": 10.0,
@@ -390,7 +390,7 @@
 		},
 		"lift.start": {
 			"reach": 32.0,
-			"ticks": 62
+			"ticks": 63
 		},
 		"lift.stop": {
 			"reach": 32.0,
@@ -570,19 +570,19 @@
 		},
 		"step.metal": {
 			"reach": 16.0,
-			"ticks": 10
+			"ticks": 8
 		},
 		"step.metal.run": {
 			"reach": 20.0,
-			"ticks": 10
+			"ticks": 8
 		},
 		"step.metal.sneak": {
 			"reach": 6.25,
-			"ticks": 10
+			"ticks": 8
 		},
 		"step.metal.walk": {
 			"reach": 12.5,
-			"ticks": 10
+			"ticks": 8
 		},
 		"step.plain": {
 			"reach": 16.0,
@@ -1134,7 +1134,7 @@
 			"speaker": "brute",
 			"words": false,
 			"ticks": [
-				42,
+				41,
 				41
 			]
 		},
@@ -1210,9 +1210,9 @@
 			"speaker": "orderly",
 			"words": false,
 			"ticks": [
-				25,
+				26,
 				27,
-				25,
+				24,
 				26
 			]
 		},
@@ -1312,7 +1312,7 @@
 			"ticks": [
 				28,
 				27,
-				28,
+				27,
 				28
 			]
 		},
@@ -1321,7 +1321,7 @@
 			"words": false,
 			"ticks": [
 				11,
-				18
+				11
 			]
 		},
 		"pa.white_hospital.scene_announcement_1": {
@@ -1478,7 +1478,7 @@
 			"ticks": [
 				38,
 				38,
-				37
+				39
 			]
 		},
 		"shelest.white_hospital.scene_blackout_shelest": {

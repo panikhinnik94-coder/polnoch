@@ -8,29 +8,28 @@
 как угодно, указывать автора не обязательно. Мы указываем: из благодарности и чтобы происхождение любой записи
 можно было проверить.
 
-## Наборы (31)
+## Наборы (30)
 
 | Набор | Автор | Откуда (коммит) | Лицензия и основание | Записей |
 |---|---|---|---|---|
 | VSCO 2: Community Edition | Versilian Studios (Sam Gossner, Simon Dalzell) | [sgossner/VSCO-2-CE](https://github.com/sgossner/VSCO-2-CE) (`4403009`) | CC0-1.0: CC0 1.0 Universal (LICENSE). «You are permitted to use these samples for ANY purpose.» — Readme.txt | 110 |
-| ESC-50: clips whose Freesound originals are CC0 | Freesound contributors (each clip's author is in the index) | [karolpiczak/ESC-50](https://github.com/karolpiczak/ESC-50) (`33c8ce9`) — `audio` | CC0-1.0: Clips of the ESC-50 dataset (K. J. Piczak); the dataset's LICENSE file marks the original of each of these [CC0] | 59 |
-| Impact Sounds | Kenney (kenney.nl) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `kenney_impactsounds/Audio` | CC0-1.0: License: (Creative Commons Zero, CC0). — License.txt of the pack | 39 |
+| ESC-50: clips whose Freesound originals are CC0 | Freesound contributors (each clip's author is in the index) | [karolpiczak/ESC-50](https://github.com/karolpiczak/ESC-50) (`33c8ce9`) — `audio` | CC0-1.0: Clips of the ESC-50 dataset (K. J. Piczak); the dataset's LICENSE file marks the original of each of these [CC0] | 61 |
+| Impact Sounds | Kenney (kenney.nl) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `kenney_impactsounds/Audio` | CC0-1.0: License: (Creative Commons Zero, CC0). — License.txt of the pack | 44 |
 | 100 CC0 metal and wood SFX | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `100-CC0-wood-metal-SFX` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 33 |
 | RPG Audio | Kenney (kenney.nl) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `kenney_rpgaudio/Audio` | CC0-1.0: License: (Creative Commons Zero, CC0). — License.txt of the pack | 32 |
-| Warfork: CC0 assets | Team Forbidden | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `warfork-cc0/sounds` | CC0-1.0: «The files in /cc0/ are licensed as CC0 1.0 Universal … Team Forbidden has waived all copyright» — warfork_assets_cc0.txt | 20 |
 | 75 CC0 breaking / falling / hit SFX | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `75-cc0-breaking-falling-hit-sfx` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 19 |
 | Toolbox Rummaging | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `bb - Toolbox Rummaging (Sept 2021)` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 18 |
 | 100 CC0 SFX | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `100-CC0-SFX` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 18 |
 | Smol Mechanisms | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `bb - Smol Mechanisms (May 2021)` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 15 |
+| 80 CC0 creature SFX | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `80-CC0-creature-SFX` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 13 |
+| 80 CC0 creature SFX #2 | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `80-CC0-creature-sfx-2` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 13 |
 | Micro Pack: Organic Wooshes | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `Micro Pack - Organic Wooshes` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 12 |
 | Books, Paper, Writing | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `bb - Books, Paper, Writing (Jan 2021)` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 10 |
 | Micro Pack: Small Can | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `Micro Pack - Small Can` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 9 |
 | 80 CC0 RPG SFX | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `80-CC0-RPG-SFX` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 9 |
 | 100 CC0 SFX #2 | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `100-cc0-sfx-2` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 8 |
-| 80 CC0 creature SFX #2 | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `80-CC0-creature-sfx-2` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 8 |
 | Micro Pack: Electromagnetic Sounds | NazdyNate, published by Ben Burnes | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `Micro Pack - NazdyNate - Electromagnetic Sounds` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 7 |
 | UI Audio | Kenney (kenney.nl) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `kenney_uiaudio/Audio` | CC0-1.0: License: (Creative Commons Zero, CC0). — License.txt of the pack | 7 |
-| 80 CC0 creature SFX | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `80-CC0-creature-SFX` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 7 |
 | Micro Pack: Paper Cutter | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `Micro Pack - Paper Cutter` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 5 |
 | Micro Pack: Chairmat | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `Micro Pack - Chairmat` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 4 |
 | Micro Pack: Kitchen Knives | Ben Burnes (abstractionmusic.com) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `Micro Pack - Kitchen Knives` | CC0-1.0: These sounds are public domain (Creative Commons 0). — Ben Burnes, _README.txt of the pack | 4 |
@@ -44,7 +43,7 @@
 | 30 CC0 SFX loops | rubberduck (opengameart.org) | [lavenderdotpet/CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) (`f2b6264`) — `30-cc0-sfx-loops` | CC0-1.0: Published by rubberduck on OpenGameArt.org under CC0; collected in CC0-Public-Domain-Sounds | 1 |
 | Versilian Community Sample Library | Versilian Studios (Sam Gossner) and contributors | [sgossner/VCSL](https://github.com/sgossner/VCSL) (`c1ea7bc`) | CC0-1.0: CC0 1.0 Universal (LICENSE) | 1 |
 
-## Записи Freesound из ESC-50 (59)
+## Записи Freesound из ESC-50 (61)
 
 ESC-50 (K. J. Piczak) — набор пятисекундных клипов с Freesound. Целиком он под CC BY-NC, но его файл LICENSE
 называет исходник каждого клипа и лицензию исходника. Взяты только клипы, чей исходник — CC0; импорт
@@ -52,6 +51,8 @@ ESC-50 (K. J. Piczak) — набор пятисекундных клипов с 
 
 | Запись в моде | Исходник на Freesound | Автор |
 |---|---|---|
+| `baby/cry_hard` | [01 baby crying hard and long.wav](http://www.freesound.org/people/PickleJones/sounds/151080/) | PickleJones |
+| `baby/cry_long` | [JM_HUMAN_Baby 01c - Crying.wav](http://www.freesound.org/people/Julien%20Matthey/sounds/167077/) | Julien Matthey |
 | `beast/cat_attack` | [catAttack.wav](http://www.freesound.org/people/Zabuhailo/sounds/146972/) | Zabuhailo |
 | `beast/cat_howl` | [catHowling2.wav](http://www.freesound.org/people/Zabuhailo/sounds/146965/) | Zabuhailo |
 | `beast/cat_mad_b` | [MAD CAT !.wav](http://www.freesound.org/people/temawas/sounds/133047/) | temawas |

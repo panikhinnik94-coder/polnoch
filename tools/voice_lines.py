@@ -282,15 +282,15 @@ def orderly_investigate(rng, variant):
 
 
 def orderly_spotted(rng, variant):
-    shout = of(variant, S("man/falldeath", -5.0, length=0.75, tail=0.3), S("man/death", -6.0, length=0.8, tail=0.3),
-               sl.mix(S("man/wj_1", -6.0), (S("man/pain100", -7.0, -2.0), 0.12)), sl.mix(S("man/huh_3", -7.0), (S("man/death", -8.0, -3.0, length=0.7, tail=0.3), 0.1)))
+    shout = of(variant, S("man/scream_1", -5.0, length=0.8, tail=0.3), S("man/scream_2", -6.0, length=0.85, tail=0.3),
+               sl.mix(S("man/die_4", -5.0), (S("man/hurt_2", -6.0, -3.0), 0.1)), sl.mix(S("man/huh_3", -7.0), (S("man/die_2", -7.0, -3.0), 0.1)))
     return hall(sl.saturate(sl.mix(shout, (S("throat/grunt_7", -5.0, -8.0), 0.02)), 1.6), rng, 1.2, 0.22)
 
 
 def orderly_chase(rng, variant):
     name, start, length = of(variant, ("sport", 0.1, 1.15), ("heavy_c", 0.4, 1.15), ("sport", 1.32, 1.05), ("heavy_c", 2.6, 1.15))
     run = breath(name, start, length, -3.0, tail=0.15)
-    return room(sl.mix(run, (S(f"man/dash_{variant % 2 + 1}", -4.0, -5.0), of(variant, 0.5, 0.1, 0.7, 0.3))), rng, 0.4, 0.15)
+    return room(sl.mix(run, (S(f"man/hurt_{(4, 5)[variant % 2]}", -5.0, -7.0), of(variant, 0.5, 0.1, 0.7, 0.3))), rng, 0.4, 0.15)
 
 
 def orderly_lost(rng, variant):
@@ -319,11 +319,11 @@ def orderly_give_up(rng, variant):
 
 
 def orderly_grab(rng, variant):
-    return room(sl.saturate(sl.mix(S(f"man/jump_{variant + 1}", -5.0), (S(f"throat/grunt_{of(variant, 9, 2)}", -5.0), 0.08)), 1.5), rng, 0.4, 0.15)
+    return room(sl.saturate(sl.mix(S(of(variant, "man/attack_3", "man/die_3"), -5.0), (S(f"throat/grunt_{of(variant, 9, 2)}", -5.0), 0.08)), 1.5), rng, 0.4, 0.15)
 
 
 def orderly_stunned(rng, variant):
-    return room(S(of(variant, "man/pain75", "man/pain100"), -3.0), rng, 0.4, 0.15)
+    return room(S(of(variant, "man/hurt_1", "man/die_1"), -3.0), rng, 0.4, 0.15)
 
 
 def orderly_roll_call(rng, variant):
@@ -354,7 +354,8 @@ def shelest_investigate(rng, variant):
 
 def shelest_spotted(rng, variant):
     """A long breath drawn in, far too calm."""
-    return hall(sl.mix(S("man/gasp", of(variant, -8.0, -9.0, -7.0), length=1.6, tail=0.5), (rustle(variant, 0.6, -10.0), 0.0)), rng, 1.2, 0.22)
+    name, start, pitch = of(variant, ("long_a", 0.56, -5.0), ("long_b", 0.06, -6.0), ("slow_a", 1.99, -4.0))
+    return hall(sl.mix(sl.fade(breath(name, start, 1.6, pitch, tail=0.5), 0.15, 0.0), (rustle(variant, 0.6, -10.0), 0.0)), rng, 1.2, 0.22)
 
 
 def shelest_chase(rng, variant):
@@ -418,7 +419,7 @@ def brute_alert(rng, variant):
 
 def brute_roar(rng, variant):
     body = sl.mix(pig("pig_scream", 0.0, 1.5, -13.0 + variant), (S("beast/growl_2", -4.0, -4.0, start=0.2, length=1.5, tail=0.5), 0.05),
-                  (S("man/falldeath", -12.0, -6.0, length=1.5, tail=0.5), 0.0), weight(-7.0, -4.0, hard=True))
+                  (S("man/scream_1", -12.0, -6.0, length=1.5, tail=0.5), 0.0), weight(-7.0, -4.0, hard=True))
     return hall(sl.saturate(body, 2.0), rng, 1.4, 0.3)
 
 

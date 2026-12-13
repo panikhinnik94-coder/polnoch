@@ -120,6 +120,40 @@
 			"seconds": 1.749,
 			"channels": 1
 		},
+		"baby/cry_hard": {
+			"pack": "esc50",
+			"path": "3-151080-A-20.wav",
+			"sha256": "e673e80074c99c9a8426ff708ca40d5f7a146605cf7b1625532276a7b95fd801",
+			"made_from": "5c7321ba9e61228a",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "01 baby crying hard and long.wav",
+				"author": "PickleJones",
+				"url": "http://www.freesound.org/people/PickleJones/sounds/151080/"
+			}
+		},
+		"baby/cry_long": {
+			"pack": "esc50",
+			"path": "4-167077-A-20.wav",
+			"sha256": "43a894a23a4a1bed053e2ca040f7029a5d9029269173d8bac1c650c52c03e937",
+			"made_from": "361b276b5de282f3",
+			"seconds": 5.0,
+			"channels": 1,
+			"cut": [
+				0.0,
+				0.0
+			],
+			"original": {
+				"title": "JM_HUMAN_Baby 01c - Crying.wav",
+				"author": "Julien Matthey",
+				"url": "http://www.freesound.org/people/Julien%20Matthey/sounds/167077/"
+			}
+		},
 		"bang/shot_1": {
 			"pack": "rd_bang",
 			"path": "bang_01.ogg",
@@ -461,30 +495,6 @@
 			"made_from": "b1ee64d83ca81f08",
 			"seconds": 11.356,
 			"channels": 2
-		},
-		"body/fall_0": {
-			"pack": "warfork",
-			"path": "players/male/fall_0.ogg",
-			"sha256": "ef4b94f3ca64fdbb368d6a363a885f4e341f6dfae909e50e204db80ec5c3f8cb",
-			"made_from": "d17ea09a4fb9a388",
-			"seconds": 0.262,
-			"channels": 1
-		},
-		"body/fall_1": {
-			"pack": "warfork",
-			"path": "players/male/fall_1.ogg",
-			"sha256": "c0bbf64048d533c05e262566f87ed39aad3c4f911047bb742f95ac9747cfc69a",
-			"made_from": "71417cfeec792eab",
-			"seconds": 0.563,
-			"channels": 1
-		},
-		"body/fall_2": {
-			"pack": "warfork",
-			"path": "players/male/fall_2.ogg",
-			"sha256": "e1f59b5f1cb6af44ecdf801bd723de2cd7f05c57b088bd02f90b93a763704033",
-			"made_from": "380f5ca88c28926d",
-			"seconds": 0.62,
-			"channels": 1
 		},
 		"body/hammer": {
 			"pack": "bb_melon",
@@ -2534,14 +2544,6 @@
 				"url": "http://www.freesound.org/people/Eneasz/sounds/119459/"
 			}
 		},
-		"machine/elevator_move": {
-			"pack": "warfork",
-			"path": "movers/elevator_move.ogg",
-			"sha256": "0a68dd19d68b82fd15d9de2fd789c6f6e0c576b132a4bdae8b5b55006ef2bcf7",
-			"made_from": "22b312aa430e11a2",
-			"seconds": 2.057,
-			"channels": 1
-		},
 		"machine/rolling": {
 			"pack": "rd_loops",
 			"path": "rolling.ogg",
@@ -2550,52 +2552,44 @@
 			"seconds": 1.056,
 			"channels": 1
 		},
-		"man/dash_1": {
-			"pack": "warfork",
-			"path": "players/male/dash_1.ogg",
-			"sha256": "90fd9e004b0c3e9be1030cb2400cca6455abeb83a54eafaa237f8d1c604b1ea5",
-			"made_from": "b5181cc2d23e3f3e",
-			"seconds": 0.358,
+		"man/attack_3": {
+			"pack": "rd_creature2",
+			"path": "attack_03.ogg",
+			"sha256": "53ef2f7e7c6660b35bc5cdec20fedcaac614c796abdce05c0c2599ad54af88fa",
+			"made_from": "eb75ae613cc1967b",
+			"seconds": 0.51,
 			"channels": 1
 		},
-		"man/dash_2": {
-			"pack": "warfork",
-			"path": "players/male/dash_2.ogg",
-			"sha256": "381029c8573fbebfed935b06311114709f8e362f98c0bdd8d73616a2e0d24e40",
-			"made_from": "939134384a80c151",
-			"seconds": 0.557,
+		"man/die_1": {
+			"pack": "rd_creature2",
+			"path": "die_01.ogg",
+			"sha256": "d592dfbbe36a5e3e4b7dcaaa13498e50c59319d6df443c309858affb69336523",
+			"made_from": "05997614d694410e",
+			"seconds": 0.423,
 			"channels": 1
 		},
-		"man/death": {
-			"pack": "warfork",
-			"path": "players/male/death.ogg",
-			"sha256": "fa303e6afccfdf682c659eb2702f43f18cc9b22e744e9539341871e020796809",
-			"made_from": "fa3299b796c8f228",
-			"seconds": 1.033,
+		"man/die_2": {
+			"pack": "rd_creature2",
+			"path": "die_02.ogg",
+			"sha256": "03e0fefd50fe350d0ca16c6ebf121c005290aa26a04a8e8573925bf33d4501d3",
+			"made_from": "286683390e6cc7a1",
+			"seconds": 0.586,
 			"channels": 1
 		},
-		"man/drown": {
-			"pack": "warfork",
-			"path": "players/male/drown.ogg",
-			"sha256": "5691f5c5b4b8ca20f06e8f0433ec88b3358bd9b10066d6c3fa26ab073c2f2910",
-			"made_from": "4f67378192fa9241",
-			"seconds": 2.044,
+		"man/die_3": {
+			"pack": "rd_creature2",
+			"path": "die_03.ogg",
+			"sha256": "59f9188919b50d40da3c9dd94e00c2d1c0db915ecc5b2eddfbf574743651c836",
+			"made_from": "540a413d5ad392d6",
+			"seconds": 0.592,
 			"channels": 1
 		},
-		"man/falldeath": {
-			"pack": "warfork",
-			"path": "players/male/falldeath.ogg",
-			"sha256": "fd41c6222d949d4e530c8e7b290908341ae6dcfedd0438e7525ed852f2542cb3",
-			"made_from": "070dc3abb63bb074",
-			"seconds": 1.729,
-			"channels": 1
-		},
-		"man/gasp": {
-			"pack": "warfork",
-			"path": "players/male/gasp.ogg",
-			"sha256": "e3dc6445fdc79ced706b39ad58c6163168f4974b138bfebe28ddcdc30fd606bc",
-			"made_from": "d5f6bc212e8369da",
-			"seconds": 1.524,
+		"man/die_4": {
+			"pack": "rd_creature2",
+			"path": "die_04.ogg",
+			"sha256": "aad7ac7b49b3dc2c4d929ddc6a5c184c7c188d1a5224b4d88e4f7371c9075f79",
+			"made_from": "6186511579851d5a",
+			"seconds": 0.773,
 			"channels": 1
 		},
 		"man/huh_1": {
@@ -2630,44 +2624,52 @@
 			"seconds": 0.621,
 			"channels": 1
 		},
-		"man/jump_1": {
-			"pack": "warfork",
-			"path": "players/male/jump_1.ogg",
-			"sha256": "427d0b8edece20065740d4c4ff95f3fedad89f528ad009cfa07044ba790a8637",
-			"made_from": "de354bf67cc000dc",
-			"seconds": 0.289,
+		"man/hurt_1": {
+			"pack": "rd_creature",
+			"path": "hurt_01.ogg",
+			"sha256": "619f9f2b4bc6cb013b4a62d0ef515a11e4be3a73c9d78c7c12ec5669b166d2cd",
+			"made_from": "23979c0a134b50f2",
+			"seconds": 0.466,
 			"channels": 1
 		},
-		"man/jump_2": {
-			"pack": "warfork",
-			"path": "players/male/jump_2.ogg",
-			"sha256": "3b04c2074ecb0272b8983a899a56f7e40fcdd5bebed624b5bfb6ed84526c492e",
-			"made_from": "45e41c0f009d42ac",
-			"seconds": 0.313,
+		"man/hurt_2": {
+			"pack": "rd_creature",
+			"path": "hurt_02.ogg",
+			"sha256": "b90ca3a0f5f48e1141ec6326f08ebf9f597efb6b2ca4ceeccc285b203c1ccbe1",
+			"made_from": "841f78a38895fdfa",
+			"seconds": 0.458,
 			"channels": 1
 		},
-		"man/pain100": {
-			"pack": "warfork",
-			"path": "players/male/pain100.ogg",
-			"sha256": "90586403ab54804b8a428141d800e98f758bf547ef188b0d9ea98dbe2e055e72",
-			"made_from": "b5e086d5ab24ea2c",
-			"seconds": 0.72,
+		"man/hurt_4": {
+			"pack": "rd_creature",
+			"path": "hurt_04.ogg",
+			"sha256": "65a6524d46bbf2acccb09b551fe7e3616dbd19f62266b5ea7e6313df29031df1",
+			"made_from": "38b086fbf6f6a3a9",
+			"seconds": 0.349,
 			"channels": 1
 		},
-		"man/pain75": {
-			"pack": "warfork",
-			"path": "players/male/pain75.ogg",
-			"sha256": "1eba99303aa29ef697f010ad3f5f6f10dfb0a8025214b57c83ddb89035161c00",
-			"made_from": "c65a61e656cc14b9",
-			"seconds": 0.453,
+		"man/hurt_5": {
+			"pack": "rd_creature",
+			"path": "hurt_05.ogg",
+			"sha256": "4dc63fc62e8604a87baa1f5a74b75d848ccb68ce6e0e34d603dd3cbefc8519ed",
+			"made_from": "57446bc81e88c88e",
+			"seconds": 0.41,
 			"channels": 1
 		},
-		"man/wj_1": {
-			"pack": "warfork",
-			"path": "players/male/wj_1.ogg",
-			"sha256": "cdb1e98c15605edb7d20ca378af2b434ecf79e780dbe009aa955aa5d6c8f3d59",
-			"made_from": "2e0b883ec5981ee8",
-			"seconds": 0.407,
+		"man/scream_1": {
+			"pack": "rd_creature",
+			"path": "scream_01.ogg",
+			"sha256": "54da7bba4c4272b0b77dc3fe26a91d0a26d9280797fecb8197d716b47745eb85",
+			"made_from": "2ad8be5ae019af41",
+			"seconds": 0.924,
+			"channels": 1
+		},
+		"man/scream_2": {
+			"pack": "rd_creature",
+			"path": "scream_02.ogg",
+			"sha256": "73aedfbcc7e5b3004507d5a79e95ae53954026036bf8d6f65aa0a4ca298dd372",
+			"made_from": "833a4d114136013d",
+			"seconds": 0.931,
 			"channels": 1
 		},
 		"mat/roll_1": {
@@ -3108,6 +3110,46 @@
 			"sha256": "59775f8979a396c8a793b0a1db206d5bdc651eae808d858e9acaee8ebda5bc6d",
 			"made_from": "2e15d773bcd343b9",
 			"seconds": 0.347,
+			"channels": 1
+		},
+		"metal/plate_light_0": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_light_000.ogg",
+			"sha256": "6e797cf8a5bfc52d7ed5eb47c227974c1cf2a674954fec5b539cea7d62c7282c",
+			"made_from": "3e7a8aa9f38ebfa8",
+			"seconds": 0.542,
+			"channels": 1
+		},
+		"metal/plate_light_1": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_light_001.ogg",
+			"sha256": "947915c2eb6ac57ee08fd3a48b297fd108d69abc72076e79882c21cad0eef56e",
+			"made_from": "6b0ca4051bd3b252",
+			"seconds": 0.655,
+			"channels": 1
+		},
+		"metal/plate_light_2": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_light_002.ogg",
+			"sha256": "8ac5869ea434cf0d364872774efe70b2d666a4f02ba35ddfc1e051d336721be8",
+			"made_from": "a72f3fe342361ee4",
+			"seconds": 0.489,
+			"channels": 1
+		},
+		"metal/plate_light_3": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_light_003.ogg",
+			"sha256": "dbfb7c1d002576696df3e9a43d6639ee3f342068398b5e7b55bc2389d20508a9",
+			"made_from": "3d78f008a3364fba",
+			"seconds": 0.528,
+			"channels": 1
+		},
+		"metal/plate_light_4": {
+			"pack": "kenney_impact",
+			"path": "impactPlate_light_004.ogg",
+			"sha256": "9cb33b0c0cce948313f078b60769d2f8e4075472494fc8f8129aa4a23c951897",
+			"made_from": "936aa1e118bc9648",
+			"seconds": 0.628,
 			"channels": 1
 		},
 		"metal/pot_1": {
@@ -3727,30 +3769,6 @@
 				"url": "http://www.freesound.org/people/mlsulli/sounds/234855/"
 			}
 		},
-		"step/grate_1": {
-			"pack": "warfork",
-			"path": "world/ft_step_met1.ogg",
-			"sha256": "d1a20e5e21bef337a0bfe0ace911f8e76e539bb55e4a4883f76f4806846306e6",
-			"made_from": "7e3976c7f423bd2e",
-			"seconds": 0.697,
-			"channels": 1
-		},
-		"step/grate_2": {
-			"pack": "warfork",
-			"path": "world/ft_step_met2.ogg",
-			"sha256": "d693e087cdf560b97a5679d93dd1c693de47eb5ea244095a80d68e96e4045ad9",
-			"made_from": "d3d0092a4b502940",
-			"seconds": 0.669,
-			"channels": 1
-		},
-		"step/grate_3": {
-			"pack": "warfork",
-			"path": "world/ft_step_met3.ogg",
-			"sha256": "4e615013221af9de8d198ba0424a98da5d14bfe94c138f8fade0c7d9c4859117",
-			"made_from": "0ae007921f440f31",
-			"seconds": 0.631,
-			"channels": 1
-		},
 		"step/hall_e": {
 			"pack": "esc50",
 			"path": "1-155858-E-25.wav",
@@ -4299,22 +4317,6 @@
 				"url": "http://www.freesound.org/people/klangfabrik/sounds/117504/"
 			}
 		},
-		"woman/death": {
-			"pack": "warfork",
-			"path": "players/female/death.ogg",
-			"sha256": "ebaaa4c575f6602de0678efe33892e3c45c6815ee4d630e0446e313aad61e99e",
-			"made_from": "c3249e434db81823",
-			"seconds": 0.957,
-			"channels": 1
-		},
-		"woman/gasp": {
-			"pack": "warfork",
-			"path": "players/female/gasp.ogg",
-			"sha256": "248de60012e42be1db679e940c10dbeef07b7e1881216fb870f204f4a5195595",
-			"made_from": "89e6cfe4fe18bc89",
-			"seconds": 1.007,
-			"channels": 1
-		},
 		"wood/bfh_break_1": {
 			"pack": "rd_break",
 			"path": "bfh1_wood_breaking_01.ogg",
@@ -4818,15 +4820,6 @@
 			"author": "Versilian Studios (Sam Gossner, Simon Dalzell)",
 			"licence": "CC0-1.0",
 			"notice": "CC0 1.0 Universal (LICENSE). «You are permitted to use these samples for ANY purpose.» — Readme.txt"
-		},
-		"warfork": {
-			"repository": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
-			"commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
-			"folder": "warfork-cc0/sounds",
-			"title": "Warfork: CC0 assets",
-			"author": "Team Forbidden",
-			"licence": "CC0-1.0",
-			"notice": "«The files in /cc0/ are licensed as CC0 1.0 Universal … Team Forbidden has waived all copyright» — warfork_assets_cc0.txt"
 		}
 	}
 }

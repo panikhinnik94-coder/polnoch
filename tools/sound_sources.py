@@ -103,8 +103,6 @@ PACKS: dict[str, Pack] = {
     "bb_knives": Pack(LAV, "Micro Pack - Kitchen Knives", "Micro Pack: Kitchen Knives", "Ben Burnes (abstractionmusic.com)", notice=BURNES),
     "bb_cutter": Pack(LAV, "Micro Pack - Paper Cutter", "Micro Pack: Paper Cutter", "Ben Burnes (abstractionmusic.com)", notice=BURNES),
     "bb_melon": Pack(LAV, "Micro Pack - CaptSubtle - Melon", "Micro Pack: Melon", "CaptSubtle, published by Ben Burnes", notice=BURNES),
-    "warfork": Pack(LAV, "warfork-cc0/sounds", "Warfork: CC0 assets", "Team Forbidden",
-                    notice="«The files in /cc0/ are licensed as CC0 1.0 Universal … Team Forbidden has waived all copyright» — warfork_assets_cc0.txt"),
     "lav_beast": Pack(LAV, "beast_or_animal", "Beast or animal", "collected by lavenderdotpet",
                       notice="CC0 1.0 Universal — the LICENSE of CC0-Public-Domain-Sounds"),
     "lav_dog": Pack(LAV, "angerdog", "Angerdog", "lavenderdotpet", notice="CC0 1.0 Universal — the LICENSE of CC0-Public-Domain-Sounds"),
@@ -147,7 +145,6 @@ esc("step/stairs", "5-51149-A-25")     # wooden stairs that squeak
 for number in range(10):
     rd(f"step/boot_{number}", "kenney_rpg", f"footstep0{number}")
 for number in (1, 2, 3):
-    rd(f"step/grate_{number}", "warfork", f"world/ft_step_met{number}")
     rd(f"step/puddle_{number}", "rd_100b", f"sfx100v2_footstep_wet_0{number}")
 
 # --- The body, cloth -------------------------------------------------------------------------------------------
@@ -161,8 +158,6 @@ rd("cloth/handle_2", "kenney_rpg", "handleSmallLeather2")
 for number in range(5):
     rd(f"body/soft_{number}", "kenney_impact", f"impactSoft_heavy_00{number}")
     rd(f"body/punch_{number}", "kenney_impact", f"impactPunch_heavy_00{number}")
-for number in (0, 1, 2):
-    rd(f"body/fall_{number}", "warfork", f"players/male/fall_{number}")
 bb("body/thump", "bb_toolbox", "Big Thump")
 bb("body/thunk", "bb_toolbox", "Good Thunk")
 for number in (1, 2, 3):
@@ -193,10 +188,20 @@ esc("breath/sport", "5-238492-A-23")
 esc("breath/long_a", "2-54961-A-23")
 esc("breath/long_b", "2-54962-A-23")
 esc("breath/werewolf", "5-261464-A-23")
-for name in ("gasp", "pain25", "pain50", "pain75", "pain100", "death", "falldeath", "drown", "jump_1", "jump_2", "dash_1", "dash_2", "wj_1", "wj_2"):
-    rd(f"man/{name}", "warfork", f"players/male/{name}")
-for name in ("gasp", "pain50", "death"):
-    rd(f"woman/{name}", "warfork", f"players/female/{name}")
+# A man's voice without words: rubberduck's own recordings (docs/CONVENTIONS.md: no sound of another game, so not
+# the players of an arena shooter, CC0 or not).
+for number in range(1, 6):
+    rd(f"man/hurt_{number}", "rd_creature", f"hurt_0{number}")
+for number in range(1, 3):
+    rd(f"man/scream_{number}", "rd_creature", f"scream_0{number}")
+rd("man/ooh", "rd_creature", "ooh")
+for number in range(1, 5):
+    rd(f"man/die_{number}", "rd_creature2", f"die_0{number}")
+for number in range(1, 6):
+    rd(f"man/attack_{number}", "rd_creature2", f"attack_0{number}")
+for number in range(1, 4):
+    rd(f"cough/rd_{number}", "rd_creature", f"cough_0{number}")
+rd("throat/breath_2", "rd_creature2", "breath_02")
 esc("cough/sick", "3-146873-A-24")
 esc("cough/man", "3-125418-A-24")
 esc("cough/tos_1", "2-87794-A-24")
@@ -207,6 +212,8 @@ esc("snore/man", "3-151557-A-28")
 esc("snore/loud", "3-151557-B-28")
 esc("laugh/man", "5-263775-A-26")
 esc("laugh/male", "3-119459-A-26")
+esc("baby/cry_hard", "3-151080-A-20")   # what is left in the voice box of the signal doll
+esc("baby/cry_long", "4-167077-A-20")
 for number in range(1, 9):
     rd(f"man/huh_{number}", "rd_creature2", f"human_0{number}")
 for number in range(1, 6):
@@ -343,6 +350,7 @@ for number in range(5):
     rd(f"metal/medium_{number}", "kenney_impact", f"impactMetal_medium_00{number}")
     rd(f"metal/light_{number}", "kenney_impact", f"impactMetal_light_00{number}")
     rd(f"metal/plate_{number}", "kenney_impact", f"impactPlate_heavy_00{number}")
+    rd(f"metal/plate_light_{number}", "kenney_impact", f"impactPlate_light_00{number}")
     rd(f"metal/tin_{number}", "kenney_impact", f"impactTin_medium_00{number}")
     rd(f"metal/bell_{number}", "kenney_impact", f"impactBell_heavy_00{number}")
 for number in (1, 2, 3):
@@ -516,9 +524,6 @@ rd("machine/saw", "rd_loops", "saw")
 for number in (1, 2, 3):
     rd(f"machine/alarm_{number}", "rd_loops", f"alarm_0{number}")
     rd(f"machine/thing_{number}", "rd_100", f"machine_0{number}")
-for name in ("door_start", "door_start2", "door_stop", "elevator_move"):
-    rd(f"machine/{name}", "warfork", f"movers/{name}")
-rd("machine/ceiling_fan", "warfork", "ambient/ceilingfan")
 for number in range(1, 11):
     rd(f"bang/shot_{number}", "rd_bang", f"bang_{number:02d}")
 rd("bang/explosion", "rd_100", "explosion")
