@@ -39,6 +39,7 @@ import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.net.LightSourcesPayload;
+import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.LightField;
@@ -218,7 +219,16 @@ public class CoreGameTests {
 					walking.set(false);
 					since.set(round.playTicks());
 				})
-				.then("a few samples later", () -> round.playTicks() >= since.get() + 10, () -> round.finish(RoundOutcome.ABORTED))
+				.then("a few samples later", () -> round.playTicks() >= since.get() + 10, () -> {
+					// Stage 11: the round in two dimensions for the results screen — the player's path, the orderly's, the
+					// detection where it happened.
+					ReplayPayload replay = InterfaceGameTests.replay(helper, round, List.of(player), player);
+					helper.assertValueEqual(replay.tracks().stream().filter(track -> track.kind() == ReplayPayload.ENEMY).count(), 1L, "the orderly's track");
+					helper.assertTrue(replay.marks().stream().anyMatch(mark -> mark.kind() == ReplayPayload.SPOTTED && mark.track() == replay.self()),
+							"the detection is marked as the player's: " + replay.marks());
+					helper.assertValueEqual(replay.tracks().get(replay.self()).stat(ReplayPayload.Track.STAT_SPOTTED), 1, "spotted once");
+					round.finish(RoundOutcome.ABORTED);
+				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
 					TestPlayers.leave(server, player);
 					Path file = round.recordFile().orElseThrow(() -> helper.assertionException("no record"));

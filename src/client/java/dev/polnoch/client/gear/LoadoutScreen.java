@@ -7,8 +7,8 @@ import java.util.Set;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -201,7 +201,7 @@ public final class LoadoutScreen extends CrtScreen {
 				CrtButton button = addRenderableWidget(CrtButton.of(new ItemStack(item.get()).getHoverName(), pressed -> addConsumable(id), storeX() + 22,
 						listTop() + i * STORE_ROW, storeWidth() - 26, STORE_ROW - 1).accent(Ui.AMBER).selected(() -> this.consumables.contains(id)));
 
-				if (I18n.exists(description)) {
+				if (Language.getInstance().has(description)) {
 					button.tooltip(Component.translatable(description));
 				}
 			}
@@ -317,7 +317,7 @@ public final class LoadoutScreen extends CrtScreen {
 		for (int upgrade = 1; upgrade < LEVELS && y + Ui.LINE <= limit; upgrade++) {
 			String key = option.name() + ".upgrade." + upgrade;
 
-			if (!I18n.exists(key)) {
+			if (!Language.getInstance().has(key)) {
 				continue;
 			}
 

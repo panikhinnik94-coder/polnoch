@@ -42,6 +42,7 @@ import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.net.EnemyDebugPayload;
+import dev.polnoch.net.WatchersPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.player.PolnochAttachments;
 import dev.polnoch.registry.PolnochItems;
@@ -113,6 +114,10 @@ public class EnemyGameTests {
 					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.SHOUT),
 							"the orderly shouted the alarm");
 					helper.assertTrue(enemy.get().awareness(player.getUUID()) >= 1.0, "fully aware");
+					// Stage 11: the «eyes» around the crosshair: the orderly hunts the player, at full awareness.
+					WatchersPayload watchers = round.watchers(SliceGameTests.participant(round, player));
+					helper.assertValueEqual(watchers.watchers(), List.of(new WatchersPayload.Watcher(enemy.get().mob().getId(), 100, WatchersPayload.HUNTS)),
+							"the one who hunts the player is on their HUD");
 				})
 				// Stage 9: the player's client is told it is hunted (the picture closes in).
 				.then("the player knows", () -> hunted(player) == StealthState.HUNT_CHASE, () -> round.finish(RoundOutcome.ABORTED))

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -354,7 +354,7 @@ public final class LobbyScreen extends CrtScreen {
 	/** What the room's difficulty changes («screen.polnoch.lobby.difficulty_note.<id>»), if the game says. */
 	private static Optional<Component> difficultyNote(LobbyStatePayload.Inside room) {
 		String key = "screen.polnoch.lobby.difficulty_note." + room.difficulty().substring(room.difficulty().lastIndexOf('.') + 1);
-		return I18n.exists(key) ? Optional.of(Component.translatable(key)) : Optional.empty();
+		return Language.getInstance().has(key) ? Optional.of(Component.translatable(key)) : Optional.empty();
 	}
 
 	private static String hostName(List<LobbyStatePayload.Member> members) {
