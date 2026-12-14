@@ -193,9 +193,21 @@ public final class LoadoutScreen extends CrtScreen {
 		}
 
 		if (showHabits()) {
-			int rows = (this.options.habits().size() + 1) / 2;
-			int row = rows == 0 ? 0 : Math.clamp((panelsBottom() - listTop() - 2) / rows, 12, 24);
-			int width = (habitWidth() - 8 - 2) / 2;
+			// Two columns of cards; three when a name does not fit a card of two columns in a line and the cards are too
+			// low for two lines («Санитарная подготовка» in the window of the test).
+			int count = this.options.habits().size();
+			int columns = 2;
+			int twoWidth = (habitWidth() - 8 - 2) / 2;
+			int twoRow = count == 0 ? 0 : (panelsBottom() - listTop() - 2) / ((count + 1) / 2);
+			boolean oneLine = this.options.habits().stream().allMatch(option -> Ui.width(Component.translatable(option.name())) <= twoWidth - 16);
+
+			if (!oneLine && twoRow < 22 && (habitWidth() - 8 - 4) / 3 >= 64) {
+				columns = 3;
+			}
+
+			int rows = (count + columns - 1) / columns;
+			int row = rows == 0 ? 0 : Math.clamp((panelsBottom() - listTop() - 2) / rows, 12, 32);
+			int width = (habitWidth() - 8 - 2 * (columns - 1)) / columns;
 
 			for (int i = 0; i < this.options.habits().size(); i++) {
 				LoadoutScreenPayload.HabitOption option = this.options.habits().get(i);

@@ -1286,7 +1286,7 @@
 	"screen.polnoch.lobby.difficulty_note.normal": "Всё как задумано: враги, ловушки и добыча — по испытанию",
 	"screen.polnoch.lobby.difficulty_note.hard": "Лишний враг; враги быстрее, зорче и чутче; ловушек в полтора раза больше, добычи меньше",
 	"screen.polnoch.loadout.mark": "СКЛАД СНАРЯЖЕНИЯ",
-	"screen.polnoch.loadout.footer": "Наведите на модуль, привычку или предмет — что он делает · Esc — отмена",
+	"screen.polnoch.loadout.footer": "Наведите на клавишу — что она делает · Esc — отмена",
 	"screen.polnoch.loadout.no_module": "Модуль не выбран: раунд без него",
 	"screen.polnoch.loadout.store_note": "Пока раздатчик не открылся, склад выдаёт всё бесплатно",
 	"screen.polnoch.loadout.tab.habits": "Привычки",

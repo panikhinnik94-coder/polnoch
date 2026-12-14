@@ -90,8 +90,9 @@ public final class StatusHud {
 		Ui.icon(graphics, "health", left, row - 1, pulse && !Ui.blink(450) ? Ui.RED_DIM : health);
 		Component word = Component.translatable(downed ? "trial.polnoch.role.downed" : "hud.polnoch.status.health." + stage.id());
 
-		// Unconscious, every lamp is out: the word takes their place.
-		if (downed) {
+		// Unconscious, every lamp is out: the word takes their place. A long word («тяжело ранен») takes it too: the word
+		// and its colour say what the lamps say.
+		if (downed || Ui.width(word) > right - left - Ui.ICON - 3 - 22) {
 			Ui.text(graphics, Ui.fit(word, right - left - Ui.ICON - 3), left + Ui.ICON + 3, row, health);
 		} else {
 			Ui.text(graphics, Ui.fit(word, right - left - Ui.ICON - 3 - 22), left + Ui.ICON + 3, row, health);

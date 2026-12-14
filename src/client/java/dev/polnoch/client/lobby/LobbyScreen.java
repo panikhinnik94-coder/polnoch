@@ -331,11 +331,12 @@ public final class LobbyScreen extends CrtScreen {
 	 * number of pixels of the screen for a pixel of the font). At the smallest, what still has no room is left out.
 	 */
 	private void paragraphs(GuiGraphicsExtractor graphics, List<Component> texts, int x, int y, int width, int color, int limit) {
-		int line = Ui.LINE;
 		int guiScale = Ui.guiScale();
 
 		for (int step = guiScale; step >= 1; step--) {
 			float scale = step / (float) guiScale;
+			// Smaller letters stand a pixel closer: the font's line has a spare row under the descenders.
+			int line = step == guiScale ? Ui.LINE : Ui.LINE - 1;
 			List<List<FormattedCharSequence>> split = new ArrayList<>();
 			int height = 0;
 
