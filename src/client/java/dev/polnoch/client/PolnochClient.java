@@ -31,6 +31,7 @@ import dev.polnoch.client.hud.EnemyDebugHud;
 import dev.polnoch.client.hud.GearHud;
 import dev.polnoch.client.hud.InteractionHud;
 import dev.polnoch.client.hud.MapEditorHud;
+import dev.polnoch.client.hud.ObjectiveGlowHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
 import dev.polnoch.client.hud.StatusHud;
@@ -77,6 +78,8 @@ public final class PolnochClient implements ClientModInitializer {
 		// Stage 9: the zone's look, the dynamic light, faulty lamps, the clouding, the post effects.
 		ClientZone.init();
 		ClientLights.init();
+		// v0.5.1: the soft glow round the things the tasks want.
+		ObjectiveGlowHud.init();
 		LampFlicker.init();
 		Clouding.init();
 		ScreenEffects.init();
@@ -106,6 +109,7 @@ public final class PolnochClient implements ClientModInitializer {
 		CompassHud.register();
 		Notices.register();
 		PingHud.register();
+		ObjectiveGlowHud.register();
 		BodyHud.register();
 		StealthHud.register();
 		StatusHud.register();

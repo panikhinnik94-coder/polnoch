@@ -109,13 +109,13 @@ final class StealNode {
 	private static boolean fair(EnemyBrain brain, ServerPlayer player) {
 		UUID id = player.getUUID();
 
-		if (!brain.enemies.host().onFeet(id) || brain.enemies.grabbed(id) || Math.abs(player.getY() - brain.mob.getY()) > FLOOR
+		if (!brain.enemies.host().exposed(id) || brain.enemies.grabbed(id) || Math.abs(player.getY() - brain.mob.getY()) > FLOOR
 				|| brain.enemies.host().concealment(id).map(concealment -> concealment.hiding().hidden()).orElse(true)) {
 			return false;
 		}
 
 		for (ServerPlayer other : brain.enemies.host().playersInPlay()) {
-			if (other != player && brain.enemies.host().onFeet(other.getUUID()) && other.position().distanceTo(player.position()) <= ALONE) {
+			if (other != player && brain.enemies.host().exposed(other.getUUID()) && other.position().distanceTo(player.position()) <= ALONE) {
 				return false;
 			}
 		}

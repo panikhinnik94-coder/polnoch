@@ -24,8 +24,8 @@ import dev.polnoch.player.Stat;
  * What a player can do in a playing round: use its objects (a click or a hold, as the task says), help an unconscious
  * teammate up (hold on them), get into a hiding spot and out of it (stage 3), cut a tripwire (stage 6), push a breaker up
  * or pull it down, turn the lift's winch together, push a gurney (stage 15), deal with the traps of stage 7 (open a bear
- * trap on a teammate — on the trap or on them), knock the fuse out of a camera panel, or, unconscious, get up alone with
- * «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get out: every
+ * trap on a teammate — on the trap or on them; v0.5.1: work one's own open alone, and spring an armed one by hand with
+ * the hands key), knock the fuse out of a camera panel, or, unconscious, get up alone with «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get out: every
  * click of theirs ends here.
  */
 final class RoundInteractions implements InteractionProvider {
@@ -66,6 +66,32 @@ final class RoundInteractions implements InteractionProvider {
 					.flatMap(other -> revive(round, player, other).or(() -> round.traps().interaction(player, other)));
 			case InteractionTarget.Nothing nothing -> Optional.empty();
 		};
+	}
+
+	/**
+	 * v0.5.1: the hands key (E) of a player in play and on their feet — an armed bear trap the player looks at is sprung
+	 * by hand ({@code Traps.hands}). Nothing else is done by hand yet.
+	 */
+	@Override
+	public Optional<Interaction> findHands(ServerPlayer player, InteractionTarget target) {
+		if (!(target instanceof InteractionTarget.OfBlock block)) {
+			return Optional.empty();
+		}
+
+		Optional<Round> found = TrialManager.get(player.level().getServer()).flatMap(manager -> manager.roundOf(player.getUUID()));
+
+		if (found.isEmpty() || found.get().state() != RoundState.PLAYING || !found.get().onFeet(player.getUUID())
+				|| found.get().instance().map(instance -> instance.level() != player.level()).orElse(true)) {
+			return Optional.empty();
+		}
+
+		Round round = found.get();
+
+		if (round.participant(player.getUUID()).map(participant -> participant.concealment().hiding().enclosed()).orElse(false)) {
+			return Optional.empty();
+		}
+
+		return round.traps().hands(player, block.pos());
 	}
 
 	/** An object of the round: what its task says, or a plain click for an object no task uses. */

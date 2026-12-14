@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"kind=fuse": {
+			"model": "polnoch:block/task_item_fuse"
+		},
+		"kind=keycard": {
+			"model": "polnoch:block/task_item_keycard"
+		},
+		"kind=record": {
+			"model": "polnoch:block/task_item_record"
+		},
+		"kind=samples": {
+			"model": "polnoch:block/task_item_samples"
+		},
+		"kind=generic": {
+			"model": "polnoch:block/task_item_generic"
+		}
+	}
+}

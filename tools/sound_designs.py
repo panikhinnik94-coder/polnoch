@@ -815,6 +815,13 @@ def beartrap_open(rng, variant):
     return sl.mix(S("metal/ratchet_3", -8.0), (S("metal/spring_2", -8.0, -6.0), 0.3), (creak(0, -2.0, 0.6, -8.0), 0.2))
 
 
+def beartrap_struggle(rng, variant):
+    """v0.5.1: the jaws of a trap worked apart by hand: the chain jerks, the spring groans, the teeth grind on steel."""
+    chain = S(f"metal/chain_{variant + 1}", -3.0 - variant, -2.0, length=0.5)
+    return sl.mix(chain, (S("metal/spring_2", -5.0 - variant, -10.0, length=0.45), 0.06),
+                  (S(f"metal/ratchet_harsh_{variant % 2 + 1}", -7.0, -10.0, length=0.3), 0.14))
+
+
 def gas_hiss(rng, variant):
     """A gas valve opens: a squeak, then the hiss."""
     return sl.mix(creak(1, 3.0, 0.3, -6.0), (S("air/hiss_1", -4.0), 0.2))
@@ -861,6 +868,7 @@ add("tripwire.cut", tripwire_cut, "tick", 2, 1.0, 6.0, "Растяжка сре�
 add("firecracker.bang", firecracker_bang, "loud", 2, 1.0, 32.0, "Хлопушка", "A firecracker bangs")
 add("beartrap.snap", beartrap_snap, "loud", 2, 1.0, 20.0, "Капкан захлопнулся", "A bear trap snaps shut")
 add("beartrap.open", beartrap_open, "mid", 1, 0.9, 10.0, "Капкан разжат", "A bear trap is forced open")
+add("beartrap.struggle", beartrap_struggle, "mid", 3, 0.9, 14.0, "Лязг капкана: кто-то вырывается", "A bear trap rattles: someone works it open")
 add("gas.hiss", gas_hiss, "mid", 1, 1.0, 14.0, "Шипит газ", "Gas hisses")
 add("doll.scream", doll_scream, "loud", 2, 1.0, 32.0, "Кукла кричит", "A doll screams")
 add("bell.ring", bell_ring, "loud", 2, 0.9, 24.0, "Колокольчик над дверью", "A door bell rings")

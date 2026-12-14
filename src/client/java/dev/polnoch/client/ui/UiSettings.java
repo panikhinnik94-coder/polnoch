@@ -30,6 +30,8 @@ import dev.polnoch.Polnoch;
  * <li><b>contrast</b> (accessibility): the panels are black and opaque, without grain or lines, the dim texts brighter —
  *     for a bright room, a weak eye or a small screen;</li>
  * <li><b>compass</b> at the top of the screen in a round;</li>
+ * <li><b>glow</b> (v0.5.1): how strong the soft glow round the things the tasks want is, in percent ({@link #GLOWS}; the
+ *     difficulty weakens it further);</li>
  * <li><b>hints</b>: the one-time tutorial hints ({@link Hints}) and which of them the player has already seen.</li>
  * </ul>
  */
@@ -38,12 +40,16 @@ public final class UiSettings {
 	/** The version of the file: a change that an older file cannot be read as raises it (and gets a migration). */
 	public static final int SCHEMA = 1;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	/** v0.5.1: the strengths of the glow round the things the tasks want, in the order the setting goes through them. */
+	public static final int[] GLOWS = {75, 100, 50, 25, 0};
+	public static final int DEFAULT_GLOW = 75;
 
 	private static boolean grain = true;
 	private static boolean scanlines = true;
 	private static boolean contrast;
 	private static boolean compass = true;
 	private static boolean hints = true;
+	private static int glow = DEFAULT_GLOW;
 	private static final Set<String> SEEN = new LinkedHashSet<>();
 
 	private UiSettings() {
@@ -67,6 +73,25 @@ public final class UiSettings {
 
 	public static boolean hints() {
 		return hints;
+	}
+
+	/** v0.5.1: the strength of the glow round the things the tasks want, percent (0 — off). */
+	public static int glow() {
+		return glow;
+	}
+
+	/** The next strength of the glow ({@link #GLOWS}). */
+	public static void cycleGlow() {
+		int index = 0;
+
+		for (int i = 0; i < GLOWS.length; i++) {
+			if (GLOWS[i] == glow) {
+				index = i;
+			}
+		}
+
+		glow = GLOWS[(index + 1) % GLOWS.length];
+		save();
 	}
 
 	/** Whether the player has seen a hint (it is not shown again). */
@@ -122,6 +147,7 @@ public final class UiSettings {
 		contrast = false;
 		compass = true;
 		hints = true;
+		glow = DEFAULT_GLOW;
 		SEEN.clear();
 		save();
 	}
@@ -145,6 +171,7 @@ public final class UiSettings {
 			contrast = json.has("contrast") && json.get("contrast").getAsBoolean();
 			compass = !json.has("compass") || json.get("compass").getAsBoolean();
 			hints = !json.has("hints") || json.get("hints").getAsBoolean();
+			glow = json.has("glow") ? Math.clamp(json.get("glow").getAsInt(), 0, 100) : DEFAULT_GLOW;
 			SEEN.clear();
 
 			if (json.has("seen_hints")) {
@@ -165,6 +192,7 @@ public final class UiSettings {
 		json.addProperty("contrast", contrast);
 		json.addProperty("compass", compass);
 		json.addProperty("hints", hints);
+		json.addProperty("glow", glow);
 		JsonArray seen = new JsonArray();
 		SEEN.forEach(seen::add);
 		json.add("seen_hints", seen);

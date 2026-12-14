@@ -79,7 +79,8 @@ public class CoreGameTests {
 
 	/**
 	 * The parts of a round tick in the order of stage 6, with the record last; noises have their own log. Stage 15 put the
-	 * hospital's things (IV stands, gurneys) after the traps.
+	 * hospital's things (IV stands, gurneys) after the traps; v0.5.1 the marks of the tasks' things after the objectives and
+	 * the lifts after the director (the scenes send them).
 	 */
 	@GameTest(maxTicks = 600)
 	public void roundSystemsInOrder(GameTestHelper helper) {
@@ -87,8 +88,8 @@ public class CoreGameTests {
 		ServerPlayer player = TestPlayers.join(server, "core_systems_a");
 		Round round = start(helper, List.of(player), 4300L);
 		helper.assertValueEqual(round.systems().stream().map(RoundSystem::name).toList(),
-				List.of("bodies", "zones", "objectives", "script", "director", "pings", "senses", "enemies", "gear", "traps", "cameras", "props",
-						"atmosphere", "threat", "sound", "record"),
+				List.of("bodies", "zones", "objectives", "marks", "script", "director", "lift", "pings", "senses", "enemies", "gear", "traps", "cameras",
+						"props", "atmosphere", "threat", "sound", "record"),
 				"the parts of a round");
 
 		new Scenario(helper)
@@ -168,7 +169,9 @@ public class CoreGameTests {
 					long changes = round.light().changes();
 					int removed = command(server, "polnoch light clear " + round.id(), server.createCommandSourceStack().withSuppressedOutput());
 					helper.assertValueEqual(removed, 1, "/polnoch light clear removes the spotlight");
-					helper.assertTrue(round.light().changes() > changes && round.atmosphere().lights().sources().isEmpty(),
+					// v0.5.1: the strips of light under the doors go to the clients with the field (ids below zero); the
+					// field itself has nothing left.
+					helper.assertTrue(round.light().changes() > changes && round.atmosphere().lights().sources().stream().noneMatch(light -> light.id() > 0),
 							"the change goes to the clients: the light is gone");
 				})
 				.then("dark again", () -> concealment(round, player).exposure().light() <= round.balance().visibility().darkLightThreshold(), () -> {

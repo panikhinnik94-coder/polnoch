@@ -27,6 +27,7 @@ import dev.polnoch.gear.Lockpicking;
 import dev.polnoch.net.EchoPayload;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.GearRulesPayload;
+import dev.polnoch.net.HandsPayload;
 import dev.polnoch.net.LoadoutScreenPayload;
 import dev.polnoch.net.LockpickInputPayload;
 import dev.polnoch.net.LockpickPayload;
@@ -36,8 +37,9 @@ import dev.polnoch.player.PolnochAttachments;
  * Gear on the client (stage 5): the keys of the night vision device ({@value #NIGHT_VISION_KEY}, N), of the module
  * ({@value #MODULE_KEY}, R) and of the loadout screen ({@value #LOADOUT_KEY}, K); the lock pick's game (the marker runs
  * by the client's clock; the attack button presses, the use button gives up); the marks of «Эхо»; the numbers the
- * server sends. Inside a round the ordinary inventory is closed: the inventory and swap keys do nothing, the drop key
- * throws away one of the consumable in the hand.
+ * server sends. Inside a round the ordinary inventory is closed: the swap key does nothing, the drop key throws away one
+ * of the consumable in the hand, and — v0.5.1 — the inventory key (E) is the hands key: held, it does slow work by hand
+ * (an armed bear trap sprung, {@link HandsPayload}).
  */
 public final class ClientGear {
 	public static final String NIGHT_VISION_KEY = "key.polnoch.night_vision";
@@ -54,6 +56,10 @@ public final class ClientGear {
 	private static int presses;
 	private static final List<Echo> ECHOES = new ArrayList<>();
 	private static int echoes;
+	/** v0.5.1: the hands key is sent again this often while it stays down (the server lets go of a hold after 8 quiet ticks). */
+	private static final int HANDS_EVERY = 4;
+	private static boolean handsDown;
+	private static long handsSent;
 
 	private ClientGear() {
 	}
@@ -188,10 +194,21 @@ public final class ClientGear {
 		}
 
 		if (inPlay(player)) {
+			boolean tapped = false;
+
 			while (client.options.keyInventory.consumeClick()) {
-				// Stage 11: the line above the kit, not the vanilla action bar.
-				dev.polnoch.client.ui.Notices.actionBar(net.minecraft.network.chat.Component.translatable("message.polnoch.gear.inventory_closed"));
+				// v0.5.1: in a round the inventory key is the hands key (the inventory is shut): it is held, not clicked.
+				tapped = true;
 			}
+
+			boolean down = client.options.keyInventory.isDown();
+
+			if (tapped && !down && !handsDown) {
+				// Pressed and let go between two ticks: still a press the server answers (no backpack, or nothing to do).
+				hands(true);
+			}
+
+			hands(down);
 
 			int drops = 0;
 
@@ -246,6 +263,7 @@ public final class ClientGear {
 				}
 			}
 		} else {
+			hands(false);
 			// Out of play in a round (stage 7): the same keys switch the cameras the player watches; outside, nothing.
 			boolean watching = ClientTrialState.inRound();
 
@@ -267,6 +285,24 @@ public final class ClientGear {
 				client.getConnection().sendCommand("polnoch trial loadout");
 			}
 		}
+	}
+
+	/** v0.5.1: tells the server the hands key is down (again every {@value #HANDS_EVERY} ticks) or went up. */
+	private static void hands(boolean down) {
+		if (down && (!handsDown || ticks - handsSent >= HANDS_EVERY) || !down && handsDown) {
+			if (ClientPlayNetworking.canSend(HandsPayload.TYPE)) {
+				ClientPlayNetworking.send(new HandsPayload(down));
+			}
+
+			handsSent = ticks;
+		}
+
+		handsDown = down;
+	}
+
+	/** Whether the hands key is held in play (the client test). */
+	public static boolean handsDown() {
+		return handsDown;
 	}
 
 	private static void send(GearKeyPayload.Key key) {

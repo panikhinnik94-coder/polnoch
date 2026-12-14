@@ -125,6 +125,7 @@ public final class ScriptRuntime {
 			case ENEMY_ROUND -> action.enemy().ifPresent(kind -> action.zone().ifPresent(zone -> this.round.enemyRound(kind, zone)));
 			case ENEMY_HUNT -> action.enemy().ifPresent(kind -> action.object().ifPresent(object -> this.round.enemyHunt(kind, object)));
 			case MOVE_PLAYERS -> action.zone().ifPresent(zone -> action.to().ifPresent(to -> this.round.movePlayers(zone, to)));
+			case LIFT -> action.zone().ifPresent(zone -> this.round.lifts().send(zone));
 		}
 	}
 

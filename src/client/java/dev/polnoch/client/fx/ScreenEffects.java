@@ -344,6 +344,7 @@ public final class ScreenEffects {
 		// 1. The world: the zone's darkness and grade, always inside a trial.
 		active.add(WORLD);
 		FxParams.set(FxParams.WORLD, zone.darkness(), zone.saturation() / 1.5F, 0.35F + 0.2F * strength, 0.6F * strength);
+		FxParams.set(FxParams.SIGHT, zone.floor(), zone.glints(), zone.edges(), 0.0F);
 		FxParams.set(FxParams.GRADE, zone.tint(), 1.0F);
 		emergencyShown = smooth(emergencyShown, emergency * 0.75F, seconds, 0.4F);
 		FxParams.set(FxParams.EMERGENCY, emergencyColor, emergencyShown);

@@ -647,6 +647,30 @@
 		{
 			"when": {
 				"facing": "east",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_keycard"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_sealed"
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
 				"half": "lower",
 				"open": "false",
 				"ajar": "false",
@@ -735,6 +759,32 @@
 		{
 			"when": {
 				"facing": "south",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_keycard",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_sealed",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
 				"half": "lower",
 				"open": "false",
 				"ajar": "false",
@@ -826,6 +876,32 @@
 		{
 			"when": {
 				"facing": "west",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_keycard",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_sealed",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
 				"half": "lower",
 				"open": "false",
 				"ajar": "false",
@@ -911,6 +987,32 @@
 			},
 			"apply": {
 				"model": "polnoch:block/door_seal",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "keycard"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_keycard",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"half": "upper",
+				"open": "false",
+				"ajar": "false",
+				"lock": "sealed"
+			},
+			"apply": {
+				"model": "polnoch:block/door_stencil_sealed",
 				"y": 270
 			}
 		},

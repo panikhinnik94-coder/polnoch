@@ -79,8 +79,11 @@ import dev.polnoch.trial.script.TrialEvent;
  *     one who set it off — {@code stun_seconds} slowed and in the dark.</li>
  * <li>Bear trap («капкан»): steel jaws on the floor. Feet in them: they snap shut ({@code damage_percent}, a noise) and
  *     hold the player where they stand — until a teammate opens them (a hold on the trap or on the player), or the player
- *     picks them open with a lock pick ({@code lockpick_seconds}). An enemy that grabs the player tears them out. An
- *     armed trap can be sprung with a hold: harmless.</li>
+ *     picks them open with a lock pick ({@code lockpick_seconds}), or — v0.5.1, the playtest of v0.5.0: nobody is stuck
+ *     for good — works them apart alone with bare hands, three times as long as a teammate takes and loud
+ *     ({@code self_release_seconds}, a rattle of {@code struggle_noise} every half second). An enemy that grabs the
+ *     player tears them out. An armed trap is sprung harmlessly by a brick or a bottle thrown on it (a loud clang: the
+ *     snap's noise, the thrower's) or by hand with the hands key, slowly and quietly ({@code hands_seconds}).</li>
  * <li>Gas: a valve on a pipe. A player within {@code range} lets it out: a hiss, and for {@code seconds} a cloud of
  *     {@code radius} clouds everyone in it ({@code cloud_seconds}, like the trial's gas). Turned shut in time with a hold,
  *     it stays quiet. Its look and colours are stage 9's business.</li>
@@ -109,6 +112,17 @@ public final class Traps {
 	private static final long SEED_SALT = 0x5452495057495245L;
 	/** The modifiers that keep a caught player's feet in the jaws. */
 	private static final Identifier CAUGHT = Polnoch.id("bear_trap");
+	/** v0.5.1: a thrown thing landing this close (across) to the middle of an armed bear trap springs it. */
+	static final double SPRING_REACH = 0.9;
+	/** ...and no farther above or below the floor of its block. */
+	static final double SPRING_HEIGHT = 1.2;
+	/** v0.5.1: jaws worked apart alone rattle every so many ticks. */
+	static final int STRUGGLE_EVERY = 10;
+	/**
+	 * v0.5.1: the key of the hands (the inventory key, closed in a round — ClientGear sends it held): the hint shows it as
+	 * the player has it bound.
+	 */
+	static final String HANDS_KEY = "key.inventory";
 
 	private final Round round;
 	/** Every block of a hung wire → its wire (the blocks of its whole line). */
@@ -801,12 +815,24 @@ public final class Traps {
 			return Optional.empty();
 		}
 
+		if (trap.kind == TrapKind.BEAR_TRAP) {
+			// v0.5.1: an armed bear trap is sprung by hand with the hands key, or by a brick or a bottle thrown on it; the use
+			// key only says so.
+			return Interaction.instant("trap:" + pos.asLong(), handsHint(), clicker -> UseResult.CONSUME)
+					.optional();
+		}
+
 		String id = trap.kind.id();
 		int ticks = trap.definition.holdTicks();
 		return Interaction.hold("trap:" + pos.asLong(), Component.translatable("hud.polnoch.hint.trap." + id),
 						Component.translatable("hud.polnoch.action.trap." + id), ticks, holder -> disarm(holder, trap))
 				.valid(holder -> this.traps.get(pos) == trap && trap.armed)
 				.optional();
+	}
+
+	/** v0.5.1: what an armed bear trap says: the hands key (as the player has it bound) springs it, so does a throw. */
+	private static Component handsHint() {
+		return Component.translatable("hud.polnoch.hint.trap.bear_trap", Component.keybind(HANDS_KEY));
 	}
 
 	/** A teammate looking at a player caught in a bear trap opens the jaws: the same as holding on the trap. */
@@ -823,7 +849,14 @@ public final class Traps {
 
 		if (player.getUUID().equals(trap.caught)) {
 			if (!RoundGear.carries(player, PolnochItems.LOCKPICK)) {
-				return Interaction.instant(key, Component.translatable("hud.polnoch.hint.trap.bear_trap.stuck"), clicker -> UseResult.CONSUME).optional();
+				// v0.5.1: alone and without a lock pick the jaws are worked apart by hand — three times as long as a teammate
+				// takes, and every half second they rattle, a noise of the player's.
+				int ticks = trap.definition.selfReleaseTicks();
+				return Interaction.hold(key, Component.translatable("hud.polnoch.hint.trap.bear_trap.struggle"),
+								Component.translatable("hud.polnoch.action.trap.bear_trap.struggle"), ticks, holder -> free(trap, holder))
+						.progress((holder, fraction) -> struggle(trap, holder, (int) Math.round(fraction * ticks)))
+						.valid(holder -> trap.caught != null && holder.getUUID().equals(trap.caught))
+						.optional();
 			}
 
 			return Interaction.hold(key, Component.translatable("hud.polnoch.hint.trap.bear_trap.pick"),
@@ -844,6 +877,77 @@ public final class Traps {
 				.valid(holder -> trap.caught != null && holder.distanceTo(caught) <= 3.0)
 				.range(4.5)
 				.optional();
+	}
+
+	/** v0.5.1: the jaws worked at alone rattle — a noise of the player's — every {@value #STRUGGLE_EVERY} ticks of the hold. */
+	private void struggle(Trap trap, ServerPlayer player, int ticks) {
+		if (ticks <= 0 || ticks % STRUGGLE_EVERY != 0 || trap.caught == null) {
+			return;
+		}
+
+		Sfx.play(this.round.level(), trap.pos, Sfx.BEARTRAP_STRUGGLE, SoundSource.BLOCKS);
+		double radius = trap.definition.struggleRadius();
+
+		if (radius > 0) {
+			this.round.noise(player, NoiseKind.TRAP, radius, Vec3.atBottomCenterOf(trap.pos).add(0.0, 0.2, 0.0));
+		}
+	}
+
+	/**
+	 * v0.5.1: what the hands key does with the trap the player looks at — an armed bear trap is sprung by hand, slowly and
+	 * quietly ({@code hands_seconds}). Empty for anything else.
+	 */
+	Optional<Interaction> hands(ServerPlayer player, BlockPos pos) {
+		Trap trap = this.traps.get(pos);
+
+		if (trap == null || trap.kind != TrapKind.BEAR_TRAP || !trap.armed || trap.caught != null) {
+			return Optional.empty();
+		}
+
+		return Interaction.hold("trap_hands:" + pos.asLong(), handsHint(),
+						Component.translatable("hud.polnoch.action.trap.bear_trap"), trap.definition.handsTicks(), holder -> disarm(holder, trap))
+				.valid(holder -> this.traps.get(pos) == trap && trap.armed)
+				.optional();
+	}
+
+	/**
+	 * v0.5.1 (the playtest of v0.5.0): a brick or a bottle that comes down on an armed bear trap springs it — the jaws slam
+	 * shut on nothing with a loud clang, the snap's noise, put down to the thrower (enemies come to see). True when a trap
+	 * went.
+	 */
+	public boolean springAt(Vec3 at, Optional<UUID> thrower) {
+		for (Trap trap : List.copyOf(this.traps.values())) {
+			if (trap.kind != TrapKind.BEAR_TRAP || !trap.armed || trap.caught != null) {
+				continue;
+			}
+
+			Vec3 middle = Vec3.atBottomCenterOf(trap.pos);
+			double dx = at.x - middle.x;
+			double dz = at.z - middle.z;
+
+			if (dx * dx + dz * dz > SPRING_REACH * SPRING_REACH || Math.abs(at.y - middle.y) > SPRING_HEIGHT) {
+				continue;
+			}
+
+			trap.armed = false;
+			this.traps.remove(trap.pos);
+			this.disarmed++;
+			ServerLevel level = this.round.level();
+			BlockState state = level.getBlockState(trap.pos);
+
+			if (state.is(PolnochBlocks.BEAR_TRAP)) {
+				level.setBlock(trap.pos, state.setValue(BearTrapBlock.OPEN, false), Block.UPDATE_CLIENTS);
+			}
+
+			Sfx.play(level, trap.pos, Sfx.BEARTRAP_SNAP, SoundSource.BLOCKS);
+			this.round.noise(middle.add(0.0, 0.2, 0.0), NoiseKind.TRAP, trap.definition.noiseRadius(), thrower);
+			this.round.post(new TrialEvent(EventKind.TRAP_DISARMED, TrapKind.BEAR_TRAP.id(), thrower, Optional.of(middle), -1));
+			thrower.flatMap(this.round::player).ifPresent(player -> this.round.actionBar(player, Component.translatable("message.polnoch.trap.bear_trap.sprung")));
+			Polnoch.LOGGER.info("Round #{}: a thrown thing sprang the bear trap at {}", this.round.id(), trap.pos.toShortString());
+			return true;
+		}
+
+		return false;
 	}
 
 	private Optional<Interaction> cut(Wire wire) {
@@ -1014,6 +1118,11 @@ public final class Traps {
 
 		public TrapKind kind() {
 			return this.kind;
+		}
+
+		/** v0.5.1: its file (tests read its times and noises). */
+		public TrapDefinition definition() {
+			return this.definition;
 		}
 
 		public BlockPos pos() {

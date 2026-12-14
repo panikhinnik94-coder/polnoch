@@ -39,7 +39,8 @@ import dev.polnoch.trial.TrialManager;
 
 /**
  * A thrown bottle or brick («бутылка», «кирпич»): flies like a snowball and makes a noise where it hits
- * ({@code noise_radius.thrown_item}), to lure enemies away. A bottle shatters on the first hit and leaves broken
+ * ({@code noise_radius.thrown_item}), to lure enemies away; v0.5.1 — it springs an armed bear trap it comes down on
+ * ({@code Traps.springAt}). A bottle shatters on the first hit and leaves broken
  * glass on the floor below; a brick knocks against a wall, bounces back and knocks again, and lies on the floor where
  * it stops — it can be picked up and thrown again.
  *
@@ -179,6 +180,8 @@ public final class ThrownDistraction extends ThrowableItemProjectile {
 		Optional<Round> round = TrialManager.get(level.getServer()).flatMap(manager -> manager.roundIn(level));
 		round.ifPresent(found -> {
 			found.noise(at, NoiseKind.THROWN, found.balance().noiseRadius().thrownItem(), source);
+			// v0.5.1: coming down on an armed bear trap, it springs the jaws (a clang of their own, the thrower's noise).
+			found.traps().springAt(at, source);
 			found.flush();
 		});
 	}

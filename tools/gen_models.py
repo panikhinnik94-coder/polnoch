@@ -191,6 +191,21 @@ def seal() -> Json:
     }
 
 
+def door_stencil(kind: str) -> Json:
+    """v0.5.1: paint over a door of the regime, at the height of the eyes on its upper half, on both sides of the leaf: a
+    yellow band with a card (lock=keycard), a red cross (lock=sealed; over the seal)."""
+    texture = f"polnoch:block/door_stencil_{kind}"
+    out = 0.75 if kind == "sealed" else 0.25
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": texture, "paint": texture},
+        "elements": [
+            {"from": [-out, 0, 0], "to": [-out, 16, 16], "faces": {"west": {"uv": [0, 0, 16, 16], "texture": "#paint"}}},
+            {"from": [3 + out, 0, 0], "to": [3 + out, 16, 16], "faces": {"east": {"uv": [0, 0, 16, 16], "texture": "#paint"}}},
+        ],
+    }
+
+
 # --- Block state ------------------------------------------------------------------------------------
 
 def part(when: Json, model: str, y: int) -> Json:
@@ -215,6 +230,10 @@ def blockstate() -> Json:
             closed = {"facing": facing, "half": half, "open": "false", "ajar": "false"}
             parts.append(part({**closed, "lock": "boarded"}, f"polnoch:block/door_boards_{name}", CLOSED_Y[facing]))
             parts.append(part({**closed, "lock": "sealed"}, "polnoch:block/door_seal", CLOSED_Y[facing]))
+        # v0.5.1: the paint of a door of the regime on its upper half.
+        for lock in ("keycard", "sealed"):
+            parts.append(part({"facing": facing, "half": "upper", "open": "false", "ajar": "false", "lock": lock},
+                              f"polnoch:block/door_stencil_{lock}", CLOSED_Y[facing]))
         parts.append(part({"facing": facing, "half": "lower", "open": "false", "ajar": "false", "lock": "keycard"},
                           "polnoch:block/door_card_reader", CLOSED_Y[facing]))
         parts.append(part({"facing": facing, "half": "lower", "open": "false", "ajar": "false", "lock": "locked"},
@@ -615,6 +634,37 @@ def bear_trap(open_: bool) -> Json:
     return {"ambientocclusion": False, "textures": {"particle": "polnoch:block/bear_trap", "trap": "polnoch:block/bear_trap"}, "elements": elements}
 
 
+# --- v0.5.1: the things the tasks want --------------------------------------------------------------------
+
+# The picture each kind lies as: the key item's own, drawn again among the blocks (a block model may only use the sprites
+# of the blocks atlas, gen_textures.py).
+TASK_ITEMS = {
+    "fuse": "polnoch:block/task_item_fuse",
+    "keycard": "polnoch:block/task_item_keycard",
+    "record": "polnoch:block/task_item_record",
+    "samples": "polnoch:block/task_item_samples",
+    "generic": "polnoch:block/supply_box_top",
+}
+
+
+def task_item(kind: str) -> Json:
+    """«Вещь для задания»: the thing lying flat (the picture of the key item it gives), a frame of red stencil paint round
+    it on whatever it lies on, and a paper tag on a string standing at its side."""
+    item, mark, tag = "#item", "#mark", "#tag"
+    edge = [0, 7, 16, 8]
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/task_tag", "item": TASK_ITEMS[kind], "mark": "polnoch:block/task_mark",
+                     "tag": "polnoch:block/task_tag"},
+        "elements": [
+            box(1, 0.05, 1, 15, 0.1, 15, {"up": (mark, [1, 1, 15, 15])}),
+            box(3, 0.1, 3, 13, 0.85, 13, {"up": (item, [0, 0, 16, 16]), "north": (item, edge), "south": (item, edge), "east": (item, edge),
+                                           "west": (item, edge)}),
+            box(12.5, 0.1, 9.5, 12.5, 5.1, 14.5, {"east": (tag, [2, 0, 14, 15]), "west": (tag, [2, 0, 14, 15])}),
+        ],
+    }
+
+
 def gas_valve() -> Json:
     """«Газ»: a pipe out of the floor with a gauge and a red valve wheel on top (the left half of the sheet is the pipe,
     the right half the wheel)."""
@@ -856,6 +906,13 @@ def files() -> dict[str, Json]:
     result["models/block/camera_panel_empty.json"] = camera_panel(fuse=False)
     for name in ("bear_trap", "gas_valve", "signal_doll", "door_bell", "firecracker", "camera", "camera_panel"):
         result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
+
+    # v0.5.1: the things the tasks want, the paint of the doors of the regime.
+    result["blockstates/task_item.json"] = {"variants": {f"kind={kind}": {"model": f"polnoch:block/task_item_{kind}"} for kind in TASK_ITEMS}}
+    for kind in TASK_ITEMS:
+        result[f"models/block/task_item_{kind}.json"] = task_item(kind)
+    for lock in ("keycard", "sealed"):
+        result[f"models/block/door_stencil_{lock}.json"] = door_stencil(lock)
 
     # Stage 23: the Institute's own blocks (tools/env_models.py).
     result.update(env_models.files())

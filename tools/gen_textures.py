@@ -134,6 +134,73 @@ def draw_debug_marker() -> np.ndarray:
     return image
 
 
+# --- v0.5.1: the marks of the things the tasks want --------------------------------------------------
+#
+# The playtest of v0.5.0: the things a task wants did not stand out of the clutter, the doors the way goes through looked
+# like any other. The Institute marks them the way it marks evidence and the doors of its regime: red stencil paint, a
+# paper tag on a string, a yellow band over a door with a card reader, a red cross over a sealed one.
+
+def stencil_worn(x: int, y: int, seed: int) -> int:
+    """How much paint a stencil pixel kept: 255, or less where it wore off (a fixed hash of the pixel)."""
+    h = (x * 73 + y * 151 + seed * 199) % 23
+    return 120 if h == 0 else 185 if h in (5, 11) else 255
+
+
+def draw_task_mark() -> np.ndarray:
+    """A frame of red stencil paint (the item lies inside it): two pixels thick at the corners, bridges of the stencil
+    in the middle of each side, worn in places."""
+    red = (179, 38, 30)
+    image = canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            ring = x in (1, 14) or y in (1, 14)
+            corner = (x <= 3 or x >= 12) and (y <= 3 or y >= 12) and (x in (1, 2, 13, 14) or y in (1, 2, 13, 14))
+            bridge = (x in (7, 8) and y in (1, 14)) or (y in (7, 8) and x in (1, 14))
+            if (ring or corner) and not bridge and 1 <= x <= 14 and 1 <= y <= 14:
+                put(image, x, y, (*red, stencil_worn(x, y, 1) * 230 // 255))
+    return image
+
+
+def draw_task_tag() -> np.ndarray:
+    """The paper tag on a string («бирка») a task's thing wears: the same tag as the debug marker's."""
+    return draw_debug_marker()
+
+
+def draw_door_stencil_keycard() -> np.ndarray:
+    """A band of yellow paint across the door at the height of the eyes, a card stencilled on it in black: a card reader
+    is on this door."""
+    yellow = (214, 166, 31)
+    black = (24, 22, 20)
+    image = canvas(16, 16)
+    for y in range(5, 11):
+        for x in range(1, 15):
+            put(image, x, y, (*yellow, stencil_worn(x, y, 2) * 235 // 255))
+    # The card: an outline with a stripe, the stencil's bridges at its corners.
+    for x in range(5, 11):
+        for y in (6, 9):
+            if x not in (5, 10):
+                put(image, x, y, (*black, 240))
+    for y in (7, 8):
+        put(image, 5, y, (*black, 240))
+        put(image, 10, y, (*black, 240))
+    for x in range(6, 10):
+        put(image, x, 7, (*black, 200))
+    return image
+
+
+def draw_door_stencil_sealed() -> np.ndarray:
+    """A red stencilled cross over a sealed door: the script opens it, nobody else."""
+    red = (186, 34, 26)
+    image = canvas(16, 16)
+    for i in range(2, 14):
+        if i in (7, 8):
+            continue  # the bridge of the stencil in the middle
+        for x, y in ((i, i), (i + 1, i), (15 - i, i), (14 - i, i)):
+            if 1 <= x <= 14:
+                put(image, x, y, (*red, stencil_worn(x, y, 3) * 235 // 255))
+    return image
+
+
 # --- Fuse: a ceramic cartridge fuse with brass caps, lying diagonally (16x16) --------------------
 
 def draw_fuse() -> np.ndarray:
@@ -1476,6 +1543,17 @@ TEXTURES = [
     Texture("textures/block/camera.png", draw_camera, preview_scale=8),
     Texture("textures/block/camera_panel.png", draw_camera_panel, preview_scale=8),
     Texture("textures/block/camera_panel_empty.png", draw_camera_panel_empty, preview_scale=8),
+    Texture("textures/block/task_mark.png", draw_task_mark, preview_scale=8),
+    Texture("textures/block/task_tag.png", draw_task_tag, preview_scale=8),
+    # The pictures of the key items, for the task items lying on the floor: a block model may only use the sprites of the
+    # blocks atlas (26.3 rejects a block model with an item texture — the first client frame of v0.5.1 showed the
+    # missing model), so each picture is drawn a second time among the blocks.
+    Texture("textures/block/task_item_fuse.png", draw_fuse, preview_scale=8),
+    Texture("textures/block/task_item_keycard.png", draw_keycard, preview_scale=8),
+    Texture("textures/block/task_item_record.png", draw_medical_record, preview_scale=8),
+    Texture("textures/block/task_item_samples.png", draw_sample_case, preview_scale=8),
+    Texture("textures/block/door_stencil_keycard.png", draw_door_stencil_keycard, preview_scale=8),
+    Texture("textures/block/door_stencil_sealed.png", draw_door_stencil_sealed, preview_scale=8),
     Texture("textures/effect/fx_params.png", draw_fx_params, preview_scale=8),
     Texture("textures/misc/shadow_skin.png", draw_shadow_skin, preview_scale=4),
     Texture("icon.png", draw_icon, preview_scale=1),

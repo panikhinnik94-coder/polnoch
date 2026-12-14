@@ -329,6 +329,27 @@
 			"peak": -2.5,
 			"kind": "loud"
 		},
+		"beartrap/struggle_1": {
+			"seconds": 0.51,
+			"channels": 1,
+			"lufs": -20.99,
+			"peak": -7.43,
+			"kind": "mid"
+		},
+		"beartrap/struggle_2": {
+			"seconds": 0.51,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -9.31,
+			"kind": "mid"
+		},
+		"beartrap/struggle_3": {
+			"seconds": 0.51,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -9.43,
+			"kind": "mid"
+		},
 		"bell/ring_1": {
 			"seconds": 1.427,
 			"channels": 1,

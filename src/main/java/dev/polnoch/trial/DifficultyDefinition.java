@@ -25,8 +25,11 @@ import dev.polnoch.gear.LootTable;
  * @param traps    × the traps of every kind (tripwires too), rounded
  * @param director {@code max_extra} enemies more the threat director may bring at a time, × how fast the tension grows
  * @param loot     the pools of the loot tables (empty: the trial's own)
+ * @param objectiveGlow v0.5.1: 0–1, how strong the soft glow round the things the tasks want is (1 by default; «высокая»
+ *                 halves it); the player's own setting multiplies it
  */
-public record DifficultyDefinition(String name, Enemies enemies, double traps, Director director, Optional<LootTable.Difficulty> loot) {
+public record DifficultyDefinition(String name, Enemies enemies, double traps, Director director, Optional<LootTable.Difficulty> loot,
+		double objectiveGlow) {
 	public static final Identifier NORMAL = Polnoch.id("normal");
 	public static final Identifier EASY = Polnoch.id("easy");
 	public static final Identifier HARD = Polnoch.id("hard");
@@ -34,14 +37,15 @@ public record DifficultyDefinition(String name, Enemies enemies, double traps, D
 	public static final List<Identifier> ORDER = List.of(EASY, NORMAL, HARD);
 	/** For a round whose difficulty file is not loaded: the trial as it is. */
 	public static final DifficultyDefinition PLAIN = new DifficultyDefinition("trial.polnoch.difficulty.normal", new Enemies(0, 1.0, 1.0, 1.0), 1.0,
-			new Director(0, 1.0), Optional.empty());
+			new Director(0, 1.0), Optional.empty(), 1.0);
 
 	public static final Codec<DifficultyDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<DifficultyDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("name", Codec.STRING).forGetter(DifficultyDefinition::name),
 			PolnochCodecs.field("enemies", Enemies.CODEC).forGetter(DifficultyDefinition::enemies),
 			PolnochCodecs.optional("traps", Codec.DOUBLE, 1.0).forGetter(DifficultyDefinition::traps),
 			PolnochCodecs.optional("director", Director.CODEC, new Director(0, 1.0)).forGetter(DifficultyDefinition::director),
-			PolnochCodecs.optional("loot", LootTable.Difficulty.CODEC).forGetter(DifficultyDefinition::loot)
+			PolnochCodecs.optional("loot", LootTable.Difficulty.CODEC).forGetter(DifficultyDefinition::loot),
+			PolnochCodecs.optional("objective_glow", Codec.DOUBLE, 1.0).forGetter(DifficultyDefinition::objectiveGlow)
 	).apply(instance, DifficultyDefinition::new)));
 
 	/** Rules a codec cannot express. Every message starts with the JSON path of the field. */
@@ -54,7 +58,8 @@ public record DifficultyDefinition(String name, Enemies enemies, double traps, D
 				.range("enemies.hearing", this.enemies.hearing(), 0, 4)
 				.range("traps", this.traps, 0, 4)
 				.range("director.max_extra", this.director.maxExtra(), 0, 8)
-				.range("director.tension", this.director.tension(), 0.1, 4);
+				.range("director.tension", this.director.tension(), 0.1, 4)
+				.range("objective_glow", this.objectiveGlow, 0, 1);
 		return checks.problems();
 	}
 

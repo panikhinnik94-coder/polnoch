@@ -95,7 +95,7 @@ final class BreakerNode {
 			for (ServerPlayer player : players) {
 				UUID id = player.getUUID();
 
-				if (brain.enemies.host().onFeet(id) && Math.abs(player.getY() - (breaker.pos().getY() - 1)) < FLOOR) {
+				if (brain.enemies.host().exposed(id) && Math.abs(player.getY() - (breaker.pos().getY() - 1)) < FLOOR) {
 					count++;
 				}
 			}

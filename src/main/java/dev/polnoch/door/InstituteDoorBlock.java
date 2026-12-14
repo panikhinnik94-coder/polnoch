@@ -79,6 +79,26 @@ public final class InstituteDoorBlock extends DoorBlock {
 	}
 
 	/**
+	 * v0.5.1: a shut door keeps the light of the room behind it — the light goes round its leaf no more (a vanilla door
+	 * lets the light through); an open or ajar one lets it through. What gets out under a shut door is a strip of light
+	 * the round puts there ({@code trial.RoundAtmosphere}).
+	 */
+	@Override
+	protected boolean useShapeForLightOcclusion(BlockState state) {
+		return shut(state);
+	}
+
+	@Override
+	protected VoxelShape getOcclusionShape(BlockState state) {
+		return shut(state) ? CLOSED_SHAPES.get(state.getValue(FACING)) : Shapes.empty();
+	}
+
+	/** Shut: neither open nor ajar. */
+	public static boolean shut(BlockState state) {
+		return !state.getValue(OPEN) && !state.getValue(AJAR);
+	}
+
+	/**
 	 * The leaf of an open door does not stand in an enemy's way. A doorway is one block wide and the leaf takes three
 	 * sixteenths of it: a body of 0.6 walking through the middle clears the leaf by a hair, and an orderly that came at
 	 * the doorway a little off the middle hung on the end of the leaf until it gave the walk up (stage 6: the fire doors

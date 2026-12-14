@@ -4,7 +4,9 @@
     python tools/check_logs.py [--require REGEX]... [--crash-dir DIR]... LOG...
 
 A line counts as a problem when it is logged at ERROR or FATAL level, or when it belongs to an
-exception (a "...Exception:"/"Caused by:" line or a stack trace frame "\tat ..."). Lines matching
+exception (a "...Exception:"/"Caused by:" line or a stack trace frame "\tat ..."), or when the game
+warns that it rejected or could not load a resource of the mod (v0.5.1: block models of polnoch with
+an item texture were rejected with a WARN, and the task items lay as the missing model). Lines matching
 a pattern in tools/log-allowlist.txt are ignored; every pattern there must say why it is harmless.
 
 --require REGEX   the logs together must contain a line matching REGEX (e.g. that the mod loaded)
@@ -25,6 +27,8 @@ ALLOWLIST = ROOT / "tools" / "log-allowlist.txt"
 LEVEL = re.compile(r"/(ERROR|FATAL)\]")
 EXCEPTION = re.compile(r"^(?:Caused by: |Exception in thread |\S+(?:Exception|Error)(?::|$))")
 FRAME = re.compile(r"^\s+at \S+\(.*\)\s*$|^\s+\.\.\. \d+ more\s*$")
+OWN_RESOURCE = re.compile(r"/WARN\].*(?:Rejecting (?:block|item) model polnoch:|(?:Missing|Unable to (?:load|resolve|find)|Failed to load|Exception loading)"
+                          r"[^\n]*\bpolnoch:)")
 
 
 def load_allowlist() -> list[re.Pattern[str]]:
@@ -41,7 +45,7 @@ def scan(path: Path, allowlist: list[re.Pattern[str]]) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
     allowed_block = False  # the current ERROR entry (with its stack trace) was allowlisted
     for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
-        is_level = LEVEL.search(line) is not None
+        is_level = LEVEL.search(line) is not None or OWN_RESOURCE.search(line) is not None
         is_trace = EXCEPTION.search(line) is not None or FRAME.search(line) is not None
         if line.startswith("[") and not is_level:
             allowed_block = False  # a new, normal log entry ends any previous block

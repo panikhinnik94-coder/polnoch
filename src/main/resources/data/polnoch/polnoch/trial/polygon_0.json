@@ -57,8 +57,7 @@
 					"title": "trial.polnoch.polygon_0.task.keycard",
 					"slots": "keycard",
 					"count": 1,
-					"item": "polnoch:keycard",
-					"block": "minecraft:heavy_weighted_pressure_plate"
+					"item": "polnoch:keycard"
 				},
 				{
 					"id": "crate",

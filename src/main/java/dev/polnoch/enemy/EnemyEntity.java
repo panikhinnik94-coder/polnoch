@@ -65,6 +65,11 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.INT);
 	/** Stage 8: a pose it holds whatever it does — "clip" plays it, "clip@seconds" stops it there; "" for none. */
 	private static final EntityDataAccessor<String> SHOW = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.STRING);
+	/**
+	 * v0.5.1: a body that shoves the players it touches (a wide one, «Громила»); through any other a player squeezes. Every
+	 * client knows it: the game shoves the local player on its client.
+	 */
+	private static final EntityDataAccessor<Boolean> SOLID = SynchedEntityData.defineId(EnemyEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private Identifier kind = EnemyDefinition.ORDERLY;
 	private Vec3 steer = Vec3.ZERO;
@@ -107,6 +112,7 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 		builder.define(ACTIVITY, (byte) EnemyActivity.NONE.ordinal());
 		builder.define(ACTION, 0);
 		builder.define(SHOW, "");
+		builder.define(SOLID, false);
 	}
 
 	/** Stage 8: what the brain does, as every client sees it (set at the end of each of its ticks). */
@@ -160,6 +166,15 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 
 	public void setShow(String show) {
 		this.entityData.set(SHOW, show);
+	}
+
+	/** v0.5.1: whether its body shoves the players it touches (a wide body); a player squeezes through the others. */
+	public boolean solid() {
+		return this.entityData.get(SOLID);
+	}
+
+	public void setSolid(boolean solid) {
+		this.entityData.set(SOLID, solid);
 	}
 
 	/** Stage 7: the orderly's dress ({@code EnemyDefinition.LOOKS}). */
@@ -320,6 +335,19 @@ public final class EnemyEntity extends PathfinderMob implements Enemy {
 	public boolean isPushable() {
 		// Players cannot shove it out of the way.
 		return false;
+	}
+
+	/**
+	 * v0.5.1 (the playtest of v0.5.0: an orderly in a narrow passage pinned the player, with no way past it): only a solid
+	 * body (a wide one, «Громила», the Bible's blocker of passages) shoves the players it touches. Through any other a
+	 * player can squeeze — slowly and in its arms' reach ({@code Enemies}): the game does the shoving on both sides, so it
+	 * is left out here on both.
+	 */
+	@Override
+	protected void pushEntities() {
+		if (solid()) {
+			super.pushEntities();
+		}
 	}
 
 	@Override

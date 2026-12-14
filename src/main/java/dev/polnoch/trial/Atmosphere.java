@@ -28,9 +28,10 @@ import dev.polnoch.data.PolnochCodecs;
  * @param saturation colour of the picture: 1 — as the game draws it, less — greyer
  * @param flicker    share of the lit lamps (0–0.5) that are faulty and flicker now and then
  * @param emergency  the emergency lights of a dark section
+ * @param sight      v0.5.1: what the eyes still make out in the dark ({@link Sight})
  */
 public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<Integer> skyColor, Optional<Integer> lightTint, Optional<Integer> ambient,
-		double darkness, int tint, double saturation, double flicker, Emergency emergency) {
+		double darkness, int tint, double saturation, double flicker, Emergency emergency, Sight sight) {
 	/** A colour as {@code "#rrggbb"}. */
 	public static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(Atmosphere::parseColor, Atmosphere::formatColor);
 
@@ -42,7 +43,7 @@ public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<
 	 * 48 blocks, half the darkness of a real zone, a little grey, a few faulty lamps, no emergency lights.
 	 */
 	public static final Atmosphere DEFAULT = new Atmosphere(0x07080B, 10.0, 48.0, Optional.empty(), Optional.empty(), Optional.empty(), 0.5, 0xFFFFFF,
-			0.9, 0.04, NO_EMERGENCY);
+			0.9, 0.04, NO_EMERGENCY, Sight.DEFAULT);
 
 	public static final Codec<Atmosphere> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Atmosphere>mapCodec(instance -> instance.group(
 			PolnochCodecs.optional("fog_color", COLOR, DEFAULT.fogColor()).forGetter(Atmosphere::fogColor),
@@ -55,8 +56,37 @@ public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<
 			PolnochCodecs.optional("tint", COLOR, DEFAULT.tint()).forGetter(Atmosphere::tint),
 			PolnochCodecs.optional("saturation", Codec.DOUBLE, DEFAULT.saturation()).forGetter(Atmosphere::saturation),
 			PolnochCodecs.optional("flicker", Codec.DOUBLE, DEFAULT.flicker()).forGetter(Atmosphere::flicker),
-			PolnochCodecs.optional("emergency", Emergency.CODEC, NO_EMERGENCY).forGetter(Atmosphere::emergency)
+			PolnochCodecs.optional("emergency", Emergency.CODEC, NO_EMERGENCY).forGetter(Atmosphere::emergency),
+			PolnochCodecs.optional("sight", Sight.CODEC, Sight.DEFAULT).forGetter(Atmosphere::sight)
 	).apply(instance, Atmosphere::new)));
+
+	/**
+	 * What the eyes still make out in the dark (v0.5.1, the playtest of v0.5.0: without the night vision device the
+	 * morgue and the procedure room were all but black — the darkness has to frighten, not hide everything). The post
+	 * effect {@code polnoch:world} draws it, the light the enemies count by stays as it is.
+	 *
+	 * @param floor  0–1: the share of its light the darkest of the picture keeps against {@code darkness} (0 — it sinks into
+	 *               black, as before v0.5.1): pale tiles and doors stand out of the dark as silhouettes
+	 * @param glints 0–1: how much of a light spills over the dark around it — a lamp, an emergency light, a strip of light
+	 *               under a door gleams on the glazed tiles and the floor near it
+	 * @param edges  0–1: how much the eye picks out the edges of what is dim (the local contrast of the dark)
+	 */
+	public record Sight(double floor, double glints, double edges) {
+		/** A zone that says nothing. */
+		public static final Sight DEFAULT = new Sight(0.4, 0.5, 0.35);
+
+		public static final Codec<Sight> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Sight>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("floor", Codec.DOUBLE, DEFAULT.floor()).forGetter(Sight::floor),
+				PolnochCodecs.optional("glints", Codec.DOUBLE, DEFAULT.glints()).forGetter(Sight::glints),
+				PolnochCodecs.optional("edges", Codec.DOUBLE, DEFAULT.edges()).forGetter(Sight::edges)
+		).apply(instance, Sight::new)));
+
+		List<String> validate() {
+			Checks checks = new Checks();
+			checks.range("floor", this.floor, 0, 1).range("glints", this.glints, 0, 1).range("edges", this.edges, 0, 1);
+			return checks.problems();
+		}
+	}
 
 	/**
 	 * The emergency lights of a power section (stage 9): when a section that had light loses it (the blackout, a breaker
@@ -97,6 +127,7 @@ public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<
 				.range("flicker", this.flicker, 0, 0.5);
 		checks.require(this.fogStart < this.fogEnd, "fog_end", "must be more than fog_start (" + this.fogStart + ")");
 		checks.nested("emergency", this.emergency.validate());
+		checks.nested("sight", this.sight.validate());
 		return checks.problems();
 	}
 

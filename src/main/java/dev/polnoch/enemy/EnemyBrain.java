@@ -433,7 +433,7 @@ public final class EnemyBrain {
 	/** A player on their feet within {@code range} blocks (stage 7: the condition {@code player_near}). */
 	boolean playerNear(double range) {
 		for (ServerPlayer player : this.enemies.host().playersInPlay()) {
-			if (this.enemies.host().onFeet(player.getUUID()) && player.position().distanceTo(this.mob.position()) <= range) {
+			if (this.enemies.host().exposed(player.getUUID()) && player.position().distanceTo(this.mob.position()) <= range) {
 				return true;
 			}
 		}
@@ -684,7 +684,7 @@ public final class EnemyBrain {
 			a.seenNow = false;
 			Optional<Concealment> found = this.enemies.host().concealment(id);
 
-			if (found.isEmpty() || !found.get().attached() || !this.enemies.host().onFeet(id) || this.enemies.grabbed(id)) {
+			if (found.isEmpty() || !found.get().attached() || !this.enemies.host().exposed(id) || this.enemies.grabbed(id)) {
 				a.level = Math.max(0.0, a.level - fade);
 				a.wasHidden = false;
 				continue;
@@ -800,7 +800,7 @@ public final class EnemyBrain {
 			// Stage 7: listening, «Слухач» hears what it would never hear on the move.
 			strength *= this.listenBoost;
 
-			if (!this.enemies.host().onFeet(who) || strength < senses.hearingThreshold()) {
+			if (!this.enemies.host().exposed(who) || strength < senses.hearingThreshold()) {
 				continue;
 			}
 
@@ -1198,6 +1198,42 @@ public final class EnemyBrain {
 
 	// --- Moving and looking ------------------------------------------------------------------------------
 
+	/** v0.5.1: a step straight at a target close by looks this far ahead for where the body would go. */
+	static final double STEP_AHEAD = 0.6;
+
+	/**
+	 * v0.5.1: whether a step straight at a target close by may take the body into the cell at {@code next} — never into a
+	 * place enemies keep out of (a lift's cabin, its doorway), and a wide body («Громила») only where it fits: a passage
+	 * one block wide is a wall to it, as to its ways.
+	 */
+	private boolean mayStep(Vec3 next) {
+		BlockPos cell = BlockPos.containing(next.x, this.mob.getY() + 0.1, next.z);
+
+		if (this.enemies.keptOut(cell) || this.enemies.keptOut(cell.above())) {
+			return false;
+		}
+
+		if (!this.definition.behavior().wide()) {
+			return true;
+		}
+
+		EnemyPaths paths = paths(true);
+
+		for (int dy : new int[] {0, 1, -1}) {
+			if (!Double.isNaN(paths.height(cell.offset(0, dy, 0)))) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** v0.5.1: the body was put out of a place enemies keep out of (a lift's cabin): the way it walked is gone. */
+	void putOut() {
+		this.nav.stop();
+		this.direct = null;
+	}
+
 	/** Moves the body along its path (or straight at a target close by) and turns the head. */
 	void move(int now) {
 		Vec3 velocity;
@@ -1214,6 +1250,11 @@ public final class EnemyBrain {
 			double distance = Math.hypot(to.x, to.z);
 			double step = Math.min(this.definition.speeds().chase() / 20.0, Math.max(0.0, distance - 0.9));
 			velocity = distance < 1e-6 || step <= 0 ? Vec3.ZERO : new Vec3(to.x / distance * step, 0.0, to.z / distance * step);
+
+			if (!velocity.equals(Vec3.ZERO) && !mayStep(this.mob.position().add(to.x / distance * STEP_AHEAD, 0.0, to.z / distance * STEP_AHEAD))) {
+				velocity = Vec3.ZERO;
+			}
+
 			this.direct = null;
 		} else {
 			this.nav.tick();

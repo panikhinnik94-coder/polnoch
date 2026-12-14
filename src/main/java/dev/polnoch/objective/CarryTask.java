@@ -32,6 +32,8 @@ import dev.polnoch.sound.Sfx;
  * If they move more than {@value #MAX_DISTANCE} blocks apart, or one of them drops out, the load falls
  * where they are. When every carrier is inside the target zone, the load is put down there and the task
  * is done. A player alone in the round can carry it alone, but much slower.
+ * v0.5.1 («ни одна цель не становится невыполнимой»): a load that finds no free floor where it falls is put back where
+ * it lay at the start, never into a wall or the air.
  */
 final class CarryTask extends TaskRuntime {
 	static final int GRAB_WINDOW_TICKS = 60;
@@ -42,6 +44,8 @@ final class CarryTask extends TaskRuntime {
 	private final List<UUID> carriers = new ArrayList<>();
 	private BlockState load = PolnochBlocks.DRUM.defaultBlockState();
 	private Vec3 lastPosition = Vec3.ZERO;
+	/** v0.5.1: where the load lay when the task began. */
+	private BlockPos origin;
 	private int carriedTicks;
 
 	CarryTask(TaskDefinition definition, RoundContext round, StageRuntime stage) {
@@ -92,6 +96,7 @@ final class CarryTask extends TaskRuntime {
 		this.round.object(objectId()).ifPresent(object -> {
 			this.load = this.round.level().getBlockState(object.pos());
 			this.lastPosition = Vec3.atBottomCenterOf(object.pos());
+			this.origin = object.pos();
 		});
 	}
 
@@ -210,7 +215,7 @@ final class CarryTask extends TaskRuntime {
 	}
 
 	private void drop(String messageKey) {
-		BlockPos spot = findSpot(this.round.level(), this.lastPosition);
+		BlockPos spot = findSpot(this.round.level(), this.lastPosition).orElseGet(this::home);
 		place(spot);
 
 		for (UUID carrier : this.carriers) {
@@ -225,7 +230,7 @@ final class CarryTask extends TaskRuntime {
 
 	private void putDown(AABB zone) {
 		Vec3 center = new Vec3(zone.getCenter().x, zone.minY, zone.getCenter().z);
-		place(findSpot(this.round.level(), center));
+		place(findSpot(this.round.level(), center).orElseGet(this::home));
 
 		for (UUID carrier : this.carriers) {
 			this.round.player(carrier).ifPresent(player -> player.removeEffect(MobEffects.SLOWNESS));
@@ -249,8 +254,17 @@ final class CarryTask extends TaskRuntime {
 		return this.round.role(player).map(PlayerRole::able).orElse(false) && this.round.player(player).isPresent();
 	}
 
-	/** Nearest air block with a solid floor and no player in it, around {@code near}. */
-	static BlockPos findSpot(ServerLevel level, Vec3 near) {
+	/**
+	 * v0.5.1: where a load with no free floor round it goes — back where it lay at the start (or the free floor nearest to
+	 * it): the task can always be carried again.
+	 */
+	private BlockPos home() {
+		BlockPos start = this.origin != null ? this.origin : BlockPos.containing(this.lastPosition);
+		return findSpot(this.round.level(), Vec3.atBottomCenterOf(start)).orElse(start);
+	}
+
+	/** Nearest air block with a solid floor and no player in it, around {@code near}; empty when there is none. */
+	static Optional<BlockPos> findSpot(ServerLevel level, Vec3 near) {
 		BlockPos base = BlockPos.containing(near.x, near.y + 0.5, near.z);
 		int[] heights = {0, 1, -1, 2, -2};
 
@@ -267,13 +281,13 @@ final class CarryTask extends TaskRuntime {
 						if (level.getBlockState(pos).isAir()
 								&& !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()
 								&& level.getEntitiesOfClass(Player.class, new AABB(pos)).isEmpty()) {
-							return pos;
+							return Optional.of(pos);
 						}
 					}
 				}
 			}
 		}
 
-		return base;
+		return Optional.empty();
 	}
 }

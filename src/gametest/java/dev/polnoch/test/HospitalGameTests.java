@@ -303,14 +303,16 @@ public class HospitalGameTests {
 						() -> Doors.opening(round.level(), object(round, "door_wing_upper")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
 							helper.assertTrue(way(round, archive, lab).isPresent(), "through the security room and up the laboratory stairs");
 							helper.assertTrue(round.script().isTimerRunning("hint_lab"), "the reminder of the way to the laboratory runs");
-							helper.assertTrue(way(round, lab, cabin).isEmpty(), "the lift is shut");
+							helper.assertTrue(walk(round, lab, cabin).isEmpty(), "the lift is shut");
 							helper.assertTrue(way(round, lab, morgue).isEmpty(), "the morgue is far below, shut");
 							helper.assertTrue(round.objectives().completeTask("analyzer"), "the samples go into the analyzer");
 						})
 				.then("the lift is open", () -> Doors.opening(round.level(), object(round, "lift_top_door")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
 					helper.assertTrue(round.isStageDone("procedure"), "the procedure is done");
-					helper.assertTrue(way(round, lab, cabin).isPresent(), "the cabin is walked into");
-					helper.assertTrue(way(round, lab, morgue).isEmpty(), "only the lift goes down");
+					helper.assertTrue(walk(round, lab, cabin).isPresent(), "the cabin is walked into");
+					// v0.5.1 (the playtest of v0.5.0): the cabin is out of the enemies' ways, its doorway too.
+					helper.assertTrue(way(round, lab, cabin).isEmpty(), "no enemy's way goes into the cabin");
+					helper.assertTrue(walk(round, lab, morgue).isEmpty(), "only the lift goes down");
 					helper.assertValueEqual(Doors.lock(round.level(), object(round, "door_wing_lower")), Optional.of(DoorLock.SEALED),
 							"the service door of the wing opens when the lift is down");
 					round.finish(RoundOutcome.ABORTED);
@@ -1022,14 +1024,17 @@ public class HospitalGameTests {
 		helper.assertTrue(atmosphere.fogColor() == 0x090D10 && atmosphere.fogStart() == 6.0 && atmosphere.fogEnd() == 34.0,
 				"the fog of the hospital: " + atmosphere);
 		helper.assertTrue(atmosphere.skyColor().equals(Optional.of(0x020304)) && atmosphere.lightTint().equals(Optional.of(0xCFE2FF))
-				&& atmosphere.ambient().equals(Optional.of(0x050708)), "the sky, the cold lamps and the dark: " + atmosphere);
-		helper.assertTrue(atmosphere.darkness() == 0.65 && atmosphere.tint() == 0xCBDED7 && atmosphere.saturation() == 0.72 && atmosphere.flicker() == 0.08,
+				&& atmosphere.ambient().equals(Optional.of(0x0E1418)), "the sky, the cold lamps and the dark (v0.5.1: lighter): " + atmosphere);
+		helper.assertTrue(atmosphere.darkness() == 0.6 && atmosphere.tint() == 0xCBDED7 && atmosphere.saturation() == 0.72 && atmosphere.flicker() == 0.08,
 				"the darkness, the grade, the faulty lamps: " + atmosphere);
 		helper.assertValueEqual(atmosphere.emergency(), new Atmosphere.Emergency(4, 5, 6.0, 0xFF2614), "every fourth lamp a dim red emergency light");
+		// v0.5.1 (the playtest of v0.5.0: the morgue was all but black): what the eyes still make out in the dark.
+		helper.assertValueEqual(atmosphere.sight(), new Atmosphere.Sight(0.5, 0.65, 0.4), "silhouettes, glints and edges in the dark");
 
 		AtmospherePayload payload = AtmospherePayload.of(atmosphere);
 		helper.assertTrue(payload.fogColor() == 0x090D10 && payload.fogEnd() == 34.0F && payload.skyColor() == 0x020304 && payload.lightTint() == 0xCFE2FF
-				&& payload.ambient() == 0x050708 && Math.abs(payload.darkness() - 0.65F) < 1.0e-6F && Math.abs(payload.flicker() - 0.08F) < 1.0e-6F,
+				&& payload.ambient() == 0x0E1418 && Math.abs(payload.darkness() - 0.6F) < 1.0e-6F && Math.abs(payload.flicker() - 0.08F) < 1.0e-6F
+				&& Math.abs(payload.floor() - 0.5F) < 1.0e-6F && Math.abs(payload.glints() - 0.65F) < 1.0e-6F && Math.abs(payload.edges() - 0.4F) < 1.0e-6F,
 				"what the clients are sent: " + payload);
 
 		TrialDefinition polygon = ContentManager.TRIAL.get(PolygonZero.ID).orElseThrow(() -> helper.assertionException("no Полигон-0"));
@@ -1132,5 +1137,10 @@ public class HospitalGameTests {
 	/** The way a body two blocks tall walks between two cells of the map, through the doors anyone opens. */
 	private static Optional<List<EnemyPaths.Waypoint>> way(Round round, BlockPos from, BlockPos to) {
 		return round.enemies().paths(true).find(round.toWorld(from), round.toWorld(to), 0.0, false);
+	}
+
+	/** v0.5.1: the way a player walks (the lifts' cabins are in it, unlike the enemies' ways). */
+	private static Optional<List<EnemyPaths.Waypoint>> walk(Round round, BlockPos from, BlockPos to) {
+		return round.enemies().walkerPaths().find(round.toWorld(from), round.toWorld(to), 0.0, false);
 	}
 }

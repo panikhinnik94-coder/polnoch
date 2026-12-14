@@ -31,7 +31,9 @@ import dev.polnoch.map.MapTemplate;
  * @param slots    slot group of the map where the items appear (collect)
  * @param count    how many items (collect, deliver) or how long the code is (puzzle; 0 = every button)
  * @param item     the key item (collect gives it, deliver takes it)
- * @param block    block that shows an item lying at its slot (collect; a waxed lightning rod by default)
+ * @param block    block that shows an item lying at its slot (collect); by default (v0.5.1) the task item
+ *                 ({@code polnoch:task_item}) of the key item — its picture, a tag and a frame of red paint — and a
+ *                 waxed lightning rod for a task without an item
  * @param zone     map zone: where to carry (carry_together), to stay (hold_zone), the exit (escape)
  * @param seconds  how long to hold the zone (hold_zone)
  * @param players  players needed: carriers (carry_together, 2 by default) or in the zone (hold_zone, 1 by default);
@@ -91,7 +93,7 @@ public record TaskDefinition(
 	}
 
 	public BlockState pickupBlock() {
-		return this.block.orElse(DEFAULT_PICKUP_BLOCK);
+		return this.block.orElseGet(() -> this.item.map(TaskItemBlock::forItem).orElse(DEFAULT_PICKUP_BLOCK));
 	}
 
 	/** Ticks of holding the use button on the task's object; 0 — a click. */
