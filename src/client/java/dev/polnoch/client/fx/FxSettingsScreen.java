@@ -25,7 +25,7 @@ public final class FxSettingsScreen extends SettingsScreen {
 	public static final String DONE = SettingsScreen.DONE;
 
 	public FxSettingsScreen(Screen parent) {
-		super(Component.translatable("screen.polnoch.effects.title"), parent, 2);
+		super(Component.translatable(SettingsScreen.TITLE), parent, 2);
 	}
 
 	@Override

@@ -93,7 +93,7 @@ public final class LobbyScreen extends CrtScreen {
 			// The key bears the trial's name alone; how many play it is written next to it.
 			CrtButton button = addRenderableWidget(CrtButton.of(Component.translatable(trial.name()),
 							pressed -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, trial.id()), leftColumn() + 4, listTop() + 6 + i * ROW,
-							columnWidth - 8 - PLAYERS_WIDTH, 18).icon("trial"));
+							columnWidth - 8 - PLAYERS_WIDTH, 18).icon("trial").wrap());
 			button.active = trial.allowed();
 		}
 
@@ -276,10 +276,11 @@ public final class LobbyScreen extends CrtScreen {
 		int bottom = roomBottom();
 		// The trial and the room in the panel's corner.
 		Ui.right(graphics, Ui.fit(Component.translatable(room.trial()).copy().append(Component.literal(" · "))
-				.append(Component.translatable("screen.polnoch.lobby.room_title", room.round())), right - left - playersWidth - 20), right - 6, top + 5,
+				.append(Component.translatable("screen.polnoch.lobby.room_title", room.round())), right - left - playersWidth - 20), right - 6, top + 9,
 				Ui.AMBER);
-		Ui.text(graphics, Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), left + 6, top + 5, Ui.INK);
-		int y = top + 18;
+		Ui.text(graphics, Ui.fit(Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), playersWidth - 12),
+				left + 6, top + 9, Ui.INK);
+		int y = top + 22;
 
 		for (LobbyStatePayload.Member member : room.members()) {
 			if (y + 20 > difficultyTop() - 2) {
@@ -307,7 +308,7 @@ public final class LobbyScreen extends CrtScreen {
 
 		// What the trial is about.
 		int briefingX = left + playersWidth + 8 + 6;
-		paragraphs(graphics, room.briefing().stream().<Component>map(Component::translatable).toList(), briefingX, top + 18, right - briefingX - 6, Ui.INK,
+		paragraphs(graphics, room.briefing().stream().<Component>map(Component::translatable).toList(), briefingX, top + 22, right - briefingX - 6, Ui.INK,
 				bottom - 4);
 	}
 

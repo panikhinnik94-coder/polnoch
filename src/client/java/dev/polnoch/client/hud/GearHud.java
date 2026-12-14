@@ -194,9 +194,10 @@ public final class GearHud {
 		}
 
 		// The pin on the left, the misses on the right.
-		Ui.text(graphics, Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), left, top - 11, Ui.INK);
-		Ui.right(graphics, Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes()), left + width, top - 11,
-				game.mistakes() > 0 ? Ui.RED : Ui.DIM);
+		Component misses = Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes());
+		Ui.right(graphics, misses, left + width, top - 11, game.mistakes() > 0 ? Ui.RED : Ui.DIM);
+		Ui.text(graphics, Ui.fit(Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), width - Ui.width(misses) - 8), left,
+				top - 11, Ui.INK);
 		// The lock, the zone of the current pin, the marker; lifted pins as notches along the bottom of the lock.
 		graphics.fill(left - 1, top - 1, left + width + 1, top + 11, Ui.BEZEL);
 		graphics.fill(left, top, left + width, top + 10, 0xFF0B110D);

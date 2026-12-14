@@ -34,6 +34,8 @@ public abstract class SettingsScreen extends CrtScreen {
 	public static final List<String> TABS = List.of("screen.polnoch.settings.tab.interface", "screen.polnoch.settings.tab.accessibility",
 			"screen.polnoch.settings.tab.effects", "screen.polnoch.settings.tab.sound");
 	public static final String DONE = "screen.polnoch.settings.done";
+	/** Every tab has the desk's name: which tab is open, the row of tabs says. */
+	public static final String TITLE = "screen.polnoch.settings.title";
 	/** The lines a value takes next to its key at most. */
 	public static final int VALUE_LINES = 2;
 	protected static final int BUTTON_WIDTH = 128;

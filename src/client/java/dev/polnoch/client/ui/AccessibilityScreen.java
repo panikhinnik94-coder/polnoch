@@ -20,7 +20,7 @@ public final class AccessibilityScreen extends SettingsScreen {
 	public static final String CONTRAST = "screen.polnoch.accessibility.contrast";
 
 	public AccessibilityScreen(Screen parent) {
-		super(Component.translatable("screen.polnoch.accessibility.title"), parent, 1);
+		super(Component.translatable(SettingsScreen.TITLE), parent, 1);
 	}
 
 	@Override

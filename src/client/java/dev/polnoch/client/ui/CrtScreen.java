@@ -1,10 +1,13 @@
 package dev.polnoch.client.ui;
 
 import java.time.LocalTime;
+import java.util.List;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * A screen of the control room (stage 11): the picture of a monitor — the world dim behind dark glass with scan lines
@@ -76,8 +79,8 @@ public abstract class CrtScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		int w = this.width;
 		int h = this.height;
-		// The world shows dimly through the glass.
-		graphics.fill(0, 0, w, h, UiSettings.contrast() ? 0xF6000000 : 0xDC030604);
+		// The world shows dimly through the glass (the HUD under the screen hardly at all).
+		graphics.fill(0, 0, w, h, UiSettings.contrast() ? 0xF6000000 : 0xEC030604);
 		Ui.scanlines(graphics, 0, 0, w, h, 0x26);
 		Ui.grain(graphics, 0, 0, w, h, UiSettings.grain() ? 0x12 : 0);
 		// The corners of the tube are darker.
@@ -102,12 +105,27 @@ public abstract class CrtScreen extends Screen {
 		graphics.fill(0, HEADER - 1, this.width, HEADER, Ui.BEZEL);
 		graphics.fill(0, HEADER - 2, this.width, HEADER - 1, Ui.withAlpha(Ui.AMBER, 0.25F));
 		int y = (HEADER - 8) / 2;
-		Ui.icon(graphics, "trial", 6, y, Ui.RED);
-		Ui.text(graphics, mark(), 18, y + 1, Ui.DIM);
-		Ui.centered(graphics, this.title, this.width / 2, y + 1, Ui.AMBER);
 		LocalTime now = LocalTime.now();
 		// The clock of the control room: the Institute keeps the hours of midnight.
-		Ui.right(graphics, Component.literal(String.format("%02d:%02d", now.getHour(), now.getMinute())), this.width - 8, y + 1, Ui.DIM);
+		Component clock = Component.literal(String.format("%02d:%02d", now.getHour(), now.getMinute()));
+		int clockLeft = this.width - 8 - Ui.width(clock);
+		Ui.icon(graphics, "trial", 6, y, Ui.RED);
+		Ui.right(graphics, clock, this.width - 8, y + 1, Ui.DIM);
+		// The title in the middle; the mark left of it only where it fits, and a long title moves left, never over the clock.
+		int titleWidth = Ui.width(this.title);
+		int titleLeft = this.width / 2 - titleWidth / 2;
+
+		if (titleLeft < 18 || titleLeft + titleWidth > clockLeft - 8) {
+			Ui.text(graphics, Ui.fit(this.title, clockLeft - 8 - 18), 18, y + 1, Ui.AMBER);
+			return;
+		}
+
+		Ui.text(graphics, this.title, titleLeft, y + 1, Ui.AMBER);
+		int markRoom = titleLeft - 10 - 18;
+
+		if (markRoom >= Math.min(60, Ui.width(mark()))) {
+			Ui.text(graphics, Ui.fit(mark(), markRoom), 18, y + 1, Ui.DIM);
+		}
 	}
 
 	private void footerStrip(GuiGraphicsExtractor graphics) {
@@ -133,7 +151,40 @@ public abstract class CrtScreen extends Screen {
 	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 		extractForeground(graphics, mouseX, mouseY, partialTick);
+		tooltip(graphics, mouseX, mouseY);
 		powerOn(graphics);
+	}
+
+	/**
+	 * What the key under the pointer does: a small panel of the control room next to the pointer (not the game's purple
+	 * tooltip), over everything else on the screen.
+	 */
+	private void tooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		for (GuiEventListener child : children()) {
+			if (!(child instanceof CrtButton button) || !button.isHovered() || button.tip() == null) {
+				continue;
+			}
+
+			int maxWidth = Math.min(200, this.width - 16);
+			List<FormattedCharSequence> lines = Ui.split(button.tip(), maxWidth - 10);
+			int width = 10;
+
+			for (FormattedCharSequence line : lines) {
+				width = Math.max(width, Ui.font().width(line) + 10);
+			}
+
+			int height = lines.size() * Ui.LINE + 6;
+			int x = Math.min(mouseX + 10, this.width - width - 4);
+			int y = mouseY + 12 + height > this.height - 4 ? mouseY - height - 4 : mouseY + 12;
+			graphics.nextStratum();
+			Ui.panel(graphics, x, y, width, height, 0xF0050907, Ui.AMBER);
+
+			for (int i = 0; i < lines.size(); i++) {
+				Ui.text(graphics, lines.get(i), x + 5, y + 4 + i * Ui.LINE, Ui.INK);
+			}
+
+			return;
+		}
 	}
 
 	/** The picture tube switches on: a bright line in the middle opens up into the picture. */

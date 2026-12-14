@@ -50,7 +50,9 @@ public final class Notices {
 	private static final long HINT_MILLIS = 9000L;
 	private static final long ACTION_MILLIS = 2600L;
 	private static final long TITLE_MILLIS = 4500L;
-	private static final int CARD_HEIGHT = 25;
+	/** Lines of a card's text, and of a hint's. */
+	private static final int CARD_LINES = 2;
+	private static final int HINT_LINES = 4;
 	/** Under the compass and its marks. */
 	private static final int TOP = 32;
 
@@ -258,7 +260,7 @@ public final class Notices {
 
 	/** How wide the cards are on a screen this wide: between the left column and the subtitles. */
 	public static int width(int guiWidth) {
-		return Math.clamp(guiWidth - 2 * (HudLayout.leftWidth(guiWidth) + HudLayout.EDGE) - 12, 120, 220);
+		return Math.clamp(guiWidth - 2 * (HudLayout.leftWidth(guiWidth) + HudLayout.EDGE) - 12, 100, 220);
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -291,15 +293,26 @@ public final class Notices {
 			float in = Math.clamp(age / 150.0F, 0.0F, 1.0F);
 			float out = Math.clamp((card.millis() - age) / 400.0F, 0.0F, 1.0F);
 			float alpha = Math.min(in, out);
-			int top = y - Math.round((1.0F - in) * 8.0F);
-			Ui.panel(graphics, x, top, width, CARD_HEIGHT, Ui.withAlpha(Ui.GLASS, alpha), Ui.withAlpha(card.color(), alpha));
-			graphics.fill(x + 1, top + 1, x + 3, top + CARD_HEIGHT - 1, Ui.withAlpha(card.color(), alpha));
-			Ui.icon(graphics, card.icon(), x + 6, top + 8, Ui.withAlpha(card.color(), alpha));
 			int textX = x + 6 + Ui.ICON + 4;
 			int room = width - (textX - x) - 5;
+			// A card is read whole: its text wraps (a hint gets more lines than a notice).
+			List<Component> lines = Ui.wrap(card.text(), room, room, card.millis() >= HINT_MILLIS ? HINT_LINES : CARD_LINES);
+			int height = 15 + lines.size() * Ui.LINE;
+			int top = y - Math.round((1.0F - in) * 8.0F);
+			Ui.panel(graphics, x, top, width, height, Ui.withAlpha(Ui.GLASS, alpha), Ui.withAlpha(card.color(), alpha));
+			graphics.fill(x + 1, top + 1, x + 3, top + height - 1, Ui.withAlpha(card.color(), alpha));
+			Ui.icon(graphics, card.icon(), x + 6, top + (height - Ui.ICON) / 2, Ui.withAlpha(card.color(), alpha));
 			Ui.text(graphics, Ui.fit(card.title(), room), textX, top + 4, Ui.withAlpha(card.color(), alpha));
-			Ui.text(graphics, Ui.fit(card.text(), room), textX, top + 14, Ui.withAlpha(Ui.INK, alpha));
-			y += CARD_HEIGHT + 3;
+
+			for (int i = 0; i < lines.size(); i++) {
+				Ui.text(graphics, lines.get(i), textX, top + 14 + i * Ui.LINE, Ui.withAlpha(Ui.INK, alpha));
+			}
+
+			y += height + 3;
+
+			if (y > graphics.guiHeight() / 2) {
+				break;
+			}
 		}
 	}
 
@@ -311,9 +324,11 @@ public final class Notices {
 		}
 
 		float alpha = Math.clamp((ACTION_MILLIS - age) / 500.0F, 0.0F, 1.0F);
-		int y = graphics.guiHeight() - HudLayout.KIT_HEIGHT - 30;
-		Ui.hint(graphics, Ui.fit(action, graphics.guiWidth() - 2 * (HudLayout.cornerWidth(graphics.guiWidth()) + 16)), graphics.guiWidth() / 2, y,
-				Ui.withAlpha(Ui.INK, alpha));
+		// Between the panels of the bottom corners, in two lines when it is long; the last line stays where one would be.
+		int width = Math.min(320, graphics.guiWidth() - 2 * (HudLayout.cornerWidth(graphics.guiWidth()) + HudLayout.EDGE + 8));
+		int lines = Ui.hintLines(action, width, 2);
+		int y = graphics.guiHeight() - HudLayout.KIT_HEIGHT - 30 - (lines - 1) * Ui.LINE;
+		Ui.hint(graphics, action, graphics.guiWidth() / 2, y, Ui.withAlpha(Ui.INK, alpha), width, 2);
 	}
 
 	/** A title of the round: twice the size of the text, on a strip of glass, with its subtitle under it. */

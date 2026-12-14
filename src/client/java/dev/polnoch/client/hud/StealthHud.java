@@ -83,7 +83,7 @@ public final class StealthHud {
 		int width = HudLayout.cornerWidth(graphics.guiWidth());
 		int height = PAD * 2 + rows * ROW;
 		int x = graphics.guiWidth() - HudLayout.EDGE - width;
-		int y = graphics.guiHeight() - HudLayout.EDGE - height;
+		int y = HudLayout.cornerBottom(graphics.guiWidth(), graphics.guiHeight()) - height;
 		int value = Math.clamp(state.visibility(), 0, 100);
 		int color = visibilityColor(value);
 		Ui.panel(graphics, x, y, width, height, Ui.GLASS, value >= 60 ? Ui.RED : Ui.CORNER);
@@ -104,7 +104,8 @@ public final class StealthHud {
 		boolean noise = since < 24.0F && state.noiseRadius() > 0;
 		String light = state.light() <= 4 ? "dark" : state.light() <= 9 ? "dim" : "lit";
 		Component lightText = Component.translatable("hud.polnoch.visibility.light." + light);
-		Ui.text(graphics, Ui.fit(lightText, (right - left) / 2), left, row, state.light() <= 4 ? Ui.DIM : state.light() <= 9 ? Ui.INK : Ui.AMBER);
+		Ui.text(graphics, Ui.fit(lightText, noise ? (right - left) / 2 : right - left), left, row, state.light() <= 4 ? Ui.DIM : state.light() <= 9 ? Ui.INK
+				: Ui.AMBER);
 
 		if (noise) {
 			int alpha = Math.round(255 * Math.clamp(1.0F - since / 24.0F, 0.15F, 1.0F));
@@ -117,8 +118,8 @@ public final class StealthHud {
 		row += ROW;
 
 		if (hiding.hidden()) {
-			Component where = state.holding() ? Component.translatable("hud.polnoch.stealth.holding_breath")
-					: Component.translatable("hud.polnoch.stealth.hidden", Component.translatable(hiding.langKey()));
+			// The icon says «hidden»: the line names where (or that the breath is held).
+			Component where = state.holding() ? Component.translatable("hud.polnoch.stealth.holding_breath") : Component.translatable(hiding.langKey());
 			int breathColor = state.breathless() ? Ui.RED : state.holding() ? 0xFFBFE3FF : Ui.CYAN;
 			Ui.icon(graphics, "hidden", left, row - 1, Ui.CYAN);
 			int key = Ui.keyWidth(ClientStealth.breathKey().getTranslatedKeyMessage());

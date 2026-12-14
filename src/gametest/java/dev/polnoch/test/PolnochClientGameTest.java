@@ -1433,6 +1433,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		shoot(context, variant, "loadout", () -> { });
 		// On the narrow screen the habits and the store share a panel: the store's tab.
 		context.getInput().resizeWindow(SIZES[1][0], SIZES[1][1]);
+		context.getInput().setCursorPos(0.0, 0.0);
 		context.waitTicks(6);
 		context.clickScreenButton("screen.polnoch.loadout.tab.store");
 		context.waitTicks(4);
@@ -1453,6 +1454,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	private static void shoot(ClientGameTestContext context, String variant, String name, Runnable prepare) {
 		for (int[] size : SIZES) {
 			context.getInput().resizeWindow(size[0], size[1]);
+			// The pointer in the corner of the header: no key lit, no tooltip open.
+			context.getInput().setCursorPos(0.0, 0.0);
 			context.waitTicks(6);
 			prepare.run();
 			context.waitTicks(6);

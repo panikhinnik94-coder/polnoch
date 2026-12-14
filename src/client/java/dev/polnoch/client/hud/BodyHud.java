@@ -22,6 +22,7 @@ import dev.polnoch.body.StaminaState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.interaction.ClientInteraction;
 import dev.polnoch.client.ui.Ui;
 
 /**
@@ -71,7 +72,10 @@ public final class BodyHud {
 	/** Held by an enemy (stage 4): red edges, «grabbed», which key to press to break free and how far the player got. */
 	private static void grabbed(GuiGraphicsExtractor graphics, Minecraft minecraft, BodyState state, float partialTick) {
 		int cx = graphics.guiWidth() / 2;
-		int y = graphics.guiHeight() / 2 + 30;
+		// Under the hint below the crosshair (the shocker's, one or two lines), like the panel of the unconscious.
+		Component hint = ClientInteraction.hud().hint();
+		int hintLines = hint == null || hint.getString().isEmpty() ? 0 : Ui.hintLines(hint, Math.min(300, graphics.guiWidth() - 40), 2);
+		int y = Math.min(graphics.guiHeight() / 2 + 18 + hintLines * Ui.LINE + 8, graphics.guiHeight() - HudLayout.KIT_HEIGHT - 50);
 		float time = minecraft.player.tickCount + partialTick;
 		edges(graphics, 0xB0, time * 2.0F);
 		int width = 150;
@@ -91,23 +95,34 @@ public final class BodyHud {
 		graphics.fill(0, 0, width, height, 0x60200000);
 		edges(graphics, 0x90, time);
 
-		// Below the hint under the crosshair (clear of the trial panel at the top left) and, on small screens, above the
-		// action bar (its text starts 72 pixels above the bottom).
+		// Under the hint below the crosshair (one or two lines, or none) and above the line of the action over the kit:
+		// three lines when there is room, the title and the most useful line when there is not.
 		int cx = width / 2;
-		int y = Math.max(height / 2 + 26, Math.min(height / 2 + 30, height - 72 - 26));
+		Component hint = ClientInteraction.hud().hint();
+		int hintLines = hint == null || hint.getString().isEmpty() ? 0 : Ui.hintLines(hint, Math.min(300, width - 40), 2);
+		int y = height / 2 + 18 + hintLines * Ui.LINE + 6;
+		int limit = height - HudLayout.KIT_HEIGHT - 34;
+		int lines = Math.clamp((limit - y - 4) / Ui.LINE, 2, 3);
 		int panelWidth = Math.min(width - 16, 220);
-		Ui.panel(graphics, cx - panelWidth / 2, y - 5, panelWidth, 42, Ui.GLASS, Ui.RED);
+		boolean reviving = state.revive() > 0 && !state.reviver().isEmpty() && !state.reviver().equals(minecraft.player.getName().getString());
+		int panelHeight = lines * Ui.LINE + 6 + (reviving ? 4 : 0);
+		Ui.panel(graphics, cx - panelWidth / 2, y - 4, panelWidth, panelHeight, Ui.GLASS, Ui.RED);
 		Ui.centered(graphics, Component.translatable("hud.polnoch.body.downed"), cx, y, DOWNED_TITLE);
 		long seconds = state.downedSecondsLeft(now);
 		Component timer = Component.translatable("hud.polnoch.body.downed.timer", String.format("%d:%02d", seconds / 60, seconds % 60));
-		Ui.centered(graphics, Ui.fit(timer, panelWidth - 10), cx, y + 11, seconds <= 10 ? (Ui.blink(300) ? Ui.RED : Ui.RED_DIM) : Ui.INK);
+		int timerColor = seconds <= 10 ? (Ui.blink(300) ? Ui.RED : Ui.RED_DIM) : Ui.INK;
+		int row = y + Ui.LINE;
 
-		if (state.revive() > 0 && !state.reviver().isEmpty() && !state.reviver().equals(minecraft.player.getName().getString())) {
-			Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.body.downed.reviving", state.reviver()), panelWidth - 10), cx, y + 22,
-					Ui.GREEN);
-			Ui.bar(graphics, cx - 60, y + 33, 120, 2, state.revive() / 1000.0F, Ui.GREEN);
-		} else if (!state.selfRevive()) {
-			Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.body.downed.wait"), panelWidth - 10), cx, y + 22, Ui.DIM);
+		if (lines >= 3 || !reviving) {
+			Ui.centered(graphics, Ui.fit(timer, panelWidth - 10), cx, row, timerColor);
+			row += Ui.LINE;
+		}
+
+		if (reviving && row < y + lines * Ui.LINE) {
+			Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.body.downed.reviving", state.reviver()), panelWidth - 10), cx, row, Ui.GREEN);
+			Ui.bar(graphics, cx - 60, row + 10, 120, 2, state.revive() / 1000.0F, Ui.GREEN);
+		} else if (!state.selfRevive() && row < y + lines * Ui.LINE) {
+			Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.body.downed.wait"), panelWidth - 10), cx, row, Ui.DIM);
 		}
 	}
 

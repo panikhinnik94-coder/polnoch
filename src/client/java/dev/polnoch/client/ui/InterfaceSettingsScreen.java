@@ -19,7 +19,7 @@ public final class InterfaceSettingsScreen extends SettingsScreen {
 	public static final String FORGET = "screen.polnoch.interface.forget";
 
 	public InterfaceSettingsScreen(Screen parent) {
-		super(Component.translatable("screen.polnoch.interface.title"), parent, 0);
+		super(Component.translatable(SettingsScreen.TITLE), parent, 0);
 	}
 
 	@Override

@@ -30,6 +30,8 @@ public final class HudLayout {
 
 	/** The bottom of the left column this frame (the objective, then the team under it). */
 	private static int leftBottom;
+	/** The top of the panel of the bottom left corner («СОСТОЯНИЕ») in the last frame; the chat stays above it. */
+	private static int cornerTop = Integer.MAX_VALUE;
 
 	private HudLayout() {
 	}
@@ -63,13 +65,43 @@ public final class HudLayout {
 		leftBottom = y;
 	}
 
+	public static int cornerTop() {
+		return cornerTop;
+	}
+
+	static void setCornerTop(int y) {
+		cornerTop = y;
+	}
+
 	/** The left edge of the kit. */
 	public static int kitLeft(int guiWidth) {
 		return guiWidth / 2 - KIT_WIDTH / 2;
 	}
 
-	/** The width the panels of the bottom corners get on this screen: they stop short of the kit. */
+	/**
+	 * Whether the panels of the bottom corners stand beside the kit (a screen wide enough), or above it, one on each
+	 * side: on a narrow screen (a 4:3 window: 341 points) the kit takes the whole middle of the bottom edge.
+	 */
+	public static boolean cornersBesideKit(int guiWidth) {
+		return kitLeft(guiWidth) - EDGE - 6 >= 90;
+	}
+
+	/** The width the panels of the bottom corners get on this screen: they stop short of the kit, or of each other. */
 	public static int cornerWidth(int guiWidth) {
-		return Math.clamp(kitLeft(guiWidth) - EDGE - 6, 80, CORNER_WIDTH);
+		if (cornersBesideKit(guiWidth)) {
+			return Math.min(kitLeft(guiWidth) - EDGE - 6, CORNER_WIDTH);
+		}
+
+		return Math.clamp(guiWidth / 2 - EDGE - 6, 80, CORNER_WIDTH);
+	}
+
+	/** The bottom of the panels of the bottom corners. */
+	public static int cornerBottom(int guiWidth, int guiHeight) {
+		return cornersBesideKit(guiWidth) ? guiHeight - EDGE : guiHeight - KIT_HEIGHT - EDGE - 6;
+	}
+
+	/** Above what the line of the action (and the name of the thing taken) stands: the kit, or the corner panels over it. */
+	public static int centerBottom(int guiWidth, int guiHeight) {
+		return guiHeight - KIT_HEIGHT - 6;
 	}
 }

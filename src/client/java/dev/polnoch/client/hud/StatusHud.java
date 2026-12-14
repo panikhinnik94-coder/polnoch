@@ -62,7 +62,8 @@ public final class StatusHud {
 		int width = HudLayout.cornerWidth(graphics.guiWidth());
 		int height = PAD * 2 + rows * ROW;
 		int x = HudLayout.EDGE;
-		int y = graphics.guiHeight() - HudLayout.EDGE - height;
+		int y = HudLayout.cornerBottom(graphics.guiWidth(), graphics.guiHeight()) - height;
+		HudLayout.setCornerTop(y - 6);
 		HealthStage stage = body.map(BodyState::stage).orElse(HealthStage.INTACT);
 		boolean downed = body.map(BodyState::downed).orElse(false);
 		int danger = downed || stage == HealthStage.BADLY_WOUNDED ? Ui.RED : stage == HealthStage.WOUNDED ? Ui.AMBER : Ui.CORNER;
@@ -87,8 +88,14 @@ public final class StatusHud {
 		boolean pulse = stage == HealthStage.BADLY_WOUNDED || downed;
 		Ui.icon(graphics, "health", left, row - 1, pulse && !Ui.blink(450) ? Ui.RED_DIM : health);
 		Component word = Component.translatable(downed ? "trial.polnoch.role.downed" : "hud.polnoch.status.health." + stage.id());
-		Ui.text(graphics, Ui.fit(word, right - left - Ui.ICON - 3 - 22), left + Ui.ICON + 3, row, health);
-		Ui.boxes(graphics, right - 19, row + 1, 3, lamps, 5, health);
+
+		// Unconscious, every lamp is out: the word takes their place.
+		if (downed) {
+			Ui.text(graphics, Ui.fit(word, right - left - Ui.ICON - 3), left + Ui.ICON + 3, row, health);
+		} else {
+			Ui.text(graphics, Ui.fit(word, right - left - Ui.ICON - 3 - 22), left + Ui.ICON + 3, row, health);
+			Ui.boxes(graphics, right - 19, row + 1, 3, lamps, 5, health);
+		}
 		row += ROW;
 
 		// Stamina.

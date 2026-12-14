@@ -51,18 +51,18 @@ public final class InteractionHud {
 		float elapsed = ClientInteraction.elapsed(deltaTracker.getGameTimeDeltaPartialTick(false));
 		boolean ring = ClientInteraction.holding() && elapsed >= hud.tapTicks();
 
+		int width = Math.min(300, graphics.guiWidth() - 40);
+
 		if (ring) {
 			float fraction = Math.clamp(elapsed / Math.max(1, hud.duration()), 0.0F, 1.0F);
 			ring(graphics, cx, cy, fraction, Ui.AMBER);
-			Ui.hint(graphics, hud.label(), cx, textY, Ui.AMBER);
-			textY += Ui.LINE + 3;
+			textY += Ui.hint(graphics, hud.label(), cx, textY, Ui.AMBER, width, 2) * Ui.LINE + 3;
 		} else if (!isEmpty(hud.hint())) {
-			Ui.hint(graphics, hud.hint(), cx, textY, Ui.INK);
-			textY += Ui.LINE + 3;
+			textY += Ui.hint(graphics, hud.hint(), cx, textY, Ui.INK, width, 2) * Ui.LINE + 3;
 		}
 
 		if (!isEmpty(hud.message())) {
-			Ui.hint(graphics, hud.message(), cx, textY, Ui.RED);
+			Ui.hint(graphics, hud.message(), cx, textY, Ui.RED, width, 2);
 		}
 	}
 

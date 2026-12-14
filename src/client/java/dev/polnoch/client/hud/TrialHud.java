@@ -103,25 +103,45 @@ public final class TrialHud {
 		Component title = Component.translatable(hud.trial());
 		int seconds = hud.seconds();
 		Component timer = Component.literal(String.format("%d:%02d", seconds / 60, seconds % 60));
-		int width = Ui.width(title) + Ui.width(timer) + 14;
+		int timerWidth = Ui.width(timer);
+		int needed = Ui.width(title) + timerWidth + 6;
 
 		for (Row row : rows) {
-			width = Math.max(width, (row.icon() == null ? 0 : Ui.ICON + 3) + Ui.width(row.text()) + (Ui.width(row.right()) > 0 ? Ui.width(row.right()) + 6 : 0));
+			needed = Math.max(needed, (row.icon() == null ? 0 : Ui.ICON + 3) + Ui.width(row.text()) + (Ui.width(row.right()) > 0 ? Ui.width(row.right()) + 6 : 0));
 		}
 
-		width = Math.min(maxWidth, width + PAD * 2);
-		int height = PAD * 2 + Ui.LINE * (rows.size() + 1) + 2;
+		int width = Math.min(maxWidth, needed + PAD * 2);
+		int inner = width - PAD * 2;
+		// A line that does not fit goes on a second line rather than being cut: a task must be read whole.
+		List<Component> titleLines = Ui.wrap(title, inner - timerWidth - 6, inner, 2);
+		List<List<Component>> rowLines = new ArrayList<>();
+		int lines = titleLines.size();
+
+		for (Row row : rows) {
+			int left = row.icon() == null ? 0 : Ui.ICON + 3;
+			int rightWidth = Ui.width(row.right());
+			List<Component> wrapped = Ui.wrap(row.text(), inner - left - (rightWidth > 0 ? rightWidth + 6 : 0), inner - left, 2);
+			rowLines.add(wrapped);
+			lines += wrapped.size();
+		}
+
+		int height = PAD * 2 + Ui.LINE * lines + 2;
 		Ui.panel(graphics, x, y, width, height);
 		Ui.label(graphics, Component.translatable("hud.polnoch.objective.label"), x + 6, y - 4, Ui.DIM);
-		int inner = width - PAD * 2;
 		int textY = y + PAD + 1;
 		int timerColor = playing && seconds <= 60 ? (Ui.blink(500) ? Ui.RED : Ui.ORANGE) : Ui.INK;
 		Ui.right(graphics, timer, x + width - PAD, textY, timerColor);
-		Ui.text(graphics, Ui.fit(title, inner - Ui.width(timer) - 6), x + PAD, textY, Ui.DIM);
-		textY += Ui.LINE + 2;
+
+		for (Component line : titleLines) {
+			Ui.text(graphics, line, x + PAD, textY, Ui.DIM);
+			textY += Ui.LINE;
+		}
+
+		textY += 2;
 		graphics.fill(x + PAD, textY - 2, x + width - PAD, textY - 1, Ui.withAlpha(Ui.BEZEL, 0.9F));
 
-		for (Row row : rows) {
+		for (int i = 0; i < rows.size(); i++) {
+			Row row = rows.get(i);
 			int left = x + PAD;
 
 			if (row.icon() != null) {
@@ -129,14 +149,14 @@ public final class TrialHud {
 				left += Ui.ICON + 3;
 			}
 
-			int rightWidth = Ui.width(row.right());
-
-			if (rightWidth > 0) {
+			if (Ui.width(row.right()) > 0) {
 				Ui.right(graphics, row.right(), x + width - PAD, textY, row.color());
 			}
 
-			Ui.text(graphics, Ui.fit(row.text(), x + width - PAD - left - (rightWidth > 0 ? rightWidth + 6 : 0)), left, textY, row.color());
-			textY += Ui.LINE;
+			for (Component line : rowLines.get(i)) {
+				Ui.text(graphics, line, left, textY, row.color());
+				textY += Ui.LINE;
+			}
 		}
 
 		return y + height;
@@ -144,18 +164,21 @@ public final class TrialHud {
 
 	/** The panel «ГРУППА»; returns its bottom. */
 	private static int team(GuiGraphicsExtractor graphics, TrialHudPayload hud, int x, int y, int maxWidth) {
-		int rows = 0;
+		int width = maxWidth;
+		int room = width - PAD * 2 - Ui.ICON - 3;
+		boolean blink = Ui.blink(400);
+		int lines = 0;
 
+		// The name first: its state stays next to it when both fit, otherwise it goes under the name, with the room.
 		for (TrialHudPayload.Mate mate : hud.team()) {
-			rows += mate.place().isEmpty() ? 1 : 2;
+			lines += together(mate, room) ? (mate.place().isEmpty() ? 1 : 2) : 2;
 		}
 
-		int width = maxWidth;
-		int height = PAD * 2 + rows * Ui.LINE;
+		int height = PAD * 2 + lines * Ui.LINE;
 		Ui.panel(graphics, x, y, width, height);
 		Ui.label(graphics, Component.translatable("hud.polnoch.team.label"), x + 6, y - 4, Ui.DIM);
 		int textY = y + PAD + 1;
-		boolean blink = Ui.blink(400);
+		int left = x + PAD + Ui.ICON + 3;
 
 		for (TrialHudPayload.Mate mate : hud.team()) {
 			PlayerRole role = PlayerRole.values()[Math.floorMod(mate.role(), PlayerRole.values().length)];
@@ -167,21 +190,50 @@ public final class TrialHud {
 				default -> "person";
 			};
 			boolean downed = role == PlayerRole.DOWNED;
+			int stateColor = downed && blink ? Ui.INK : color;
 			Ui.icon(graphics, icon, x + PAD, textY - 1, downed && !blink ? Ui.RED_DIM : color);
-			Component state = downed ? Component.translatable("hud.polnoch.team.downed.short", mate.seconds()) : Component.translatable(role.langKey());
-			int stateWidth = Ui.width(state);
-			Ui.right(graphics, state, x + width - PAD, textY, downed && blink ? Ui.INK : color);
-			Component name = Component.literal((mate.self() ? "▸" : "") + mate.name());
-			Ui.text(graphics, Ui.fit(name, width - PAD * 2 - Ui.ICON - 3 - stateWidth - 6), x + PAD + Ui.ICON + 3, textY, mate.self() ? Ui.INK : Ui.DIM);
-			textY += Ui.LINE;
+			Component state = state(mate);
+			Component name = name(mate);
 
-			if (!mate.place().isEmpty()) {
-				Ui.text(graphics, Ui.fit(Component.translatable(mate.place()), width - PAD * 2 - Ui.ICON - 3), x + PAD + Ui.ICON + 3, textY, Ui.FAINT);
+			if (together(mate, room)) {
+				Ui.right(graphics, state, x + width - PAD, textY, stateColor);
+				Ui.text(graphics, name, left, textY, mate.self() ? Ui.INK : Ui.DIM);
+				textY += Ui.LINE;
+
+				if (!mate.place().isEmpty()) {
+					Ui.text(graphics, Ui.fit(Component.translatable(mate.place()), room), left, textY, Ui.FAINT);
+					textY += Ui.LINE;
+				}
+			} else {
+				Ui.text(graphics, Ui.fit(name, room), left, textY, mate.self() ? Ui.INK : Ui.DIM);
+				textY += Ui.LINE;
+				int stateWidth = Math.min(Ui.width(state), room);
+				Ui.text(graphics, Ui.fit(state, room), left, textY, stateColor);
+
+				if (!mate.place().isEmpty() && stateWidth + 12 < room) {
+					Ui.text(graphics, Ui.fit(Component.literal("· ").append(Component.translatable(mate.place())), room - stateWidth - 4), left + stateWidth + 4,
+							textY, Ui.FAINT);
+				}
+
 				textY += Ui.LINE;
 			}
 		}
 
 		return y + height;
+	}
+
+	private static Component name(TrialHudPayload.Mate mate) {
+		return Component.literal((mate.self() ? "▸" : "") + mate.name());
+	}
+
+	private static Component state(TrialHudPayload.Mate mate) {
+		PlayerRole role = PlayerRole.values()[Math.floorMod(mate.role(), PlayerRole.values().length)];
+		return role == PlayerRole.DOWNED ? Component.translatable("hud.polnoch.team.downed.short", mate.seconds()) : Component.translatable(role.langKey());
+	}
+
+	/** Whether the name and the state of a teammate fit in one line. */
+	private static boolean together(TrialHudPayload.Mate mate, int room) {
+		return Ui.width(name(mate)) + 6 + Ui.width(state(mate)) <= room;
 	}
 
 	/** The colour of a player's state in the team panel and on the results screen. */

@@ -1,5 +1,6 @@
 package dev.polnoch.client.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
@@ -178,6 +179,50 @@ public final class Ui {
 		return t("…");
 	}
 
+	/**
+	 * A text in at most {@code maxLines} lines broken at spaces: the first line {@code first} points wide, the others
+	 * {@code rest}; what does not fit into the last line ends in «…». A word longer than a line is cut. The lines keep the
+	 * text, not its colours: the caller colours them.
+	 */
+	public static List<Component> wrap(Component text, int first, int rest, int maxLines) {
+		String[] words = text.getString().split(" ");
+		List<Component> lines = new ArrayList<>();
+		StringBuilder line = new StringBuilder();
+		int index = 0;
+
+		while (index < words.length && lines.size() < maxLines - 1) {
+			int width = lines.isEmpty() ? first : rest;
+			String candidate = line.isEmpty() ? words[index] : line + " " + words[index];
+
+			if (width(candidate) <= width) {
+				line = new StringBuilder(candidate);
+				index++;
+			} else if (line.isEmpty()) {
+				lines.add(fit(t(words[index]), width));
+				index++;
+			} else {
+				lines.add(t(line.toString()));
+				line = new StringBuilder();
+			}
+		}
+
+		StringBuilder last = new StringBuilder(line);
+
+		for (; index < words.length; index++) {
+			if (!last.isEmpty()) {
+				last.append(' ');
+			}
+
+			last.append(words[index]);
+		}
+
+		if (!last.isEmpty() || lines.isEmpty()) {
+			lines.add(fit(t(last.toString()), lines.isEmpty() ? first : rest));
+		}
+
+		return lines;
+	}
+
 	/** Draws a text wrapped to {@code width} from {@code y} down, not below {@code limit}; returns the y under it. */
 	public static int paragraph(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color, int limit) {
 		for (FormattedCharSequence line : split(text, width)) {
@@ -323,6 +368,43 @@ public final class Ui {
 	 * A hint centred on {@code cx}: «[ПКМ] открыть» — what is in the square brackets at its start is drawn as a key in a
 	 * frame, the rest as text. Returns its width.
 	 */
+	/**
+	 * A hint in at most {@code maxLines} lines, none wider than {@code maxWidth}: the key chip leads the first line, the
+	 * words go on to the next ones. Returns how many lines it took (they go down from {@code y}).
+	 */
+	public static int hint(GuiGraphicsExtractor graphics, Component hint, int cx, int y, int color, int maxWidth, int maxLines) {
+		String plain = hint.getString();
+		int close = plain.startsWith("[") ? plain.indexOf(']') : -1;
+		Component key = close > 1 ? Component.literal(plain.substring(1, close)) : null;
+		Component text = Component.literal(close > 1 ? plain.substring(close + 1).strip() : plain);
+		int keyWidth = key == null ? 0 : keyWidth(key) + 4;
+		List<Component> lines = wrap(text, maxWidth - keyWidth, maxWidth, maxLines);
+
+		for (int i = 0; i < lines.size(); i++) {
+			int lineWidth = (i == 0 ? keyWidth : 0) + width(lines.get(i));
+			int left = cx - lineWidth / 2;
+			int lineY = y + i * LINE;
+			graphics.fill(left - 3, lineY - (i == 0 ? 2 : 1), left + lineWidth + 3, lineY + 9, 0x90000000);
+
+			if (i == 0 && key != null) {
+				key(graphics, key, left, lineY, AMBER);
+				left += keyWidth;
+			}
+
+			text(graphics, lines.get(i), left, lineY, color);
+		}
+
+		return lines.size();
+	}
+
+	/** How many lines {@link #hint(GuiGraphicsExtractor, Component, int, int, int, int, int)} takes for this hint. */
+	public static int hintLines(Component hint, int maxWidth, int maxLines) {
+		String plain = hint.getString();
+		int close = plain.startsWith("[") ? plain.indexOf(']') : -1;
+		int keyWidth = close > 1 ? keyWidth(Component.literal(plain.substring(1, close))) + 4 : 0;
+		return wrap(Component.literal(close > 1 ? plain.substring(close + 1).strip() : plain), maxWidth - keyWidth, maxWidth, maxLines).size();
+	}
+
 	public static int hint(GuiGraphicsExtractor graphics, Component hint, int cx, int y, int color) {
 		String plain = hint.getString();
 		int close = plain.startsWith("[") ? plain.indexOf(']') : -1;

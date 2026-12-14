@@ -39,7 +39,7 @@ public final class SoundSettingsScreen extends SettingsScreen {
 	public static final int HEADER_LINES = 3;
 
 	public SoundSettingsScreen(Screen parent) {
-		super(Component.translatable("screen.polnoch.sound.title"), parent, 3);
+		super(Component.translatable(SettingsScreen.TITLE), parent, 3);
 	}
 
 	@Override

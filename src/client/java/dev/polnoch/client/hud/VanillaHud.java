@@ -16,8 +16,8 @@ import dev.polnoch.client.gear.ClientGear;
  * The game's own HUD in a round (stage 11). While the player is in play, the hearts, the armour, the food, the bar of
  * experience (and the locator bar in its place), the level, the effect icons and the name of the held item belong to
  * nothing the trial has — the control room shows health, stamina, the device and the module ({@link StatusHud}) and
- * draws the hotbar itself ({@link KitHud}). Outside a round, and for a player who watches, the game draws them as
- * always.
+ * draws the hotbar itself ({@link KitHud}). The chat stays, lifted over the panels of the bottom left corner. Outside a
+ * round, and for a player who watches, the game draws them as always.
  */
 public final class VanillaHud {
 	private VanillaHud() {
@@ -32,6 +32,21 @@ public final class VanillaHud {
 		hideInPlay(VanillaHudElements.EXPERIENCE_LEVEL);
 		hideInPlay(VanillaHudElements.MOB_EFFECTS);
 		hideInPlay(VanillaHudElements.HELD_ITEM_TOOLTIP);
+		hideInPlay(VanillaHudElements.AIR_BAR);
+		// The chat stays (the briefing and the lines of the broadcast come there), but over the panel «СОСТОЯНИЕ», not on it.
+		HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (graphics, deltaTracker) -> {
+			int lift = inPlay() ? Math.max(0, graphics.guiHeight() - 40 - (HudLayout.cornerTop() - 4)) : 0;
+
+			if (lift == 0) {
+				original.extractRenderState(graphics, deltaTracker);
+				return;
+			}
+
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(0.0F, -lift);
+			original.extractRenderState(graphics, deltaTracker);
+			graphics.pose().popMatrix();
+		});
 		HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, deltaTracker) -> {
 			if (inPlay()) {
 				KitHud.extract(graphics, deltaTracker);

@@ -203,7 +203,7 @@ public final class ResultsScreen extends CrtScreen {
 		int left = contentLeft();
 		int top = panelTop();
 		int right = contentRight();
-		boolean wide = contentWidth() >= 380;
+		boolean wide = contentWidth() >= 300;
 
 		// The rating: a letter five times the size of the text, stamped in.
 		int boxX = left + 8;
@@ -230,7 +230,9 @@ public final class ResultsScreen extends CrtScreen {
 			graphics.pose().popMatrix();
 		}
 
-		Ui.centered(graphics, Component.translatable("hud.polnoch.results.rating"), boxX + STAMP_BOX / 2, boxY + STAMP_BOX + 3, Ui.DIM);
+		// The word under the stamp, never out of the panel.
+		Component ratingWord = Ui.fit(Component.translatable("hud.polnoch.results.rating"), STAMP_BOX + 40);
+		Ui.text(graphics, ratingWord, Math.max(left + 4, boxX + STAMP_BOX / 2 - Ui.width(ratingWord) / 2), boxY + STAMP_BOX + 3, Ui.DIM);
 
 		// How the round went, a line at a time.
 		int textX = boxX + STAMP_BOX + 12;
@@ -264,24 +266,26 @@ public final class ResultsScreen extends CrtScreen {
 				Component.translatable("screen.polnoch.results.reward_note")
 		};
 		int numbersTop = boxY + STAMP_BOX + 16;
-		int columnWidth = wide ? (right - left - 24) / 2 : right - left - 16;
+		// The numbers get the larger part of the line, the reward the rest.
+		int numbersWidth = wide ? (right - left - 24) * 58 / 100 : right - left - 16;
+		int rewardWidth = wide ? right - left - 24 - numbersWidth : right - left - 16;
 		y = numbersTop;
 
 		for (int i = 0; i < numbers.length; i++) {
 			if (age >= STAMP_AT + STEP * (i + 1)) {
-				Ui.text(graphics, Ui.fit(numbers[i], columnWidth), left + 8, y, Ui.INK);
+				Ui.text(graphics, Ui.fit(numbers[i], numbersWidth), left + 8, y, Ui.INK);
 			}
 
 			y += Ui.LINE;
 		}
 
-		int rewardX = wide ? left + 16 + columnWidth : left + 8;
+		int rewardX = wide ? left + 16 + numbersWidth : left + 8;
 		y = wide ? numbersTop : y + 2;
 
 		if (age >= STAMP_AT + STEP * 4) {
 			Ui.icon(graphics, "rating", rewardX, y, Ui.GOLD);
-			Ui.text(graphics, Ui.fit(reward[0], columnWidth - 12), rewardX + 12, y, Ui.GOLD);
-			Ui.paragraph(graphics, reward[1], rewardX, y + Ui.LINE, columnWidth, Ui.DIM, momentTop() - 4);
+			Ui.text(graphics, Ui.fit(reward[0], rewardWidth - 12), rewardX + 12, y, Ui.GOLD);
+			Ui.paragraph(graphics, reward[1], rewardX, y + Ui.LINE, rewardWidth, Ui.DIM, momentTop() - 4);
 		}
 
 		// The best moment.

@@ -5,7 +5,6 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
@@ -24,6 +23,7 @@ public class CrtButton extends Button {
 	private BooleanSupplier selected = () -> false;
 	private String icon;
 	private boolean wrap;
+	private Component tip;
 
 	public CrtButton(int x, int y, int width, int height, Component message, OnPress onPress) {
 		super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
@@ -57,9 +57,14 @@ public class CrtButton extends Button {
 		return this;
 	}
 
+	/** What the key does, shown next to the pointer by the screen ({@link CrtScreen}) in the control room's look. */
 	public CrtButton tooltip(Component text) {
-		setTooltip(Tooltip.create(Ui.t(text)));
+		this.tip = text;
 		return this;
+	}
+
+	public Component tip() {
+		return this.tip;
 	}
 
 	public boolean isSelected() {
