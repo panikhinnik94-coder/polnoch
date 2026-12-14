@@ -55,8 +55,12 @@ public final class RoundAtmosphere {
 	static final int STRIP_FROM = 8;
 	/** …and the dark side this much less. */
 	static final int STRIP_CONTRAST = 5;
-	/** How far the strip lights the floor in front of the door, blocks: the cell at the door and the ring round it. */
-	static final double STRIP_RANGE = 2.0;
+	/**
+	 * How far the strip lights the floor in front of the door, blocks: the cell at the door only (smooth lighting blurs its
+	 * edges into the cells round it). Two blocks lit a pool round the door, not a strip under it (the client frame
+	 * {@code rooms-door-strip} of v0.5.1).
+	 */
+	static final double STRIP_RANGE = 1.0;
 	/** The light of a strip: the light of the lit side less this, at most {@link #STRIP_MAX}. */
 	static final int STRIP_LOSS = 3;
 	static final int STRIP_MAX = 8;

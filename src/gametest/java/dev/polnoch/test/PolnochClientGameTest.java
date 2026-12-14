@@ -300,9 +300,13 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.getInput().lookAt(spot.target());
 		context.waitTicks(5);
-		// v0.5.1: the fuse lies as a task item of the Institute (its picture in the red stencil, the tag) in its glow.
+		// v0.5.1: the fuse lies as a task item of the Institute (its picture in the red stencil, the tag) in its glow; the
+		// briefing in the chat would cover it, so the chat is hidden for the frame.
 		context.waitFor(client -> ObjectiveGlowHud.shown() > 0, TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		context.waitTicks(2);
 		context.takeScreenshot("polnoch-" + variant + "-trial-task-item");
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		context.getInput().pressKey(options -> options.keyUse);
 		server.waitFor(s -> TrialClientChecks.progress(s, "fuses") >= 1, TIMEOUT_TICKS);
 		context.waitFor(client -> count(client, PolnochItems.FUSE) == 1, TIMEOUT_TICKS);
