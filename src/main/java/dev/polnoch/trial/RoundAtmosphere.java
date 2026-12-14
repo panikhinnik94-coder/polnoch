@@ -40,8 +40,10 @@ import dev.polnoch.stealth.LightField;
  *     the power coming back puts them out.</li>
  * <li><b>the strips of light under the doors</b> (v0.5.1): a shut door of the Institute keeps the light of the room
  *     behind it, so where one side of a shut door is lit ({@value #STRIP_FROM} and up) and the other is much darker, a
- *     dim point source lies on the floor of the dark side, at the door — the light that gets out under it. Looked at
- *     every {@value #STRIPS_EVERY} ticks; the door opening or the room going dark takes it away.</li>
+ *     dim point of light lies on the floor of the dark side, at the door — the light that gets out under it. Only the
+ *     picture: it goes to the clients with the sources of the light field (ids below zero), the visibility counts the
+ *     light of the blocks as it is. Looked at every {@value #STRIPS_EVERY} ticks; the door opening or the room going
+ *     dark takes it away.</li>
  * </ul>
  */
 public final class RoundAtmosphere {
@@ -69,11 +71,16 @@ public final class RoundAtmosphere {
 	private int ticks;
 	/** v0.5.1: the doors of the Institute on the map (lower halves, world positions); null until the round plays. */
 	private List<BlockPos> doors;
-	/** The strips of light under the doors now: the door, the source and its light. */
+	/** The strips of light under the doors now: the door and its light. */
 	private final Map<BlockPos, Strip> strips = new LinkedHashMap<>();
+	/** The next id of a strip (below zero: the ids of the light field are above it). */
+	private int nextStrip = -1;
+	/** Counts every change of the strips, as the light field counts its own. */
+	private long stripChanges;
+	private long sentStripChanges = -1;
 
-	/** A strip of light under a door: the source of the light field and its level. */
-	private record Strip(int source, int level, Direction side) {
+	/** A strip of light under a door: its id for the clients, its level, the side of the door it lies on. */
+	private record Strip(int id, int level, Direction side, Vec3 pos) {
 	}
 
 	RoundAtmosphere(Round round) {
@@ -89,9 +96,15 @@ public final class RoundAtmosphere {
 		return AtmospherePayload.of(atmosphere());
 	}
 
-	/** The sources of the round's light as a client gets them. */
+	/** The sources of the round's light as a client gets them, the strips of light under the doors with them. */
 	public LightSourcesPayload lights() {
-		return LightSourcesPayload.of(this.round.light().sources());
+		List<LightSourcesPayload.Light> strips = new ArrayList<>();
+
+		for (Strip strip : this.strips.values()) {
+			strips.add(new LightSourcesPayload.Light(strip.id(), false, strip.pos(), Vec3.ZERO, 0.0F, (float) STRIP_RANGE, strip.level(), LightField.WHITE));
+		}
+
+		return LightSourcesPayload.of(this.round.light().sources(), strips);
 	}
 
 	/** The emergency sources of a section that has lost its light (empty when it has light or has none). */
@@ -118,11 +131,12 @@ public final class RoundAtmosphere {
 
 		long changes = this.round.light().changes();
 
-		if (changes == this.sentChanges) {
+		if (changes == this.sentChanges && this.stripChanges == this.sentStripChanges) {
 			return;
 		}
 
 		this.sentChanges = changes;
+		this.sentStripChanges = this.stripChanges;
 		LightSourcesPayload payload = lights();
 
 		for (ServerPlayer player : inside()) {
@@ -214,14 +228,14 @@ public final class RoundAtmosphere {
 			}
 
 			if (now != null) {
-				this.round.light().remove(now.source());
 				this.strips.remove(door);
+				this.stripChanges++;
 			}
 
 			if (wanted != null && this.strips.size() < MAX_STRIPS) {
 				Vec3 at = Vec3.atBottomCenterOf(door).add(wanted.side().getStepX() * 0.62, 0.08, wanted.side().getStepZ() * 0.62);
-				int source = this.round.light().addPoint(at, wanted.level(), STRIP_RANGE).id();
-				this.strips.put(door, new Strip(source, wanted.level(), wanted.side()));
+				this.strips.put(door, new Strip(this.nextStrip--, wanted.level(), wanted.side(), at));
+				this.stripChanges++;
 			}
 		}
 	}
@@ -245,7 +259,7 @@ public final class RoundAtmosphere {
 		}
 
 		Direction side = front < back ? facing : facing.getOpposite();
-		return new Strip(-1, Math.clamp((bright - 4) / 2, 2, 5), side);
+		return new Strip(0, Math.clamp((bright - 4) / 2, 2, 5), side, Vec3.ZERO);
 	}
 
 	/** The strips of light under the doors now, by door (tests). */
@@ -280,14 +294,12 @@ public final class RoundAtmosphere {
 			ids.forEach(this.round.light()::remove);
 		}
 
-		for (Strip strip : this.strips.values()) {
-			this.round.light().remove(strip.source());
-		}
-
 		this.emergency.clear();
 		this.hadLight.clear();
 		this.strips.clear();
 		this.doors = null;
+		this.stripChanges++;
 		this.sentChanges = -1;
+		this.sentStripChanges = -1;
 	}
 }

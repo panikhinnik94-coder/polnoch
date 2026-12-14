@@ -47,11 +47,19 @@ public record LightSourcesPayload(List<Light> sources) implements CustomPacketPa
 	}
 
 	/**
-	 * The sources of a light field as they stand. v0.5.1: past {@value #MAX}, the dimmest go first — the strips of light
-	 * under the doors (white points) before the emergency lamps, never a lamp of a host or a spotlight (cones).
+	 * The sources of a light field as they stand. v0.5.1: past {@value #MAX}, the dimmest go first — white points before
+	 * the emergency lamps, never a lamp of a host or a spotlight (cones).
 	 */
 	public static LightSourcesPayload of(List<LightField.Source> sources) {
-		List<Light> lights = new ArrayList<>(Math.min(sources.size(), MAX));
+		return of(sources, List.of());
+	}
+
+	/**
+	 * v0.5.1: the sources of a light field and lights of the picture only (the strips of light under the doors), which
+	 * come last: past {@value #MAX}, they go first.
+	 */
+	public static LightSourcesPayload of(List<LightField.Source> sources, List<Light> extra) {
+		List<Light> lights = new ArrayList<>(Math.min(sources.size() + extra.size(), MAX));
 		List<LightField.Source> ordered = new ArrayList<>(sources);
 		ordered.sort(java.util.Comparator.comparingInt(LightSourcesPayload::rank));
 
@@ -61,6 +69,14 @@ public record LightSourcesPayload(List<Light> sources) implements CustomPacketPa
 			}
 
 			lights.add(Light.of(source));
+		}
+
+		for (Light light : extra) {
+			if (lights.size() >= MAX) {
+				break;
+			}
+
+			lights.add(light);
 		}
 
 		return new LightSourcesPayload(List.copyOf(lights));
