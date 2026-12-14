@@ -189,6 +189,82 @@
 				"model": "polnoch:block/institute/wall_mark_scratches_1",
 				"y": 270
 			}
+		],
+		"facing=north,mark=tally": [
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_0"
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_1"
+			}
+		],
+		"facing=east,mark=tally": [
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=tally": [
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=tally": [
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_tally_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=handprint": [
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_0"
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_1"
+			}
+		],
+		"facing=east,mark=handprint": [
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=handprint": [
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=handprint": [
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/wall_mark_handprint_1",
+				"y": 270
+			}
 		]
 	}
 }

@@ -32,12 +32,13 @@
 		"fog_end": 34.0,
 		"sky_color": "#020304",
 		"light_tint": "#cfe2ff",
-		"ambient": "#050708",
-		"darkness": 0.65,
+		"ambient": "#0b1014",
+		"darkness": 0.6,
 		"tint": "#cbded7",
 		"saturation": 0.72,
 		"flicker": 0.08,
-		"emergency": {"every": 4, "level": 5, "range": 6.0, "color": "#ff2614"}
+		"emergency": {"every": 4, "level": 5, "range": 6.0, "color": "#ff2614"},
+		"sight": {"floor": 0.45, "glints": 0.65, "edges": 0.4}
 	},
 	"stages": [
 		{
@@ -88,8 +89,7 @@
 					"title": "trial.polnoch.white_hospital.task.keycard",
 					"slots": "keycard",
 					"count": 1,
-					"item": "polnoch:keycard",
-					"block": "minecraft:heavy_weighted_pressure_plate"
+					"item": "polnoch:keycard"
 				},
 				{
 					"id": "records",
@@ -98,7 +98,6 @@
 					"slots": "record",
 					"count": 2,
 					"item": "polnoch:medical_record",
-					"block": "minecraft:birch_pressure_plate",
 					"hold_seconds": 1.5
 				},
 				{
@@ -116,7 +115,6 @@
 					"slots": "office_record",
 					"count": 1,
 					"item": "polnoch:medical_record",
-					"block": "minecraft:birch_pressure_plate",
 					"hold_seconds": 1.5
 				}
 			]
@@ -132,7 +130,6 @@
 					"slots": "samples",
 					"count": 1,
 					"item": "polnoch:sample_case",
-					"block": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_1=true,has_bottle_2=true]",
 					"hold_seconds": 1.5
 				},
 				{

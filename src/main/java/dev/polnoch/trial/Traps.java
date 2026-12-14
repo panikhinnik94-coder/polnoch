@@ -1120,6 +1120,11 @@ public final class Traps {
 			return this.kind;
 		}
 
+		/** v0.5.1: its file (tests read its times and noises). */
+		public TrapDefinition definition() {
+			return this.definition;
+		}
+
 		public BlockPos pos() {
 			return this.pos;
 		}

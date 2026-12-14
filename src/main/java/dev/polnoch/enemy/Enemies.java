@@ -823,7 +823,7 @@ public final class Enemies {
 
 	/**
 	 * A way finder as a careful player walks (stage 15, the test bots): an enemy's that is not hunting, but round the
-	 * gurneys instead of through them.
+	 * gurneys instead of through them — and, v0.5.1, into the cabins of the lifts, which only enemies keep out of.
 	 */
 	public EnemyPaths walkerPaths() {
 		EnemyPaths.Rules rules = rules(false);
@@ -840,7 +840,7 @@ public final class Enemies {
 
 			@Override
 			public boolean forbidden(BlockPos pos) {
-				return rules.forbidden(pos);
+				return mapForbidden(pos) || Enemies.this.host.avoided(pos);
 			}
 
 			@Override
@@ -924,6 +924,12 @@ public final class Enemies {
 	}
 
 	boolean forbidden(BlockPos pos) {
+		// v0.5.1: the cabins of the lifts and their doorways are out of every way of an enemy.
+		return mapForbidden(pos) || keptOut(pos);
+	}
+
+	/** In a zone the map forbids the enemies (the ducts). */
+	private boolean mapForbidden(BlockPos pos) {
 		Vec3 centre = Vec3.atCenterOf(pos);
 
 		for (AABB box : this.forbidden) {
@@ -932,8 +938,7 @@ public final class Enemies {
 			}
 		}
 
-		// v0.5.1: the cabins of the lifts and their doorways are out of every way.
-		return keptOut(pos);
+		return false;
 	}
 
 	boolean inside(BlockPos pos) {

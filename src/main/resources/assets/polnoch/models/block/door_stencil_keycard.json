@@ -1,0 +1,55 @@
+{
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "polnoch:block/door_stencil_keycard",
+		"paint": "polnoch:block/door_stencil_keycard"
+	},
+	"elements": [
+		{
+			"from": [
+				-0.25,
+				0,
+				0
+			],
+			"to": [
+				-0.25,
+				16,
+				16
+			],
+			"faces": {
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#paint"
+				}
+			}
+		},
+		{
+			"from": [
+				3.25,
+				0,
+				0
+			],
+			"to": [
+				3.25,
+				16,
+				16
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#paint"
+				}
+			}
+		}
+	]
+}

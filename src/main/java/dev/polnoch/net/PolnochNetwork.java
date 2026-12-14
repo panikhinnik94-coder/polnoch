@@ -55,6 +55,7 @@ public final class PolnochNetwork {
 		PayloadTypeRegistry.clientboundPlay().register(BroadcastPayload.TYPE, BroadcastPayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AtmospherePayload.TYPE, AtmospherePayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LightSourcesPayload.TYPE, LightSourcesPayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ObjectiveMarksPayload.TYPE, ObjectiveMarksPayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MoodPayload.TYPE, MoodPayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SoundCuePayload.TYPE, SoundCuePayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(VoiceLinePayload.TYPE, VoiceLinePayload.STREAM_CODEC);

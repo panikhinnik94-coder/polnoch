@@ -303,14 +303,16 @@ public class HospitalGameTests {
 						() -> Doors.opening(round.level(), object(round, "door_wing_upper")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
 							helper.assertTrue(way(round, archive, lab).isPresent(), "through the security room and up the laboratory stairs");
 							helper.assertTrue(round.script().isTimerRunning("hint_lab"), "the reminder of the way to the laboratory runs");
-							helper.assertTrue(way(round, lab, cabin).isEmpty(), "the lift is shut");
+							helper.assertTrue(walk(round, lab, cabin).isEmpty(), "the lift is shut");
 							helper.assertTrue(way(round, lab, morgue).isEmpty(), "the morgue is far below, shut");
 							helper.assertTrue(round.objectives().completeTask("analyzer"), "the samples go into the analyzer");
 						})
 				.then("the lift is open", () -> Doors.opening(round.level(), object(round, "lift_top_door")).orElse(DoorOpening.CLOSED) == DoorOpening.OPEN, () -> {
 					helper.assertTrue(round.isStageDone("procedure"), "the procedure is done");
-					helper.assertTrue(way(round, lab, cabin).isPresent(), "the cabin is walked into");
-					helper.assertTrue(way(round, lab, morgue).isEmpty(), "only the lift goes down");
+					helper.assertTrue(walk(round, lab, cabin).isPresent(), "the cabin is walked into");
+					// v0.5.1 (the playtest of v0.5.0): the cabin is out of the enemies' ways, its doorway too.
+					helper.assertTrue(way(round, lab, cabin).isEmpty(), "no enemy's way goes into the cabin");
+					helper.assertTrue(walk(round, lab, morgue).isEmpty(), "only the lift goes down");
 					helper.assertValueEqual(Doors.lock(round.level(), object(round, "door_wing_lower")), Optional.of(DoorLock.SEALED),
 							"the service door of the wing opens when the lift is down");
 					round.finish(RoundOutcome.ABORTED);
@@ -1132,5 +1134,10 @@ public class HospitalGameTests {
 	/** The way a body two blocks tall walks between two cells of the map, through the doors anyone opens. */
 	private static Optional<List<EnemyPaths.Waypoint>> way(Round round, BlockPos from, BlockPos to) {
 		return round.enemies().paths(true).find(round.toWorld(from), round.toWorld(to), 0.0, false);
+	}
+
+	/** v0.5.1: the way a player walks (the lifts' cabins are in it, unlike the enemies' ways). */
+	private static Optional<List<EnemyPaths.Waypoint>> walk(Round round, BlockPos from, BlockPos to) {
+		return round.enemies().walkerPaths().find(round.toWorld(from), round.toWorld(to), 0.0, false);
 	}
 }

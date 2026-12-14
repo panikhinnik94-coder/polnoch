@@ -45,6 +45,7 @@ import dev.polnoch.institute.WallFixtureBlock;
 import dev.polnoch.institute.WallMarkBlock;
 import dev.polnoch.institute.WindowBlock;
 import dev.polnoch.institute.WornBlock;
+import dev.polnoch.objective.TaskItemBlock;
 import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.prop.IvStandBlock;
 import dev.polnoch.stealth.block.CotBlock;
@@ -61,12 +62,15 @@ import dev.polnoch.trap.TripwireBlock;
 public final class PolnochBlocks {
 	private static final List<Block> ALL = new ArrayList<>();
 
-	/** «Дверь» of the Institute: opens slowly, stands ajar, slams; can be boarded up, locked by a card reader or sealed. */
+	/**
+	 * «Дверь» of the Institute: opens slowly, stands ajar, slams; can be boarded up, locked by a card reader or sealed.
+	 * v0.5.1: it occludes — a shut door keeps the light of the room behind it (InstituteDoorBlock), and only a strip of it
+	 * gets out under the door (RoundAtmosphere).
+	 */
 	public static final Block DOOR = register("door", InstituteDoorBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_LIGHT_GREEN)
 			.strength(3.0F)
 			.sound(SoundType.WOOD)
-			.noOcclusion()
 			.pushReaction(PushReaction.POPPED));
 
 	/** «Шкафчик»: a steel locker two blocks high to hide in, looking out through its louvres (stage 3). */
@@ -180,6 +184,18 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.sound(SoundType.CHAIN)
 			.pushReaction(PushReaction.POPPED));
+
+	/**
+	 * v0.5.1, «вещь для задания»: what a collect task puts at its slots — the thing lying flat, a paper tag and a frame of
+	 * red stencil paint round it (the things the tasks want stand out of the clutter at first glance).
+	 */
+	public static final Block TASK_ITEM = register("task_item", TaskItemBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_RED)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.WOOD)
+			.pushReaction(PushReaction.DESTROY));
 
 	/** «Капкан»: steel jaws on the floor that hold a player until a teammate or a lock pick opens them (stage 7). */
 	public static final Block BEAR_TRAP = register("bear_trap", BearTrapBlock::new, BlockBehaviour.Properties.of()

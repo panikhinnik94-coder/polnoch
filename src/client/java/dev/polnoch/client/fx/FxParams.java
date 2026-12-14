@@ -27,6 +27,7 @@ import dev.polnoch.Polnoch;
  * <tr><td>{@link #HIDING}</td><td>kind / 3</td><td>how shut</td><td></td><td></td></tr>
  * <tr><td>{@link #CLOUD}</td><td>clouded</td><td>wobble</td><td>double vision</td><td>trail</td></tr>
  * <tr><td>{@link #CLOUD_2}</td><td>colours apart</td><td>sick tint</td><td>breath of it</td><td></td></tr>
+ * <tr><td>{@link #SIGHT}</td><td>the darkest kept</td><td>glints of light</td><td>edges of the dim</td><td></td></tr>
  * </table>
  *
  * The chains read the texture through the location {@code polnoch:fx_params}, which the game resolves to
@@ -48,6 +49,8 @@ public final class FxParams {
 	public static final int HIDING = 7;
 	public static final int CLOUD = 8;
 	public static final int CLOUD_2 = 9;
+	/** v0.5.1: what the eyes still make out in the dark (the zone's {@code Atmosphere.Sight}). */
+	public static final int SIGHT = 10;
 
 	private static final int[] VALUES = new int[WIDTH];
 	private static DynamicTexture texture;

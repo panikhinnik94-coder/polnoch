@@ -61,8 +61,7 @@
 					"title": "trial.polnoch.white_block.task.keycard",
 					"slots": "keycard",
 					"count": 1,
-					"item": "polnoch:keycard",
-					"block": "minecraft:heavy_weighted_pressure_plate"
+					"item": "polnoch:keycard"
 				}
 			]
 		},
@@ -77,7 +76,6 @@
 					"slots": "record",
 					"count": 1,
 					"item": "polnoch:medical_record",
-					"block": "minecraft:birch_pressure_plate",
 					"hold_seconds": 1.5
 				}
 			]

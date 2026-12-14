@@ -280,7 +280,7 @@ public final class RoundLift {
 	 * The landing in front of a door: {@value #LANDING_DEPTH} blocks out of the doorway (the side away from the cabin) and
 	 * {@value #LANDING_SIDE} to each side of it, two blocks high.
 	 */
-	static Optional<AABB> landing(AABB doorway, AABB cabin) {
+	public static Optional<AABB> landing(AABB doorway, AABB cabin) {
 		Vec3 centre = doorway.getCenter();
 
 		for (Direction direction : Direction.Plane.HORIZONTAL) {

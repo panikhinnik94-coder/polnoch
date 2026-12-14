@@ -363,6 +363,26 @@ def draw_icon(rows: list[str]) -> np.ndarray:
     return image
 
 
+# --- v0.5.1: the soft glow round the things the tasks want ----------------------------------------------------------------
+
+GLOW_SIZE = 32
+
+
+def draw_glow() -> np.ndarray:
+    """A white halo, opaque in the middle and gone at the edge: alpha falls off as (1 - r²/R²)², integer math only (the
+    distance in half pixels from the middle of the sprite)."""
+    ys, xs = np.mgrid[0:GLOW_SIZE, 0:GLOW_SIZE].astype(np.int64)
+    dx = 2 * xs - (GLOW_SIZE - 1)
+    dy = 2 * ys - (GLOW_SIZE - 1)
+    big = GLOW_SIZE * GLOW_SIZE
+    left = np.maximum(0, big - (dx * dx + dy * dy))
+    alpha = left * left * 255 // (big * big)
+    image = np.zeros((GLOW_SIZE, GLOW_SIZE, 4), dtype=np.uint8)
+    image[..., 0:3] = 255
+    image[..., 3] = alpha.astype(np.uint8)
+    return image
+
+
 # --- The grain of the film ----------------------------------------------------------------------------------------------
 
 GRAIN_SIZE = 128
@@ -406,6 +426,7 @@ def outputs() -> dict[str, np.ndarray | str]:
     }
     for name, rows in ICONS.items():
         files[f"textures/gui/sprites/ui/{name}.png"] = draw_icon(rows)
+    files["textures/gui/sprites/ui/glow.png"] = draw_glow()
     return files
 
 

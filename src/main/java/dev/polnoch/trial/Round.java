@@ -141,6 +141,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Traps traps;
 	/** v0.5.1: the lifts of the trial. */
 	private final RoundLift lifts;
+	/** v0.5.1: the marks of the things the current tasks want (the glow of the clients). */
+	private final RoundMarks marks;
 	/** Stage 7: the surveillance cameras and the players who watch them; the threat director and the difficulty. */
 	private final RoundCameras cameras;
 	private final ThreatDirector threat;
@@ -196,6 +198,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.gear = new RoundGear(this);
 		this.traps = new Traps(this);
 		this.lifts = new RoundLift(this);
+		this.marks = new RoundMarks(this);
 		this.cameras = new RoundCameras(this);
 		this.difficultyId = options.difficulty();
 		this.difficulty = difficultyOf(id, options.difficulty());
@@ -222,6 +225,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("bodies", this::tickBodies),
 				RoundSystem.of("zones", this.zones::tick).onPrepare(this.zones::setUp),
 				RoundSystem.of("objectives", this.objectives::tick).onStart(this.objectives::start),
+				RoundSystem.of("marks", this.marks::tick).onStop(this.marks::clear),
 				RoundSystem.of("script", this.script::tick).onStart(this.script::start),
 				RoundSystem.of("director", this.director::tick).onStop(this.director::stopAll),
 				RoundSystem.of("lift", this.lifts::tick).onStop(this.lifts::clear),
@@ -396,6 +400,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** v0.5.1: the lifts of the trial. */
 	public RoundLift lifts() {
 		return this.lifts;
+	}
+
+	/** v0.5.1: the marks of the things the current tasks want. */
+	public RoundMarks marks() {
+		return this.marks;
 	}
 
 	public Traps traps() {
@@ -1214,6 +1223,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.pings.sendAll(player);
 		this.atmosphere.enter(player);
+		this.marks.enter(player);
 		this.sound.enter(player);
 	}
 
@@ -1334,6 +1344,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		this.pings.sendAll(player);
 		this.atmosphere.enter(player);
+		this.marks.enter(player);
 		this.sound.enter(player);
 		post(TrialEvent.of(EventKind.PLAYER_REJOINED, participant.name(), player.getUUID()));
 		broadcast(Component.translatable("message.polnoch.trial.rejoined", player.getName()).withStyle(ChatFormatting.GREEN));

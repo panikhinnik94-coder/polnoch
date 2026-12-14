@@ -25,7 +25,7 @@ public record LightSourcesPayload(List<Light> sources) implements CustomPacketPa
 	public static final CustomPacketPayload.Type<LightSourcesPayload> TYPE = new CustomPacketPayload.Type<>(Polnoch.id("light_sources"));
 	public static final StreamCodec<ByteBuf, LightSourcesPayload> STREAM_CODEC = StreamCodec.of(LightSourcesPayload::write, LightSourcesPayload::read);
 	public static final LightSourcesPayload NONE = new LightSourcesPayload(List.of());
-	public static final int MAX = 64;
+	public static final int MAX = 128;
 
 	/**
 	 * One source.
@@ -46,11 +46,16 @@ public record LightSourcesPayload(List<Light> sources) implements CustomPacketPa
 		}
 	}
 
-	/** The sources of a light field as they stand. */
+	/**
+	 * The sources of a light field as they stand. v0.5.1: past {@value #MAX}, the dimmest go first — the strips of light
+	 * under the doors (white points) before the emergency lamps, never a lamp of a host or a spotlight (cones).
+	 */
 	public static LightSourcesPayload of(List<LightField.Source> sources) {
 		List<Light> lights = new ArrayList<>(Math.min(sources.size(), MAX));
+		List<LightField.Source> ordered = new ArrayList<>(sources);
+		ordered.sort(java.util.Comparator.comparingInt(LightSourcesPayload::rank));
 
-		for (LightField.Source source : sources) {
+		for (LightField.Source source : ordered) {
 			if (lights.size() >= MAX) {
 				break;
 			}
@@ -59,6 +64,11 @@ public record LightSourcesPayload(List<Light> sources) implements CustomPacketPa
 		}
 
 		return new LightSourcesPayload(List.copyOf(lights));
+	}
+
+	/** Which sources a full payload keeps first: cones, then coloured points, then white points. */
+	private static int rank(LightField.Source source) {
+		return source.kind() == LightField.Kind.CONE ? 0 : source.color() != LightField.WHITE ? 1 : 2;
 	}
 
 	private static void write(ByteBuf buf, LightSourcesPayload payload) {

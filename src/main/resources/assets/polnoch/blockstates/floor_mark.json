@@ -227,6 +227,158 @@
 				"model": "polnoch:block/institute/floor_mark_papers_1",
 				"y": 270
 			}
+		],
+		"facing=north,mark=linen": [
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_1"
+			}
+		],
+		"facing=east,mark=linen": [
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=linen": [
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=linen": [
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_linen_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=pills": [
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_1"
+			}
+		],
+		"facing=east,mark=pills": [
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=pills": [
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=pills": [
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_pills_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=tray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_1"
+			}
+		],
+		"facing=east,mark=tray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=tray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=tray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_tray_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=footprints": [
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_1"
+			}
+		],
+		"facing=east,mark=footprints": [
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=footprints": [
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=footprints": [
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_footprints_1",
+				"y": 270
+			}
 		]
 	}
 }

@@ -11,5 +11,6 @@
 		"max_extra": 1,
 		"tension": 1.25
 	},
-	"loot": "hard"
+	"loot": "hard",
+	"objective_glow": 0.5
 }

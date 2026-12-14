@@ -138,7 +138,15 @@ public final class InstituteEnums {
 		DRAG,
 		SCRATCHES,
 		DEBRIS,
-		PAPERS;
+		PAPERS,
+		/** v0.5.1: a sheet pulled off a bed. */
+		LINEN,
+		/** v0.5.1: a jar knocked over, its pills rolled out. */
+		PILLS,
+		/** v0.5.1: a kidney dish turned over, the instruments out of it. */
+		TRAY,
+		/** v0.5.1: shoe prints of somebody in a hurry. */
+		FOOTPRINTS;
 
 		@Override
 		public String getSerializedName() {
@@ -152,7 +160,11 @@ public final class InstituteEnums {
 		CRACK,
 		DAMP,
 		SOOT,
-		SCRATCHES;
+		SCRATCHES,
+		/** v0.5.1: days counted in the plaster. */
+		TALLY,
+		/** v0.5.1: a hand that slid down the wall. */
+		HANDPRINT;
 
 		@Override
 		public String getSerializedName() {

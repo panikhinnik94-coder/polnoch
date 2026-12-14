@@ -254,7 +254,10 @@ def draw_tiled(wear_name: str, variant: int) -> np.ndarray:
         for tx in range(4):
             cell = (xs // 4 == tx) & (ys // 4 == ty) & tiles
             shade_mask(image, cell, 248 + rand.below(16))
-            put(image, tx * 4, ty * 4, scale(TILE, 270))  # the glint of the glaze in the corner
+            # The glint of the glaze in the corner; v0.5.1: brighter and two pixels long, so a dim light catches the
+            # tiles before the plaster (the playtest of v0.5.0: «отсветы на кафеле»).
+            put(image, tx * 4, ty * 4, scale(TILE, 286))
+            put(image, tx * 4 + 1, ty * 4 + 1, scale(TILE, 266))
     tint_mask(image, grout, GROUT, 256)
     mottle(image, seed + 1, 262, 246, 60 + 80 * wear, tiles, size=1)
     if wear >= 1:
@@ -917,6 +920,50 @@ def draw_floor_mark(mark: str, variant: int) -> np.ndarray:
             for line in range(y + 1, y + h - 1, 2):
                 rect(image, x + 1, line, x + w - 1, line + 1, (120, 118, 112))
             shade_mask(image, (ys == y + h - 1) & (xs >= x) & (xs < x + w), 210)
+    # v0.5.1 (the playtest of v0.5.0: the ward looked empty): what was dropped when something happened here.
+    elif mark == "linen":
+        # A sheet pulled off a bed, crumpled on the floor: pale, its folds darker.
+        sheet = blob(rand, S, S, rand.between(7, 8), rand.between(7, 8), 7, rand.between(5, 6), 4)
+        tint_mask(image, sheet, (190, 192, 184), 256)
+        image[sheet, 3] = 245
+        folds = value_noise(S, S, 3, seed + 2)
+        shade_mask(image, sheet & (folds > 168), 205)
+        shade_mask(image, sheet & (folds > 200), 180)
+        edge = sheet & ~blob(rand, S, S, 8, 8, 5, 3, 4)
+        shade_mask(image, edge & (ys > 8), 214)
+    elif mark == "pills":
+        # A jar knocked over and the pills rolled out of it.
+        jx, jy = rand.between(2, 9), rand.between(3, 11)
+        rect(image, jx, jy, jx + 4, jy + 2, (120, 74, 30))
+        rect(image, jx, jy, jx + 1, jy + 2, (200, 198, 190))
+        put(image, jx + 2, jy, (164, 108, 52))
+        for _ in range(8 + variant * 3):
+            x, y = rand.between(1, 14), rand.between(1, 14)
+            color = rand.pick([(222, 220, 210), (222, 220, 210), (206, 182, 92)])
+            put(image, x, y, color, 250)
+            if rand.below(3) == 0:
+                put(image, x + 1, y, scale(color, 210), 250)
+    elif mark == "tray":
+        # A kidney dish turned over, the instruments out of it.
+        cx, cy = rand.between(6, 9), rand.between(6, 9)
+        dish = blob(rand, S, S, cx, cy, 5, 3, 2) & ~blob(rand, S, S, cx, cy - 2, 3, 2, 1)
+        tint_mask(image, dish, STEEL, 256)
+        image[dish, 3] = 250
+        shade_mask(image, dish & (ys >= cy + 1), 190)
+        for _ in range(2):
+            x, y = rand.between(1, 10), rand.between(1, 14)
+            for i in range(rand.between(4, 6)):
+                put(image, x + i, y - i // 3, (156, 160, 162), 240)
+        x, y = rand.between(10, 13), rand.between(2, 12)
+        rect(image, x, y, x + 2, y + 2, (216, 214, 206), 240)
+    elif mark == "footprints":
+        # Shoe prints along z (the block state turns them): somebody went this way in a hurry, on wet soles.
+        for x0, y0 in ((4, 1), (9, 9)):
+            sole = (xs >= x0) & (xs <= x0 + 2) & (ys >= y0) & (ys <= y0 + 3)
+            heel = (xs >= x0) & (xs <= x0 + 2) & (ys >= y0 + 5) & (ys <= y0 + 6)
+            tint_mask(image, sole | heel, (48, 44, 38), 256)
+            image[sole | heel, 3] = 120 + variant * 30
+            shade_mask(image, (sole | heel) & (xs == x0 + 1), 230)
     return finish(image)
 
 
@@ -955,11 +1002,36 @@ def draw_wall_mark(mark: str, variant: int) -> np.ndarray:
             x, y = rand.between(2, 12), rand.between(3, 8)
             for i in range(rand.between(4, 7)):
                 put(image, x + (i // 4), y + i, (40, 36, 32), 200)
+    # v0.5.1: the traces of what happened here (no naturalism: grey, smudged).
+    elif mark == "tally":
+        # Days counted in the plaster: groups of four strokes crossed by a fifth.
+        for row, y0 in enumerate((2, 9)):
+            groups = 1 if row == 1 and variant == 0 else 2
+            for g in range(groups):
+                x0 = 1 + g * 8
+                for i in range(4):
+                    for y in range(y0, y0 + 5):
+                        put(image, x0 + i * 2, y, (52, 48, 44), 200)
+                for i in range(8):
+                    put(image, x0 - 1 + i, y0 + 4 - i * 4 // 7, (40, 36, 32), 220)
+    elif mark == "handprint":
+        # A hand that slid down the wall, smudged grey.
+        cx, cy = rand.between(6, 9), rand.between(5, 7)
+        palm = blob(rand, S, S, cx, cy + 2, 2, 2, 2)
+        fingers = np.zeros((S, S), dtype=bool)
+        for i, dx in enumerate((-2, -1, 0, 1)):
+            fingers |= (xs == cx + dx) & (ys >= cy - 3 + (1 if i in (0, 3) else 0)) & (ys <= cy)
+        fingers |= (xs == cx + 3) & (ys >= cy + 1) & (ys <= cy + 2)
+        smear = (xs >= cx - 1) & (xs <= cx + 1) & (ys > cy + 3) & (ys <= cy + 9)
+        tint_mask(image, palm | fingers, (46, 44, 42), 256)
+        image[palm | fingers, 3] = 170
+        tint_mask(image, smear, (46, 44, 42), 256)
+        image[smear, 3] = np.clip(150 - (ys[smear] - cy - 3) * 18, 30, 150)
     return finish(image)
 
 
-FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers")
-WALL_MARKS = ("drip", "crack", "damp", "soot", "scratches")
+FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers", "linen", "pills", "tray", "footprints")
+WALL_MARKS = ("drip", "crack", "damp", "soot", "scratches", "tally", "handprint")
 for _v in range(2):
     for _mark in FLOOR_MARKS:
         add(f"floor_mark_{_mark}_{_v}", "marks", lambda m=_mark, v=_v: draw_floor_mark(m, v))

@@ -24,9 +24,12 @@ import dev.polnoch.trial.Atmosphere;
  * @param tint       colour the picture is graded towards
  * @param saturation colour of the picture (1 — as drawn)
  * @param flicker    share of faulty lamps that flicker
+ * @param floor      v0.5.1: the share of its light the darkest keeps ({@code Atmosphere.Sight})
+ * @param glints     v0.5.1: how much of a light spills over the dark around it
+ * @param edges      v0.5.1: how much the eye picks out the edges of what is dim
  */
 public record AtmospherePayload(int fogColor, float fogStart, float fogEnd, int skyColor, int lightTint, int ambient, float darkness, int tint,
-		float saturation, float flicker) implements CustomPacketPayload {
+		float saturation, float flicker, float floor, float glints, float edges) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<AtmospherePayload> TYPE = new CustomPacketPayload.Type<>(Polnoch.id("atmosphere"));
 	public static final StreamCodec<ByteBuf, AtmospherePayload> STREAM_CODEC = StreamCodec.of(AtmospherePayload::write, AtmospherePayload::read);
 
@@ -34,7 +37,8 @@ public record AtmospherePayload(int fogColor, float fogStart, float fogEnd, int 
 	public static AtmospherePayload of(Atmosphere atmosphere) {
 		return new AtmospherePayload(atmosphere.fogColor(), (float) atmosphere.fogStart(), (float) atmosphere.fogEnd(), atmosphere.skyColor().orElse(-1),
 				atmosphere.lightTint().orElse(-1), atmosphere.ambient().orElse(-1), (float) atmosphere.darkness(), atmosphere.tint(),
-				(float) atmosphere.saturation(), (float) atmosphere.flicker());
+				(float) atmosphere.saturation(), (float) atmosphere.flicker(), (float) atmosphere.sight().floor(), (float) atmosphere.sight().glints(),
+				(float) atmosphere.sight().edges());
 	}
 
 	private static void write(ByteBuf buf, AtmospherePayload payload) {
@@ -48,12 +52,16 @@ public record AtmospherePayload(int fogColor, float fogStart, float fogEnd, int 
 		ByteBufCodecs.INT.encode(buf, payload.tint);
 		ByteBufCodecs.FLOAT.encode(buf, payload.saturation);
 		ByteBufCodecs.FLOAT.encode(buf, payload.flicker);
+		ByteBufCodecs.FLOAT.encode(buf, payload.floor);
+		ByteBufCodecs.FLOAT.encode(buf, payload.glints);
+		ByteBufCodecs.FLOAT.encode(buf, payload.edges);
 	}
 
 	private static AtmospherePayload read(ByteBuf buf) {
 		return new AtmospherePayload(ByteBufCodecs.INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
 				ByteBufCodecs.INT.decode(buf), ByteBufCodecs.INT.decode(buf), ByteBufCodecs.INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
-				ByteBufCodecs.INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf));
+				ByteBufCodecs.INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
+				ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf));
 	}
 
 	@Override

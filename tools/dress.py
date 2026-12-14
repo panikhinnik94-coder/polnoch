@@ -16,7 +16,12 @@ the map's id):
 * details — windows painted over or boarded up in the outer walls, radiators under them, pipes, grilles, switches by
   the doors, a clock stopped at midnight, signs with the names of rooms, posters of the Institute;
 * marks — dirt by the doors, drag marks towards the morgue, papers in the offices, damp in the wet rooms, rust running
-  down the walls, cracks.
+  down the walls, cracks;
+* clutter and incidents (v0.5.1, the playtest of v0.5.0: «палата выглядит пустой») — what lies about a room by its kind
+  (sheets pulled off the beds, pills, kidney dishes, papers, prints of shoes), as dense as its CLUTTER line says, and
+  in a room that has a kind of incident, one to three places where something happened: the thing dropped there, what
+  rolled out of it, the prints going from it to the nearest door and a hand that slid down the wall by that door. No
+  naturalism: grey, smudged, things — never blood.
 
 Nothing here changes how the map plays: what it adds stops nobody (marks, plates, panels, lamps under the ceiling),
 except radiators, which stand only where nothing of the plan is (no spawn, route, search point, door front or hiding
@@ -203,6 +208,49 @@ CLADDING = {"tile": "tile", "tile_low": "tile", "plaster": "plaster", "concrete"
 
 # Purposes of the dice.
 WEAR, FLOOR_WEAR, HOLE, PANEL_WEAR, WINDOW, BOARDED, RADIATOR, SWITCH, DIRT, STAIN, PAPER, DAMP, DRIP, CRACK, DEBRIS, POSTER, CLAD = range(17)
+LITTER, INCIDENT, PRINTS, HAND, TALLY = range(17, 22)
+
+# v0.5.1: what lies about a room besides dirt and stains (floor marks), the share of its free floor they cover, and the
+# kind of what happened in it (None: nothing did): the place is next to a bed ("bed"), a table or a desk ("table"), a
+# medicine cabinet ("cabinet") or anywhere in the room ("any"). By the room's name, first match wins.
+CLUTTER: list[tuple[str, tuple[str, ...], float, str | None]] = [
+    ("ward*", ("linen", "pills", "papers"), 0.07, "bed"),
+    ("icu", ("linen", "pills", "tray"), 0.07, "bed"),
+    ("isolation", ("linen", "pills"), 0.06, "bed"),
+    ("preop", ("linen", "tray"), 0.05, "bed"),
+    ("procedure", ("tray", "pills"), 0.06, "table"),
+    ("dressing", ("tray", "linen"), 0.06, "table"),
+    ("operating*", ("tray", "linen"), 0.06, "table"),
+    ("autopsy", ("tray", "linen"), 0.05, "table"),
+    ("morgue", ("linen", "footprints"), 0.04, "any"),
+    ("morgue_*", ("papers", "footprints"), 0.03, "any"),
+    ("exam*", ("papers", "pills"), 0.04, "table"),
+    ("nurse*", ("papers", "pills"), 0.05, "table"),
+    ("duty*", ("papers",), 0.04, "table"),
+    ("doctors", ("papers", "pills"), 0.04, "table"),
+    ("surgeons", ("papers", "tray"), 0.04, "table"),
+    ("head_office", ("papers",), 0.04, "table"),
+    ("pharmacy*", ("pills", "papers"), 0.07, "cabinet"),
+    ("drug_store", ("pills",), 0.07, "cabinet"),
+    ("laboratory", ("tray", "papers"), 0.04, "table"),
+    ("lab", ("tray", "papers"), 0.04, "table"),
+    ("lab_*", ("papers",), 0.03, None),
+    ("canteen*", ("tray", "papers"), 0.04, "table"),
+    ("linen*", ("linen",), 0.08, None),
+    ("laundry", ("linen",), 0.06, None),
+    ("archive", ("papers",), 0.05, "any"),
+    ("registry", ("papers",), 0.04, "table"),
+    ("office*", ("papers",), 0.03, "table"),
+    ("security", ("papers", "footprints"), 0.03, "table"),
+    ("corridor_morgue", ("footprints", "linen"), 0.03, None),
+    ("corridor*", ("footprints", "papers", "linen"), 0.02, None),
+    ("hall", ("papers", "footprints"), 0.03, None),
+    ("reception", ("papers", "footprints"), 0.03, None),
+]
+# Next to these blocks of the plan an incident of the kind happens.
+INCIDENT_NEAR = {"bed": ("cot",), "table": ("table", "desk", "furniture"), "cabinet": ("medicine_cabinet",), "any": ()}
+# What is dropped at the place of an incident, and what rolls out round it.
+INCIDENT_MARKS = {"bed": ("linen", "pills"), "table": ("tray", "pills"), "cabinet": ("pills", "pills"), "any": ("papers", "linen")}
 
 
 @dataclass
@@ -766,6 +814,126 @@ def marks(ctx: Context) -> None:
                     plan.cells[pos] = state("wall_mark", mark=mark, facing=facing)
 
 
+def clutter_of(room: str) -> tuple[tuple[str, ...], float, str | None] | None:
+    for pattern, marks_, share, incident in CLUTTER:
+        if fnmatch.fnmatchcase(room, pattern):
+            return marks_, share, incident
+    return None
+
+
+FACINGS = ("north", "east", "south", "west")
+
+
+def floor_mark(mark: str, facing: str) -> str:
+    return state("floor_mark", mark=mark, facing=facing)
+
+
+def clutter(ctx: Context) -> None:
+    """
+    v0.5.1: what lies about a room by its kind, and where something happened in it (see the docstring of the module).
+    Only on free floor (never a slot, a vent, an object, the cells the plan keeps): marks stop nobody.
+    """
+    plan = ctx.plan
+    doors_of: dict[str, list[tuple[int, int, int]]] = {}
+    for pos, facing in ctx.doors:
+        for cell, room, _ in door_sides(ctx, pos, facing):
+            if room is not None:
+                doors_of.setdefault(room, []).append(cell)
+    for name in sorted(ctx.rect_of):
+        rule = clutter_of(name)
+        if rule is None:
+            continue
+        kinds, share, incident = rule
+        base, x1, z1, x2, z2 = ctx.rect_of[name]
+        floor_y = base + 1
+        cells = [(x, floor_y, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)]
+        for cell in cells:
+            if ctx.free(cell) and ctx.dice.chance(LITTER, *cell, share):
+                mark = kinds[ctx.dice.roll(LITTER + 100, *cell) % len(kinds)]
+                plan.cells[cell] = floor_mark(mark, FACINGS[ctx.dice.roll(LITTER + 200, *cell) % 4])
+        if incident is not None:
+            incidents(ctx, name, cells, incident, doors_of.get(name, []))
+
+
+def incidents(ctx: Context, name: str, cells: list, kind_: str, doors: list) -> None:
+    """One to three places of a room where something happened: the thing dropped, what rolled out round it, the prints
+    to the nearest door of the room and a hand that slid down the wall by that door."""
+    plan = ctx.plan
+    near = INCIDENT_NEAR[kind_]
+    places = []
+    for cell in cells:
+        if not ctx.free(cell):
+            continue
+        x, y, z = cell
+        if near and not any(split(plan.get(x + dx, y, z + dz))[1] in near for dx, dz in DIRS.values()):
+            continue
+        places.append(cell)
+    if not places:
+        return
+    count = min(3, 1 + len(cells) // 90)
+    chosen = []
+    for i in range(count):
+        if not ctx.dice.chance(INCIDENT + 20 + i, *cells[0], 0.8 if i == 0 else 0.5):
+            continue
+        place = places[ctx.dice.roll(INCIDENT + 30 + i, *cells[0]) % len(places)]
+        if any(abs(place[0] - other[0]) + abs(place[2] - other[2]) < 5 for other in chosen):
+            continue
+        chosen.append(place)
+    dropped, rolled = INCIDENT_MARKS[kind_]
+    for place in chosen:
+        x, y, z = place
+        plan.cells[place] = floor_mark(dropped, FACINGS[ctx.dice.roll(INCIDENT + 10, *place) % 4])
+        for dx, dz in list(DIRS.values()):
+            around = (x + dx, y, z + dz)
+            if ctx.free(around) and ctx.dice.chance(INCIDENT + 11, *around, 0.45):
+                plan.cells[around] = floor_mark(rolled, FACINGS[ctx.dice.roll(INCIDENT + 12, *around) % 4])
+        if doors:
+            door = min(doors, key=lambda d: abs(d[0] - x) + abs(d[2] - z))
+            prints(ctx, place, door)
+            hand(ctx, name, door)
+
+
+def prints(ctx: Context, start: tuple[int, int, int], door: tuple[int, int, int]) -> None:
+    """Shoe prints from a place towards a door, every other cell, along x first and then along z."""
+    x, y, z = start
+    path = []
+    while (x, z) != (door[0], door[2]):
+        if x != door[0]:
+            x += 1 if door[0] > x else -1
+            facing = "east" if door[0] > start[0] else "west"
+        else:
+            z += 1 if door[2] > z else -1
+            facing = "south" if door[2] > start[2] else "north"
+        path.append(((x, y, z), facing))
+    for i, (cell, facing) in enumerate(path[:-1]):
+        if i % 2 == 1 and ctx.free(cell) and ctx.dice.chance(PRINTS, *cell, 0.8):
+            ctx.plan.cells[cell] = floor_mark("footprints", facing)
+
+
+def hand(ctx: Context, name: str, door: tuple[int, int, int]) -> None:
+    """A hand that slid down the wall beside the door, inside the room (on a wall with no cladding)."""
+    for height in (2, 1):
+        for pos, side in wall_cells(ctx, name, door[1] + height - 1):
+            if abs(pos[0] - door[0]) + abs(pos[2] - door[2]) == 1 and ctx.free(pos) and ctx.dice.chance(HAND, *pos, 0.7):
+                ctx.plan.cells[pos] = state("wall_mark", mark="handprint", facing=OPPOSITE[side])
+                return
+
+
+def tallies(ctx: Context) -> None:
+    """v0.5.1: days counted in the plaster over the beds of the wards and the isolation rooms."""
+    plan = ctx.plan
+    for name in sorted(ctx.rect_of):
+        if not (fnmatch.fnmatchcase(name, "ward*") or name == "isolation"):
+            continue
+        base, _, _, _, _ = ctx.rect_of[name]
+        for pos, side in wall_cells(ctx, name, base + 2):
+            x, y, z = pos
+            if not ctx.free(pos) or split(plan.get(x, y - 1, z))[1] != "cot":
+                continue
+            if ctx.dice.chance(TALLY, *pos, 0.3):
+                plan.cells[pos] = state("wall_mark", mark="tally", facing=OPPOSITE[side])
+
+
 def dress(plan: MapPlan) -> MapPlan:
     """Dresses the plan in place (once) and returns it."""
     if plan.dressed or plan.look is None:
@@ -779,5 +947,7 @@ def dress(plan: MapPlan) -> MapPlan:
     lamps(ctx)
     details(ctx)
     marks(ctx)
+    clutter(ctx)
+    tallies(ctx)
     plan.dressed = True
     return plan
