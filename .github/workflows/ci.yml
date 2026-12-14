@@ -57,10 +57,13 @@ jobs:
       # Stage 23: gen_env_textures.py --check compares the textures of the Institute's own blocks (walls, floors,
       # ceilings, lamps, details, marks, signs, furniture) with what it draws, or with the hand-drawn file in
       # art/overrides; its sample sheet (build/previews/env_textures.png) goes into the log further down.
-      - name: Check generated textures, models, enemies, maps, sounds and lang files
+      # Stage 11: gen_ui.py --check compares the interface's font (the terminal letters), its icons and the film grain
+      # with what it draws; its sheet (build/previews/ui.png) goes into the log further down.
+      - name: Check generated textures, models, enemies, maps, sounds, the interface and lang files
         run: |
           python tools/gen_textures.py --check
           python tools/gen_env_textures.py --check
+          python tools/gen_ui.py --check
           python tools/gen_models.py --check
           python tools/gen_entities.py --check
           python tools/gen_maps.py --check
@@ -271,7 +274,7 @@ jobs:
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 \(0 errors\)"
-          --require "network protocol 18"
+          --require "network protocol 19"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

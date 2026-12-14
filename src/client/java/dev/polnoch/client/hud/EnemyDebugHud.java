@@ -51,7 +51,7 @@ public final class EnemyDebugHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, EnemyDebugHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(EnemyDebugHud::extract));
 	}
 
 	/** The colour of a state. */

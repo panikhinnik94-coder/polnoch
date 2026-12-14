@@ -25,7 +25,8 @@
 			"dev.polnoch.test.NightlyGameTests",
 			"dev.polnoch.test.MenagerieGameTests",
 			"dev.polnoch.test.EnemyModelGameTests",
-			"dev.polnoch.test.SoundGameTests"
+			"dev.polnoch.test.SoundGameTests",
+			"dev.polnoch.test.InterfaceGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

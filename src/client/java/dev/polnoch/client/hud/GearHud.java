@@ -19,6 +19,7 @@ import dev.polnoch.client.fx.Clouding;
 import dev.polnoch.client.fx.FxSettings;
 import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.client.gear.ClientGear;
+import dev.polnoch.client.ui.Ui;
 import dev.polnoch.gear.GearState;
 import dev.polnoch.gear.Kit;
 import dev.polnoch.gear.Lockpicking;
@@ -32,10 +33,8 @@ import dev.polnoch.net.LockpickPayload;
  * <ul>
  *     <li><b>night vision</b>: since stage 9 a post effect ({@code polnoch:night_vision}); the HUD says the battery is
  *     going, and draws the old green filter with scan lines and dark edges only when the post effects fall back;</li>
- *     <li><b>the gear panel</b>, bottom left: the device and its battery, the module with its charges and cooldown,
- *     the clouding;</li>
- *     <li><b>the round inventory</b>: a colour mark over each hotbar slot — the hand, the consumable slots, the key
- *     items;</li>
+ *     <li>the device, the module and the clouding are on the panel «СОСТОЯНИЕ» ({@link StatusHud}) and the round
+ *     inventory is the kit ({@link KitHud}) since stage 11;</li>
  *     <li><b>applying a consumable</b>: a ring around the crosshair fills as the hands work;</li>
  *     <li><b>the lock pick's game</b>: the lock with the pin's zone and the running marker, the pins and the misses;</li>
  *     <li><b>«Эхо»</b>: frames around enemies and marks on things and traps, seen through walls.</li>
@@ -44,30 +43,17 @@ import dev.polnoch.net.LockpickPayload;
 public final class GearHud {
 	public static final Identifier ID = Polnoch.id("gear_hud");
 	public static final Identifier NIGHT_VISION_ID = Polnoch.id("night_vision");
-	/** Width of the gear panel, bottom left. */
-	private static final int PANEL_WIDTH = 100;
 
-	private static final int BACK = 0xC0101010;
-	private static final int BORDER = 0xFF3A3A3A;
-	private static final int TEXT = 0xFFE6E6E6;
-	private static final int MUTED = 0xFFA0A0A0;
-	private static final int GOOD = 0xFF7FD67F;
-	private static final int WARN = 0xFFE8C547;
-	private static final int BAD = 0xFFE0533D;
-	private static final int HAND = 0xFF8A8F94;
-	private static final int CONSUMABLE = 0xFFE8A13D;
-	private static final int CLOSED = 0xFF303030;
-	private static final int KEY = 0xFF5E9BE8;
-	private static final int ECHO_ENEMY = 0xFFFF4A3D;
-	private static final int ECHO_THING = 0xFF5ED1E8;
-	private static final int ECHO_TRAP = 0xFFF2C94C;
+	private static final int ECHO_ENEMY = Ui.RED;
+	private static final int ECHO_THING = Ui.CYAN;
+	private static final int ECHO_TRAP = Ui.AMBER;
 
 	private GearHud() {
 	}
 
 	public static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, NIGHT_VISION_ID, GearHud::nightVision);
-		HudElementRegistry.addLast(ID, GearHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(GearHud::extract));
 	}
 
 	// --- Night vision ------------------------------------------------------------------------------------
@@ -94,8 +80,8 @@ public final class GearHud {
 		if (ScreenEffects.drawing()) {
 			// Stage 9: the device is a post effect (polnoch:night_vision); the HUD only says the battery is going.
 			if (state.flicker()) {
-				graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24,
-						calm || (tick / 10) % 2 == 0 ? BAD : 0xFF7A2A2A);
+				Ui.centered(graphics, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 30,
+						calm || (tick / 10) % 2 == 0 ? Ui.RED : Ui.RED_DIM);
 			}
 
 			return;
@@ -104,7 +90,7 @@ public final class GearHud {
 		if (state.flicker() && !calm && dropout(tick)) {
 			// The image drops out for a moment: the battery is nearly flat.
 			graphics.fill(0, 0, width, height, 0xD0020802);
-			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24, BAD);
+			Ui.centered(graphics, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 30, Ui.RED);
 			return;
 		}
 
@@ -131,8 +117,8 @@ public final class GearHud {
 		if (state.flicker()) {
 			// Always there while the battery is low, blinking between bright and dim.
 			// Above the crosshair: the top of the screen belongs to the trial's panel.
-			graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 24,
-					calm || (tick / 10) % 2 == 0 ? BAD : 0xFF7A2A2A);
+			Ui.centered(graphics, Component.translatable("hud.polnoch.night_vision.low"), width / 2, height / 2 - 30,
+					calm || (tick / 10) % 2 == 0 ? Ui.RED : Ui.RED_DIM);
 		}
 	}
 
@@ -153,75 +139,9 @@ public final class GearHud {
 		}
 
 		float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
-		GearState state = ClientGear.state(player);
 		echo(graphics, minecraft, partialTick);
-		slots(graphics, state);
-		panel(graphics, minecraft, state);
 		using(graphics, minecraft, player);
 		lockpick(graphics, minecraft, partialTick);
-	}
-
-	/** Colour marks over the hotbar slots: the hand, the consumable slots (open and closed), the key items. */
-	private static void slots(GuiGraphicsExtractor graphics, GearState state) {
-		int left = graphics.guiWidth() / 2 - 91;
-		int top = graphics.guiHeight() - 24;
-		int last = Kit.lastConsumable(state.slots());
-
-		for (int slot = 0; slot < 9; slot++) {
-			int color = slot == Kit.HAND ? HAND : slot <= Kit.LAST_CONSUMABLE ? slot <= last ? CONSUMABLE : CLOSED : KEY;
-			int x = left + 2 + slot * 20;
-			graphics.fill(x, top, x + 18, top + 2, color);
-		}
-	}
-
-	/** Bottom left: the device and its battery, the module and its charges, the clouding. */
-	private static void panel(GuiGraphicsExtractor graphics, Minecraft minecraft, GearState state) {
-		// Narrow enough to stay left of the hotbar (it starts 91 px left of the middle; 427 px is the narrowest GUI).
-		Font font = minecraft.font;
-		int x = 6;
-		int right = x + PANEL_WIDTH;
-		int lines = state.clouded() > 0 ? 3 : 2;
-		int y = graphics.guiHeight() - 8 - lines * 13;
-		graphics.fill(x - 3, y - 3, right + 3, y + lines * 13, BACK);
-		graphics.outline(x - 3, y - 3, PANEL_WIDTH + 6, lines * 13 + 3, BORDER);
-
-		// The night vision device: [N] ПНВ, the percent on the right, the battery as a thin bar under them.
-		int battery = Math.clamp(state.battery(), 0, 100);
-		int color = battery > 30 ? GOOD : battery > 10 ? WARN : BAD;
-		Component key = ClientGear.nightVisionKey().getTranslatedKeyMessage();
-		graphics.text(font, Component.translatable(state.nightVision() ? "hud.polnoch.night_vision.on" : "hud.polnoch.night_vision.off", key), x, y,
-				state.nightVision() ? GOOD : MUTED, true);
-		Component percent = Component.literal(battery + "%");
-		graphics.text(font, percent, right - font.width(percent), y, color, true);
-		graphics.fill(x, y + 9, right, y + 10, CLOSED);
-		graphics.fill(x, y + 9, x + Math.round(PANEL_WIDTH * battery / 100.0F), y + 10, color);
-
-		// The module: its name and key, a box per charge on the right, the cooldown of the next one as a bar under them.
-		int my = y + 13;
-
-		if (state.hasModule()) {
-			Identifier id = Identifier.tryParse(state.module());
-			Component name = id == null ? Component.literal(state.module()) : Component.translatable("module." + id.getNamespace() + "." + id.getPath());
-			graphics.text(font, Component.translatable("hud.polnoch.module", name, ClientGear.moduleKey().getTranslatedKeyMessage()), x, my,
-					state.charges() > 0 ? TEXT : MUTED, true);
-
-			for (int i = 0; i < state.maxCharges(); i++) {
-				int cx = right - 5 - i * 7;
-				graphics.fill(cx, my + 1, cx + 5, my + 6, i < state.charges() ? GOOD : CLOSED);
-			}
-
-			if (state.cooldown() > 0 && state.cooldownTotal() > 0) {
-				float done = 1.0F - state.cooldown() / (float) state.cooldownTotal();
-				graphics.fill(x, my + 9, right, my + 10, CLOSED);
-				graphics.fill(x, my + 9, x + Math.round(PANEL_WIDTH * Math.clamp(done, 0.0F, 1.0F)), my + 10, WARN);
-			}
-		} else {
-			graphics.text(font, Component.translatable("hud.polnoch.module.none"), x, my, MUTED, true);
-		}
-
-		if (state.clouded() > 0) {
-			graphics.text(font, Component.translatable("hud.polnoch.clouded", (state.clouded() + 19) / 20), x, my + 13, 0xFFC08AE8, true);
-		}
 	}
 
 	/** A consumable being applied: the ring fills as the hands work. */
@@ -241,9 +161,8 @@ public final class GearHud {
 		float fraction = Math.clamp(player.getTicksUsingItem() / (float) duration, 0.0F, 1.0F);
 		int cx = graphics.guiWidth() / 2;
 		int cy = graphics.guiHeight() / 2;
-		InteractionHud.ring(graphics, cx, cy, fraction);
-		graphics.centeredText(minecraft.font, Component.translatable("hud.polnoch.applying." + item.effect().id(), stack.getHoverName()), cx, cy + 16,
-				WARN);
+		InteractionHud.ring(graphics, cx, cy, fraction, Ui.CYAN);
+		Ui.hint(graphics, Component.translatable("hud.polnoch.applying." + item.effect().id(), stack.getHoverName()), cx, cy + 18, Ui.CYAN);
 	}
 
 	/** The lock pick's game: the lock, the zone of the pin, the marker, the pins and the misses. */
@@ -256,44 +175,47 @@ public final class GearHud {
 			return;
 		}
 
-		Font font = minecraft.font;
 		int cx = graphics.guiWidth() / 2;
 		// Under the crosshair, where the interaction hints are (InteractionHud hides them during the game), and above the
 		// line of the game's overlay messages.
-		int top = graphics.guiHeight() / 2 + 22;
-		// Wide enough for the hint of the keys under the lock (the Russian one is the longest) and for the title line.
-		int width = Math.max(176, font.width(Component.translatable("hud.polnoch.lockpick.hint")) - 6);
+		int top = graphics.guiHeight() / 2 + 24;
+		// Wide enough for the hint of the keys under the lock and for the title line with the misses, as far as the middle
+		// of the screen has room between the panels of the edges.
+		Component title = Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins());
+		Component misses = Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes());
+		int wanted = Math.max(176, Math.max(Ui.width(Component.translatable("hud.polnoch.lockpick.hint")) - 6, Ui.width(title) + Ui.width(misses) + 12));
+		int width = Math.min(wanted, Math.max(140, HudLayout.centerRoom(graphics.guiWidth(), top - 15, top + 25) - 12));
 		int left = cx - width / 2;
-		int flash = since < 8 ? game.result() == Lockpicking.Result.PIN.ordinal() || game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD
-				: game.result() == Lockpicking.Result.MISS.ordinal() || game.result() == Lockpicking.Result.BROKEN.ordinal() ? BAD : BORDER : BORDER;
-		graphics.fill(left - 6, top - 14, left + width + 6, top + 23, BACK);
-		graphics.outline(left - 6, top - 14, width + 12, 37, flash);
+		boolean good = game.result() == Lockpicking.Result.PIN.ordinal() || game.result() == Lockpicking.Result.OPEN.ordinal();
+		boolean bad = game.result() == Lockpicking.Result.MISS.ordinal() || game.result() == Lockpicking.Result.BROKEN.ordinal();
+		int flash = since < 8 ? good ? Ui.GREEN : bad ? Ui.RED : Ui.CORNER : Ui.CORNER;
+		Ui.panel(graphics, left - 6, top - 15, width + 12, 40, Ui.GLASS, flash);
 
 		if (ended) {
 			String key = game.result() == Lockpicking.Result.OPEN.ordinal() ? "hud.polnoch.lockpick.open" : "hud.polnoch.lockpick.broken";
-			graphics.centeredText(font, Component.translatable(key), cx, top + 1, game.result() == Lockpicking.Result.OPEN.ordinal() ? GOOD : BAD);
+			Ui.centered(graphics, Component.translatable(key), cx, top + 1, game.result() == Lockpicking.Result.OPEN.ordinal() ? Ui.GREEN : Ui.RED);
 			return;
 		}
 
 		// The pin on the left, the misses on the right.
-		graphics.text(font, Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), left, top - 11, TEXT, true);
-		Component misses = Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes());
-		graphics.text(font, misses, left + width - font.width(misses), top - 11, game.mistakes() > 0 ? BAD : MUTED, true);
+		Ui.right(graphics, misses, left + width, top - 11, game.mistakes() > 0 ? Ui.RED : Ui.DIM);
+		Ui.text(graphics, Ui.fit(title, width - Ui.width(misses) - 8), left, top - 11, Ui.INK);
 		// The lock, the zone of the current pin, the marker; lifted pins as notches along the bottom of the lock.
-		graphics.fill(left - 1, top - 1, left + width + 1, top + 11, BORDER);
-		graphics.fill(left, top, left + width, top + 10, 0xFF181818);
+		graphics.fill(left - 1, top - 1, left + width + 1, top + 11, Ui.BEZEL);
+		graphics.fill(left, top, left + width, top + 10, 0xFF0B110D);
+		Ui.scanlines(graphics, left, top, width, 10, 0x30);
 		int zoneLeft = left + Math.round((game.center() - game.width() / 2) * width);
 		int zoneRight = left + Math.round((game.center() + game.width() / 2) * width);
-		graphics.fill(zoneLeft, top, zoneRight, top + 10, 0xFF2F7A3A);
+		graphics.fill(zoneLeft, top, zoneRight, top + 10, Ui.withAlpha(Ui.GREEN, 0.45F));
 
 		for (int i = 0; i < game.pins(); i++) {
 			int px = left + 2 + i * 7;
-			graphics.fill(px, top + 7, px + 5, top + 9, i < game.pin() ? GOOD : i == game.pin() ? WARN : CLOSED);
+			graphics.fill(px, top + 7, px + 5, top + 9, i < game.pin() ? Ui.GREEN : i == game.pin() ? Ui.AMBER : Ui.FAINT);
 		}
 
 		int marker = left + Math.round(ClientGear.marker(partialTick) * width);
-		graphics.fill(marker - 1, top - 3, marker + 1, top + 13, 0xFFFFFFFF);
-		graphics.centeredText(font, Component.translatable("hud.polnoch.lockpick.hint"), cx, top + 13, MUTED);
+		graphics.fill(marker - 1, top - 3, marker + 1, top + 13, 0xFFFFF1C4);
+		Ui.hint(graphics, Component.translatable("hud.polnoch.lockpick.hint"), cx, top + 14, Ui.DIM);
 	}
 
 	/** «Эхо»: a frame around each enemy, a mark on each thing and trap — through the walls. */
@@ -314,7 +236,7 @@ public final class GearHud {
 			if (echo.kind() == EchoPayload.ENEMY) {
 				graphics.outline(rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1], color);
 				graphics.outline(rect[0] + 1, rect[1] + 1, rect[2] - rect[0] - 2, rect[3] - rect[1] - 2, color);
-				graphics.centeredText(minecraft.font, Component.literal("!"), (rect[0] + rect[2]) / 2, rect[1] - 10, color);
+				Ui.icon(graphics, "eye", (rect[0] + rect[2]) / 2 - 4, rect[1] - 11, color);
 			} else {
 				int x = (rect[0] + rect[2]) / 2;
 				int y = (rect[1] + rect[3]) / 2;

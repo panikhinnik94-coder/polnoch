@@ -29,6 +29,7 @@ import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteWing;
+import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.trial.Rating;
@@ -160,8 +161,28 @@ public class BotGameTests {
 							"the record lies in the archive");
 					helper.assertTrue(round.isTaskDone("keycard"), "the way to it was opened with the key card");
 				})
-				.then("everyone is out", () -> round.outcome() != RoundOutcome.NONE, () ->
-						helper.assertValueEqual(round.outcome(), RoundOutcome.SUCCESS, "the round is won"))
+				.then("everyone is out", () -> round.outcome() != RoundOutcome.NONE, () -> {
+					helper.assertValueEqual(round.outcome(), RoundOutcome.SUCCESS, "the round is won");
+					// Stage 11: the 2D replay of the results screen — every bot's path, the tasks and the stages where they
+					// were done, the way out, a best moment, every bot's numbers.
+					ReplayPayload replay = InterfaceGameTests.replay(helper, round, players, players.getLast());
+					helper.assertTrue(replay.marks().stream().filter(mark -> mark.kind() == ReplayPayload.TASK).count() >= 3,
+							"the tasks are marked: " + replay.marks());
+					helper.assertTrue(replay.marks().stream().anyMatch(mark -> mark.kind() == ReplayPayload.STAGE), "the stages are marked");
+					helper.assertTrue(replay.marks().stream().anyMatch(mark -> mark.kind() == ReplayPayload.ESCAPED), "the way out is marked");
+					helper.assertTrue(replay.moment().isPresent(), "a round with tasks and an exit has a best moment");
+					helper.assertTrue(replay.moment().get().key().startsWith("screen.polnoch.results.moment."), "the moment's text: " + replay.moment());
+					int tasks = replay.tracks().stream().filter(track -> track.kind() == ReplayPayload.PLAYER)
+							.mapToInt(track -> track.stat(ReplayPayload.Track.STAT_TASKS)).sum();
+					helper.assertTrue(tasks >= 1, "the players' numbers count their tasks: " + tasks);
+
+					for (ReplayPayload.Track track : replay.tracks()) {
+						if (track.kind() == ReplayPayload.PLAYER) {
+							helper.assertTrue(track.stat(ReplayPayload.Track.STAT_DISTANCE) > 20, track.name() + " walked: "
+									+ track.stat(ReplayPayload.Track.STAT_DISTANCE));
+						}
+					}
+				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
 					TrialResults results = round.results().orElseThrow(() -> helper.assertionException("no results"));
 					helper.assertValueEqual(results.stagesDone(), course.stages(), "stages done");

@@ -16,7 +16,9 @@ import dev.polnoch.Polnoch;
  *
  * <p>The engine checks OpenAL's error flag after its own calls and logs what it finds, so every call here ends by
  * reading the flag: an error of ours never shows up as an error of the game. After a few errors the effects switch
- * themselves off for the session (a driver without EFX): the sound plays on without them.
+ * themselves off (a driver without EFX) until the engine makes a new context: the sound plays on without them. A source
+ * the engine has already let go of is skipped, not counted (stage 11: a reload of the resources — another language —
+ * restarts the engine while sounds are still being set up).
  */
 final class Efx {
 	/** Errors after which the effects give up. */
@@ -94,7 +96,9 @@ final class Efx {
 	 * @param reverb   the room the listener stands in
 	 */
 	static void apply(int source, float gain, float gainHf, float send, float sendHf, Reverb reverb) {
-		if (!ensure()) {
+		// A source the engine has let go of (a reload of the resources restarts it, a sound stops) is no fault of the
+		// effects: its errors would switch them off for the session.
+		if (!ensure() || !AL10.alIsSource(source)) {
 			return;
 		}
 
@@ -160,10 +164,12 @@ final class Efx {
 			return ready;
 		}
 
-		// A new context: whatever was made in the old one died with it.
+		// A new context: whatever was made in the old one died with it, its errors too (a reload of the resources, another
+		// output device).
 		context = current;
 		ready = false;
 		applied = null;
+		errors = 0;
 
 		if (errors >= MAX_ERRORS) {
 			return false;

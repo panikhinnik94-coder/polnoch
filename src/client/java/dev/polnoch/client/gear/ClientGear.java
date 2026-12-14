@@ -189,7 +189,8 @@ public final class ClientGear {
 
 		if (inPlay(player)) {
 			while (client.options.keyInventory.consumeClick()) {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.polnoch.gear.inventory_closed"));
+				// Stage 11: the line above the kit, not the vanilla action bar.
+				dev.polnoch.client.ui.Notices.actionBar(net.minecraft.network.chat.Component.translatable("message.polnoch.gear.inventory_closed"));
 			}
 
 			int drops = 0;

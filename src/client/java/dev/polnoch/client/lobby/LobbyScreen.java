@@ -2,53 +2,59 @@ package dev.polnoch.client.lobby;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 
-import dev.polnoch.client.fx.FxSettingsScreen;
-import dev.polnoch.client.sound.SoundSettingsScreen;
+import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.ui.CrtButton;
+import dev.polnoch.client.ui.CrtScreen;
+import dev.polnoch.client.ui.InterfaceSettingsScreen;
+import dev.polnoch.client.ui.Ui;
 import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LobbyStatePayload;
 
 /**
- * The lobby of trials (stage 6, simple; the hub's terminal comes at stage 13). Outside a room: the trials to make a room
- * for and the rooms that gather players. In a room: who is in it, what they take and whether they are ready, the
- * briefing, and the buttons — gear, ready, start (the host), leave. The screen asks the server for the lobby about
- * once a second and is rebuilt when it changes; it closes by itself when the host starts the round.
+ * The lobby of trials (stage 6; the control room's terminal of distribution since stage 11 — the hub's comes at stage
+ * 13). Outside a room: the trials to make a room for, with how many play them, and the rooms that gather players;
+ * the desk of the settings, and the results of the last round when there are any. In a room: «ГРУППА» — who is in it,
+ * a lamp each for ready or still choosing, the host's star, what each one takes; the difficulty under it (the host
+ * switches it, everybody reads what it changes); «БРИФИНГ» — what the trial is about; and the keys — gear, ready,
+ * start (the host), leave. The screen asks the server for the lobby about once a second and is rebuilt when it changes;
+ * it closes by itself when the host starts the round.
  */
-public final class LobbyScreen extends Screen {
-	private static final int TEXT = 0xFFE6E6E6;
-	private static final int MUTED = 0xFFA0A0A0;
-	private static final int ACCENT = 0xFFFF5A4E;
-	private static final int READY = 0xFF7FD67F;
-	private static final int WARN = 0xFFF2C94C;
-	private static final int PANEL = 0xA0101010;
-	private static final int PANEL_EDGE = 0xFFB3261E;
-	private static final int TOP = 40;
+public final class LobbyScreen extends CrtScreen {
 	private static final int ROW = 22;
 	private static final int REFRESH_TICKS = 20;
 	/** Rows of trials or rooms that fit on the smallest screen. */
 	private static final int MAX_ROWS = 6;
-	/** Room for "1–4 чел." to the right of a trial's button. */
-	private static final int PLAYERS_WIDTH = 52;
+	/** Room for "1–4 чел." to the right of a trial's key. */
+	private static final int PLAYERS_WIDTH = 46;
 	/** Sizes of the letters the briefing is tried in, the largest that fits is used. */
-	private static final float[] SCALES = {1.0F, 0.9F, 0.8F, 0.7F, 0.6F};
 	private static final int PARAGRAPH_GAP = 3;
 
 	private int sinceRefresh;
 
 	public LobbyScreen() {
-		super(Component.translatable("screen.polnoch.lobby.title"));
+		super(Component.translatable("screen.polnoch.lobby.title"), null);
 	}
 
-	/** The server sent the lobby again: the buttons are made anew. */
+	/** The server sent the lobby again: the keys are made anew. */
 	void refresh() {
 		rebuildWidgets();
+	}
+
+	@Override
+	protected Component mark() {
+		return Component.translatable("screen.polnoch.lobby.mark");
+	}
+
+	@Override
+	protected Component footer() {
+		return Component.translatable(ClientLobby.state().room().isPresent() ? "screen.polnoch.lobby.footer.room" : "screen.polnoch.lobby.footer.list");
 	}
 
 	@Override
@@ -63,15 +69,19 @@ public final class LobbyScreen extends Screen {
 	}
 
 	private int columnWidth() {
-		return Math.min(200, this.width / 2 - 12);
+		return Math.min(220, (contentWidth() - 12) / 2);
 	}
 
 	private int leftColumn() {
-		return this.width / 2 - 4 - columnWidth();
+		return this.width / 2 - 6 - columnWidth();
 	}
 
 	private int rightColumn() {
-		return this.width / 2 + 4;
+		return this.width / 2 + 6;
+	}
+
+	private int listTop() {
+		return top() + 10;
 	}
 
 	private void initList(LobbyStatePayload state) {
@@ -79,71 +89,95 @@ public final class LobbyScreen extends Screen {
 
 		for (int i = 0; i < Math.min(MAX_ROWS, state.trials().size()); i++) {
 			LobbyStatePayload.Trial trial = state.trials().get(i);
-			// The button bears the trial's name alone; how many play it is written next to it.
-			Button button = addRenderableWidget(Button.builder(Component.translatable(trial.name()),
-							pressed -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, trial.id()))
-					.bounds(leftColumn(), TOP + i * ROW, columnWidth - PLAYERS_WIDTH, 20)
-					.build());
+			// The key bears the trial's name alone; how many play it is written next to it.
+			CrtButton button = addRenderableWidget(CrtButton.of(Component.translatable(trial.name()),
+							pressed -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, trial.id()), leftColumn() + 4, listTop() + 6 + i * ROW,
+							columnWidth - 8 - PLAYERS_WIDTH, 20).icon("trial").wrap());
 			button.active = trial.allowed();
 		}
 
 		for (int i = 0; i < Math.min(MAX_ROWS, state.rooms().size()); i++) {
 			LobbyStatePayload.Room room = state.rooms().get(i);
-			Button button = addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.room", room.round(),
+			CrtButton button = addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.room", room.round(),
 							Component.translatable(room.trial()), room.host(), room.players(), room.maxPlayers()),
-							pressed -> ClientLobby.request(LobbyRequestPayload.Action.JOIN, Integer.toString(room.round())))
-					.bounds(rightColumn(), TOP + i * ROW, columnWidth, 20)
-					.build());
+							pressed -> ClientLobby.request(LobbyRequestPayload.Action.JOIN, Integer.toString(room.round())), rightColumn() + 4,
+							listTop() + 6 + i * ROW, columnWidth - 8, 18).icon("person"));
 			button.active = room.players() < room.maxPlayers();
 		}
 
-		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.close"), pressed -> onClose())
-				.bounds(this.width / 2 - 156, this.height - 28, 100, 20)
-				.build());
-		// Stage 9: the settings of the effects (also by their own key, U).
-		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.effects"), pressed -> this.minecraft.gui.setScreen(new FxSettingsScreen(this)))
-				.bounds(this.width / 2 - 50, this.height - 28, 100, 20)
-				.build());
-		// Stage 10: the settings of the sound (also by their own key, Y).
-		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.sound"), pressed -> this.minecraft.gui.setScreen(new SoundSettingsScreen(this)))
-				.bounds(this.width / 2 + 56, this.height - 28, 100, 20)
-				.build());
+		int y = bottom() - 22;
+		int buttons = ResultsHud.last() != null ? 3 : 2;
+		int width = Math.min(110, (contentWidth() - 8 * (buttons - 1)) / buttons);
+		int x = this.width / 2 - (width * buttons + 8 * (buttons - 1)) / 2;
+		addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.close"), pressed -> onClose(), x, y, width, 18));
+		// Stage 11: the desk of the settings (interface, accessibility, effects, sound); the effects and the sound keep
+		// their own keys too (U, Y).
+		addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.settings"),
+				pressed -> this.minecraft.gui.setScreen(new InterfaceSettingsScreen(this)), x + width + 8, y, width, 18).icon("settings"));
+
+		if (ResultsHud.last() != null) {
+			addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.last_results"), pressed -> ResultsHud.open(this),
+					x + (width + 8) * 2, y, width, 18).icon("replay"));
+		}
 	}
 
 	private static Component players(int min, int max) {
 		return min == max ? Component.literal(Integer.toString(min)) : Component.literal(min + "–" + max);
 	}
 
+	private int roomLeft() {
+		return contentLeft();
+	}
+
+	private int playersWidth() {
+		return Math.min(170, contentWidth() * 2 / 5);
+	}
+
 	private void initRoom(LobbyStatePayload.Inside room) {
-		int gap = 4;
-		int buttonWidth = Math.min(100, (this.width - 16 - gap * 3) / 4);
+		int gap = 6;
+		int buttonWidth = Math.min(100, (contentWidth() - gap * 3) / 4);
 		int x = this.width / 2 - (buttonWidth * 4 + gap * 3) / 2;
-		int y = this.height - 28;
+		int y = bottom() - 20;
 		boolean ready = room.members().stream().filter(LobbyStatePayload.Member::self).anyMatch(LobbyStatePayload.Member::ready);
 
-		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.loadout"), pressed -> openLoadout())
-				.bounds(x, y, buttonWidth, 20)
-				.build());
+		addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.loadout"), pressed -> openLoadout(), x, y, buttonWidth, 18)
+				.icon("module"));
 		// Stage 7: the difficulty of the room, under the players' panel; the host switches it, the others see it.
-		int left = Math.max(8, this.width / 2 - 210);
-		int playersWidth = Math.min(160, (this.width - left * 2) * 2 / 5);
-		Button difficulty = addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.difficulty", Component.translatable(room.difficulty())),
-						pressed -> ClientLobby.request(LobbyRequestPayload.Action.DIFFICULTY, ""))
-				.bounds(left, this.height - 46 - 20, playersWidth, 20)
-				.build());
+		CrtButton difficulty = addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.difficulty",
+						Component.translatable(room.difficulty())), pressed -> ClientLobby.request(LobbyRequestPayload.Action.DIFFICULTY, ""), roomLeft() + 4,
+				difficultyTop(), playersWidth() - 8, 16).accent(Ui.AMBER));
 		difficulty.active = room.host();
-		addRenderableWidget(Button.builder(Component.translatable(ready ? "screen.polnoch.lobby.not_ready" : "screen.polnoch.lobby.ready"),
-						pressed -> ClientLobby.request(LobbyRequestPayload.Action.READY, ""))
-				.bounds(x + (buttonWidth + gap), y, buttonWidth, 20)
-				.build());
-		Button start = addRenderableWidget(Button.builder(Component.translatable(room.host() ? "screen.polnoch.lobby.start" : "screen.polnoch.lobby.start.wait"),
-						pressed -> ClientLobby.request(LobbyRequestPayload.Action.START, ""))
-				.bounds(x + (buttonWidth + gap) * 2, y, buttonWidth, 20)
-				.build());
+		difficultyNote(room).ifPresent(difficulty::tooltip);
+		addRenderableWidget(CrtButton.of(Component.translatable(ready ? "screen.polnoch.lobby.not_ready" : "screen.polnoch.lobby.ready"),
+				pressed -> ClientLobby.request(LobbyRequestPayload.Action.READY, ""), x + (buttonWidth + gap), y, buttonWidth, 18)
+				.accent(Ui.GREEN).selected(() -> ready));
+		CrtButton start = addRenderableWidget(CrtButton.of(Component.translatable(room.host() ? "screen.polnoch.lobby.start" : "screen.polnoch.lobby.start.wait"),
+				pressed -> ClientLobby.request(LobbyRequestPayload.Action.START, ""), x + (buttonWidth + gap) * 2, y, buttonWidth, 18).accent(Ui.RED));
 		start.active = room.host() && room.members().size() >= room.minPlayers();
-		addRenderableWidget(Button.builder(Component.translatable("screen.polnoch.lobby.leave"), pressed -> ClientLobby.request(LobbyRequestPayload.Action.LEAVE, ""))
-				.bounds(x + (buttonWidth + gap) * 3, y, buttonWidth, 20)
-				.build());
+		addRenderableWidget(CrtButton.of(Component.translatable("screen.polnoch.lobby.leave"), pressed -> ClientLobby.request(LobbyRequestPayload.Action.LEAVE, ""),
+				x + (buttonWidth + gap) * 3, y, buttonWidth, 18));
+	}
+
+	/** The top of the panels of a room. */
+	private int roomTop() {
+		return top() + 8;
+	}
+
+	/** The bottom of the panels of a room: above the hint line and the keys. */
+	private int roomBottom() {
+		return bottom() - 36;
+	}
+
+	/**
+	 * The difficulty's key at the bottom of the players' panel, and under it — on a screen tall enough — a note of what it
+	 * changes.
+	 */
+	private int difficultyTop() {
+		return roomBottom() - (noteRoom() ? 52 : 20);
+	}
+
+	private boolean noteRoom() {
+		return this.height >= 300;
 	}
 
 	/** The loadout screen; it comes back here when it closes. */
@@ -169,8 +203,25 @@ public final class LobbyScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	protected void extractPanels(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		LobbyStatePayload state = ClientLobby.state();
+
+		if (state.room().isPresent()) {
+			int left = roomLeft();
+			int right = contentRight();
+			int playersWidth = playersWidth();
+			panel(graphics, left, roomTop(), playersWidth, roomBottom() - roomTop(), Component.translatable("screen.polnoch.lobby.group"));
+			panel(graphics, left + playersWidth + 8, roomTop(), right - left - playersWidth - 8, roomBottom() - roomTop(),
+					Component.translatable("screen.polnoch.lobby.briefing"));
+		} else {
+			int height = MAX_ROWS * ROW + 12;
+			panel(graphics, leftColumn(), listTop(), columnWidth(), height, Component.translatable("screen.polnoch.lobby.trials"));
+			panel(graphics, rightColumn(), listTop(), columnWidth(), height, Component.translatable("screen.polnoch.lobby.rooms"));
+		}
+	}
+
+	@Override
+	protected void extractForeground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		LobbyStatePayload state = ClientLobby.state();
 
 		if (state.room().isPresent()) {
@@ -179,102 +230,123 @@ public final class LobbyScreen extends Screen {
 			extractList(graphics, state);
 		}
 
-		// One line above the buttons: why the last request was refused, otherwise what to do next.
+		// One line above the keys: why the last request was refused, otherwise what to do next.
+		int line = bottom() - (state.room().isPresent() ? 32 : 34);
+
 		if (!state.message().getString().isEmpty()) {
-			graphics.centeredText(this.font, state.message(), this.width / 2, this.height - 40, WARN);
+			Ui.centered(graphics, Ui.fit(state.message(), contentWidth()), this.width / 2, line, Ui.AMBER);
 		} else if (state.room().isPresent()) {
 			LobbyStatePayload.Inside room = state.room().get();
 			Component hint = room.host() ? Component.translatable("screen.polnoch.lobby.hint.host")
 					: Component.translatable("screen.polnoch.lobby.hint.guest", hostName(room.members()));
-			graphics.centeredText(this.font, hint, this.width / 2, this.height - 40, MUTED);
+			Ui.centered(graphics, Ui.fit(hint, contentWidth()), this.width / 2, line, Ui.DIM);
+		} else {
+			Ui.centered(graphics, Ui.fit(Component.translatable("screen.polnoch.lobby.subtitle"), contentWidth()), this.width / 2, line, Ui.DIM);
 		}
 	}
 
 	private void extractList(GuiGraphicsExtractor graphics, LobbyStatePayload state) {
-		graphics.centeredText(this.font, this.title, this.width / 2, 6, ACCENT);
-		graphics.centeredText(this.font, Component.translatable("screen.polnoch.lobby.subtitle"), this.width / 2, 17, MUTED);
-		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.trials"), leftColumn(), TOP - 11, TEXT, true);
-		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.rooms"), rightColumn(), TOP - 11, TEXT, true);
-
 		for (int i = 0; i < Math.min(MAX_ROWS, state.trials().size()); i++) {
 			LobbyStatePayload.Trial trial = state.trials().get(i);
-			graphics.text(this.font, Component.translatable("screen.polnoch.lobby.trial_players", players(trial.minPlayers(), trial.maxPlayers())),
-					leftColumn() + columnWidth() - PLAYERS_WIDTH + 5, TOP + i * ROW + 6, MUTED, true);
+			Ui.text(graphics, Component.translatable("screen.polnoch.lobby.trial_players", players(trial.minPlayers(), trial.maxPlayers())),
+					leftColumn() + columnWidth() - PLAYERS_WIDTH + 2, listTop() + 12 + i * ROW, Ui.DIM);
 		}
 
+		int limit = listTop() + MAX_ROWS * ROW + 8;
+
 		if (state.trials().isEmpty()) {
-			wrapped(graphics, Component.translatable("screen.polnoch.lobby.no_trials"), leftColumn(), TOP + 4, columnWidth(), MUTED, this.height - 44);
+			Ui.paragraph(graphics, Component.translatable("screen.polnoch.lobby.no_trials"), leftColumn() + 6, listTop() + 8, columnWidth() - 12, Ui.DIM, limit);
 		} else if (state.trials().stream().noneMatch(LobbyStatePayload.Trial::allowed)) {
-			wrapped(graphics, Component.translatable("screen.polnoch.lobby.not_allowed"), leftColumn(), TOP + Math.min(MAX_ROWS, state.trials().size()) * ROW + 4,
-					columnWidth(), MUTED, this.height - 44);
+			Ui.paragraph(graphics, Component.translatable("screen.polnoch.lobby.not_allowed"), leftColumn() + 6,
+					listTop() + 8 + Math.min(MAX_ROWS, state.trials().size()) * ROW, columnWidth() - 12, Ui.DIM, limit);
 		}
 
 		if (state.rooms().isEmpty()) {
-			wrapped(graphics, Component.translatable("screen.polnoch.lobby.no_rooms"), rightColumn(), TOP + 4, columnWidth(), MUTED, this.height - 44);
+			Ui.paragraph(graphics, Component.translatable("screen.polnoch.lobby.no_rooms"), rightColumn() + 6, listTop() + 8, columnWidth() - 12, Ui.DIM,
+					limit);
 		}
 	}
 
 	private void extractRoom(GuiGraphicsExtractor graphics, LobbyStatePayload.Inside room) {
-		// One line of heading: the briefing below needs the room.
-		Component trialName = Component.translatable(room.trial());
-		Component roomNumber = Component.literal("  ·  ").append(Component.translatable("screen.polnoch.lobby.room_title", room.round()));
-		int headingX = this.width / 2 - (this.font.width(trialName) + this.font.width(roomNumber)) / 2;
-		graphics.text(this.font, trialName, headingX, 7, ACCENT, true);
-		graphics.text(this.font, roomNumber, headingX + this.font.width(trialName), 7, MUTED, true);
-
-		int top = 20;
-		int bottom = this.height - 46;
-		int left = Math.max(8, this.width / 2 - 210);
-		int right = this.width - left;
-		int playersWidth = Math.min(160, (right - left) * 2 / 5);
-		int briefingX = left + playersWidth + 8;
-
-		// Who is in the room; under the panel, the button of the difficulty (stage 7).
-		panel(graphics, left, top, left + playersWidth, bottom - 24);
-		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), left + 6, top + 5, TEXT, true);
-		int y = top + 20;
+		int left = roomLeft();
+		int right = contentRight();
+		int playersWidth = playersWidth();
+		int top = roomTop();
+		int bottom = roomBottom();
+		// The trial and the room in the panel's corner.
+		Ui.right(graphics, Ui.fit(Component.translatable(room.trial()).copy().append(Component.literal(" · "))
+				.append(Component.translatable("screen.polnoch.lobby.room_title", room.round())), right - left - playersWidth - 20), right - 6, top + 9,
+				Ui.AMBER);
+		Ui.text(graphics, Ui.fit(Component.translatable("screen.polnoch.lobby.players", room.members().size(), room.maxPlayers()), playersWidth - 12),
+				left + 6, top + 9, Ui.INK);
+		int y = top + 22;
 
 		for (LobbyStatePayload.Member member : room.members()) {
-			if (y + 20 > bottom - 26) {
+			if (y + 20 > difficultyTop() - 2) {
 				break;
 			}
 
-			MutableComponent name = Component.literal((member.host() ? "★ " : "• ") + member.name());
-			graphics.text(this.font, name, left + 6, y, member.self() ? TEXT : MUTED, true);
+			// A lamp: green — ready, amber — still choosing.
+			graphics.fill(left + 6, y + 1, left + 11, y + 6, member.ready() ? Ui.GREEN : Ui.blink(700) ? Ui.AMBER : Ui.withAlpha(Ui.AMBER, 0.4F));
+			Component name = Component.literal((member.host() ? "★ " : "") + member.name());
 			Component ready = Component.translatable(member.ready() ? "screen.polnoch.lobby.member.ready" : "screen.polnoch.lobby.member.choosing");
-			graphics.text(this.font, ready, left + playersWidth - 6 - this.font.width(ready), y, member.ready() ? READY : MUTED, true);
+			int readyColor = member.ready() ? Ui.GREEN : Ui.DIM;
+			int line = playersWidth - 22;
 			Component module = member.module().isEmpty() ? Component.translatable("screen.polnoch.lobby.member.no_module")
 					: member.level() > 0 ? Component.translatable("screen.polnoch.lobby.member.module_level", Component.translatable(member.module()), member.level())
 					: Component.translatable("screen.polnoch.lobby.member.module", Component.translatable(member.module()));
-			graphics.text(this.font, module, left + 14, y + 10, MUTED, true);
+
+			// The name with the state at the right; on a narrow screen the state goes under the name, before the module.
+			if (Ui.width(name) + 8 + Ui.width(ready) <= line) {
+				Ui.right(graphics, ready, left + playersWidth - 6, y, readyColor);
+				Ui.text(graphics, name, left + 14, y, member.self() ? Ui.INK : Ui.DIM);
+				Ui.text(graphics, Ui.fit(module, line), left + 14, y + 10, Ui.FAINT);
+			} else {
+				Ui.text(graphics, Ui.fit(name, line), left + 14, y, member.self() ? Ui.INK : Ui.DIM);
+				int readyWidth = Math.min(Ui.width(ready), line);
+				Ui.text(graphics, Ui.fit(ready, line), left + 14, y + 10, readyColor);
+
+				if (readyWidth + 16 < line) {
+					Ui.text(graphics, Ui.fit(Component.literal("· ").append(module), line - readyWidth - 6), left + 14 + readyWidth + 6, y + 10, Ui.FAINT);
+				}
+			}
+
 			y += 24;
 		}
 
+		// What the difficulty changes, under its key, when there is room.
+		if (noteRoom()) {
+			difficultyNote(room).ifPresent(note -> Ui.paragraph(graphics, note, left + 6, difficultyTop() + 20, playersWidth - 12, Ui.DIM, bottom - 2));
+		}
+
 		// What the trial is about.
-		panel(graphics, briefingX, top, right, bottom);
-		graphics.text(this.font, Component.translatable("screen.polnoch.lobby.briefing"), briefingX + 6, top + 5, TEXT, true);
-		paragraphs(graphics, room.briefing().stream().<Component>map(line -> Component.translatable(line)).toList(), briefingX + 6, top + 20, right - briefingX - 12, MUTED,
-				bottom - 3);
+		int briefingX = left + playersWidth + 8 + 6;
+		paragraphs(graphics, room.briefing().stream().<Component>map(Component::translatable).toList(), briefingX, top + 22, right - briefingX - 6, Ui.INK,
+				bottom - 4);
 	}
 
 	/**
 	 * Draws paragraphs wrapped to a width from {@code y} down to {@code limit}: in smaller letters when they would not
-	 * fit (a long briefing on a small window is read whole, not cut).
+	 * fit (a long briefing on a small window is read whole, not cut) — at the sizes the font stays sharp at (a whole
+	 * number of pixels of the screen for a pixel of the font). At the smallest, what still has no room is left out.
 	 */
 	private void paragraphs(GuiGraphicsExtractor graphics, List<Component> texts, int x, int y, int width, int color, int limit) {
-		int line = this.font.lineHeight + 1;
+		int guiScale = Ui.guiScale();
 
-		for (float scale : SCALES) {
+		for (int step = guiScale; step >= 1; step--) {
+			float scale = step / (float) guiScale;
+			// Smaller letters stand a pixel closer: the font's line has a spare row under the descenders.
+			int line = step == guiScale ? Ui.LINE : Ui.LINE - 1;
 			List<List<FormattedCharSequence>> split = new ArrayList<>();
 			int height = 0;
 
 			for (Component text : texts) {
-				List<FormattedCharSequence> lines = this.font.split(text, Math.max(40, (int) (width / scale)));
+				List<FormattedCharSequence> lines = Ui.split(text, Math.max(40, (int) (width / scale)));
 				split.add(lines);
 				height += lines.size() * line + PARAGRAPH_GAP;
 			}
 
-			if ((height - PARAGRAPH_GAP) * scale > limit - y && scale != SCALES[SCALES.length - 1]) {
+			if ((height - PARAGRAPH_GAP) * scale > limit - y && step > 1) {
 				continue;
 			}
 
@@ -282,10 +354,15 @@ public final class LobbyScreen extends Screen {
 			graphics.pose().translate(x, y);
 			graphics.pose().scale(scale, scale);
 			int at = 0;
+			int room = (int) ((limit - y) / scale);
 
 			for (List<FormattedCharSequence> lines : split) {
 				for (FormattedCharSequence sequence : lines) {
-					graphics.text(this.font, sequence, 0, at, color, true);
+					if (at + line > room) {
+						break;
+					}
+
+					Ui.text(graphics, sequence, 0, at, color);
 					at += line;
 				}
 
@@ -297,31 +374,18 @@ public final class LobbyScreen extends Screen {
 		}
 	}
 
+	/** What the room's difficulty changes («screen.polnoch.lobby.difficulty_note.<id>»), if the game says. */
+	private static Optional<Component> difficultyNote(LobbyStatePayload.Inside room) {
+		String key = "screen.polnoch.lobby.difficulty_note." + room.difficulty().substring(room.difficulty().lastIndexOf('.') + 1);
+		return Language.getInstance().has(key) ? Optional.of(Component.translatable(key)) : Optional.empty();
+	}
+
 	private static String hostName(List<LobbyStatePayload.Member> members) {
 		return members.stream().filter(LobbyStatePayload.Member::host).map(LobbyStatePayload.Member::name).findFirst().orElse("?");
 	}
 
-	private static void panel(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
-		graphics.fill(left, top, right, bottom, PANEL);
-		graphics.fill(left, top, left + 2, bottom, PANEL_EDGE);
-	}
-
-	/** Draws a text wrapped to a width, not below {@code limit}. Returns the y under its last line. */
-	private int wrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color, int limit) {
-		for (FormattedCharSequence line : this.font.split(text, Math.max(40, width))) {
-			if (y + this.font.lineHeight > limit) {
-				break;
-			}
-
-			graphics.text(this.font, line, x, y, color, true);
-			y += this.font.lineHeight + 1;
-		}
-
-		return y;
-	}
-
 	@Override
-	public boolean isPauseScreen() {
-		return false;
+	public void onClose() {
+		this.minecraft.gui.setScreen(null);
 	}
 }

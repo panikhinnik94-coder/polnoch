@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -22,6 +23,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -76,10 +78,12 @@ import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.hud.VanillaHud;
 import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.lobby.LobbyScreen;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.results.ResultsScreen;
 import dev.polnoch.client.sound.ClientAcoustics;
 import dev.polnoch.client.sound.ClientSound;
 import dev.polnoch.client.sound.ClientVoice;
@@ -90,6 +94,10 @@ import dev.polnoch.client.sound.SoundSettings;
 import dev.polnoch.client.sound.SoundSettingsScreen;
 import dev.polnoch.client.sound.StateSounds;
 import dev.polnoch.client.stealth.ClientStealth;
+import dev.polnoch.client.ui.InterfaceSettingsScreen;
+import dev.polnoch.client.ui.Notices;
+import dev.polnoch.client.ui.SettingsScreen;
+import dev.polnoch.client.ui.UiSettings;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
@@ -117,6 +125,7 @@ import dev.polnoch.map.WhiteHospital;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LobbyStatePayload;
+import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.Habit;
@@ -166,12 +175,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// from its reference by chance.
 		// Stage 10: the sound as a new player has it too. The subtitles are off outside the part that tests them: a line of
 		// the announcer on the screen at the moment of a screenshot would make the frame differ from its reference by chance.
+		// Stage 11: the interface as a new player has it too. The tutorial hints are off outside the part that tests them: a
+		// card of a hint at the moment of a screenshot would make the frame differ from its reference by chance.
 		context.runOnClient(client -> {
 			FxSettings.reset();
 			LampFlicker.forceShare(0.0F);
 			SoundSettings.reset();
 			SoundSettings.setSubtitles(false);
 			SoundHud.setOverlay(false);
+			UiSettings.reset();
+			UiSettings.setHints(false);
 		});
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -209,6 +222,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
 			playTurntable(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
+			playInterface(context, world.getServer(), world.getConnection(), variant);
+			playRussian(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -800,6 +815,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.clickScreenButton("trial.polnoch.habit.nimble_fingers");
 		context.clickScreenButton("screen.polnoch.loadout.clear");
 
+		// Stage 11: where the three panels do not fit side by side (the window of the test), the store is a tab.
+		if (context.computeOnClient(client -> client.gui.screen() instanceof LoadoutScreen screen && screen.tabbed())) {
+			context.clickScreenButton("screen.polnoch.loadout.tab.store");
+		}
+
 		for (String item : List.of("bandage", "battery", "lockpick", "shocker")) {
 			context.clickScreenButton("item.polnoch." + item);
 		}
@@ -1273,6 +1293,276 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		Polnoch.LOGGER.info("Slice ({}): a room made, geared and started from the lobby screen, the block walked, a tripwire cut and one set off, the power, "
 				+ "the alarm, the exit, results rated {} in {}", variant, results.rating(), results.time());
+	}
+
+	/** Stage 11: the sizes of window every screen of the interface is shot in: the test's own, a 4:3 one, Full HD. */
+	private static final int[][] SIZES = {{854, 480}, {1024, 768}, {1920, 1080}};
+	private static final String[] RESULT_TABS = {"summary", "players", "replay"};
+	private static final String[] SETTINGS_TABS = {"interface", "accessibility", "effects", "sound"};
+
+	/**
+	 * Stage 11, the interface of the control room: the HUD of a round (the panels, the kit, the compass with a mark, a
+	 * card under it, the line above the kit) and a tutorial hint that comes by itself; the results screen opening by itself
+	 * with the round in two dimensions; then at home the lobby, the last results again (their three tabs), the desk of the
+	 * settings (four tabs; every text fits next to its button), a room of the hospital and the loadout screen. Every one
+	 * is shot in three sizes of window (854×480, 1024×768 — the narrowest the game's own scale gives, 1920×1080).
+	 */
+	private static void playInterface(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start polygon_0 @a 20261211 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 5.0F);
+		context.waitTicks(20);
+
+		// The first hint comes by itself a few seconds into the play: the objective and the key of the marks.
+		String objective = context.computeOnClient(client -> Component.translatable("hud.polnoch.hint_card.objective",
+				ClientPings.key().getTranslatedKeyMessage()).getString());
+		context.runOnClient(client -> {
+			UiSettings.forgetHints();
+			UiSettings.setHints(true);
+		});
+		context.waitFor(client -> Notices.shown().stream().anyMatch(line -> line.endsWith(objective)), TIMEOUT_TICKS);
+		context.runOnClient(client -> UiSettings.setHints(false));
+
+		if (!context.computeOnClient(client -> UiSettings.seen("objective") && VanillaHud.inPlay())) {
+			throw new AssertionError("the hint of the objective is remembered as seen, and the vanilla HUD gives way in play");
+		}
+
+		// A mark ahead: on the compass and in the world.
+		context.getInput().pressKey(ClientPings.key());
+		context.waitFor(client -> !ClientPings.marks().isEmpty(), TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		shoot(context, variant, "hud", () -> {
+			// The same card and line in every frame: a hint, and the inventory key's answer above the kit.
+			context.runOnClient(client -> {
+				Notices.dismiss();
+				Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+			});
+			context.getInput().pressKey(options -> options.keyInventory);
+		});
+
+		// The results open by themselves, the round in two dimensions comes with them.
+		server.runCommand("polnoch trial finish");
+		context.waitFor(client -> client.gui.screen() instanceof ResultsScreen screen && screen.view() != null, TIMEOUT_TICKS);
+		String replay = context.computeOnClient(client -> {
+			ReplayPayload payload = ResultsHud.replay();
+			return payload == null ? "none" : payload.tracks().stream().filter(track -> track.kind() == ReplayPayload.PLAYER)
+					.map(ReplayPayload.Track::name).toList() + " (own " + payload.self() + "), " + payload.frames() + " frames, " + payload.levels().size()
+					+ " floor(s), " + payload.marks().size() + " mark(s)";
+		});
+		boolean own = context.computeOnClient(client -> {
+			ReplayPayload payload = ResultsHud.replay();
+			return payload != null && payload.self() == 0 && payload.frames() >= 3 && !payload.levels().isEmpty() && payload.tracks().stream()
+					.filter(track -> track.kind() == ReplayPayload.PLAYER).map(ReplayPayload.Track::name).toList().equals(List.of(me));
+		});
+
+		if (!own) {
+			throw new AssertionError("the replay of the round is the player's own, a few seconds long, with a plan: " + replay);
+		}
+
+		context.waitTicks(40);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.takeScreenshot("polnoch-" + variant + "-ui-results-live");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+
+		// At home: the lobby, and the results of the last round from it.
+		context.getInput().pressKey(ClientLobby.lobbyKey());
+		context.waitForScreen(LobbyScreen.class);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(5);
+		shoot(context, variant, "lobby", () -> { });
+		context.clickScreenButton("screen.polnoch.lobby.last_results");
+		context.waitForScreen(ResultsScreen.class);
+		context.getInput().setCursorPos(0.0, 0.0);
+
+		for (int tab = 0; tab < RESULT_TABS.length; tab++) {
+			int index = tab;
+			context.runOnClient(client -> {
+				if (client.gui.screen() instanceof ResultsScreen screen) {
+					screen.showTab(index);
+
+					// The replay stands still in the middle of the round: the same picture in every frame.
+					if (screen.view() != null) {
+						screen.view().pause();
+						screen.view().seek(screen.view().replay().frames() * 0.6F);
+					}
+				}
+			});
+			context.waitTicks(index == 0 ? 30 : 5);
+			shoot(context, variant, "results-" + RESULT_TABS[index], () -> { });
+		}
+
+		context.clickScreenButton("screen.polnoch.results.close");
+		context.waitForScreen(LobbyScreen.class);
+
+		// The desk of the settings, its four tabs.
+		context.clickScreenButton("screen.polnoch.lobby.settings");
+		context.waitForScreen(InterfaceSettingsScreen.class);
+
+		for (int tab = 0; tab < SETTINGS_TABS.length; tab++) {
+			context.clickScreenButton(SettingsScreen.TABS.get(tab));
+			int index = tab;
+			context.waitFor(client -> client.gui.screen() instanceof SettingsScreen screen && screen.tabIndex() == index, TIMEOUT_TICKS);
+			context.getInput().setCursorPos(0.0, 0.0);
+			context.waitTicks(3);
+			// The window of the test: every text of the tab fits next to its button, in Russian and in English.
+			String tight = context.computeOnClient(client -> client.gui.screen() instanceof SettingsScreen screen ? SoundClientChecks.tight(screen)
+					: "the screen is gone");
+
+			if (!tight.isEmpty()) {
+				throw new AssertionError("every text of the settings tab «" + SETTINGS_TABS[tab] + "» fits next to its button: " + tight);
+			}
+
+			shoot(context, variant, "settings-" + SETTINGS_TABS[tab], () -> { });
+		}
+
+		context.clickScreenButton(SettingsScreen.DONE);
+		context.waitForScreen(LobbyScreen.class);
+
+		// A room of the hospital, the gear chosen from it.
+		context.runOnClient(client -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, "polnoch:white_hospital"));
+		context.waitFor(client -> ClientLobby.state().room().map(LobbyStatePayload.Inside::host).orElse(false), TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(5);
+		shoot(context, variant, "room", () -> { });
+		context.clickScreenButton("screen.polnoch.lobby.loadout");
+		context.waitForScreen(LoadoutScreen.class);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(5);
+		shoot(context, variant, "loadout", () -> { });
+		// On the narrow screen the habits and the store share a panel: the store's tab.
+		context.getInput().resizeWindow(SIZES[1][0], SIZES[1][1]);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.clickScreenButton("screen.polnoch.loadout.tab.store");
+		context.waitTicks(4);
+		context.takeScreenshot("polnoch-" + variant + "-ui-loadout-store-" + SIZES[1][0]);
+		context.getInput().resizeWindow(SIZES[0][0], SIZES[0][1]);
+		context.waitTicks(4);
+		context.clickScreenButton("screen.polnoch.loadout.cancel");
+		context.waitForScreen(LobbyScreen.class);
+		context.clickScreenButton("screen.polnoch.lobby.leave");
+		context.waitFor(client -> ClientLobby.state().room().isEmpty(), TIMEOUT_TICKS);
+		context.clickScreenButton("screen.polnoch.lobby.close");
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+		Polnoch.LOGGER.info("Interface ({}): the HUD, a hint, the results with the replay ({}), the lobby, the settings, a room and the loadout in {} sizes",
+				variant, replay, SIZES.length);
+	}
+
+	/**
+	 * Stage 11 in Russian, the language the owner and the friends play in: the game switches to it (a reload of the
+	 * resources), and the main frames of the interface are taken once more in the window of the test — the HUD of a round
+	 * with a teammate (a hint, the answer of the inventory key above the kit), the results, the lobby, the sound tab of the
+	 * settings (the longest texts), a room and the loadout. Then the game goes back to English for the parts after it.
+	 */
+	private static void playRussian(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		language(context, "ru_ru");
+		server.runOnServer(s -> TestPlayers.join(s, TEAMMATE));
+		server.runCommand("polnoch trial start polygon_0 @a 20261211 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 5.0F);
+		context.waitTicks(30);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.runOnClient(client -> {
+			Notices.dismiss();
+			Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+		});
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-hud");
+
+		server.runCommand("polnoch trial finish");
+		context.waitFor(client -> client.gui.screen() instanceof ResultsScreen screen && screen.view() != null, TIMEOUT_TICKS);
+		context.waitTicks(40);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-results");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+
+		context.getInput().pressKey(ClientLobby.lobbyKey());
+		context.waitForScreen(LobbyScreen.class);
+		context.clickScreenButton("screen.polnoch.lobby.settings");
+		context.waitForScreen(InterfaceSettingsScreen.class);
+		context.clickScreenButton(SettingsScreen.TABS.get(3));
+		context.waitFor(client -> client.gui.screen() instanceof SettingsScreen screen && screen.tabIndex() == 3, TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-settings-sound");
+		context.clickScreenButton(SettingsScreen.DONE);
+		context.waitForScreen(LobbyScreen.class);
+		context.runOnClient(client -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, "polnoch:white_hospital"));
+		context.waitFor(client -> ClientLobby.state().room().map(LobbyStatePayload.Inside::host).orElse(false), TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-room");
+		context.clickScreenButton("screen.polnoch.lobby.loadout");
+		context.waitForScreen(LoadoutScreen.class);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-loadout");
+		context.clickScreenButton("screen.polnoch.loadout.cancel");
+		context.waitForScreen(LobbyScreen.class);
+		context.clickScreenButton("screen.polnoch.lobby.leave");
+		context.waitFor(client -> ClientLobby.state().room().isEmpty(), TIMEOUT_TICKS);
+		context.clickScreenButton("screen.polnoch.lobby.close");
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+		language(context, "en_us");
+		Polnoch.LOGGER.info("Interface in Russian ({}): the HUD with a teammate, the results, the settings, a room and the loadout", variant);
+	}
+
+	/** Switches the language of the game, as its screen of languages does: the resources reload. */
+	private static void language(ClientGameTestContext context, String code) {
+		CompletableFuture<Void> reload = context.computeOnClient(client -> {
+			client.options.languageCode = code;
+			client.getLanguageManager().setSelected(code);
+			return client.reloadResourcePacks();
+		});
+		context.waitFor(client -> reload.isDone(), TIMEOUT_TICKS * 4);
+		// The veil of the reload fades out.
+		context.waitTicks(40);
+
+		if (!context.computeOnClient(client -> client.getLanguageManager().getSelected().equals(code))) {
+			throw new AssertionError("the game speaks " + code + " after the reload");
+		}
+	}
+
+	/** The screen as it is now in every size of {@link #SIZES}, then the test's own size again. */
+	private static void shoot(ClientGameTestContext context, String variant, String name, Runnable prepare) {
+		for (int[] size : SIZES) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			// The pointer in the corner of the header: no key lit, no tooltip open.
+			context.getInput().setCursorPos(0.0, 0.0);
+			context.waitTicks(6);
+			prepare.run();
+			context.waitTicks(6);
+			context.takeScreenshot("polnoch-" + variant + "-ui-" + name + "-" + size[0]);
+		}
+
+		context.getInput().resizeWindow(SIZES[0][0], SIZES[0][1]);
+		context.waitTicks(4);
 	}
 
 	/**
@@ -2991,7 +3281,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		 * The texts of the sound settings that do not fit at full size on this screen, in each language of the mod (the
 		 * language files are read as they are, whatever language the game is in); empty when all fit.
 		 */
-		static String tight(SoundSettingsScreen screen) {
+		static String tight(SettingsScreen screen) {
 			StringBuilder tight = new StringBuilder();
 
 			for (String language : List.of("ru_ru", "en_us")) {

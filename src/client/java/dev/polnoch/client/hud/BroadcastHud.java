@@ -17,6 +17,7 @@ import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.ui.Ui;
 import dev.polnoch.net.BroadcastPayload;
 import dev.polnoch.net.OperatorPayload;
 
@@ -36,14 +37,15 @@ public final class BroadcastHud {
 	public static final Identifier ID = Polnoch.id("broadcast_hud");
 	public static final Identifier FRAME_ID = Polnoch.id("operator_frame");
 
-	private static final int BACK = 0xC0101010;
-	private static final int TEXT = 0xFFE6E6E6;
-	private static final int MUTED = 0xFFA0A0A0;
-	private static final int RED = 0xFFE0302A;
-	private static final int UP = 0xFF7FD67F;
-	private static final int DOWN = 0xFFE08A5A;
-	private static final int FLASH = 0xFFFFE27A;
-	private static final int FRAME = 0xC0E6E6E6;
+	private static final int TEXT = Ui.INK;
+	private static final int MUTED = Ui.DIM;
+	private static final int RED = Ui.RED;
+	private static final int UP = Ui.GREEN;
+	private static final int DOWN = Ui.ORANGE;
+	private static final int FLASH = Ui.GOLD;
+	private static final int FRAME = 0xC0D2EBD6;
+	/** The plate keeps this far from the right edge. */
+	private static final int HEDGE = 6;
 	/** The operator's monitor: how far its corner marks are from the edges, and how long their arms are. */
 	private static final int MARGIN = 12;
 	private static final int ARM = 18;
@@ -52,8 +54,8 @@ public final class BroadcastHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FRAME_ID, BroadcastHud::frame);
-		HudElementRegistry.addLast(ID, BroadcastHud::extract);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FRAME_ID, HudLayout.shown(BroadcastHud::frame));
+		HudElementRegistry.addLast(ID, HudLayout.shown(BroadcastHud::extract));
 	}
 
 	/** Whether the player watches a camera now (and the round's results are not up). */
@@ -99,32 +101,59 @@ public final class BroadcastHud {
 		}
 	}
 
-	/** «● ЭФИР 63 ▲ ×1.4» in the top right corner. */
+	/** Whether the plate «ЭФИР» is on the screen now (the top of the right column, over the team: {@link HudLayout}). */
+	public static boolean plateShown() {
+		return Minecraft.getInstance().player != null && ClientTrialState.inRound() && ResultsHud.results() == null
+				&& ClientBroadcast.broadcast().active();
+	}
+
+	/** How wide the plate «ЭФИР» is now. */
+	public static int plateWidth() {
+		BroadcastPayload broadcast = ClientBroadcast.broadcast();
+		return 12 + Ui.width(Component.translatable("hud.polnoch.broadcast.on_air")) + 6 + Ui.width(rating(broadcast) + trend(broadcast)) + 6
+				+ Ui.width(multiplier(broadcast)) + 6;
+	}
+
+	private static String rating(BroadcastPayload broadcast) {
+		return Integer.toString(broadcast.rating());
+	}
+
+	private static String trend(BroadcastPayload broadcast) {
+		return broadcast.trend() > 0 ? " ▲" : broadcast.trend() < 0 ? " ▼" : "";
+	}
+
+	private static String multiplier(BroadcastPayload broadcast) {
+		return String.format(Locale.ROOT, "×%.1f", broadcast.multiplier());
+	}
+
+	/** «● ЭФИР 63 ▲ ×1.4» in the top right corner: a lamp of the studio, the rating, its trend, the reward multiplier. */
 	private static void plate(GuiGraphicsExtractor graphics, Font font, BroadcastPayload broadcast) {
-		boolean blink = System.currentTimeMillis() / 600L % 2L == 0L;
+		boolean blink = Ui.blink(600);
 		Component label = Component.translatable("hud.polnoch.broadcast.on_air");
-		String rating = Integer.toString(broadcast.rating());
-		String trend = broadcast.trend() > 0 ? " ▲" : broadcast.trend() < 0 ? " ▼" : "";
-		String multiplier = String.format(Locale.ROOT, "×%.1f", broadcast.multiplier());
-		int width = 10 + font.width(label) + 6 + font.width(rating + trend) + 8 + font.width(multiplier) + 6;
-		int height = font.lineHeight + 6;
-		int x = graphics.guiWidth() - width - 4;
+		String rating = rating(broadcast);
+		String trend = trend(broadcast);
+		String multiplier = multiplier(broadcast);
+		int width = plateWidth();
+		int height = 15;
+		int x = graphics.guiWidth() - width - HEDGE;
 		int y = 4;
-		graphics.fill(x, y, x + width, y + height, BACK);
-		graphics.fill(x, y + height - 1, x + width, y + height, RED);
-
-		if (blink) {
-			graphics.fill(x + 4, y + 4, x + 8, y + 8, RED);
-		}
-
-		int textX = x + 11;
-		int textY = y + 3;
-		graphics.text(font, label, textX, textY, TEXT, true);
-		textX += font.width(label) + 6;
+		Ui.panel(graphics, x, y, width, height, Ui.GLASS, RED);
+		graphics.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, Ui.withAlpha(RED, 0.6F));
+		// The lamp of «on air».
+		graphics.fill(x + 4, y + 5, x + 9, y + 10, blink ? RED : Ui.RED_DIM);
+		int textX = x + 12;
+		int textY = y + 4;
+		Ui.text(graphics, label, textX, textY, blink ? Ui.INK : Ui.DIM);
+		textX += Ui.width(label) + 6;
 		int ratingColor = ClientBroadcast.sinceChange() < 400L ? FLASH : broadcast.trend() > 0 ? UP : broadcast.trend() < 0 ? DOWN : TEXT;
-		graphics.text(font, rating + trend, textX, textY, ratingColor, true);
-		textX += font.width(rating + trend) + 8;
-		graphics.text(font, multiplier, textX, textY, MUTED, true);
+		Ui.text(graphics, rating + trend, textX, textY, ratingColor);
+		textX += Ui.width(rating + trend) + 6;
+		Ui.text(graphics, multiplier, textX, textY, MUTED);
+	}
+
+	/** The bottom of the plate «ЭФИР» (the team and the subtitles come under it); 4 when there is none. */
+	public static int plateBottom() {
+		return plateShown() ? 19 : 4;
 	}
 
 	/** The words of the operator's monitor. */
@@ -139,16 +168,16 @@ public final class BroadcastHud {
 		Component rec = Component.translatable("hud.polnoch.operator.rec");
 		Component keys = Component.translatable("hud.polnoch.operator.keys", ClientGear.moduleKey().getTranslatedKeyMessage(),
 				ClientGear.nightVisionKey().getTranslatedKeyMessage(), ClientPings.key().getTranslatedKeyMessage());
-		int keysY = height - MARGIN - 6 - font.lineHeight;
-		int titleY = keysY - font.lineHeight - 4;
-		int titleX = (width - font.width(title)) / 2;
+		int keysY = height - MARGIN - 6 - Ui.LINE;
+		int titleY = keysY - Ui.LINE - 4;
+		int titleX = (width - Ui.width(title)) / 2;
 
 		if (blink) {
-			graphics.fill(titleX - font.width(rec) - 16, titleY + 1, titleX - font.width(rec) - 11, titleY + 6, RED);
+			graphics.fill(titleX - Ui.width(rec) - 16, titleY + 1, titleX - Ui.width(rec) - 11, titleY + 6, RED);
 		}
 
-		graphics.text(font, rec, titleX - font.width(rec) - 8, titleY, RED, true);
-		graphics.text(font, title, titleX, titleY, TEXT, true);
-		graphics.text(font, keys, (width - font.width(keys)) / 2, keysY, MUTED, true);
+		Ui.text(graphics, rec, titleX - Ui.width(rec) - 8, titleY, RED);
+		Ui.text(graphics, title, titleX, titleY, TEXT);
+		Ui.hint(graphics, keys, width / 2, keysY, MUTED);
 	}
 }
