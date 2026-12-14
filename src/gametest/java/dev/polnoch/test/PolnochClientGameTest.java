@@ -81,6 +81,7 @@ import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.client.fx.Shake;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.gear.LoadoutScreen;
+import dev.polnoch.client.hud.ObjectiveGlowHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
 import dev.polnoch.client.hud.VanillaHud;
@@ -300,6 +301,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().lookAt(spot.target());
 		context.waitTicks(5);
 		// v0.5.1: the fuse lies as a task item of the Institute (its picture in the red stencil, the tag) in its glow.
+		context.waitFor(client -> ObjectiveGlowHud.shown() > 0, TIMEOUT_TICKS);
 		context.takeScreenshot("polnoch-" + variant + "-trial-task-item");
 		context.getInput().pressKey(options -> options.keyUse);
 		server.waitFor(s -> TrialClientChecks.progress(s, "fuses") >= 1, TIMEOUT_TICKS);
