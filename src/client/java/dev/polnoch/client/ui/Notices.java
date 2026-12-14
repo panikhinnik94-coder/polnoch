@@ -38,10 +38,11 @@ import dev.polnoch.trial.RoundState;
  *     the tutorial hints ({@link Hints}); three at most, the newest on top, each for a few seconds;</li>
  * <li><b>the line above the kit</b>: the action bar of the round («Заперто с той стороны», «Найдено: бинт ×1») —
  *     captured from the game's own action bar while the player is in a round;</li>
- * <li><b>the title card</b> in the upper middle: the titles of the round (the briefing, the finale), captured the same
- *     way.</li>
+ * <li><b>the title card</b> at the top of the middle, over the cards: the titles of the round (the briefing, the
+ *     finale), captured the same way, as large as the middle has room for.</li>
  * </ul>
- * Outside a round the game shows its action bar and titles as always.
+ * Everything here stands in the middle column of the HUD and takes the width it has at its height
+ * ({@code HudLayout.centerRoom}). Outside a round the game shows its action bar and titles as always.
  */
 public final class Notices {
 	public static final Identifier ID = Polnoch.id("notices");
@@ -50,11 +51,10 @@ public final class Notices {
 	private static final long HINT_MILLIS = 9000L;
 	private static final long ACTION_MILLIS = 2600L;
 	private static final long TITLE_MILLIS = 4500L;
-	/** Lines of a card's text, and of a hint's. */
-	private static final int CARD_LINES = 2;
-	private static final int HINT_LINES = 4;
-	/** Under the compass and its marks. */
-	private static final int TOP = 32;
+	/** Lines of a card's text, and of a hint's; of the line above the kit. */
+	private static final int CARD_LINES = 3;
+	private static final int HINT_LINES = 6;
+	private static final int ACTION_LINES = 3;
 
 	/** A card: an icon in a colour, a title, a text, since when and for how long. */
 	public record Card(String icon, int color, Component title, Component text, long shownAt, long millis) {
@@ -102,7 +102,11 @@ public final class Notices {
 		ClientReceiveMessageEvents.CLEAR_TITLES.register(resetTimes -> title = null);
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> clear());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> compare(ClientTrialState.hud()));
-		HudElementRegistry.addLast(ID, Notices::extract);
+	}
+
+	/** The cards, the line and the title on the screen: after the panels of the edges, which say where they end. */
+	public static void register() {
+		HudElementRegistry.addLast(ID, HudLayout.shown(Notices::extract));
 	}
 
 	/** In a round, the action bar and the titles are the control room's. */
@@ -258,9 +262,10 @@ public final class Notices {
 
 	// --- On the screen ----------------------------------------------------------------------------------------------
 
-	/** How wide the cards are on a screen this wide: between the left column and the subtitles. */
+	/** How wide the cards are on a screen this wide: the middle between the top columns (the subtitles keep clear of it). */
 	public static int width(int guiWidth) {
-		return Math.clamp(guiWidth - 2 * (HudLayout.leftWidth(guiWidth) + HudLayout.EDGE) - 12, 100, 220);
+		int top = HudLayout.centerTop();
+		return Math.clamp(HudLayout.centerRoom(guiWidth, top, top + 40), 100, 220);
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -271,12 +276,12 @@ public final class Notices {
 		}
 
 		long now = System.currentTimeMillis();
-		cards(graphics, now);
+		int y = titleCard(graphics, now, HudLayout.centerTop());
+		cards(graphics, now, y);
 		actionLine(graphics, now);
-		titleCard(graphics, now);
 	}
 
-	private static void cards(GuiGraphicsExtractor graphics, long now) {
+	private static void cards(GuiGraphicsExtractor graphics, long now, int top) {
 		List<Card> shown;
 
 		synchronized (CARDS) {
@@ -284,11 +289,13 @@ public final class Notices {
 			shown = List.copyOf(CARDS);
 		}
 
-		int width = width(graphics.guiWidth());
-		int x = (graphics.guiWidth() - width) / 2;
-		int y = TOP;
+		int y = top;
+		// The cards stop short of the eyes around the crosshair.
+		int limit = graphics.guiHeight() / 2 - 16;
 
 		for (Card card : shown) {
+			int width = Math.clamp(HudLayout.centerRoom(graphics.guiWidth(), y, y + 40), 100, 220);
+			int x = (graphics.guiWidth() - width) / 2;
 			long age = now - card.shownAt();
 			float in = Math.clamp(age / 150.0F, 0.0F, 1.0F);
 			float out = Math.clamp((card.millis() - age) / 400.0F, 0.0F, 1.0F);
@@ -298,21 +305,22 @@ public final class Notices {
 			// A card is read whole: its text wraps (a hint gets more lines than a notice).
 			List<Component> lines = Ui.wrap(card.text(), room, room, card.millis() >= HINT_MILLIS ? HINT_LINES : CARD_LINES);
 			int height = 15 + lines.size() * Ui.LINE;
-			int top = y - Math.round((1.0F - in) * 8.0F);
-			Ui.panel(graphics, x, top, width, height, Ui.withAlpha(Ui.GLASS, alpha), Ui.withAlpha(card.color(), alpha));
-			graphics.fill(x + 1, top + 1, x + 3, top + height - 1, Ui.withAlpha(card.color(), alpha));
-			Ui.icon(graphics, card.icon(), x + 6, top + (height - Ui.ICON) / 2, Ui.withAlpha(card.color(), alpha));
-			Ui.text(graphics, Ui.fit(card.title(), room), textX, top + 4, Ui.withAlpha(card.color(), alpha));
+
+			if (y + height > limit && y > top) {
+				break;
+			}
+
+			int cardTop = y - Math.round((1.0F - in) * 8.0F);
+			Ui.panel(graphics, x, cardTop, width, height, Ui.withAlpha(Ui.GLASS, alpha), Ui.withAlpha(card.color(), alpha));
+			graphics.fill(x + 1, cardTop + 1, x + 3, cardTop + height - 1, Ui.withAlpha(card.color(), alpha));
+			Ui.icon(graphics, card.icon(), x + 6, cardTop + (height - Ui.ICON) / 2, Ui.withAlpha(card.color(), alpha));
+			Ui.text(graphics, Ui.fit(card.title(), room), textX, cardTop + 4, Ui.withAlpha(card.color(), alpha));
 
 			for (int i = 0; i < lines.size(); i++) {
-				Ui.text(graphics, lines.get(i), textX, top + 14 + i * Ui.LINE, Ui.withAlpha(Ui.INK, alpha));
+				Ui.text(graphics, lines.get(i), textX, cardTop + 14 + i * Ui.LINE, Ui.withAlpha(Ui.INK, alpha));
 			}
 
 			y += height + 3;
-
-			if (y > graphics.guiHeight() / 2) {
-				break;
-			}
 		}
 	}
 
@@ -324,40 +332,56 @@ public final class Notices {
 		}
 
 		float alpha = Math.clamp((ACTION_MILLIS - age) / 500.0F, 0.0F, 1.0F);
-		// Between the panels of the bottom corners, in two lines when it is long; the last line stays where one would be.
-		int width = Math.min(320, graphics.guiWidth() - 2 * (HudLayout.cornerWidth(graphics.guiWidth()) + HudLayout.EDGE + 8));
-		int lines = Ui.hintLines(action, width, 2);
-		int y = graphics.guiHeight() - HudLayout.KIT_HEIGHT - 30 - (lines - 1) * Ui.LINE;
-		Ui.hint(graphics, action, graphics.guiWidth() / 2, y, Ui.withAlpha(Ui.INK, alpha), width, 2);
+		// Between the panels of the bottom corners, in up to three lines when it is long; the last line stays where one
+		// line would be.
+		int bottom = graphics.guiHeight() - HudLayout.KIT_HEIGHT - 21;
+		int width = Math.min(320, Math.max(100, HudLayout.centerRoom(graphics.guiWidth(), bottom - ACTION_LINES * Ui.LINE, bottom)));
+		int lines = Ui.hintLines(action, width, ACTION_LINES);
+		int y = bottom - 9 - (lines - 1) * Ui.LINE;
+		Ui.hint(graphics, action, graphics.guiWidth() / 2, y, Ui.withAlpha(Ui.INK, alpha), width, ACTION_LINES);
 	}
 
-	/** A title of the round: twice the size of the text, on a strip of glass, with its subtitle under it. */
-	private static void titleCard(GuiGraphicsExtractor graphics, long now) {
+	/**
+	 * A title of the round at the top of the middle: up to twice the size of the text, as large as the middle has room
+	 * for at a size the font stays sharp at, on a strip of glass, with its subtitle under it. Returns the y under it.
+	 */
+	private static int titleCard(GuiGraphicsExtractor graphics, long now, int top) {
 		Component shown = title();
 
 		if (shown == null) {
-			return;
+			return top;
 		}
 
 		long age = now - titleAt;
 		float alpha = Math.min(Math.clamp(age / 400.0F, 0.0F, 1.0F), Math.clamp((TITLE_MILLIS - age) / 800.0F, 0.0F, 1.0F));
 		int cx = graphics.guiWidth() / 2;
-		int y = graphics.guiHeight() / 4;
-		int scale = graphics.guiWidth() >= 360 ? 2 : 1;
-		int titleWidth = Ui.width(shown) * scale;
-		int subtitleWidth = subtitle == null ? 0 : Ui.width(subtitle);
-		int width = Math.min(graphics.guiWidth() - 16, Math.max(titleWidth, subtitleWidth) + 24);
-		int height = 10 * scale + (subtitle == null ? 8 : 20);
-		Ui.panel(graphics, cx - width / 2, y - 6, width, height, Ui.withAlpha(Ui.GLASS, alpha), Ui.withAlpha(Ui.AMBER, alpha));
+		int y = top + 4;
+		int room = Math.max(120, HudLayout.centerRoom(graphics.guiWidth(), y, y + 40));
+		float scale = Math.max(1.0F, Ui.crisp(Math.min(2.0F, (room - 24) / (float) Math.max(1, Ui.width(shown)))));
+		Component titleText = scale > 1.0F ? Ui.t(shown) : Ui.fit(shown, room - 24);
+		int titleWidth = Math.round(Ui.width(titleText) * scale);
+		int titleHeight = Math.round(8 * scale);
+		List<Component> under = subtitle == null ? List.of() : Ui.wrap(subtitle, room - 12, room - 12, 2);
+		int underWidth = 0;
+
+		for (Component line : under) {
+			underWidth = Math.max(underWidth, Ui.width(line));
+		}
+
+		int width = Math.min(room, Math.max(titleWidth, underWidth) + 24);
+		int height = 12 + titleHeight + (under.isEmpty() ? 0 : 4 + under.size() * Ui.LINE);
+		Ui.panel(graphics, cx - width / 2, y, width, height, Ui.withAlpha(Ui.GLASS, alpha), Ui.withAlpha(Ui.AMBER, alpha));
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
-		pose.translate(cx - titleWidth / 2.0F, y);
+		pose.translate(cx - titleWidth / 2.0F, y + 6);
 		pose.scale(scale, scale);
-		Ui.text(graphics, shown, 0, 0, Ui.withAlpha(Ui.AMBER, alpha));
+		Ui.text(graphics, titleText, 0, 0, Ui.withAlpha(Ui.AMBER, alpha));
 		pose.popMatrix();
 
-		if (subtitle != null) {
-			Ui.centered(graphics, Ui.fit(subtitle, width - 12), cx, y + 10 * scale + 4, Ui.withAlpha(Ui.INK, alpha));
+		for (int i = 0; i < under.size(); i++) {
+			Ui.centered(graphics, under.get(i), cx, y + 10 + titleHeight + i * Ui.LINE, Ui.withAlpha(Ui.INK, alpha));
 		}
+
+		return y + height + 6;
 	}
 }

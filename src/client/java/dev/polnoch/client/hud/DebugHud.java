@@ -23,7 +23,7 @@ public final class DebugHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, DebugHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(DebugHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {

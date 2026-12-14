@@ -54,7 +54,7 @@ public final class ResultsHud {
 			replay = null;
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(ResultsHud::tick);
-		HudElementRegistry.addLast(ID, ResultsHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(ResultsHud::extract));
 	}
 
 	private static void show(ResultsPayload payload) {

@@ -104,6 +104,7 @@ public final class PolnochClient implements ClientModInitializer {
 		DebugHud.register();
 		TrialHud.register();
 		CompassHud.register();
+		Notices.register();
 		PingHud.register();
 		BodyHud.register();
 		StealthHud.register();

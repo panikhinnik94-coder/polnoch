@@ -33,12 +33,13 @@ import dev.polnoch.net.LoadoutScreenPayload;
  * <li><b>«СКЛАД»</b>: the consumables to take, one a slot, and a row of slots with what is packed. Until the
  *     distributor opens (talons, stage 14) the store hands out everything free.</li>
  * </ul>
- * On a narrow screen the habits and the store share one panel with two tabs. «Готово» sends the choice to the server,
- * which checks it and keeps it until the round starts.
+ * When the three panels do not fit side by side — the store as wide as its longest name, two columns of habits — the
+ * habits and the store share one panel with two tabs, and the module's panel gets the room its texts need. «Готово»
+ * sends the choice to the server, which checks it and keeps it until the round starts.
  */
 public final class LoadoutScreen extends CrtScreen {
-	/** Narrower than this, the habits and the store share a panel. */
-	private static final int WIDE = 400;
+	/** The habits' panel is never narrower than this (two columns of cards); otherwise the habits and the store share one. */
+	private static final int HABITS_MIN = 160;
 	private static final int MODULE_ROW = 15;
 	private static final int STORE_ROW = 16;
 	private static final int TAB_HEIGHT = 16;
@@ -52,6 +53,8 @@ public final class LoadoutScreen extends CrtScreen {
 	private final List<Identifier> consumables;
 	/** On a narrow screen: whether the shared panel shows the store (otherwise the habits). */
 	private boolean storeTab;
+	/** How wide the store's panel has to be: the item, its longest name on a key, the edges. */
+	private int storeNeeded = 140;
 
 	public LoadoutScreen(LoadoutScreenPayload options) {
 		this(options, null);
@@ -79,7 +82,11 @@ public final class LoadoutScreen extends CrtScreen {
 	// --- The geometry -------------------------------------------------------------------------------------------------------
 
 	private boolean wide() {
-		return contentWidth() >= WIDE;
+		return contentWidth() - wideModuleWidth() - this.storeNeeded - 12 >= HABITS_MIN;
+	}
+
+	private int wideModuleWidth() {
+		return Math.min(130, contentWidth() * 26 / 100);
 	}
 
 	private int panelsTop() {
@@ -95,7 +102,7 @@ public final class LoadoutScreen extends CrtScreen {
 	}
 
 	private int moduleWidth() {
-		return wide() ? Math.min(130, contentWidth() * 28 / 100) : Math.min(120, contentWidth() * 32 / 100);
+		return wide() ? wideModuleWidth() : Math.min(180, contentWidth() * 42 / 100);
 	}
 
 	private int habitX() {
@@ -103,7 +110,7 @@ public final class LoadoutScreen extends CrtScreen {
 	}
 
 	private int habitWidth() {
-		return wide() ? Math.min(200, contentWidth() * 40 / 100) : contentRight() - habitX();
+		return wide() ? Math.min(200, contentWidth() - moduleWidth() - this.storeNeeded - 12) : contentRight() - habitX();
 	}
 
 	private int storeX() {
@@ -142,6 +149,17 @@ public final class LoadoutScreen extends CrtScreen {
 
 	@Override
 	protected void init() {
+		int widest = 0;
+
+		for (Identifier id : this.options.consumables()) {
+			Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);
+
+			if (item.isPresent()) {
+				widest = Math.max(widest, Ui.width(new ItemStack(item.get()).getHoverName()));
+			}
+		}
+
+		this.storeNeeded = 22 + widest + 12 + 4;
 		int x = moduleX() + 4;
 
 		for (int i = 0; i < this.options.modules().size(); i++) {
@@ -311,20 +329,38 @@ public final class LoadoutScreen extends CrtScreen {
 		LoadoutScreenPayload.ModuleOption option = chosen.get();
 		int cooldown = option.cooldowns().isEmpty() ? 0 : option.cooldowns().get(Math.min(this.level, option.cooldowns().size() - 1));
 		int charges = option.charges().isEmpty() ? 1 : option.charges().get(Math.min(this.level, option.charges().size() - 1));
-		Ui.text(graphics, Ui.fit(Component.translatable("screen.polnoch.loadout.module_info", cooldown, charges), width), x, y, Ui.INK);
-		y += Ui.LINE;
+		List<Component> entries = new ArrayList<>();
+		List<Integer> colors = new ArrayList<>();
+		entries.add(Component.translatable("screen.polnoch.loadout.module_info", cooldown, charges));
+		colors.add(Ui.INK);
 
-		for (int upgrade = 1; upgrade < LEVELS && y + Ui.LINE <= limit; upgrade++) {
+		for (int upgrade = 1; upgrade < LEVELS; upgrade++) {
 			String key = option.name() + ".upgrade." + upgrade;
 
-			if (!Language.getInstance().has(key)) {
-				continue;
+			if (Language.getInstance().has(key)) {
+				entries.add(Component.literal("+" + upgrade + " ").append(Component.translatable(key)));
+				colors.add(upgrade <= this.level ? Ui.AMBER : Ui.FAINT);
 			}
+		}
 
-			boolean taken = upgrade <= this.level;
-			Component line = Component.literal("+" + upgrade + " ").append(Component.translatable(key));
-			Ui.text(graphics, Ui.fit(line, width), x, y, taken ? Ui.AMBER : Ui.FAINT);
-			y += Ui.LINE;
+		// Each in two lines when it is long and the panel has room for all of them so; otherwise one line each.
+		int rows = (limit - y) / Ui.LINE;
+		List<List<Component>> lines = new ArrayList<>();
+		int total = 0;
+
+		for (Component entry : entries) {
+			List<Component> wrapped = Ui.wrap(entry, width, width - 12, 2);
+			lines.add(wrapped);
+			total += wrapped.size();
+		}
+
+		for (int i = 0; i < entries.size() && y + Ui.LINE <= limit; i++) {
+			List<Component> entry = total <= rows ? lines.get(i) : List.of(Ui.fit(entries.get(i), width));
+
+			for (int j = 0; j < entry.size() && y + Ui.LINE <= limit; j++) {
+				Ui.text(graphics, entry.get(j), j == 0 ? x : x + 12, y, colors.get(i));
+				y += Ui.LINE;
+			}
 		}
 	}
 

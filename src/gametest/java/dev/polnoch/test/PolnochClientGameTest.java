@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -222,6 +223,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playTurntable(context, world.getServer(), world.getConnection(), variant);
 			playEditor(context, world.getServer(), world.getConnection(), variant);
 			playInterface(context, world.getServer(), world.getConnection(), variant);
+			playRussian(context, world.getServer(), world.getConnection(), variant);
 		}
 
 		// The pack run turns this off: the test's dedicated server runs inside the client JVM with every client mod
@@ -1448,6 +1450,98 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
 		Polnoch.LOGGER.info("Interface ({}): the HUD, a hint, the results with the replay ({}), the lobby, the settings, a room and the loadout in {} sizes",
 				variant, replay, SIZES.length);
+	}
+
+	/**
+	 * Stage 11 in Russian, the language the owner and the friends play in: the game switches to it (a reload of the
+	 * resources), and the main frames of the interface are taken once more in the window of the test — the HUD of a round
+	 * with a teammate (a hint, the answer of the inventory key above the kit), the results, the lobby, the sound tab of the
+	 * settings (the longest texts), a room and the loadout. Then the game goes back to English for the parts after it.
+	 */
+	private static void playRussian(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		language(context, "ru_ru");
+		server.runOnServer(s -> TestPlayers.join(s, TEAMMATE));
+		server.runCommand("polnoch trial start polygon_0 @a 20261211 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		server.runOnServer(BodyClientChecks::teammateArrived);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		teleport(server, dimension, server.computeOnServer(s -> BodyClientChecks.feet(s, 8, 15)), -90.0F, 5.0F);
+		context.waitTicks(30);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.runOnClient(client -> {
+			Notices.dismiss();
+			Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+		});
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-hud");
+
+		server.runCommand("polnoch trial finish");
+		context.waitFor(client -> client.gui.screen() instanceof ResultsScreen screen && screen.view() != null, TIMEOUT_TICKS);
+		context.waitTicks(40);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-results");
+		returnHome(context, server);
+		server.runOnServer(s -> {
+			ServerPlayer mate = s.getPlayerList().getPlayer(TestPlayers.uuid(TEAMMATE));
+
+			if (mate != null) {
+				TestPlayers.leave(s, mate);
+			}
+		});
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+
+		context.getInput().pressKey(ClientLobby.lobbyKey());
+		context.waitForScreen(LobbyScreen.class);
+		context.clickScreenButton("screen.polnoch.lobby.settings");
+		context.waitForScreen(InterfaceSettingsScreen.class);
+		context.clickScreenButton(SettingsScreen.TABS.get(3));
+		context.waitFor(client -> client.gui.screen() instanceof SettingsScreen screen && screen.tabIndex() == 3, TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-settings-sound");
+		context.clickScreenButton(SettingsScreen.DONE);
+		context.waitForScreen(LobbyScreen.class);
+		context.runOnClient(client -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, "polnoch:white_hospital"));
+		context.waitFor(client -> ClientLobby.state().room().map(LobbyStatePayload.Inside::host).orElse(false), TIMEOUT_TICKS);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-room");
+		context.clickScreenButton("screen.polnoch.lobby.loadout");
+		context.waitForScreen(LoadoutScreen.class);
+		context.getInput().setCursorPos(0.0, 0.0);
+		context.waitTicks(6);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-loadout");
+		context.clickScreenButton("screen.polnoch.loadout.cancel");
+		context.waitForScreen(LobbyScreen.class);
+		context.clickScreenButton("screen.polnoch.lobby.leave");
+		context.waitFor(client -> ClientLobby.state().room().isEmpty(), TIMEOUT_TICKS);
+		context.clickScreenButton("screen.polnoch.lobby.close");
+		context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
+		language(context, "en_us");
+		Polnoch.LOGGER.info("Interface in Russian ({}): the HUD with a teammate, the results, the settings, a room and the loadout", variant);
+	}
+
+	/** Switches the language of the game, as its screen of languages does: the resources reload. */
+	private static void language(ClientGameTestContext context, String code) {
+		CompletableFuture<Void> reload = context.computeOnClient(client -> {
+			client.options.languageCode = code;
+			client.getLanguageManager().setSelected(code);
+			return client.reloadResourcePacks();
+		});
+		context.waitFor(client -> reload.isDone(), TIMEOUT_TICKS * 4);
+		// The veil of the reload fades out.
+		context.waitTicks(40);
+
+		if (!context.computeOnClient(client -> client.getLanguageManager().getSelected().equals(code))) {
+			throw new AssertionError("the game speaks " + code + " after the reload");
+		}
 	}
 
 	/** The screen as it is now in every size of {@link #SIZES}, then the test's own size again. */

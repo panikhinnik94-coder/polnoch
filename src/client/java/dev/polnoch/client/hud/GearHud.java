@@ -53,7 +53,7 @@ public final class GearHud {
 
 	public static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, NIGHT_VISION_ID, GearHud::nightVision);
-		HudElementRegistry.addLast(ID, GearHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(GearHud::extract));
 	}
 
 	// --- Night vision ------------------------------------------------------------------------------------
@@ -179,8 +179,12 @@ public final class GearHud {
 		// Under the crosshair, where the interaction hints are (InteractionHud hides them during the game), and above the
 		// line of the game's overlay messages.
 		int top = graphics.guiHeight() / 2 + 24;
-		// Wide enough for the hint of the keys under the lock (the Russian one is the longest) and for the title line.
-		int width = Math.max(176, Ui.width(Component.translatable("hud.polnoch.lockpick.hint")) - 6);
+		// Wide enough for the hint of the keys under the lock and for the title line with the misses, as far as the middle
+		// of the screen has room between the panels of the edges.
+		Component title = Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins());
+		Component misses = Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes());
+		int wanted = Math.max(176, Math.max(Ui.width(Component.translatable("hud.polnoch.lockpick.hint")) - 6, Ui.width(title) + Ui.width(misses) + 12));
+		int width = Math.min(wanted, Math.max(140, HudLayout.centerRoom(graphics.guiWidth(), top - 15, top + 25) - 12));
 		int left = cx - width / 2;
 		boolean good = game.result() == Lockpicking.Result.PIN.ordinal() || game.result() == Lockpicking.Result.OPEN.ordinal();
 		boolean bad = game.result() == Lockpicking.Result.MISS.ordinal() || game.result() == Lockpicking.Result.BROKEN.ordinal();
@@ -194,10 +198,8 @@ public final class GearHud {
 		}
 
 		// The pin on the left, the misses on the right.
-		Component misses = Component.translatable("hud.polnoch.lockpick.mistakes", game.mistakes(), game.maxMistakes());
 		Ui.right(graphics, misses, left + width, top - 11, game.mistakes() > 0 ? Ui.RED : Ui.DIM);
-		Ui.text(graphics, Ui.fit(Component.translatable("hud.polnoch.lockpick.title", game.pin() + 1, game.pins()), width - Ui.width(misses) - 8), left,
-				top - 11, Ui.INK);
+		Ui.text(graphics, Ui.fit(title, width - Ui.width(misses) - 8), left, top - 11, Ui.INK);
 		// The lock, the zone of the current pin, the marker; lifted pins as notches along the bottom of the lock.
 		graphics.fill(left - 1, top - 1, left + width + 1, top + 11, Ui.BEZEL);
 		graphics.fill(left, top, left + width, top + 10, 0xFF0B110D);

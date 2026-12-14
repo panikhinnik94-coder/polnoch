@@ -39,7 +39,7 @@ public final class BodyHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, ID, BodyHud::extract);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, ID, HudLayout.shown(BodyHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -74,16 +74,17 @@ public final class BodyHud {
 		int cx = graphics.guiWidth() / 2;
 		// Under the hint below the crosshair (the shocker's, one or two lines), like the panel of the unconscious.
 		Component hint = ClientInteraction.hud().hint();
-		int hintLines = hint == null || hint.getString().isEmpty() ? 0 : Ui.hintLines(hint, Math.min(300, graphics.guiWidth() - 40), 2);
+		int hintLines = hint == null || hint.getString().isEmpty() ? 0
+				: Ui.hintLines(hint, InteractionHud.hintWidth(graphics.guiWidth(), graphics.guiHeight()), 2);
 		int y = Math.min(graphics.guiHeight() / 2 + 18 + hintLines * Ui.LINE + 8, graphics.guiHeight() - HudLayout.KIT_HEIGHT - 50);
 		float time = minecraft.player.tickCount + partialTick;
 		edges(graphics, 0xB0, time * 2.0F);
-		int width = 150;
+		int width = Math.min(150, Math.max(120, HudLayout.centerRoom(graphics.guiWidth(), y - 5, y + 35)));
 		Ui.panel(graphics, cx - width / 2, y - 5, width, 40, Ui.GLASS, Ui.RED);
 		Ui.centered(graphics, Component.translatable("hud.polnoch.body.grabbed"), cx, y, Ui.blink(250) ? Ui.RED : DOWNED_TITLE);
 		Ui.hint(graphics, Component.translatable("hud.polnoch.body.grabbed.hint", minecraft.options.keyJump.getTranslatedKeyMessage()), cx, y + 12,
 				Ui.INK);
-		Ui.bar(graphics, cx - 60, y + 26, 120, 4, Math.clamp(state.struggle(), 0, 100) / 100.0F, Ui.GREEN);
+		Ui.bar(graphics, cx - (width - 30) / 2, y + 26, width - 30, 4, Math.clamp(state.struggle(), 0, 100) / 100.0F, Ui.GREEN);
 	}
 
 	/** Unconscious: the screen darkens and reddens; how long help can still come, and who is helping. */
@@ -99,13 +100,14 @@ public final class BodyHud {
 		// three lines when there is room, the title and the most useful line when there is not.
 		int cx = width / 2;
 		Component hint = ClientInteraction.hud().hint();
-		int hintLines = hint == null || hint.getString().isEmpty() ? 0 : Ui.hintLines(hint, Math.min(300, width - 40), 2);
+		int hintLines = hint == null || hint.getString().isEmpty() ? 0 : Ui.hintLines(hint, InteractionHud.hintWidth(width, height), 2);
 		int y = height / 2 + 18 + hintLines * Ui.LINE + 6;
 		int limit = height - HudLayout.KIT_HEIGHT - 34;
 		int lines = Math.clamp((limit - y - 4) / Ui.LINE, 2, 3);
-		int panelWidth = Math.min(width - 16, 220);
 		boolean reviving = state.revive() > 0 && !state.reviver().isEmpty() && !state.reviver().equals(minecraft.player.getName().getString());
 		int panelHeight = lines * Ui.LINE + 6 + (reviving ? 4 : 0);
+		// Clear of «СОСТОЯНИЕ» and «ЗАМЕТНОСТЬ» when they reach its height.
+		int panelWidth = Math.min(220, Math.max(140, HudLayout.centerRoom(width, y - 4, y - 4 + panelHeight)));
 		Ui.panel(graphics, cx - panelWidth / 2, y - 4, panelWidth, panelHeight, Ui.GLASS, Ui.RED);
 		Ui.centered(graphics, Component.translatable("hud.polnoch.body.downed"), cx, y, DOWNED_TITLE);
 		long seconds = state.downedSecondsLeft(now);

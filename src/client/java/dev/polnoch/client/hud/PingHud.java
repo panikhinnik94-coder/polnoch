@@ -53,7 +53,7 @@ public final class PingHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addFirst(ID, PingHud::extract);
+		HudElementRegistry.addFirst(ID, HudLayout.shown(PingHud::extract));
 	}
 
 	/** Colour of a mark kind. */

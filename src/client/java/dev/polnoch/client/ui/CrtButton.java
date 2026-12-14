@@ -51,7 +51,7 @@ public class CrtButton extends Button {
 		return this;
 	}
 
-	/** A label that does not fit goes on two lines, broken at a space (a key at least 18 high: a habit's card). */
+	/** A label that does not fit goes on two lines, broken at a space (a key at least 20 high: a habit's card). */
 	public CrtButton wrap() {
 		this.wrap = true;
 		return this;
@@ -105,7 +105,8 @@ public class CrtButton extends Button {
 
 		int room = Math.max(6, right - left);
 		Component[] lines = lines(room);
-		int lineTop = y + (height - 8 - (lines.length - 1) * 9) / 2;
+		// One line in the middle; two lines 9 apart, the block of their letters (16 points with the descender) in the middle.
+		int lineTop = lines.length == 1 ? y + (height - 8) / 2 : y + (height - 16) / 2;
 
 		for (int i = 0; i < lines.length; i++) {
 			int labelWidth = Ui.width(lines[i]);
@@ -118,7 +119,7 @@ public class CrtButton extends Button {
 	private Component[] lines(int room) {
 		Component message = getMessage();
 
-		if (!this.wrap || getHeight() < 18 || Ui.width(message) <= room) {
+		if (!this.wrap || getHeight() < 20 || Ui.width(message) <= room) {
 			return new Component[] {Ui.fit(message, room)};
 		}
 

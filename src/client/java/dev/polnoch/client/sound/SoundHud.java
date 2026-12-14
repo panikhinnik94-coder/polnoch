@@ -21,7 +21,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
-import dev.polnoch.client.hud.BroadcastHud;
 import dev.polnoch.client.hud.HudLayout;
 import dev.polnoch.client.ui.Notices;
 import dev.polnoch.client.ui.Ui;
@@ -75,7 +74,7 @@ public final class SoundHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, SoundHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(SoundHud::extract));
 	}
 
 	/** Whether the overlay of the sound is asked for by its switch (the debug mode shows it too). */
@@ -159,7 +158,8 @@ public final class SoundHud {
 			widest = Math.max(widest, minecraft.font.width(line));
 		}
 
-		int top = SUBTITLES_TOP + BroadcastHud.plateBottom() - 4;
+		// Stage 11: at the right edge under the top right column («ЭФИР», the team).
+		int top = Math.max(SUBTITLES_TOP, HudLayout.rightBottom() + 6);
 		int right = graphics.guiWidth() - 6;
 		int left = right - widest - 12;
 		Ui.panel(graphics, left, top, right - left, lines.size() * step + 6, Ui.GLASS, Ui.CORNER);

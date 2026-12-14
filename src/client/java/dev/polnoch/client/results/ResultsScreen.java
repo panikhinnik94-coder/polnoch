@@ -230,9 +230,9 @@ public final class ResultsScreen extends CrtScreen {
 			graphics.pose().popMatrix();
 		}
 
-		// The word under the stamp, never out of the panel.
-		Component ratingWord = Ui.fit(Component.translatable("hud.polnoch.results.rating"), STAMP_BOX + 40);
-		Ui.text(graphics, ratingWord, Math.max(left + 4, boxX + STAMP_BOX / 2 - Ui.width(ratingWord) / 2), boxY + STAMP_BOX + 3, Ui.DIM);
+		// The word under the stamp, as wide as the stamp.
+		Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.results.rating"), STAMP_BOX + 8), boxX + STAMP_BOX / 2, boxY + STAMP_BOX + 3,
+				Ui.DIM);
 
 		// How the round went, a line at a time.
 		int textX = boxX + STAMP_BOX + 12;
@@ -409,8 +409,9 @@ public final class ResultsScreen extends CrtScreen {
 		return controlsTop() - 14;
 	}
 
+	/** The plan starts under the line of its legend (on a narrow screen the plan would reach under the legend). */
 	private int mapTop() {
-		return panelTop() + 8;
+		return panelTop() + 18;
 	}
 
 	private int mapBottom() {
@@ -478,9 +479,9 @@ public final class ResultsScreen extends CrtScreen {
 			this.floorButton.setMessage(floorLabel());
 		}
 
-		// The legend over the plan's corner: you, the group, the enemies.
+		// The legend over the plan: you, the group, the enemies.
 		int legendX = left + 2;
-		int legendY = mapTop() + 1;
+		int legendY = panelTop() + 6;
 		legendX = legend(graphics, legendX, legendY, Ui.AMBER, Component.translatable("screen.polnoch.results.legend.you"));
 		legendX = legend(graphics, legendX, legendY, Ui.CYAN, Component.translatable("screen.polnoch.results.legend.group"));
 		legend(graphics, legendX, legendY, Ui.RED, Component.translatable("screen.polnoch.results.legend.enemies"));

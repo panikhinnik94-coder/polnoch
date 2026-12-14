@@ -34,7 +34,6 @@ public final class LobbyScreen extends CrtScreen {
 	/** Room for "1–4 чел." to the right of a trial's key. */
 	private static final int PLAYERS_WIDTH = 46;
 	/** Sizes of the letters the briefing is tried in, the largest that fits is used. */
-	private static final float[] SCALES = {1.0F, 0.9F, 0.8F, 0.7F, 0.6F};
 	private static final int PARAGRAPH_GAP = 3;
 
 	private int sinceRefresh;
@@ -93,7 +92,7 @@ public final class LobbyScreen extends CrtScreen {
 			// The key bears the trial's name alone; how many play it is written next to it.
 			CrtButton button = addRenderableWidget(CrtButton.of(Component.translatable(trial.name()),
 							pressed -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, trial.id()), leftColumn() + 4, listTop() + 6 + i * ROW,
-							columnWidth - 8 - PLAYERS_WIDTH, 18).icon("trial").wrap());
+							columnWidth - 8 - PLAYERS_WIDTH, 20).icon("trial").wrap());
 			button.active = trial.allowed();
 		}
 
@@ -250,7 +249,7 @@ public final class LobbyScreen extends CrtScreen {
 		for (int i = 0; i < Math.min(MAX_ROWS, state.trials().size()); i++) {
 			LobbyStatePayload.Trial trial = state.trials().get(i);
 			Ui.text(graphics, Component.translatable("screen.polnoch.lobby.trial_players", players(trial.minPlayers(), trial.maxPlayers())),
-					leftColumn() + columnWidth() - PLAYERS_WIDTH + 2, listTop() + 11 + i * ROW, Ui.DIM);
+					leftColumn() + columnWidth() - PLAYERS_WIDTH + 2, listTop() + 12 + i * ROW, Ui.DIM);
 		}
 
 		int limit = listTop() + MAX_ROWS * ROW + 8;
@@ -291,13 +290,27 @@ public final class LobbyScreen extends CrtScreen {
 			graphics.fill(left + 6, y + 1, left + 11, y + 6, member.ready() ? Ui.GREEN : Ui.blink(700) ? Ui.AMBER : Ui.withAlpha(Ui.AMBER, 0.4F));
 			Component name = Component.literal((member.host() ? "★ " : "") + member.name());
 			Component ready = Component.translatable(member.ready() ? "screen.polnoch.lobby.member.ready" : "screen.polnoch.lobby.member.choosing");
-			int readyWidth = Ui.width(ready);
-			Ui.right(graphics, ready, left + playersWidth - 6, y, member.ready() ? Ui.GREEN : Ui.DIM);
-			Ui.text(graphics, Ui.fit(name, playersWidth - 22 - readyWidth), left + 14, y, member.self() ? Ui.INK : Ui.DIM);
+			int readyColor = member.ready() ? Ui.GREEN : Ui.DIM;
+			int room = playersWidth - 22;
 			Component module = member.module().isEmpty() ? Component.translatable("screen.polnoch.lobby.member.no_module")
 					: member.level() > 0 ? Component.translatable("screen.polnoch.lobby.member.module_level", Component.translatable(member.module()), member.level())
 					: Component.translatable("screen.polnoch.lobby.member.module", Component.translatable(member.module()));
-			Ui.text(graphics, Ui.fit(module, playersWidth - 22), left + 14, y + 10, Ui.FAINT);
+
+			// The name with the state at the right; on a narrow screen the state goes under the name, before the module.
+			if (Ui.width(name) + 8 + Ui.width(ready) <= room) {
+				Ui.right(graphics, ready, left + playersWidth - 6, y, readyColor);
+				Ui.text(graphics, name, left + 14, y, member.self() ? Ui.INK : Ui.DIM);
+				Ui.text(graphics, Ui.fit(module, room), left + 14, y + 10, Ui.FAINT);
+			} else {
+				Ui.text(graphics, Ui.fit(name, room), left + 14, y, member.self() ? Ui.INK : Ui.DIM);
+				int readyWidth = Math.min(Ui.width(ready), room);
+				Ui.text(graphics, Ui.fit(ready, room), left + 14, y + 10, readyColor);
+
+				if (readyWidth + 16 < room) {
+					Ui.text(graphics, Ui.fit(Component.literal("· ").append(module), room - readyWidth - 6), left + 14 + readyWidth + 6, y + 10, Ui.FAINT);
+				}
+			}
+
 			y += 24;
 		}
 
@@ -314,12 +327,15 @@ public final class LobbyScreen extends CrtScreen {
 
 	/**
 	 * Draws paragraphs wrapped to a width from {@code y} down to {@code limit}: in smaller letters when they would not
-	 * fit (a long briefing on a small window is read whole, not cut).
+	 * fit (a long briefing on a small window is read whole, not cut) — at the sizes the font stays sharp at (a whole
+	 * number of pixels of the screen for a pixel of the font). At the smallest, what still has no room is left out.
 	 */
 	private void paragraphs(GuiGraphicsExtractor graphics, List<Component> texts, int x, int y, int width, int color, int limit) {
 		int line = Ui.LINE;
+		int guiScale = Ui.guiScale();
 
-		for (float scale : SCALES) {
+		for (int step = guiScale; step >= 1; step--) {
+			float scale = step / (float) guiScale;
 			List<List<FormattedCharSequence>> split = new ArrayList<>();
 			int height = 0;
 
@@ -329,7 +345,7 @@ public final class LobbyScreen extends CrtScreen {
 				height += lines.size() * line + PARAGRAPH_GAP;
 			}
 
-			if ((height - PARAGRAPH_GAP) * scale > limit - y && scale != SCALES[SCALES.length - 1]) {
+			if ((height - PARAGRAPH_GAP) * scale > limit - y && step > 1) {
 				continue;
 			}
 
@@ -337,9 +353,14 @@ public final class LobbyScreen extends CrtScreen {
 			graphics.pose().translate(x, y);
 			graphics.pose().scale(scale, scale);
 			int at = 0;
+			int room = (int) ((limit - y) / scale);
 
 			for (List<FormattedCharSequence> lines : split) {
 				for (FormattedCharSequence sequence : lines) {
+					if (at + line > room) {
+						break;
+					}
+
 					Ui.text(graphics, sequence, 0, at, color);
 					at += line;
 				}

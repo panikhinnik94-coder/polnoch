@@ -69,7 +69,7 @@ public final class MapEditorHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, MapEditorHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(MapEditorHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {

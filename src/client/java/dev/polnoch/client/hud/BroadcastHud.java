@@ -54,8 +54,8 @@ public final class BroadcastHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FRAME_ID, BroadcastHud::frame);
-		HudElementRegistry.addLast(ID, BroadcastHud::extract);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FRAME_ID, HudLayout.shown(BroadcastHud::frame));
+		HudElementRegistry.addLast(ID, HudLayout.shown(BroadcastHud::extract));
 	}
 
 	/** Whether the player watches a camera now (and the round's results are not up). */
@@ -101,14 +101,39 @@ public final class BroadcastHud {
 		}
 	}
 
+	/** Whether the plate «ЭФИР» is on the screen now (the top of the right column, over the team: {@link HudLayout}). */
+	public static boolean plateShown() {
+		return Minecraft.getInstance().player != null && ClientTrialState.inRound() && ResultsHud.results() == null
+				&& ClientBroadcast.broadcast().active();
+	}
+
+	/** How wide the plate «ЭФИР» is now. */
+	public static int plateWidth() {
+		BroadcastPayload broadcast = ClientBroadcast.broadcast();
+		return 12 + Ui.width(Component.translatable("hud.polnoch.broadcast.on_air")) + 6 + Ui.width(rating(broadcast) + trend(broadcast)) + 6
+				+ Ui.width(multiplier(broadcast)) + 6;
+	}
+
+	private static String rating(BroadcastPayload broadcast) {
+		return Integer.toString(broadcast.rating());
+	}
+
+	private static String trend(BroadcastPayload broadcast) {
+		return broadcast.trend() > 0 ? " ▲" : broadcast.trend() < 0 ? " ▼" : "";
+	}
+
+	private static String multiplier(BroadcastPayload broadcast) {
+		return String.format(Locale.ROOT, "×%.1f", broadcast.multiplier());
+	}
+
 	/** «● ЭФИР 63 ▲ ×1.4» in the top right corner: a lamp of the studio, the rating, its trend, the reward multiplier. */
 	private static void plate(GuiGraphicsExtractor graphics, Font font, BroadcastPayload broadcast) {
 		boolean blink = Ui.blink(600);
 		Component label = Component.translatable("hud.polnoch.broadcast.on_air");
-		String rating = Integer.toString(broadcast.rating());
-		String trend = broadcast.trend() > 0 ? " ▲" : broadcast.trend() < 0 ? " ▼" : "";
-		String multiplier = String.format(Locale.ROOT, "×%.1f", broadcast.multiplier());
-		int width = 12 + Ui.width(label) + 6 + Ui.width(rating + trend) + 6 + Ui.width(multiplier) + 6;
+		String rating = rating(broadcast);
+		String trend = trend(broadcast);
+		String multiplier = multiplier(broadcast);
+		int width = plateWidth();
 		int height = 15;
 		int x = graphics.guiWidth() - width - HEDGE;
 		int y = 4;
@@ -126,9 +151,9 @@ public final class BroadcastHud {
 		Ui.text(graphics, multiplier, textX, textY, MUTED);
 	}
 
-	/** The bottom of the plate «ЭФИР» (the subtitles come under it). */
+	/** The bottom of the plate «ЭФИР» (the team and the subtitles come under it); 4 when there is none. */
 	public static int plateBottom() {
-		return ClientBroadcast.broadcast().active() ? 22 : 4;
+		return plateShown() ? 19 : 4;
 	}
 
 	/** The words of the operator's monitor. */

@@ -33,7 +33,7 @@ public final class InteractionHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, ID, InteractionHud::extract);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, ID, HudLayout.shown(InteractionHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -51,7 +51,7 @@ public final class InteractionHud {
 		float elapsed = ClientInteraction.elapsed(deltaTracker.getGameTimeDeltaPartialTick(false));
 		boolean ring = ClientInteraction.holding() && elapsed >= hud.tapTicks();
 
-		int width = Math.min(300, graphics.guiWidth() - 40);
+		int width = hintWidth(graphics.guiWidth(), graphics.guiHeight());
 
 		if (ring) {
 			float fraction = Math.clamp(elapsed / Math.max(1, hud.duration()), 0.0F, 1.0F);
@@ -64,6 +64,15 @@ public final class InteractionHud {
 		if (!isEmpty(hud.message())) {
 			Ui.hint(graphics, hud.message(), cx, textY, Ui.RED, width, 2);
 		}
+	}
+
+	/**
+	 * How wide the hint under the crosshair may be: up to 300 points, clear of the panels of the edges at its height
+	 * ({@link HudLayout#centerRoom}). The panels of the body measure their place under it with the same width.
+	 */
+	public static int hintWidth(int guiWidth, int guiHeight) {
+		int top = guiHeight / 2 + 16;
+		return Math.min(300, Math.max(120, HudLayout.centerRoom(guiWidth, top, top + 2 * Ui.LINE + 4)));
 	}
 
 	/**

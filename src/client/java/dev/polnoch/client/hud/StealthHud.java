@@ -63,8 +63,8 @@ public final class StealthHud {
 
 	public static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, VIEW_ID, StealthHud::view);
-		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, EYES_ID, StealthHud::eyes);
-		HudElementRegistry.addLast(ID, StealthHud::extract);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, EYES_ID, HudLayout.shown(StealthHud::eyes));
+		HudElementRegistry.addLast(ID, HudLayout.shown(StealthHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -72,6 +72,7 @@ public final class StealthHud {
 		LocalPlayer player = minecraft.player;
 
 		if (player == null || !ClientTrialState.inRound() || ClientBody.state(player).isEmpty() || player.isSpectator() || ResultsHud.results() != null) {
+			HudLayout.setRightCornerTop(Integer.MAX_VALUE);
 			return;
 		}
 
@@ -84,6 +85,7 @@ public final class StealthHud {
 		int height = PAD * 2 + rows * ROW;
 		int x = graphics.guiWidth() - HudLayout.EDGE - width;
 		int y = HudLayout.cornerBottom(graphics.guiWidth(), graphics.guiHeight()) - height;
+		HudLayout.setRightCornerTop(y - 6);
 		int value = Math.clamp(state.visibility(), 0, 100);
 		int color = visibilityColor(value);
 		Ui.panel(graphics, x, y, width, height, Ui.GLASS, value >= 60 ? Ui.RED : Ui.CORNER);
@@ -104,13 +106,17 @@ public final class StealthHud {
 		boolean noise = since < 24.0F && state.noiseRadius() > 0;
 		String light = state.light() <= 4 ? "dark" : state.light() <= 9 ? "dim" : "lit";
 		Component lightText = Component.translatable("hud.polnoch.visibility.light." + light);
-		Ui.text(graphics, Ui.fit(lightText, noise ? (right - left) / 2 : right - left), left, row, state.light() <= 4 ? Ui.DIM : state.light() <= 9 ? Ui.INK
-				: Ui.AMBER);
+		Component radius = Component.translatable("hud.polnoch.visibility.noise", Math.round(state.noiseRadius() / 10.0F));
+		int noiseWidth = noise ? Ui.width(radius) + Ui.ICON + 6 : 0;
+
+		// The noise is a moment, the light stays: when both do not fit, the noise has the line for its second.
+		if (!noise || Ui.width(lightText) <= right - left - noiseWidth) {
+			Ui.text(graphics, Ui.fit(lightText, right - left), left, row, state.light() <= 4 ? Ui.DIM : state.light() <= 9 ? Ui.INK : Ui.AMBER);
+		}
 
 		if (noise) {
 			int alpha = Math.round(255 * Math.clamp(1.0F - since / 24.0F, 0.15F, 1.0F));
 			int waves = Ui.withAlpha(Ui.ORANGE, alpha / 255.0F);
-			Component radius = Component.translatable("hud.polnoch.visibility.noise", Math.round(state.noiseRadius() / 10.0F));
 			Ui.right(graphics, radius, right, row, waves);
 			Ui.icon(graphics, "noise", right - Ui.width(radius) - Ui.ICON - 2, row - 1, waves);
 		}

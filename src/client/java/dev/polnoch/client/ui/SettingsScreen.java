@@ -98,8 +98,14 @@ public abstract class SettingsScreen extends CrtScreen {
 	protected void init() {
 		int count = TABS.size();
 		int gap = 4;
-		int width = Math.min(110, (this.width - MARGIN * 2 - gap * (count - 1)) / count);
-		int left = (this.width - (width * count + gap * (count - 1))) / 2;
+		int[] widths = tabWidths(this.width - MARGIN * 2 - gap * (count - 1));
+		int total = gap * (count - 1);
+
+		for (int width : widths) {
+			total += width;
+		}
+
+		int left = (this.width - total) / 2;
 
 		for (int i = 0; i < count; i++) {
 			int index = i;
@@ -107,12 +113,40 @@ public abstract class SettingsScreen extends CrtScreen {
 				if (index != this.tab) {
 					this.minecraft.gui.setScreen(tab(index, this.back));
 				}
-			}, left + i * (width + gap), HEADER + 4, width, TAB_HEIGHT).selected(() -> index == this.tab));
+			}, left, HEADER + 4, widths[i], TAB_HEIGHT).selected(() -> index == this.tab));
+			left += widths[i] + gap;
 		}
 
 		rows();
 		addRenderableWidget(CrtButton.of(Component.translatable(DONE), pressed -> onClose(), this.width / 2 - 50, this.height - FOOTER - 22, 100, 18)
 				.accent(Ui.AMBER));
+	}
+
+	/**
+	 * The widths of the tabs in {@code room} points: equal (110 at most) when every name fits its tab, otherwise each as
+	 * wide as its name needs and the rest shared out — a long name («Доступность», «Accessibility») is not cut on a narrow
+	 * screen while a short one has room to spare.
+	 */
+	private static int[] tabWidths(int room) {
+		int count = TABS.size();
+		int[] needed = new int[count];
+		int total = 0;
+		int equal = Math.min(110, room / count);
+		boolean fit = true;
+
+		for (int i = 0; i < count; i++) {
+			needed[i] = Ui.width(Component.translatable(TABS.get(i))) + 16;
+			total += needed[i];
+			fit &= needed[i] <= equal;
+		}
+
+		int[] widths = new int[count];
+
+		for (int i = 0; i < count; i++) {
+			widths[i] = fit ? equal : total <= room ? needed[i] + (room - total) / count : needed[i] * room / total;
+		}
+
+		return widths;
 	}
 
 	/** The keys of the tab: {@link #row} for each. */
@@ -172,8 +206,9 @@ public abstract class SettingsScreen extends CrtScreen {
 
 	/**
 	 * A text right of the keys, in the middle of the {@code height} points under {@code y}: up to {@code rows} lines at
-	 * full size; a text that needs more is written in small print, twice as many lines of half the size, so that it
-	 * does not lose its end.
+	 * full size; a text that needs more is written in small print — the next size at which the font stays sharp
+	 * ({@link Ui#smaller()}: 2/3 on an interface of 3), as many lines of it as the place holds — so that it does not lose
+	 * its end.
 	 */
 	protected void lines(GuiGraphicsExtractor graphics, Component text, int y, int height, int rows, int color) {
 		int x = valueLeft();
@@ -189,12 +224,14 @@ public abstract class SettingsScreen extends CrtScreen {
 			return;
 		}
 
-		lines = Ui.split(text, valueWidth() * 2);
-		int shown = Math.min(rows * 2, lines.size());
+		float scale = Ui.smaller();
+		lines = Ui.split(text, Math.round(valueWidth() / scale));
+		int room = Math.max(rows, (int) (height / (Ui.LINE * scale)));
+		int shown = Math.min(room, lines.size());
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
-		pose.translate(x, y + Math.max(0, (height - shown * Ui.LINE / 2) / 2) + 1);
-		pose.scale(0.5F, 0.5F);
+		pose.translate(x, y + Math.max(0, Math.round((height - shown * Ui.LINE * scale) / 2.0F)) + 1);
+		pose.scale(scale, scale);
 
 		for (int i = 0; i < shown; i++) {
 			Ui.text(graphics, lines.get(i), 0, i * Ui.LINE, color);

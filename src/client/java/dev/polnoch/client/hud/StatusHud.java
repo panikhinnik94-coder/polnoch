@@ -44,7 +44,7 @@ public final class StatusHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, StatusHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(StatusHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -52,6 +52,7 @@ public final class StatusHud {
 		LocalPlayer player = minecraft.player;
 
 		if (!VanillaHud.inPlay() || ResultsHud.results() != null || player == null) {
+			HudLayout.setCornerTop(Integer.MAX_VALUE);
 			return;
 		}
 

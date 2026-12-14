@@ -223,18 +223,45 @@ public final class Ui {
 		return lines;
 	}
 
-	/** Draws a text wrapped to {@code width} from {@code y} down, not below {@code limit}; returns the y under it. */
+	/**
+	 * Draws a text wrapped to {@code width} from {@code y} down, not below {@code limit}: what has no room ends the last
+	 * line in «…». Returns the y under it.
+	 */
 	public static int paragraph(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color, int limit) {
-		for (FormattedCharSequence line : split(text, width)) {
-			if (y + LINE > limit) {
-				break;
-			}
+		int room = (limit - y) / LINE;
 
+		if (room <= 0) {
+			return y;
+		}
+
+		for (Component line : wrap(text, width, width, room)) {
 			text(graphics, line, x, y, color);
 			y += LINE;
 		}
 
 		return y;
+	}
+
+	// --- Sizes of the picture ------------------------------------------------------------------------------------------------
+
+	/** The interface scale of the window: how many pixels of the screen one point of the interface is. */
+	public static int guiScale() {
+		return Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+	}
+
+	/**
+	 * The largest scale up to {@code wanted} at which the font's pixels stay whole pixels of the screen (a text drawn
+	 * at 0.6 on an interface of 3 smears; at 2/3 it is sharp); never below one pixel of the screen per pixel of the font.
+	 */
+	public static float crisp(float wanted) {
+		int scale = guiScale();
+		return Math.max(1, (int) Math.floor(wanted * scale + 1.0E-4F)) / (float) scale;
+	}
+
+	/** The next sharp size below the full one: small print that is still read (2/3 on an interface of 3, 1/2 on 2). */
+	public static float smaller() {
+		int scale = guiScale();
+		return scale <= 1 ? 0.5F : (scale - 1) / (float) scale;
 	}
 
 	// --- Panels -----------------------------------------------------------------------------------------------------------------

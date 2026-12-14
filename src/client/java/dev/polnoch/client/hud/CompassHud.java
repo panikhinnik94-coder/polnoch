@@ -20,6 +20,7 @@ import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.ui.Ui;
 import dev.polnoch.client.ui.UiSettings;
+import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.ping.PingKind;
 
 /**
@@ -39,16 +40,36 @@ public final class CompassHud {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, CompassHud::extract);
+		HudElementRegistry.addLast(ID, HudLayout.shown(CompassHud::extract));
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer player = minecraft.player;
 		int width = HudLayout.compassWidth(graphics.guiWidth());
+		HudLayout.setCenterTop(8);
 
-		if (player == null || width <= 0 || !ClientTrialState.inRound() || ResultsHud.results() != null || !UiSettings.compass()
-				|| !VanillaHud.inPlay() && !player.isSpectator()) {
+		if (player == null || !ClientTrialState.inRound() || ResultsHud.results() != null || !VanillaHud.inPlay() && !player.isSpectator()) {
+			return;
+		}
+
+		// The room the player is in, under the strip (the team panel shows the teammates' rooms, not one's own).
+		int placeY = width > 0 ? 4 + HEIGHT + 12 : 6;
+		String place = VanillaHud.inPlay() ? ClientTrialState.hud().team().stream().filter(TrialHudPayload.Mate::self).map(TrialHudPayload.Mate::place)
+				.findFirst().orElse("") : "";
+
+		if (!place.isEmpty()) {
+			Component room = Ui.fit(Component.translatable(place), Math.max(width, 110));
+			int roomWidth = Ui.width(room);
+			int cx = graphics.guiWidth() / 2;
+			graphics.fill(cx - roomWidth / 2 - 3, placeY - 1, cx + roomWidth / 2 + 3, placeY + 9, 0x90000000);
+			Ui.centered(graphics, room, cx, placeY, Ui.DIM);
+			HudLayout.setCenterTop(placeY + 12);
+		} else {
+			HudLayout.setCenterTop(width > 0 ? 4 + HEIGHT + 12 : 8);
+		}
+
+		if (width <= 0 || !UiSettings.compass()) {
 			return;
 		}
 
