@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,6 +28,7 @@ import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.entity.ThrownDistraction;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
+import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteHospital;
 import dev.polnoch.net.ObjectiveMarksPayload;
 import dev.polnoch.objective.TaskItemBlock;
@@ -46,9 +48,12 @@ import dev.polnoch.trial.Traps;
  * v0.5.1, «ни одна цель не становится невыполнимой» (docs/CONVENTIONS.md): the mechanisms of the hospital, from the
  * playtest of v0.5.0. The lift keeps the enemies out of its cabin and its doorway, shuts its doors on nobody, resets a
  * mechanism held too long on its own, carries its riders out of every enemy's reach and opens onto a clear landing; the
- * doors the script opens stay open for good; a wrong button of the code lock only starts the code over; a bear trap
- * lets a player out alone (slowly, loudly), is sprung by a thrown brick and disarmed by hand; an orderly's body lets a
- * player squeeze through, «Громила»'s does not; the things the tasks want are marked and the glow is weaker on «высокая».
+ * doors the script opens stay open for good; a wrong button of the code lock only starts the code over; a load dropped
+ * with no floor round it goes back where it lay; a bear trap lets a player out alone (slowly, loudly), is sprung by a
+ * thrown brick and disarmed by hand; an orderly's body lets a player squeeze through, «Громила»'s does not; the things
+ * the tasks want are marked and the glow is weaker on «высокая». The breakers are pushed up by hand in
+ * {@code HospitalGameTests.blackoutAndBreakers}; the key items of a player out of the round fall and stay in
+ * {@code BodyGameTests} and {@code TrialGameTests}.
  */
 public class SoftlockGameTests {
 	static final String ENVIRONMENT = "polnoch-test:softlock";
@@ -234,6 +239,61 @@ public class SoftlockGameTests {
 				.start();
 	}
 
+	/**
+	 * «Переноска груза» on Полигон-0: the carriers are apart where there is no floor round them (in the air), the crate
+	 * falls — and goes back where it lay when the task began, not into the air or a wall; it can be lifted again.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
+	public void strandedLoadGoesHome(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer first = TestPlayers.join(server, "soft_load_a");
+		ServerPlayer second = TestPlayers.join(server, "soft_load_b");
+		Round round = SliceGameTests.start(helper, PolygonZero.ID, List.of(first, second), RoundOptions.instant(2012L));
+		AtomicReference<BlockPos> home = new AtomicReference<>();
+		AtomicReference<BlockState> load = new AtomicReference<>();
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
+				.diagnostics(() -> round + " carriers " + round.objectives().carriers("crate") + " crate " + round.object("crate").map(object -> object.pos())
+						+ " first " + first.position() + " second " + second.position())
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(first);
+					TestPlayers.acceptTeleport(second);
+					round.objectives().completeCurrentStage();
+					since.set(round.playTicks());
+				})
+				.then("lifted", () -> round.isStageDone("power") && round.playTicks() >= since.get() + 3, () -> {
+					home.set(SliceGameTests.object(round, "crate"));
+					load.set(round.level().getBlockState(home.get()));
+					helper.assertTrue(!load.get().isAir(), "the crate lies at " + home.get());
+					polygonStand(first, round, 15, 23);
+					polygonStand(second, round, 17, 23);
+					round.onUseBlock(first, home.get());
+					round.onUseBlock(second, home.get());
+					helper.assertValueEqual(round.objectives().carriers("crate").size(), 2, "two players lift the crate");
+					// Apart, high above the map: no floor anywhere round where the crate would fall.
+					Vec3 sky = Vec3.atBottomCenterOf(home.get()).add(0.0, 40.0, 0.0);
+					TestPlayers.teleport(first, round.level(), sky.add(-3.0, 0.0, 0.0));
+					TestPlayers.teleport(second, round.level(), sky.add(3.0, 0.0, 0.0));
+				})
+				.then("dropped", () -> round.objectives().carriers("crate").isEmpty(), () -> {
+					helper.assertValueEqual(SliceGameTests.object(round, "crate"), home.get(), "the crate went back where it lay");
+					helper.assertValueEqual(round.level().getBlockState(home.get()), load.get(), "and lies there as it did");
+					polygonStand(first, round, 15, 23);
+					polygonStand(second, round, 17, 23);
+					round.onUseBlock(first, home.get());
+					round.onUseBlock(second, home.get());
+					helper.assertValueEqual(round.objectives().carriers("crate").size(), 2, "the crate is lifted again: the task can still be done");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TestPlayers.leave(server, first);
+					TestPlayers.leave(server, second);
+				})
+				.start();
+	}
+
 	/** «Высокая»: the glow round the things the tasks want is half as strong. */
 	@GameTest(environment = ENVIRONMENT, maxTicks = 600)
 	public void glowIsWeakerOnHard(GameTestHelper helper) {
@@ -415,6 +475,15 @@ public class SoftlockGameTests {
 
 	private static Vec3 at(Round round, int x, int y, int z) {
 		return Vec3.atBottomCenterOf(round.toWorld(new BlockPos(x, y, z)));
+	}
+
+	/** On the floor of Полигон-0 at map column (x, z), facing east, out of any fall. */
+	private static void polygonStand(ServerPlayer player, Round round, int x, int z) {
+		Vec3 pos = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(x, 1, z)));
+		player.snapTo(pos.x, pos.y, pos.z, EAST, 0.0F);
+		player.setDeltaMovement(Vec3.ZERO);
+		player.resetFallDistance();
+		player.setOnGround(true);
 	}
 
 	private static DoorOpening opening(Round round, String door) {
