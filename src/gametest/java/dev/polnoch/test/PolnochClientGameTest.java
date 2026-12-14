@@ -815,6 +815,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.clickScreenButton("trial.polnoch.habit.nimble_fingers");
 		context.clickScreenButton("screen.polnoch.loadout.clear");
 
+		// Stage 11: where the three panels do not fit side by side (the window of the test), the store is a tab.
+		if (context.computeOnClient(client -> client.gui.screen() instanceof LoadoutScreen screen && screen.tabbed())) {
+			context.clickScreenButton("screen.polnoch.loadout.tab.store");
+		}
+
 		for (String item : List.of("bandage", "battery", "lockpick", "shocker")) {
 			context.clickScreenButton("item.polnoch." + item);
 		}

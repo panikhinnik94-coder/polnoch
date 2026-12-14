@@ -85,6 +85,11 @@ public final class LoadoutScreen extends CrtScreen {
 		return contentWidth() - wideModuleWidth() - this.storeNeeded - 12 >= HABITS_MIN;
 	}
 
+	/** Whether the habits and the store share a panel with two tabs on this screen (the client test asks). */
+	public boolean tabbed() {
+		return !wide();
+	}
+
 	private int wideModuleWidth() {
 		return Math.min(130, contentWidth() * 26 / 100);
 	}
