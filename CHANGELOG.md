@@ -878,6 +878,49 @@ Outlast: звуку надо верить, и он должен давить. Н
 [docs/BIBLE.md](docs/BIBLE.md). В заметки к релизу этот раздел не попадает: `tools/release_notes.py` берёт раздел версии
 до следующего заголовка второго уровня.
 
+### Доработка v0.5.1
+
+#### Сделано
+
+Ответ на плейтест v0.5.0 — [Issue #14](https://github.com/panikhinnik94-coder/polnoch/issues/14) (замечания владельца
+записаны дословно, чек-лист закрыт по ходу работы); старые Issues #7 и #10 закрыты (работа по ним — v0.4.3 и v0.4.4).
+Новое правило — [CONVENTIONS.md](docs/CONVENTIONS.md#ни-одна-цель-не-становится-невыполнимой): «ни одна цель не
+становится невыполнимой», каждый механизм больницы проверен на тупики и закреплён тестом. Проба API 26.3 (карта света,
+толкание тел, клавиши, затенение света формой блока) — два прогона `api-probe.yml` (ветка `probe/v051-api`).
+
+- **Лифт** (`trial.RoundLift`, часть раунда `lift` после режиссёра): поле `lifts` испытания (`TrialDefinition.Lift`,
+  проверка зон и дверей), действие `lift` (`ScriptRefs.lift`), события `lift_departed`, `lift_arrived`; закрытие
+  дверей с проверкой проёма и сбросом через `jam_seconds`, перенос игроков, очистка кабины, проёма и площадки
+  (`landing`), укрытие едущих (`sheltered` → `Round.exposed`). Больница: лебёдка шлёт `lift`, приезд открывает
+  служебную дверь флигеля и через 3 с — «погоню в морге» (сроки прежние). План: у площадок кабин два выхода.
+- **Враги**: места, куда им нельзя (`Enemies.Host.keepOut` — кабины с проёмами), исключены из путей (боты тестов туда
+  ходят, `walkerPaths`), найденного там переносят наружу раз в 5 тиков (`putOut`), рывок к цели туда не заходит
+  и широкое тело не лезет в узкое (`EnemyBrain.mayStep`); `Host.exposed` вместо `onFeet` в узлах дерева; хватку
+  снимает `Enemies.free`. Мягкие тела: `EnemyEntity.SOLID` (из `behavior.wide`), `pushEntities` только у твёрдых;
+  протискивание — модификатор скорости `polnoch:squeeze` ×0,6 (`Enemies.tickSqueezes`).
+- **Капкан** (`trap/bear_trap.json`: `self_release_seconds` 9, `struggle_noise` 10, `hands_seconds` 6): самому —
+  удержание ПКМ с лязгом раз в 0,5 с (звук `beartrap.struggle` из записей цепи и пружины, `gen_sounds.py`); брошенное
+  захлопывает (`Traps.springAt` из `ThrownDistraction.noise`); руками — клавиша рук (`polnoch:hands`,
+  `InteractionManager.hands`, `InteractionProvider.findHands`, `ClientGear`). ПКМ по взведённому — подсказка.
+- **Цели**: блок `polnoch:task_item` (`objective.TaskItemBlock`, пять видов; предмет задачи сбора по умолчанию,
+  `block` в испытаниях убран), текстуры рамки и бирки, трафареты дверей (модели `door_stencil_*` в состоянии двери);
+  `trial.RoundMarks` → `polnoch:objective_marks` → `client.hud.ObjectiveGlowHud` (спрайт `ui/glow` из `gen_ui.py`),
+  `UiSettings.glow`, строка «Подсветка целей» в пульте, `objective_glow` сложности («высокая» — 0,5).
+- **Темнота**: `Atmosphere.Sight` (`floor`, `glints`, `edges`) → `AtmospherePayload` → пиксель `FxParams.SIGHT` →
+  шейдер `world.fsh` (доля самого тёмного, отсветы по двум кольцам выборок, местный контраст); больница — темнота
+  `#0b1014`, тьма 0,6, `sight` 0,45/0,65/0,4; блик глазури плитки (`gen_env_textures.py`). Закрытая дверь Института
+  затеняет свет своей формой (`useShapeForLightOcclusion`, без `noOcclusion`), полосы под дверьми — свет только для
+  картинки (`RoundAtmosphere`, до 48, вместе с источниками в `polnoch:light_sources`, их предел 128 с порядком
+  «конусы, цветные, белые»).
+- **Палаты**: следы `linen`, `pills`, `tray`, `footprints` на полу и `tally`, `handprint` на стенах (`FloorMark`,
+  `WallMark`, текстуры, модели), проходы `clutter`, `incidents`, `tallies` в `dress.py`; все карты пересобраны.
+- **Груз** (`CarryTask`): негде лечь — на исходное место (`home`), `findSpot` больше не возвращает занятую клетку.
+- **Тесты**: `SoftlockGameTests` (окружение `polnoch-test:softlock`, 7 тестов — лифт: враг вне кабины, безопасная поездка
+  и чистая площадка; сброс удержанных дверей; кодовый замок и метки целей; подсветка на «высокой»; капкан в одиночку;
+  кирпич и руки; мягкие тела); `HospitalGameTests.zonesOpenInOrder` — путь в кабину ногами есть, путём врага — нет;
+  атмосфера больницы с новыми числами; порядок частей раунда (`marks`, `lift`); подсказка капкана в одиночку.
+- Протокол 20, `mod_version=0.5.1`.
+
 ### Этап 11 (v0.5.0)
 
 #### Сделано
