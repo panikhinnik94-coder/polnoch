@@ -1605,7 +1605,6 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return players;
 	}
 
-	@Override
 	/**
 	 * v0.5.2 (the playtest of v0.5.1: «враги нападают даже на спектатора»): a player an operator switched to the game's own
 	 * spectator or creative mode — a command, F3+N — is out of the round's world whatever their role, as the game's own
@@ -1621,6 +1620,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return playersInPlay().stream().filter(player -> !ghost(player)).toList();
 	}
 
+	@Override
 	public List<ServerPlayer> playersAble() {
 		return playersInPlay().stream().filter(player -> role(player.getUUID()).map(PlayerRole::able).orElse(false)).toList();
 	}
