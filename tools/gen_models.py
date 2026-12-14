@@ -636,11 +636,13 @@ def bear_trap(open_: bool) -> Json:
 
 # --- v0.5.1: the things the tasks want --------------------------------------------------------------------
 
+# The picture each kind lies as: the key item's own, drawn again among the blocks (a block model may only use the sprites
+# of the blocks atlas, gen_textures.py).
 TASK_ITEMS = {
-    "fuse": "polnoch:item/fuse",
-    "keycard": "polnoch:item/keycard",
-    "record": "polnoch:item/medical_record",
-    "samples": "polnoch:item/sample_case",
+    "fuse": "polnoch:block/task_item_fuse",
+    "keycard": "polnoch:block/task_item_keycard",
+    "record": "polnoch:block/task_item_record",
+    "samples": "polnoch:block/task_item_samples",
     "generic": "polnoch:block/supply_box_top",
 }
 

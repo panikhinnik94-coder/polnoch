@@ -2,7 +2,7 @@
 	"ambientocclusion": false,
 	"textures": {
 		"particle": "polnoch:block/task_tag",
-		"item": "polnoch:item/medical_record",
+		"item": "polnoch:block/task_item_record",
 		"mark": "polnoch:block/task_mark",
 		"tag": "polnoch:block/task_tag"
 	},

@@ -1545,6 +1545,13 @@ TEXTURES = [
     Texture("textures/block/camera_panel_empty.png", draw_camera_panel_empty, preview_scale=8),
     Texture("textures/block/task_mark.png", draw_task_mark, preview_scale=8),
     Texture("textures/block/task_tag.png", draw_task_tag, preview_scale=8),
+    # The pictures of the key items, for the task items lying on the floor: a block model may only use the sprites of the
+    # blocks atlas (26.3 rejects a block model with an item texture — the first client frame of v0.5.1 showed the
+    # missing model), so each picture is drawn a second time among the blocks.
+    Texture("textures/block/task_item_fuse.png", draw_fuse, preview_scale=8),
+    Texture("textures/block/task_item_keycard.png", draw_keycard, preview_scale=8),
+    Texture("textures/block/task_item_record.png", draw_medical_record, preview_scale=8),
+    Texture("textures/block/task_item_samples.png", draw_sample_case, preview_scale=8),
     Texture("textures/block/door_stencil_keycard.png", draw_door_stencil_keycard, preview_scale=8),
     Texture("textures/block/door_stencil_sealed.png", draw_door_stencil_sealed, preview_scale=8),
     Texture("textures/effect/fx_params.png", draw_fx_params, preview_scale=8),

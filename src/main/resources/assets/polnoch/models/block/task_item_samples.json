@@ -2,7 +2,7 @@
 	"ambientocclusion": false,
 	"textures": {
 		"particle": "polnoch:block/task_tag",
-		"item": "polnoch:item/sample_case",
+		"item": "polnoch:block/task_item_samples",
 		"mark": "polnoch:block/task_mark",
 		"tag": "polnoch:block/task_tag"
 	},

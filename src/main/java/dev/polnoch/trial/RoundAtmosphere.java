@@ -55,8 +55,11 @@ public final class RoundAtmosphere {
 	static final int STRIP_FROM = 8;
 	/** …and the dark side this much less. */
 	static final int STRIP_CONTRAST = 5;
-	/** How far the strip lights the floor in front of the door, blocks. */
-	static final double STRIP_RANGE = 2.5;
+	/** How far the strip lights the floor in front of the door, blocks: the cell at the door and the ring round it. */
+	static final double STRIP_RANGE = 2.0;
+	/** The light of a strip: the light of the lit side less this, at most {@link #STRIP_MAX}. */
+	static final int STRIP_LOSS = 3;
+	static final int STRIP_MAX = 8;
 	/** At most this many strips at once (the light the clients get is limited, net.LightSourcesPayload). */
 	static final int MAX_STRIPS = 48;
 	/** Sides a lamp's emergency light may shine from, the first open one wins: ceiling lamps light the floor. */
@@ -259,7 +262,9 @@ public final class RoundAtmosphere {
 		}
 
 		Direction side = front < back ? facing : facing.getOpposite();
-		return new Strip(0, Math.clamp((bright - 4) / 2, 2, 5), side, Vec3.ZERO);
+		// The first client frame of v0.5.1 (a ward lit at 15 behind its door): at (light − 4) / 2 the cell at the door was
+		// barely lighter than the dark floor round it. A light under a door is the brightest thing of a dark corridor.
+		return new Strip(0, Math.min(bright - STRIP_LOSS, STRIP_MAX), side, Vec3.ZERO);
 	}
 
 	/** The strips of light under the doors now, by door (tests). */
