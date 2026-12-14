@@ -54,6 +54,11 @@ public abstract class SettingsScreen extends CrtScreen {
 		this.back = parent;
 	}
 
+	/** Which tab of the desk this is ({@link #TABS}). */
+	public int tabIndex() {
+		return this.tab;
+	}
+
 	/** The tab of another setting, with the same way back. */
 	public static Screen tab(int index, Screen parent) {
 		return switch (index) {

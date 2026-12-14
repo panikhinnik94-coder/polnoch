@@ -145,6 +145,16 @@ public final class Notices {
 		}
 	}
 
+	/** Takes the cards, the line above the kit and the title card off the screen (the client test, before a frame). */
+	public static void dismiss() {
+		synchronized (CARDS) {
+			CARDS.clear();
+		}
+
+		action = Component.empty();
+		title = null;
+	}
+
 	/** The line above the kit (an action bar message of the round). */
 	public static void actionBar(Component message) {
 		action = message;
