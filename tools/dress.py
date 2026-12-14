@@ -19,9 +19,9 @@ the map's id):
   down the walls, cracks;
 * clutter and incidents (v0.5.1, the playtest of v0.5.0: «палата выглядит пустой») — what lies about a room by its kind
   (sheets pulled off the beds, pills, kidney dishes, papers, prints of shoes), as dense as its CLUTTER line says, and
-  in a room that has a kind of incident, one to three places where something happened: the thing dropped there, what
-  rolled out of it, the prints going from it to the nearest door and a hand that slid down the wall by that door. No
-  naturalism: grey, smudged, things — never blood.
+  in a room that has a kind of incident, the one place where something happened (one story a room, docs/ART.md): the
+  thing dropped there, what rolled out of it, the prints going from it to the nearest door and a hand that slid down
+  the wall by that door. No naturalism: grey, smudged, things — never blood.
 
 Nothing here changes how the map plays: what it adds stops nobody (marks, plates, panels, lamps under the ceiling),
 except radiators, which stand only where nothing of the plan is (no spawn, route, search point, door front or hiding
@@ -856,8 +856,8 @@ def clutter(ctx: Context) -> None:
 
 
 def incidents(ctx: Context, name: str, cells: list, kind_: str, doors: list) -> None:
-    """One to three places of a room where something happened: the thing dropped, what rolled out round it, the prints
-    to the nearest door of the room and a hand that slid down the wall by that door."""
+    """The place of a room where something happened (one story a room, docs/ART.md): the thing dropped, what rolled out
+    round it, the prints to the nearest door of the room and a hand that slid down the wall by that door."""
     plan = ctx.plan
     near = INCIDENT_NEAR[kind_]
     places = []
@@ -870,15 +870,9 @@ def incidents(ctx: Context, name: str, cells: list, kind_: str, doors: list) -> 
         places.append(cell)
     if not places:
         return
-    count = min(3, 1 + len(cells) // 90)
     chosen = []
-    for i in range(count):
-        if not ctx.dice.chance(INCIDENT + 20 + i, *cells[0], 0.8 if i == 0 else 0.5):
-            continue
-        place = places[ctx.dice.roll(INCIDENT + 30 + i, *cells[0]) % len(places)]
-        if any(abs(place[0] - other[0]) + abs(place[2] - other[2]) < 5 for other in chosen):
-            continue
-        chosen.append(place)
+    if ctx.dice.chance(INCIDENT + 20, *cells[0], 0.8):
+        chosen.append(places[ctx.dice.roll(INCIDENT + 30, *cells[0]) % len(places)])
     dropped, rolled = INCIDENT_MARKS[kind_]
     for place in chosen:
         x, y, z = place
