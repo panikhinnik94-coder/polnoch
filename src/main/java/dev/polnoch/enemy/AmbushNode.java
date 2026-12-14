@@ -48,7 +48,7 @@ final class AmbushNode {
 
 		Optional<ServerPlayer> found = brain.target == null ? Optional.empty() : brain.enemies.host().player(brain.target);
 
-		if (found.isEmpty() || !brain.enemies.host().onFeet(brain.target) || hidden(brain, brain.target)) {
+		if (found.isEmpty() || !brain.enemies.host().exposed(brain.target) || hidden(brain, brain.target)) {
 			brain.target = null;
 			brain.resumePatrol(now);
 			return true;
@@ -85,7 +85,7 @@ final class AmbushNode {
 		for (ServerPlayer player : brain.enemies.host().playersInPlay()) {
 			UUID id = player.getUUID();
 
-			if (!brain.enemies.host().onFeet(id) || brain.enemies.grabbed(id) || hidden(brain, id) || !brain.enemies.mayGrab(id)) {
+			if (!brain.enemies.host().exposed(id) || brain.enemies.grabbed(id) || hidden(brain, id) || !brain.enemies.mayGrab(id)) {
 				continue;
 			}
 

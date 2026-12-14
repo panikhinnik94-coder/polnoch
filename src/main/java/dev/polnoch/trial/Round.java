@@ -139,6 +139,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Enemies enemies;
 	private final RoundGear gear;
 	private final Traps traps;
+	/** v0.5.1: the lifts of the trial. */
+	private final RoundLift lifts;
 	/** Stage 7: the surveillance cameras and the players who watch them; the threat director and the difficulty. */
 	private final RoundCameras cameras;
 	private final ThreatDirector threat;
@@ -193,6 +195,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.enemies = new Enemies(this);
 		this.gear = new RoundGear(this);
 		this.traps = new Traps(this);
+		this.lifts = new RoundLift(this);
 		this.cameras = new RoundCameras(this);
 		this.difficultyId = options.difficulty();
 		this.difficulty = difficultyOf(id, options.difficulty());
@@ -221,6 +224,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("objectives", this.objectives::tick).onStart(this.objectives::start),
 				RoundSystem.of("script", this.script::tick).onStart(this.script::start),
 				RoundSystem.of("director", this.director::tick).onStop(this.director::stopAll),
+				RoundSystem.of("lift", this.lifts::tick).onStop(this.lifts::clear),
 				RoundSystem.of("pings", this.pings::tick),
 				RoundSystem.of("senses", this.senses::tick),
 				RoundSystem.of("enemies", this.enemies::tick).onStart(this::startEnemies).onStop(this.enemies::removeAll),
@@ -389,6 +393,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	}
 
 	/** The traps of the round's map: tripwires (stage 6), the traps of stage 7. */
+	/** v0.5.1: the lifts of the trial. */
+	public RoundLift lifts() {
+		return this.lifts;
+	}
+
 	public Traps traps() {
 		return this.traps;
 	}
@@ -1666,6 +1675,18 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public boolean onFeet(UUID player) {
 		return this.state == RoundState.PLAYING && participant(player).map(p -> p.inside() && !p.left() && p.role().able()).orElse(false);
+	}
+
+	/** v0.5.1: on their feet and not shut in a lift on its way. */
+	@Override
+	public boolean exposed(UUID player) {
+		return onFeet(player) && !this.lifts.sheltered(player);
+	}
+
+	/** v0.5.1: the cabins of the lifts and their doorways. */
+	@Override
+	public List<AABB> keepOut() {
+		return this.instance == null ? List.of() : this.lifts.keepOut();
 	}
 
 	@Override

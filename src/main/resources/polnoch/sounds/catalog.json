@@ -80,6 +80,10 @@
 			"reach": 20.0,
 			"ticks": 24
 		},
+		"beartrap.struggle": {
+			"reach": 14.0,
+			"ticks": 11
+		},
 		"bell.ring": {
 			"reach": 24.0,
 			"ticks": 29

@@ -3,5 +3,8 @@
 	"noise": 12,
 	"damage_percent": 15,
 	"hold_seconds": 3,
-	"lockpick_seconds": 5
+	"lockpick_seconds": 5,
+	"self_release_seconds": 9,
+	"struggle_noise": 10,
+	"hands_seconds": 6
 }

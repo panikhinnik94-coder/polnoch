@@ -24,7 +24,7 @@ final class ChaseNode {
 	static void tick(EnemyBrain brain, BehaviorNode node, int now) {
 		Optional<ServerPlayer> found = brain.target == null ? Optional.empty() : brain.enemies.host().player(brain.target);
 
-		if (found.isEmpty() || found.get().level() != brain.level() || !brain.enemies.host().onFeet(brain.target)) {
+		if (found.isEmpty() || found.get().level() != brain.level() || !brain.enemies.host().exposed(brain.target)) {
 			// Down, out, gone: it looks around where it last had them.
 			brain.target = null;
 			brain.mob.setAggressive(false);

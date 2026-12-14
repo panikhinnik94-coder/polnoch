@@ -192,7 +192,7 @@ public class MenagerieGameTests {
 				.start();
 	}
 
-	/** «...или отмычка»: alone in the jaws, a player with a lock pick picks them open; without one, nothing to do. */
+	/** «...или отмычка»: alone in the jaws, a player with a lock pick picks them open; without one, works them open by hand. */
 	@GameTest(environment = TRAPS, maxTicks = 2400)
 	public void bearTrapPickedOpenWithALockPick(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
@@ -223,8 +223,8 @@ public class MenagerieGameTests {
 					}
 
 					InteractionTarget target = new InteractionTarget.OfBlock(trap.get().pos());
-					helper.assertValueEqual(key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.trap.bear_trap.stuck",
-							"alone and without a lock pick: stuck");
+					helper.assertValueEqual(key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.trap.bear_trap.struggle",
+							"alone and without a lock pick: the jaws are worked open by hand (v0.5.1)");
 					player.getInventory().setItem(1, new ItemStack(PolnochItems.LOCKPICK));
 					helper.assertValueEqual(key(interactions.find(player, target).orElseThrow().hint()), "hud.polnoch.hint.trap.bear_trap.pick",
 							"with a lock pick: pick it");

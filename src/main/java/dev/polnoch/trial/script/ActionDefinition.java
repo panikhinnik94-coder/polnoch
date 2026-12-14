@@ -65,6 +65,11 @@ import dev.polnoch.sound.SoundCatalog;
  * {"type": "move_players", "zone": "lift_top", "to": "lift_bottom"}
  *                                                            whoever is in play inside the zone is moved to the same place
  *                                                            of the other zone (the lift): the zones are of one size
+ * v0.5.1:
+ * {"type": "lift", "zone": "lift_top"}                       the lift of the trial whose cabin this is goes to its other
+ *                                                            cabin: the door shuts (a body in the doorway holds it for at
+ *                                                            most its jam_seconds), the shut cabin is safe for the ride,
+ *                                                            its landing below is cleared, its door opens (lift_arrived)
  * </pre>
  * Messages and sounds go to every player of the round.
  */
@@ -230,6 +235,10 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				required(path, "enemy", enemy(), checks);
 				required(path, "object", this.object, checks).ifPresent(id -> refs.object(path + ".object", id, checks));
 			}
+			case LIFT -> {
+				used.add("zone");
+				required(path, "zone", zone(), checks).ifPresent(id -> refs.lift(path + ".zone", id, checks));
+			}
 			case MOVE_PLAYERS -> {
 				used.addAll(List.of("zone", "to"));
 				required(path, "zone", zone(), checks).ifPresent(id -> refs.zone(path + ".zone", id, checks));
@@ -298,7 +307,8 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		ENEMY_ROUTE,
 		ENEMY_ROUND,
 		ENEMY_HUNT,
-		MOVE_PLAYERS;
+		MOVE_PLAYERS,
+		LIFT;
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

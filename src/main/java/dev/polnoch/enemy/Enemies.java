@@ -21,6 +21,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -68,6 +71,12 @@ import dev.polnoch.trial.script.TrialEvent;
  *     <li><b>Budget.</b> At most {@value #PATHS_PER_TICK} paths a tick for the whole round, and about
  *     {@value #NODES_PER_TICK} cells expanded by them: a long search (across a big map) is paid off over the next
  *     ticks, the other enemies keep to the paths they have meanwhile.</li>
+ *     <li><b>Places they keep out of</b> (v0.5.1): the cabins of the lifts and their doorways ({@link Host#keepOut}) are
+ *     out of every way, and an enemy found in one is put back outside ({@link #putOut}); a player shut in a riding cabin
+ *     is out of their reach ({@link Host#exposed}).</li>
+ *     <li><b>Soft bodies</b> (v0.5.1, the playtest of v0.5.0: an orderly in a narrow passage pinned the player): only a
+ *     solid body (a wide one, «Громила») shoves the players it touches; a player squeezes through any other — at
+ *     {@value #SQUEEZE_SPEED} of their speed, and in its arms' reach, so a hunting one may well grab them.</li>
  * </ul>
  *
  * Detections (an enemy spotting a player it was not already hunting) are counted for the «рейтинг эфира». Every random
@@ -101,6 +110,16 @@ public final class Enemies {
 	static final int DEBUG_PATH_POINTS = 24;
 	/** Places further than this above or below a point are on another floor: an enemy searching around the point leaves them alone. */
 	static final double FLOOR_HEIGHT = 2.5;
+	/** v0.5.1: enemies in the places they keep out of are looked for this often, ticks. */
+	static final int KEEP_OUT_EVERY = 5;
+	/** v0.5.1: how far an enemy put out of such a place may be moved, blocks. */
+	static final int PUT_OUT_RANGE = 8;
+	/** v0.5.1: a player squeezing through a soft body moves at this share of their speed. */
+	static final double SQUEEZE_SPEED = 0.6;
+	/** The bodies overlap by more than this (on both horizontal axes) for a squeeze. */
+	static final double SQUEEZE_OVERLAP = 0.1;
+	/** The speed modifier of a player squeezing through a body. */
+	private static final Identifier SQUEEZE = Polnoch.id("squeeze");
 
 	private final Host host;
 	private final List<EnemyBrain> brains = new ArrayList<>();
@@ -113,6 +132,10 @@ public final class Enemies {
 	private final List<HidingSpot> spots = new ArrayList<>();
 	private final List<BlockPos> searchPoints = new ArrayList<>();
 	private final List<AABB> forbidden = new ArrayList<>();
+	/** v0.5.1: the places enemies never go (the cabins of the lifts and their doorways), world boxes. */
+	private final List<AABB> keepOut = new ArrayList<>();
+	/** v0.5.1: the players slowed by squeezing through a body now. */
+	private final Set<UUID> squeezing = new HashSet<>();
 	private final Map<BlockPos, Claim> claims = new HashMap<>();
 	private final Map<BlockPos, Integer> checked = new HashMap<>();
 	private final Map<Long, Alarm> alarms = new HashMap<>();
@@ -159,6 +182,22 @@ public final class Enemies {
 
 		/** In play and on their feet (enemies ignore the unconscious). */
 		boolean onFeet(UUID player);
+
+		/**
+		 * v0.5.1: a player enemies may see, hear, chase and touch — on their feet and not shut in a riding lift. By default
+		 * whoever is on their feet.
+		 */
+		default boolean exposed(UUID player) {
+			return onFeet(player);
+		}
+
+		/**
+		 * v0.5.1: places enemies never go — the cabins of the lifts and their doorways, world boxes: no way goes in, and an
+		 * enemy found there is put back outside ({@link #putOut}). Read when the map stands.
+		 */
+		default List<AABB> keepOut() {
+			return List.of();
+		}
 
 		long noiseCount();
 
@@ -304,6 +343,9 @@ public final class Enemies {
 			this.forbidden.add(zone.boxAt(origin));
 		}
 
+		this.keepOut.clear();
+		this.keepOut.addAll(this.host.keepOut());
+
 		this.rooms = map.rooms().isEmpty() ? null : new RoomGraph.Placed(map.rooms(), origin);
 	}
 
@@ -439,6 +481,8 @@ public final class Enemies {
 		EnemyEntity mob = new EnemyEntity(PolnochEntities.enemyBody(definition.get().body()), level);
 		mob.setKind(type);
 		mob.setLook(look.filter(EnemyDefinition.LOOKS::contains).orElse(definition.get().look()));
+		// v0.5.1: only a wide body («Громила») shoves players; a player squeezes through the others.
+		mob.setSolid(definition.get().behavior().wide());
 
 		if (definition.get().behavior().climbs()) {
 			// «Ползун»: no gravity; its brain moves it over walls and ceilings.
@@ -478,6 +522,12 @@ public final class Enemies {
 		this.brains.clear();
 		this.claims.clear();
 		this.alarms.clear();
+
+		for (UUID player : List.copyOf(this.squeezing)) {
+			this.host.player(player).ifPresent(online -> squeezeSpeed(online, false));
+		}
+
+		this.squeezing.clear();
 	}
 
 	public List<EnemyBrain> brains() {
@@ -565,6 +615,180 @@ public final class Enemies {
 		int now = now();
 		this.claims.values().removeIf(claim -> claim.until() < now || !this.brains.contains(claim.brain()));
 		this.alarms.values().removeIf(alarm -> now - alarm.tick() > ALARM_TICKS);
+
+		if (!this.keepOut.isEmpty() && now % KEEP_OUT_EVERY == 0) {
+			putOut(this.keepOut);
+		}
+
+		tickSqueezes();
+	}
+
+	// --- v0.5.1: places enemies keep out of, soft bodies -------------------------------------------------------
+
+	/**
+	 * Enemies whose bodies are in any of {@code boxes} are put on the nearest place outside all of them (and out of the
+	 * places enemies never go) where they can stand, within {@value #PUT_OUT_RANGE} blocks, and find their way again from
+	 * there: a lift's cabin at all times, its doorway when it shuts, its landing before its door opens. Whoever such an
+	 * enemy held is let go. How many were moved.
+	 */
+	public int putOut(List<AABB> boxes) {
+		if (boxes.isEmpty() || this.brains.isEmpty()) {
+			return 0;
+		}
+
+		int moved = 0;
+		EnemyPaths paths = null;
+
+		for (EnemyBrain brain : List.copyOf(this.brains)) {
+			EnemyEntity mob = brain.mob();
+
+			if (boxes.stream().noneMatch(box -> box.intersects(mob.getBoundingBox()))) {
+				continue;
+			}
+
+			if (paths == null) {
+				paths = new EnemyPaths(this.host.level(), rules(true));
+			}
+
+			BlockPos spot = outside(paths, mob, boxes);
+
+			if (spot == null) {
+				Polnoch.LOGGER.warn("Enemy {} at {} stands where enemies keep out, and there is nowhere near to put it", brain.kind(),
+						mob.blockPosition().toShortString());
+				continue;
+			}
+
+			letGo(brain);
+			mob.teleportTo(spot.getX() + 0.5, paths.height(spot), spot.getZ() + 0.5);
+			mob.setDeltaMovement(Vec3.ZERO);
+			brain.putOut();
+			moved++;
+			Polnoch.LOGGER.info("Enemy {} put out of a place enemies keep out of, to {}", brain.kind(), spot.toShortString());
+		}
+
+		return moved;
+	}
+
+	/** The nearest cell around the enemy where its body stands clear of every box (and of the places enemies never go). */
+	private static BlockPos outside(EnemyPaths paths, EnemyEntity mob, List<AABB> boxes) {
+		BlockPos from = mob.blockPosition();
+		double half = mob.getBbWidth() / 2.0;
+		double height = mob.getBbHeight();
+
+		for (int r = 1; r <= PUT_OUT_RANGE; r++) {
+			BlockPos best = null;
+			double bestDistance = Double.POSITIVE_INFINITY;
+
+			for (int dx = -r; dx <= r; dx++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+						continue;
+					}
+
+					for (int dy : new int[] {0, -1, 1}) {
+						BlockPos cell = from.offset(dx, dy, dz);
+						double floor = paths.height(cell);
+
+						if (Double.isNaN(floor)) {
+							continue;
+						}
+
+						AABB body = new AABB(cell.getX() + 0.5 - half, floor, cell.getZ() + 0.5 - half, cell.getX() + 0.5 + half, floor + height,
+								cell.getZ() + 0.5 + half);
+						double distance = dx * dx + dz * dz + dy * dy * 0.5;
+
+						if (distance < bestDistance && boxes.stream().noneMatch(body::intersects)) {
+							best = cell;
+							bestDistance = distance;
+						}
+					}
+				}
+			}
+
+			if (best != null) {
+				return best;
+			}
+		}
+
+		return null;
+	}
+
+	/** Whether the cell is in a place enemies keep out of (a lift's cabin or its doorway). */
+	boolean keptOut(BlockPos pos) {
+		Vec3 centre = Vec3.atCenterOf(pos);
+
+		for (AABB box : this.keepOut) {
+			if (box.contains(centre)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * A player whose body is well inside a soft one (not a solid, wide body) squeezes through it: slower, for as long as the
+	 * bodies overlap. What the enemy does about someone in its arms is its own business — it notices them by touch, and a
+	 * hunting one swings.
+	 */
+	private void tickSqueezes() {
+		Set<UUID> now = new HashSet<>();
+
+		for (ServerPlayer player : this.host.playersInPlay()) {
+			if (!this.host.onFeet(player.getUUID()) || this.grabs.containsKey(player.getUUID())) {
+				continue;
+			}
+
+			AABB body = player.getBoundingBox();
+
+			for (EnemyBrain brain : this.brains) {
+				EnemyEntity mob = brain.mob();
+
+				if (!mob.solid() && overlap(body, mob.getBoundingBox())) {
+					now.add(player.getUUID());
+					break;
+				}
+			}
+		}
+
+		for (UUID player : now) {
+			if (this.squeezing.add(player)) {
+				this.host.player(player).ifPresent(online -> squeezeSpeed(online, true));
+			}
+		}
+
+		for (UUID player : List.copyOf(this.squeezing)) {
+			if (!now.contains(player)) {
+				this.squeezing.remove(player);
+				this.host.player(player).ifPresent(online -> squeezeSpeed(online, false));
+			}
+		}
+	}
+
+	/** Two bodies overlap across both horizontal axes by more than {@value #SQUEEZE_OVERLAP} and at some height. */
+	private static boolean overlap(AABB a, AABB b) {
+		double x = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+		double z = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
+		return x > SQUEEZE_OVERLAP && z > SQUEEZE_OVERLAP && a.minY < b.maxY && b.minY < a.maxY;
+	}
+
+	private static void squeezeSpeed(ServerPlayer player, boolean on) {
+		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+
+		if (speed == null) {
+			return;
+		}
+
+		speed.removeModifier(SQUEEZE);
+
+		if (on) {
+			speed.addOrUpdateTransientModifier(new AttributeModifier(SQUEEZE, SQUEEZE_SPEED - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+		}
+	}
+
+	/** Players squeezing through an enemy's body now (tests). */
+	public Set<UUID> squeezing() {
+		return Set.copyOf(this.squeezing);
 	}
 
 	int now() {
@@ -708,7 +932,8 @@ public final class Enemies {
 			}
 		}
 
-		return false;
+		// v0.5.1: the cabins of the lifts and their doorways are out of every way.
+		return keptOut(pos);
 	}
 
 	boolean inside(BlockPos pos) {
@@ -905,6 +1130,15 @@ public final class Enemies {
 	/** Whether an enemy holds the player. */
 	public boolean grabbed(UUID player) {
 		return this.grabs.containsKey(player);
+	}
+
+	/** v0.5.1: whoever holds the player lets go (a lift's doors shut between them). */
+	public void free(UUID player) {
+		Grab grab = this.grabs.get(player);
+
+		if (grab != null) {
+			release(grab);
+		}
 	}
 
 	/** The enemy that holds the player, if any (stage 5: a shocker or «Искра» stuns it). */

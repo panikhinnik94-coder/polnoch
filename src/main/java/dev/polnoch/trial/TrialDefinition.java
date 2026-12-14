@@ -58,6 +58,8 @@ import dev.polnoch.trap.TrapKind;
  * @param threat   stage 7: the traps of stage 7 that hang (by kind) and the threat director of the round
  * @param atmosphere stage 9: how the zone looks — fog, sky, the colour of its lamps, its darkness, faulty lamps and the
  *                 emergency lights of a dark section ({@link Atmosphere}); absent — {@link Atmosphere#DEFAULT}
+ * @param lifts    v0.5.1: the lifts of the trial — two cabins of one size with a door each; the script sends one
+ *                 ({@code lift}), the cabins are out of the enemies' way ({@link Lift})
  */
 public record TrialDefinition(
 		Identifier map,
@@ -76,7 +78,8 @@ public record TrialDefinition(
 		boolean debug,
 		List<PowerSection> power,
 		Threat threat,
-		Atmosphere atmosphere
+		Atmosphere atmosphere,
+		List<Lift> lifts
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -97,19 +100,20 @@ public record TrialDefinition(
 			Staging.MAP_CODEC.forGetter(TrialDefinition::staging)
 	).apply(instance, (map, name, briefing, balance, timings, stages, timers, triggers, scenes, enemies, loot, enemyCount, tripwires, debug, staging) ->
 			new TrialDefinition(map, name, briefing, balance, timings, stages, timers, triggers, scenes, enemies, loot, enemyCount, tripwires, debug,
-					staging.power(), staging.threat(), staging.atmosphere()))));
+					staging.power(), staging.threat(), staging.atmosphere(), staging.lifts()))));
 
 	/** The fields of the trial that stage it, read and written at the same level of its file as the others. */
-	private record Staging(List<PowerSection> power, Threat threat, Atmosphere atmosphere) {
+	private record Staging(List<PowerSection> power, Threat threat, Atmosphere atmosphere, List<Lift> lifts) {
 		static final MapCodec<Staging> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(Staging::power),
 				PolnochCodecs.optional("threat", Threat.CODEC, Threat.NONE).forGetter(Staging::threat),
-				PolnochCodecs.optional("atmosphere", Atmosphere.CODEC, Atmosphere.DEFAULT).forGetter(Staging::atmosphere)
+				PolnochCodecs.optional("atmosphere", Atmosphere.CODEC, Atmosphere.DEFAULT).forGetter(Staging::atmosphere),
+				PolnochCodecs.optional("lifts", Lift.CODEC.listOf(), List.of()).forGetter(Staging::lifts)
 		).apply(instance, Staging::new));
 	}
 
 	private Staging staging() {
-		return new Staging(this.power, this.threat, this.atmosphere);
+		return new Staging(this.power, this.threat, this.atmosphere, this.lifts);
 	}
 
 	/** Every task of every stage, in order. */
@@ -197,7 +201,17 @@ public record TrialDefinition(
 					path + ".lamps", "no lamp object of map " + this.map + " is named '" + section.lamps() + "'");
 		}
 
-		ScriptRefs refs = new ScriptRefs(taskIds, stageIds, timerIds, this.scenes.keySet(), mapTemplate, sectionIds);
+		Set<String> liftZones = new LinkedHashSet<>();
+
+		for (int i = 0; i < this.lifts.size(); i++) {
+			Lift lift = this.lifts.get(i);
+			String path = "lifts[" + i + "]";
+			lift.validate(path, mapTemplate, checks);
+			checks.require(liftZones.add(lift.cabin()), path + ".cabin", "zone '" + lift.cabin() + "' is the cabin of another lift");
+			checks.require(liftZones.add(lift.to()), path + ".to", "zone '" + lift.to() + "' is the cabin of another lift");
+		}
+
+		ScriptRefs refs = new ScriptRefs(taskIds, stageIds, timerIds, this.scenes.keySet(), mapTemplate, sectionIds, liftZones);
 
 		for (int i = 0; i < this.triggers.size(); i++) {
 			this.triggers.get(i).validate("triggers[" + i + "]", refs, checks);
@@ -286,6 +300,60 @@ public record TrialDefinition(
 				PolnochCodecs.field("lamps", Codec.STRING).forGetter(PowerSection::lamps),
 				PolnochCodecs.field("name", Codec.STRING).forGetter(PowerSection::name)
 		).apply(instance, PowerSection::new)));
+	}
+
+	/**
+	 * v0.5.1 (the playtest of v0.5.0: an orderly followed the players into the cabin, and from a cabin three blocks wide there
+	 * was nowhere to go): a lift of the trial — two cabins of one size, zones of the map, each with its door, an object of
+	 * the map. The script sends it from one cabin to the other ({@code {"type": "lift", "zone": "lift_top"}}); then the
+	 * door shuts — but not on anybody: a body in the doorway holds it, and after {@code jam_seconds} the mechanism resets
+	 * itself (whoever is in the doorway is put out and the door shuts); the shut cabin rides {@code ride_seconds}, and
+	 * whoever is in it can be neither seen nor touched by an enemy; whoever is in it comes out of the other cabin, whose
+	 * landing is cleared of enemies before its door opens (event {@code lift_arrived}). Both cabins and their doorways are
+	 * out of the enemies' way at all times: no path goes in, and an enemy that finds itself there is put back outside.
+	 *
+	 * @param cabin       the zone it leaves from
+	 * @param door        the door of that cabin
+	 * @param to          the zone it comes to (the same size)
+	 * @param arrivalDoor the door of that cabin
+	 * @param rideSeconds how long the shut cabin rides
+	 * @param jamSeconds  how long something in the doorway may hold the doors before the mechanism resets itself
+	 */
+	public record Lift(String cabin, String door, String to, String arrivalDoor, double rideSeconds, double jamSeconds) {
+		public static final Codec<Lift> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Lift>mapCodec(instance -> instance.group(
+				PolnochCodecs.field("cabin", Codec.STRING).forGetter(Lift::cabin),
+				PolnochCodecs.field("door", Codec.STRING).forGetter(Lift::door),
+				PolnochCodecs.field("to", Codec.STRING).forGetter(Lift::to),
+				PolnochCodecs.field("arrival_door", Codec.STRING).forGetter(Lift::arrivalDoor),
+				PolnochCodecs.optional("ride_seconds", Codec.DOUBLE, 2.0).forGetter(Lift::rideSeconds),
+				PolnochCodecs.optional("jam_seconds", Codec.DOUBLE, 4.0).forGetter(Lift::jamSeconds)
+		).apply(instance, Lift::new)));
+
+		/** The ride in ticks. */
+		public int rideTicks() {
+			return Math.max(1, (int) Math.round(this.rideSeconds * 20));
+		}
+
+		/** How long the doors may be held, ticks. */
+		public int jamTicks() {
+			return Math.max(1, (int) Math.round(this.jamSeconds * 20));
+		}
+
+		void validate(String path, MapTemplate map, Checks checks) {
+			for (String[] zone : new String[][] {{"cabin", this.cabin}, {"to", this.to}}) {
+				checks.require(map.zone(zone[1]).isPresent(), path + "." + zone[0], "zone '" + zone[1] + "' is not on map " + map.id());
+			}
+
+			for (String[] door : new String[][] {{"door", this.door}, {"arrival_door", this.arrivalDoor}}) {
+				checks.require(map.object(door[1]).isPresent(), path + "." + door[0], "object '" + door[1] + "' is not on map " + map.id());
+			}
+
+			map.zone(this.cabin).ifPresent(from -> map.zone(this.to).ifPresent(into -> checks.require(
+					from.max().subtract(from.min()).equals(into.max().subtract(into.min())), path + ".to",
+					"zone '" + this.to + "' is not of the size of zone '" + this.cabin + "'")));
+			checks.require(!this.cabin.equals(this.to), path + ".to", "a lift goes from one cabin to another");
+			checks.range(path + ".ride_seconds", this.rideSeconds, 0.5, 60).range(path + ".jam_seconds", this.jamSeconds, 1, 60);
+		}
 	}
 
 	/**

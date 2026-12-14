@@ -71,7 +71,11 @@ public enum EventKind {
 	/** The threat director changed its phase (stage 7); id = {@code build_up}, {@code peak} or {@code relax}. */
 	THREAT_PHASE,
 	/** «Диктор» spoke on the air (stage 7); id = what about ({@code lull}, {@code peak}...). */
-	ON_AIR;
+	ON_AIR,
+	/** v0.5.1: a lift of the trial shut its doors and left; id = the cabin it left ({@code lift_top}). */
+	LIFT_DEPARTED,
+	/** v0.5.1: a lift came to its other cabin and opened its door; id = that cabin ({@code lift_bottom}). */
+	LIFT_ARRIVED;
 
 	public static final Codec<EventKind> CODEC = PolnochCodecs.enumCodec(EventKind.class, EventKind::id);
 

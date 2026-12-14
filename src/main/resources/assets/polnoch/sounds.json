@@ -297,6 +297,26 @@
 		],
 		"subtitle": "subtitles.polnoch.beartrap.snap"
 	},
+	"beartrap.struggle": {
+		"sounds": [
+			{
+				"name": "polnoch:beartrap/struggle_1",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:beartrap/struggle_2",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			},
+			{
+				"name": "polnoch:beartrap/struggle_3",
+				"volume": 0.9,
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.polnoch.beartrap.struggle"
+	},
 	"bell.ring": {
 		"sounds": [
 			{

@@ -1,0 +1,314 @@
+package dev.polnoch.trial;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import dev.polnoch.Polnoch;
+import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.objective.RoundObject;
+import dev.polnoch.sound.Sfx;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
+
+/**
+ * The lifts of a trial (v0.5.1, the playtest of v0.5.0: an orderly walked into the cabin of «Корпус «Белый»», and the
+ * lift could not be turned or ridden). A lift ({@link TrialDefinition.Lift}) is a cabin — a zone with a door — and the
+ * zone of the same size it goes to; the script sends it ({@code {"type": "lift", "zone": "lift_top"}}). The rules no
+ * mechanism of a trial may break (docs/CONVENTIONS.md, «Ни одна цель не становится невыполнимой»):
+ * <ul>
+ *     <li><b>Nobody else rides.</b> Enemies never go into a cabin or its doorway — they are out of their ways
+ *     ({@link Round#keepOut()}) and put back outside if they are found there — and are put out once more as the doors
+ *     shut.</li>
+ *     <li><b>The doors shut first.</b> A player standing in the doorway holds them, and is told so. A mechanism stuck
+ *     for {@code jam_seconds} resets itself: the doors shut, whoever was in their way is inside the cabin, and it
+ *     goes.</li>
+ *     <li><b>The ride is safe.</b> Players shut in a cabin on its way, and until its doors open, are out of every enemy's
+ *     reach ({@link #sheltered}); nobody holds them as it goes.</li>
+ *     <li><b>There is somewhere to go.</b> Before the doors open at the other end, enemies are put out of the cabin and of
+ *     the landing in front of its door ({@value #LANDING_DEPTH} blocks out, {@value #LANDING_SIDE} to each side).</li>
+ * </ul>
+ * The events: {@link EventKind#LIFT_DEPARTED} (the id is the cabin it left) and {@link EventKind#LIFT_ARRIVED} (the cabin
+ * it reached); the trial's triggers open the rest of the way on the second.
+ */
+public final class RoundLift {
+	/** The doors open this long after the cabin stops, ticks. */
+	static final int ARRIVE_TICKS = 20;
+	/** «The doors are held» is said this often, ticks. */
+	static final int HELD_MESSAGE_EVERY = 40;
+	/** The landing a cabin's doors open onto: this many blocks out of the doorway… */
+	static final int LANDING_DEPTH = 3;
+	/** …and this many to each side of it. */
+	static final int LANDING_SIDE = 2;
+	/** A body holds the doors when it is this far into the doorway, blocks. */
+	static final double IN_DOORWAY = 0.2;
+
+	private final Round round;
+	private Ride ride;
+
+	RoundLift(Round round) {
+		this.round = round;
+	}
+
+	/** The phases of a ride. */
+	public enum Phase {
+		/** The doors shut (or are held). */
+		CLOSING,
+		/** On its way, the doors shut. */
+		RIDING,
+		/** Stopped at the other end; the doors open in a moment. */
+		ARRIVING
+	}
+
+	/** A lift on its way. */
+	private static final class Ride {
+		final TrialDefinition.Lift lift;
+		final String from;
+		final String to;
+		final String fromDoor;
+		final String toDoor;
+		Phase phase = Phase.CLOSING;
+		int ticks;
+		int held;
+
+		Ride(TrialDefinition.Lift lift, String from, String to, String fromDoor, String toDoor) {
+			this.lift = lift;
+			this.from = from;
+			this.to = to;
+			this.fromDoor = fromDoor;
+			this.toDoor = toDoor;
+		}
+	}
+
+	/**
+	 * Sends the lift whose cabin (or the zone it goes to) is {@code zone} to its other end. Nothing while a lift is on
+	 * its way, or if the zone is no lift's. Whether it is sent.
+	 */
+	public boolean send(String zone) {
+		if (this.ride != null) {
+			Polnoch.LOGGER.warn("Round #{}: the lift is sent from {} while on its way from {}: ignored", this.round.id(), zone, this.ride.from);
+			return false;
+		}
+
+		for (TrialDefinition.Lift lift : this.round.definition().lifts()) {
+			if (lift.cabin().equals(zone)) {
+				this.ride = new Ride(lift, lift.cabin(), lift.to(), lift.door(), lift.arrivalDoor());
+			} else if (lift.to().equals(zone)) {
+				this.ride = new Ride(lift, lift.to(), lift.cabin(), lift.arrivalDoor(), lift.door());
+			}
+
+			if (this.ride != null) {
+				Polnoch.LOGGER.info("Round #{}: the lift goes from {} to {}", this.round.id(), this.ride.from, this.ride.to);
+				tick();
+				return true;
+			}
+		}
+
+		Polnoch.LOGGER.warn("Round #{}: no lift has the zone {}", this.round.id(), zone);
+		return false;
+	}
+
+	/** The phase of the lift on its way; empty when none is. */
+	public Optional<Phase> phase() {
+		return Optional.ofNullable(this.ride).map(ride -> ride.phase);
+	}
+
+	/** A player shut in a cabin on its way (or stopped, its doors still shut): out of every enemy's reach. */
+	public boolean sheltered(ServerPlayer player) {
+		if (this.ride == null || this.ride.phase == Phase.CLOSING) {
+			return false;
+		}
+
+		String cabin = this.ride.phase == Phase.RIDING ? this.ride.from : this.ride.to;
+		return this.round.zoneBox(cabin).contains(player.position().add(0.0, 0.1, 0.0));
+	}
+
+	public boolean sheltered(UUID player) {
+		return this.round.player(player).map(this::sheltered).orElse(false);
+	}
+
+	/**
+	 * The places enemies never go: every cabin and the zone it goes to, with the walls around them and the doorway
+	 * (each zone one block wider to every side).
+	 */
+	public List<AABB> keepOut() {
+		List<AABB> boxes = new ArrayList<>();
+
+		for (TrialDefinition.Lift lift : this.round.definition().lifts()) {
+			boxes.add(this.round.zoneBox(lift.cabin()).inflate(1.0, 0.0, 1.0));
+			boxes.add(this.round.zoneBox(lift.to()).inflate(1.0, 0.0, 1.0));
+		}
+
+		return boxes;
+	}
+
+	void tick() {
+		if (this.ride == null) {
+			return;
+		}
+
+		Ride ride = this.ride;
+
+		switch (ride.phase) {
+			case CLOSING -> close(ride);
+			case RIDING -> {
+				if (++ride.ticks >= ride.lift.rideTicks()) {
+					stop(ride);
+				}
+			}
+			case ARRIVING -> {
+				if (++ride.ticks >= ARRIVE_TICKS) {
+					open(ride);
+				}
+			}
+		}
+	}
+
+	/** The doors shut — unless somebody stands in them; a mechanism held too long resets itself. */
+	private void close(Ride ride) {
+		AABB doorway = doorway(ride.fromDoor).orElse(null);
+		AABB cabin = this.round.zoneBox(ride.from);
+
+		if (doorway == null) {
+			depart(ride, cabin, List.of());
+			return;
+		}
+
+		AABB core = doorway.deflate(IN_DOORWAY, 0.0, IN_DOORWAY);
+		List<ServerPlayer> holding = this.round.playersInPlay().stream().filter(player -> player.getBoundingBox().intersects(core)).toList();
+
+		if (holding.isEmpty()) {
+			depart(ride, cabin, List.of(doorway));
+			return;
+		}
+
+		ride.held++;
+
+		if (ride.held >= ride.lift.jamTicks()) {
+			// The mechanism resets itself: whoever is in the way is in the cabin, and it goes.
+			for (ServerPlayer player : holding) {
+				pullIn(player, cabin);
+				this.round.actionBar(player, Component.translatable("message.polnoch.lift.reset").withStyle(ChatFormatting.GRAY));
+			}
+
+			Polnoch.LOGGER.info("Round #{}: the lift's doors at {} were held for {} ticks: the mechanism reset, {} player(s) pulled in", this.round.id(),
+					ride.fromDoor, ride.held, holding.size());
+			depart(ride, cabin, List.of(doorway));
+			return;
+		}
+
+		if (ride.held % HELD_MESSAGE_EVERY == 1) {
+			Component message = Component.translatable("message.polnoch.lift.held").withStyle(ChatFormatting.YELLOW);
+
+			for (ServerPlayer player : this.round.playersInPlay()) {
+				if (player.getBoundingBox().intersects(doorway) || cabin.contains(player.position().add(0.0, 0.1, 0.0))) {
+					this.round.actionBar(player, message);
+				}
+			}
+		}
+	}
+
+	/** The doors shut, enemies put out of the cabin and its doorway; nobody is held as the cabin goes. */
+	private void depart(Ride ride, AABB cabin, List<AABB> doorway) {
+		List<AABB> clear = new ArrayList<>(doorway);
+		clear.add(cabin);
+		this.round.enemies().putOut(clear);
+
+		for (ServerPlayer player : this.round.playersInPlayIn(ride.from)) {
+			this.round.enemies().free(player.getUUID());
+		}
+
+		this.round.setDoor(ride.fromDoor, false);
+		this.round.object(ride.fromDoor).ifPresent(door -> Sfx.play(this.round.level(), door.pos(), Sfx.LIFT_START, SoundSource.BLOCKS));
+		ride.phase = Phase.RIDING;
+		ride.ticks = 0;
+		this.round.post(TrialEvent.of(EventKind.LIFT_DEPARTED, ride.from));
+	}
+
+	/** At the other end: the players are there, the doors open in a moment. */
+	private void stop(Ride ride) {
+		this.round.enemies().putOut(clearing(ride));
+		int moved = this.round.movePlayers(ride.from, ride.to);
+		this.round.object(ride.toDoor).ifPresent(door -> Sfx.play(this.round.level(), door.pos(), Sfx.LIFT_STOP, SoundSource.BLOCKS));
+		ride.phase = Phase.ARRIVING;
+		ride.ticks = 0;
+		Polnoch.LOGGER.info("Round #{}: the lift is down at {} with {} player(s)", this.round.id(), ride.to, moved);
+	}
+
+	/** The doors open onto a clear landing. */
+	private void open(Ride ride) {
+		int moved = this.round.enemies().putOut(clearing(ride));
+
+		if (moved > 0) {
+			Polnoch.LOGGER.info("Round #{}: {} enemy(ies) put out of the landing of {}", this.round.id(), moved, ride.to);
+		}
+
+		this.round.setDoor(ride.toDoor, true);
+		this.ride = null;
+		this.round.post(TrialEvent.of(EventKind.LIFT_ARRIVED, ride.to));
+	}
+
+	/** What must be clear when the doors open at the other end: the cabin, its doorway and the landing. */
+	private List<AABB> clearing(Ride ride) {
+		List<AABB> boxes = new ArrayList<>();
+		AABB cabin = this.round.zoneBox(ride.to);
+		boxes.add(cabin);
+		doorway(ride.toDoor).ifPresent(doorway -> {
+			boxes.add(doorway);
+			landing(doorway, cabin).ifPresent(boxes::add);
+		});
+		return boxes;
+	}
+
+	/** The two cells of a door (its lower half is the object), as a box. */
+	private Optional<AABB> doorway(String door) {
+		return this.round.object(door).map(RoundObject::pos).map(pos -> new AABB(pos).expandTowards(0.0, 1.0, 0.0));
+	}
+
+	/**
+	 * The landing in front of a door: {@value #LANDING_DEPTH} blocks out of the doorway (the side away from the cabin) and
+	 * {@value #LANDING_SIDE} to each side of it, two blocks high.
+	 */
+	static Optional<AABB> landing(AABB doorway, AABB cabin) {
+		Vec3 centre = doorway.getCenter();
+
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
+			Vec3 next = centre.add(direction.getStepX(), 0.0, direction.getStepZ());
+
+			if (cabin.contains(next)) {
+				Direction out = direction.getOpposite();
+				AABB landing = doorway.expandTowards(out.getStepX() * LANDING_DEPTH, 0.0, out.getStepZ() * LANDING_DEPTH);
+				return Optional.of(out.getAxis() == Direction.Axis.X ? landing.inflate(0.0, 0.0, LANDING_SIDE) : landing.inflate(LANDING_SIDE, 0.0, 0.0));
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/** Puts a player who held the doors on the nearest cell of the cabin, facing the way they looked. */
+	private void pullIn(ServerPlayer player, AABB cabin) {
+		InteractionManager.get(this.round.server()).ifPresent(manager -> manager.interrupt(player, "message.polnoch.interaction.lost"));
+		double x = Math.clamp(player.getX(), cabin.minX + 0.5, cabin.maxX - 0.5);
+		double z = Math.clamp(player.getZ(), cabin.minZ + 0.5, cabin.maxZ - 0.5);
+		BlockPos cell = BlockPos.containing(x, cabin.minY + 0.1, z);
+		Vec3 at = new Vec3(cell.getX() + 0.5, cabin.minY, cell.getZ() + 0.5);
+		player.teleport(new TeleportTransition(this.round.level(), at, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+		player.resetFallDistance();
+	}
+
+	/** The round is over: no lift is on its way. */
+	void clear() {
+		this.ride = null;
+	}
+}

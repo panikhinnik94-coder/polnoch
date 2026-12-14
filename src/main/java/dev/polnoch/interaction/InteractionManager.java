@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.net.HandsPayload;
 import dev.polnoch.net.InteractionHudPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.net.UseReleasedPayload;
@@ -53,6 +54,9 @@ import dev.polnoch.objective.UseResult;
  *     click mean the button is up.</li>
  *     <li><b>Interruptions.</b> Damage, walking away from the target and the target changing stop a hold. After any
  *     interaction ends, clicks are ignored until the button is let go, so a held button never repeats it.</li>
+ *     <li><b>The hands key</b> (v0.5.1, E in a round, {@link HandsPayload}): held, it runs what is done slowly by hand
+ *     ({@link InteractionProvider#findHands}); the client says it is down every few ticks and when it goes up. The hold
+ *     is the same as a held use button — the ring, the interruptions — and the use button does not end it.</li>
  * </ul>
  */
 public final class InteractionManager {
@@ -103,6 +107,8 @@ public final class InteractionManager {
 		ServerPlayerEvents.LEAVE.register(player -> get(player).ifPresent(manager -> manager.sessions.remove(player.getUUID())));
 		ServerPlayNetworking.registerGlobalReceiver(UseReleasedPayload.TYPE, (payload, context) ->
 				get(context.player()).ifPresent(manager -> manager.release(context.player())));
+		ServerPlayNetworking.registerGlobalReceiver(HandsPayload.TYPE, (payload, context) ->
+				get(context.player()).ifPresent(manager -> manager.hands(context.player(), payload.down())));
 	}
 
 	/** Adds a provider; providers are asked in the order they were added. */
@@ -190,11 +196,70 @@ public final class InteractionManager {
 		return UseResult.CONSUME;
 	}
 
+	/**
+	 * What the hands key does with the target now (the first provider that answers): v0.5.1, slow work by hand — an armed
+	 * bear trap sprung.
+	 */
+	public Optional<Interaction> findHands(ServerPlayer player, InteractionTarget target) {
+		for (InteractionProvider provider : PROVIDERS) {
+			Optional<Interaction> found = provider.findHands(player, target);
+
+			if (found.isPresent()) {
+				return found;
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/**
+	 * v0.5.1: the hands key (E in a round) is down — sent again every few ticks while it stays down — or went up. Down, it
+	 * starts a hold on what the player looks at, when the hands can do something with it ({@link #findHands}); up, that
+	 * hold stops. Tests call this to hold the key.
+	 */
+	public void hands(ServerPlayer player, boolean down) {
+		Session session = session(player);
+
+		if (!down) {
+			session.blocked = false;
+			Active active = session.active;
+
+			if (active != null && active.hands) {
+				session.active = null;
+				active.interaction.runCancel(player, active.fraction());
+				sendHud(player, session, true);
+			}
+
+			return;
+		}
+
+		session.lastUse = this.tick;
+
+		if (session.active != null || session.blocked || player.isSpectator()) {
+			return;
+		}
+
+		InteractionTarget target = aim(player);
+		Optional<Interaction> found = findHands(player, target);
+
+		if (found.isEmpty() || found.get().isInstant()) {
+			return;
+		}
+
+		session.active = new Active(found.get(), target, true);
+		sendHud(player, session, true);
+	}
+
 	/** The player let go of the use button: a short click runs its tap action, a hold stops. */
 	public void release(ServerPlayer player) {
 		Session session = this.sessions.get(player.getUUID());
 
 		if (session == null) {
+			return;
+		}
+
+		if (session.active != null && session.active.hands) {
+			// v0.5.1: the hands key holds; the use button going up has nothing to do with it.
 			return;
 		}
 
@@ -294,7 +359,12 @@ public final class InteractionManager {
 		}
 
 		if (this.tick - session.lastUse > RELEASE_TICKS) {
-			release(player);
+			if (active.hands) {
+				hands(player, false);
+			} else {
+				release(player);
+			}
+
 			return;
 		}
 
@@ -420,11 +490,18 @@ public final class InteractionManager {
 	private static final class Active {
 		private final Interaction interaction;
 		private final InteractionTarget target;
+		/** v0.5.1: held with the hands key, not the use button. */
+		private final boolean hands;
 		private int elapsed;
 
 		private Active(Interaction interaction, InteractionTarget target) {
+			this(interaction, target, false);
+		}
+
+		private Active(Interaction interaction, InteractionTarget target, boolean hands) {
 			this.interaction = interaction;
 			this.target = target;
+			this.hands = hands;
 		}
 
 		private double fraction() {

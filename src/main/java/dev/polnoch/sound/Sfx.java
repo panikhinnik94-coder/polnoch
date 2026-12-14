@@ -50,6 +50,8 @@ public final class Sfx {
 
 	public static final SoundEvent BEARTRAP_OPEN = PolnochSounds.require("beartrap.open");
 	public static final SoundEvent BEARTRAP_SNAP = PolnochSounds.require("beartrap.snap");
+	/** v0.5.1: the jaws of a trap worked apart by hand (the trapped player alone). */
+	public static final SoundEvent BEARTRAP_STRUGGLE = PolnochSounds.require("beartrap.struggle");
 
 	public static final SoundEvent BELL_RING = PolnochSounds.require("bell.ring");
 

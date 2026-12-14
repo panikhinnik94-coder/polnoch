@@ -15,7 +15,9 @@ import dev.polnoch.data.PolnochCodecs;
  *
  * <ul>
  * <li>{@code bear_trap}: {@code noise} (the snap), {@code damage_percent}, {@code hold_seconds} (a teammate opens it),
- *     {@code lockpick_seconds} (the trapped player picks it open alone);</li>
+ *     {@code lockpick_seconds} (the trapped player picks it open alone); v0.5.1 — {@code self_release_seconds} (the trapped
+ *     player works the jaws apart alone, with bare hands), {@code struggle_noise} (the rattle of that, every half second)
+ *     and {@code hands_seconds} (an armed trap sprung by hand, the hands key: quiet and slow);</li>
  * <li>{@code gas}: {@code noise} (the hiss), {@code range} (how close sets it off), {@code radius} (of the cloud),
  *     {@code seconds} (how long the cloud hangs), {@code cloud_seconds} (how long it clouds whoever is in it),
  *     {@code hold_seconds} (turning the valve shut before it goes);</li>
@@ -29,7 +31,8 @@ import dev.polnoch.data.PolnochCodecs;
  */
 public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Double> range, Optional<Double> crouchRange, Optional<Double> radius,
 		Optional<Double> damagePercent, Optional<Double> holdSeconds, Optional<Double> lockpickSeconds, Optional<Double> seconds,
-		Optional<Double> cloudSeconds, Optional<Double> stunSeconds, Optional<Double> cooldownSeconds) {
+		Optional<Double> cloudSeconds, Optional<Double> stunSeconds, Optional<Double> cooldownSeconds, Optional<Double> selfReleaseSeconds,
+		Optional<Double> struggleNoise, Optional<Double> handsSeconds) {
 	public static final Codec<TrapDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrapDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("kind", TrapKind.CODEC).forGetter(TrapDefinition::kind),
 			PolnochCodecs.optional("noise", Codec.DOUBLE).forGetter(TrapDefinition::noise),
@@ -42,14 +45,17 @@ public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Dou
 			PolnochCodecs.optional("seconds", Codec.DOUBLE).forGetter(TrapDefinition::seconds),
 			PolnochCodecs.optional("cloud_seconds", Codec.DOUBLE).forGetter(TrapDefinition::cloudSeconds),
 			PolnochCodecs.optional("stun_seconds", Codec.DOUBLE).forGetter(TrapDefinition::stunSeconds),
-			PolnochCodecs.optional("cooldown_seconds", Codec.DOUBLE).forGetter(TrapDefinition::cooldownSeconds)
+			PolnochCodecs.optional("cooldown_seconds", Codec.DOUBLE).forGetter(TrapDefinition::cooldownSeconds),
+			PolnochCodecs.optional("self_release_seconds", Codec.DOUBLE).forGetter(TrapDefinition::selfReleaseSeconds),
+			PolnochCodecs.optional("struggle_noise", Codec.DOUBLE).forGetter(TrapDefinition::struggleNoise),
+			PolnochCodecs.optional("hands_seconds", Codec.DOUBLE).forGetter(TrapDefinition::handsSeconds)
 	).apply(instance, TrapDefinition::new)));
 
 	/** Rules a codec cannot express: the fields of the kind, and their ranges. */
 	public List<String> validate() {
 		Checks checks = new Checks();
 		List<String> needed = switch (this.kind) {
-			case BEAR_TRAP -> List.of("noise", "damage_percent", "hold_seconds", "lockpick_seconds");
+			case BEAR_TRAP -> List.of("noise", "damage_percent", "hold_seconds", "lockpick_seconds", "self_release_seconds", "struggle_noise", "hands_seconds");
 			case GAS -> List.of("noise", "range", "radius", "seconds", "cloud_seconds", "hold_seconds");
 			case DOLL -> List.of("noise", "range", "crouch_range", "cooldown_seconds", "hold_seconds");
 			case BELL -> List.of("noise", "hold_seconds");
@@ -66,6 +72,9 @@ public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Dou
 		field(checks, needed, "cloud_seconds", this.cloudSeconds, 0.5, 120);
 		field(checks, needed, "stun_seconds", this.stunSeconds, 0.1, 30);
 		field(checks, needed, "cooldown_seconds", this.cooldownSeconds, 0.5, 600);
+		field(checks, needed, "self_release_seconds", this.selfReleaseSeconds, 0.1, 60);
+		field(checks, needed, "struggle_noise", this.struggleNoise, 0, 128);
+		field(checks, needed, "hands_seconds", this.handsSeconds, 0.1, 60);
 		this.crouchRange.ifPresent(crouch -> this.range.ifPresent(walk -> checks.atMost("crouch_range", crouch, "range", walk)));
 		return checks.problems();
 	}
@@ -90,6 +99,21 @@ public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Dou
 
 	public int lockpickTicks() {
 		return ticks(this.lockpickSeconds.orElse(5.0));
+	}
+
+	/** v0.5.1: the trapped player alone, bare hands. */
+	public int selfReleaseTicks() {
+		return ticks(this.selfReleaseSeconds.orElse(9.0));
+	}
+
+	/** v0.5.1: the rattle of the jaws worked apart, every half second (0 — quiet). */
+	public double struggleRadius() {
+		return this.struggleNoise.orElse(0.0);
+	}
+
+	/** v0.5.1: an armed trap sprung by hand (the hands key). */
+	public int handsTicks() {
+		return ticks(this.handsSeconds.orElse(6.0));
 	}
 
 	public int stunTicks() {

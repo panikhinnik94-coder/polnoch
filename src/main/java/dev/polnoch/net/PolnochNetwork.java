@@ -25,7 +25,7 @@ import dev.polnoch.Polnoch;
  * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
  */
 public final class PolnochNetwork {
-	public static final int PROTOCOL_VERSION = 19;
+	public static final int PROTOCOL_VERSION = 20;
 	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
 	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
 
@@ -74,6 +74,8 @@ public final class PolnochNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(LoadoutPayload.TYPE, LoadoutPayload.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LobbyRequestPayload.TYPE, LobbyRequestPayload.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MicLevelPayload.TYPE, MicLevelPayload.STREAM_CODEC);
+		// v0.5.1: the hands key (E in a round).
+		PayloadTypeRegistry.serverboundPlay().register(HandsPayload.TYPE, HandsPayload.STREAM_CODEC);
 	}
 
 	public static String versionString() {
