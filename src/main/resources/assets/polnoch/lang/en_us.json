@@ -1276,7 +1276,7 @@
 	"screen.polnoch.interface.hints.off": "No hints",
 	"screen.polnoch.interface.forget": "Show the hints again",
 	"screen.polnoch.interface.forget.value": "Shown %1$s of %2$s",
-	"screen.polnoch.interface.glow": "Glow of the objectives",
+	"screen.polnoch.interface.glow": "Objective glow",
 	"screen.polnoch.interface.glow.value": "%s%% — near you and through the night vision; weaker on hard",
 	"screen.polnoch.interface.glow.off": "Off: the objectives show by their paint and tags",
 	"screen.polnoch.interface.sample": "Panels look like this",
