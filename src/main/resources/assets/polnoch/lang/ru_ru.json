@@ -410,7 +410,7 @@
 	"message.polnoch.gear.not_wounded": "Вы не ранены",
 	"message.polnoch.gear.not_clouded": "Голова ясная — антидот не нужен",
 	"message.polnoch.gear.battery_full": "Батарея ПНВ полная",
-	"message.polnoch.gear.inventory_closed": "В испытании рюкзака нет: только руки, расходники и ключевые предметы",
+	"message.polnoch.gear.inventory_closed": "В испытании рюкзака нет: %s — это руки (обезвредить капкан, на который смотрите)",
 	"message.polnoch.gear.nothing_to_drop": "В руке нет расходника",
 	"message.polnoch.gear.dropped": "Выброшено: %1$s",
 	"message.polnoch.gear.applied.heal": "%1$s: раны перевязаны",

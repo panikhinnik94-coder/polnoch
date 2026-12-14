@@ -219,6 +219,8 @@ public final class InteractionManager {
 	 */
 	public void hands(ServerPlayer player, boolean down) {
 		Session session = session(player);
+		boolean fresh = down && !session.handsHeld;
+		session.handsHeld = down;
 
 		if (!down) {
 			session.blocked = false;
@@ -243,6 +245,13 @@ public final class InteractionManager {
 		Optional<Interaction> found = findHands(player, target);
 
 		if (found.isEmpty() || found.get().isInstant()) {
+			if (fresh) {
+				// Nothing for the hands here: the key is the inventory's, and there is no backpack in a trial.
+				session.message = Component.translatable("message.polnoch.gear.inventory_closed", Component.keybind("key.inventory"));
+				session.messageTicks = MESSAGE_TICKS;
+				sendHud(player, session, true);
+			}
+
 			return;
 		}
 
@@ -485,6 +494,8 @@ public final class InteractionManager {
 		private InteractionHudPayload lastHud;
 		private Component message = Component.empty();
 		private int messageTicks;
+		/** v0.5.1: the hands key is held (a press is fresh when it was not). */
+		private boolean handsHeld;
 	}
 
 	private static final class Active {

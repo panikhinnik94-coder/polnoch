@@ -410,7 +410,7 @@
 	"message.polnoch.gear.not_wounded": "You are not wounded",
 	"message.polnoch.gear.not_clouded": "Your head is clear — no need for the antidote",
 	"message.polnoch.gear.battery_full": "The night vision battery is full",
-	"message.polnoch.gear.inventory_closed": "No backpack in a trial: only your hands, consumables and key items",
+	"message.polnoch.gear.inventory_closed": "No backpack in a trial: %s is your hands (disarm the trap you look at)",
 	"message.polnoch.gear.nothing_to_drop": "No consumable in your hand",
 	"message.polnoch.gear.dropped": "Dropped: %1$s",
 	"message.polnoch.gear.applied.heal": "%1$s: wounds treated",

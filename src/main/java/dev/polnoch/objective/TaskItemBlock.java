@@ -25,7 +25,11 @@ import dev.polnoch.registry.PolnochBlocks;
 public final class TaskItemBlock extends Block {
 	public static final EnumProperty<Kind> KIND = EnumProperty.create("kind", Kind.class);
 
-	private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 4, 14);
+	/**
+	 * What the eyes pick it by: higher than the flat thing itself (and its tag), so a player who looks at the shelf it
+	 * lies on from a step away still has it under the crosshair.
+	 */
+	private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 10, 15);
 
 	public TaskItemBlock(Properties properties) {
 		super(properties);
