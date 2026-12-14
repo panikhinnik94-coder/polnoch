@@ -1,13 +1,11 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# v0.5.1 (the playtest of v0.5.0): soft bodies of enemies, the lightmap of the dark, emissive model elements.
+# v0.5.1: closed doors that stop light (shape occlusion), the display entities, model elements.
 
-resource assets/minecraft/shaders/core/lightmap.fsh
-resources assets/minecraft/shaders/core/
-find BlockElement
-find LightmapRenderState
-private net.minecraft.client.renderer.LightmapRenderStateExtractor
-private net.minecraft.client.renderer.state.LightmapRenderState
-private net.minecraft.world.entity.LivingEntity
-class net.minecraft.world.entity.Entity
-class net.minecraft.world.entity.EntitySelector
-class net.minecraft.client.KeyMapping
+class net.minecraft.world.level.block.state.BlockBehaviour
+class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
+class net.minecraft.world.level.block.state.BlockBehaviour$Properties
+class net.minecraft.world.level.block.DoorBlock
+list net/minecraft/client/renderer/block/model/
+find .*ModelElement.*
+find .*BlockElement.*
+class net.minecraft.world.level.lighting.LightEngine
