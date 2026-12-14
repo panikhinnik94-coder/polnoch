@@ -246,10 +246,9 @@ public final class InteractionManager {
 
 		if (found.isEmpty() || found.get().isInstant()) {
 			if (fresh) {
-				// Nothing for the hands here: the key is the inventory's, and there is no backpack in a trial.
-				session.message = Component.translatable("message.polnoch.gear.inventory_closed", Component.keybind("key.inventory"));
-				session.messageTicks = MESSAGE_TICKS;
-				sendHud(player, session, true);
+				// Nothing for the hands here: the key is the inventory's, and there is no backpack in a trial (the line over
+				// the kit, as before v0.5.1, when the client said it itself).
+				player.sendOverlayMessage(Component.translatable("message.polnoch.gear.inventory_closed", Component.keybind("key.inventory")));
 			}
 
 			return;

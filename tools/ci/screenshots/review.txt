@@ -1,3 +1,7 @@
 # Frames the current stage changes on purpose: printed for review whatever their difference (one "variant/name" a line,
 # or a pattern: prod/turntable-*; "*" prints every frame). Emptied once the stage is accepted and the references are
 # updated from its run.
+# v0.5.1 (the playtest of v0.5.0): the darkness, the glints and the edges of the dim, the strips under the doors, the marks
+# of the task items and the doors, the glow of the objectives, the dress of the rooms and the glow setting change most
+# frames of a round: every frame is looked at once and the references are updated from this run.
+*

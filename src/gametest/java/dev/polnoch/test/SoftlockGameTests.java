@@ -351,6 +351,9 @@ public class SoftlockGameTests {
 							.orElseThrow(() -> helper.assertionException("the second trap is not set")));
 					Vec3 beside = Vec3.atBottomCenterOf(pos).add(1.4, 0.0, 0.0);
 					player.snapTo(beside.x, beside.y, beside.z, 90.0F, 50.0F);
+					// The eyes look the way the head turns (the server aims by it): a fake player's head does not follow by itself.
+					player.setYHeadRot(90.0F);
+					player.setYBodyRot(90.0F);
 					player.setOnGround(true);
 					noises.set((int) round.noiseCount());
 					since.set(round.playTicks());

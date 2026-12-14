@@ -169,7 +169,9 @@ public class CoreGameTests {
 					long changes = round.light().changes();
 					int removed = command(server, "polnoch light clear " + round.id(), server.createCommandSourceStack().withSuppressedOutput());
 					helper.assertValueEqual(removed, 1, "/polnoch light clear removes the spotlight");
-					helper.assertTrue(round.light().changes() > changes && round.atmosphere().lights().sources().isEmpty(),
+					// v0.5.1: the strips of light under the doors go to the clients with the field (ids below zero); the
+					// field itself has nothing left.
+					helper.assertTrue(round.light().changes() > changes && round.atmosphere().lights().sources().stream().noneMatch(light -> light.id() > 0),
 							"the change goes to the clients: the light is gone");
 				})
 				.then("dark again", () -> concealment(round, player).exposure().light() <= round.balance().visibility().darkLightThreshold(), () -> {
