@@ -82,7 +82,7 @@ public class InterfaceGameTests {
 				List.of(new ReplayPayload.Track(ReplayPayload.PLAYER, "Петя", walker, new int[] {12, 3, 4, 1, 0, 1, 2}),
 						new ReplayPayload.Track(ReplayPayload.ENEMY, "entity.polnoch.orderly", orderly, new int[0])),
 				List.of(new ReplayPayload.Mark(2, ReplayPayload.SPOTTED, 0, 18, 20, 0), new ReplayPayload.Mark(5, ReplayPayload.ESCAPED, 0, 25, 20, 1),
-						new ReplayPayload.Mark(3, ReplayPayload.POWER, -1, 0, 0, 0)),
+						new ReplayPayload.Mark(3, ReplayPayload.POWER, -1, 0, 0, ReplayPayload.Mark.NOWHERE)),
 				Optional.of(new ReplayPayload.Moment(4, 0, "screen.polnoch.results.moment.broke_free", "entity.polnoch.orderly")), 0);
 		ReplayPayload back = roundTrip(helper, ReplayPayload.STREAM_CODEC, replay);
 		sameReplay(helper, back, replay);

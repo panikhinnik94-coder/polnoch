@@ -127,11 +127,14 @@ final class ReplayTrack {
 			default -> -1;
 		};
 
-		if (kind < 0 || this.round.state() != RoundState.PLAYING) {
+		// The last one out ends the play: their way out may come in the same tick as the finale.
+		if (kind < 0 || this.round.state() != RoundState.PLAYING && this.round.state() != RoundState.FINALE) {
 			return;
 		}
 
-		int track = event.player().map(this.players::get).orElse(-1);
+		// A player who has no frame yet (the first second of the play) gets a track now: the event is theirs.
+		int track = event.player().map(id -> this.players.containsKey(id) ? this.players.get(id)
+				: this.round.participant(id).map(participant -> playerTrack(id, participant.name())).orElse(-1)).orElse(-1);
 		Vec3 at = event.pos().orElse(null);
 		this.events.add(new Event(this.round.playTicks() / EVERY, kind, track, at, event.id(), event.enemy()));
 	}
@@ -229,15 +232,17 @@ final class ReplayTrack {
 			}
 
 			int track = event.track() >= 0 ? order.getOrDefault(event.track(), -1) : -1;
+			int frame = Math.min(Math.max(0, count - 1), Math.max(0, event.frame() / thin));
 			Vec3 at = where(event);
 
+			// What happened nowhere in particular (a stage done, the power) is a mark of the timeline only.
 			if (at == null) {
+				marks.add(new ReplayPayload.Mark(frame, event.kind(), track, 0, 0, ReplayPayload.Mark.NOWHERE));
 				continue;
 			}
 
-			marks.add(new ReplayPayload.Mark(Math.min(count - 1, Math.max(0, event.frame() / thin)), event.kind(), track,
-					(int) Math.clamp(Math.round(at.x * 2.0), 0, ReplayPayload.MAX_SIZE), (int) Math.clamp(Math.round(at.z * 2.0), 0, ReplayPayload.MAX_SIZE),
-					nearest(floors, at.y)));
+			marks.add(new ReplayPayload.Mark(frame, event.kind(), track, (int) Math.clamp(Math.round(at.x * 2.0), 0, ReplayPayload.MAX_SIZE),
+					(int) Math.clamp(Math.round(at.z * 2.0), 0, ReplayPayload.MAX_SIZE), nearest(floors, at.y)));
 		}
 
 		Optional<ReplayPayload.Moment> moment = moment().map(best -> new ReplayPayload.Moment(Math.min(count - 1, Math.max(0, best.event().frame() / thin)),

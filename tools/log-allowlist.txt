@@ -21,3 +21,8 @@
 # visual under Xvfb (Mesa llvmpipe is a software renderer), so the game runs on Vulkan (lavapipe): the next
 # log line is "Using graphics backend Vulkan". CI only; OpenGL in CI is a task for stage 9 (shaders).
 \[Render thread/ERROR\]:? .*Failed to create backend OpenGL
+
+# Stage 11: the client test resizes the window (every screen in three sizes). On Vulkan (lavapipe in CI) the swapchain
+# of the old size is out of date for a frame or two: the game logs it at WARN ("Couldn't acquire next surface texture
+# with config …") with this exception, skips the frame and makes a swapchain of the new size. Nothing is lost.
+SurfaceException: Failed to (acquire|present) image, swapchain out of date

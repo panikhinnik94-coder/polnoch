@@ -145,9 +145,15 @@ public record ReplayPayload(int step, int frames, int sizeX, int sizeZ, List<Lev
 	 * @param track whose it was (a player's track), −1 for nobody's
 	 * @param x     where, half blocks
 	 * @param z     where, half blocks
-	 * @param level on which floor
+	 * @param level on which floor, {@link #NOWHERE} for something that happened nowhere in particular (a stage done, the
+	 *              power): a mark of the timeline only
 	 */
 	public record Mark(int frame, int kind, int track, int x, int z, int level) {
+		public static final int NOWHERE = -1;
+
+		public boolean placed() {
+			return this.level >= 0;
+		}
 	}
 
 	/**
