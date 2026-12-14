@@ -717,4 +717,28 @@ def check_zones(plan: MapPlan) -> list[str]:
             problems.append(f"duct {name} comes out in zones {sorted(zones)}")
     if len(plan.slots.get("office_record", [])) < 2 or len(plan.slots.get("samples", [])) < 3:
         problems.append(f"too few slots: {dict((group, len(cells)) for group, cells in plan.slots.items())}")
+    # v0.5.1 («ни одна цель не становится невыполнимой»): the doors of each cabin open onto a landing with two ways out
+    # at least, so one enemy in front of it never shuts the players in.
+    for door in ("lift_top_door", "lift_bottom_door"):
+        x, y, z = plan.objects[door]["pos"]
+        facing = split(plan.get(x, y, z))[2].get("facing", "east")
+        dx, dz = DIRS[facing]
+        cabin_side = (x + dx, y, z + dz) if plan.get(x + dx, y, z + dz) == AIR and (x + dx, y, z + dz) in plan_cells_of_zone(plan, door) else None
+        landing = (x - dx, y, z - dz) if cabin_side is not None else (x + dx, y, z + dz)
+        ways = 0
+        for ex, ez in DIRS.values():
+            cell = (landing[0] + ex, landing[1], landing[2] + ez)
+            if cell == (x, y, z):
+                continue
+            if plan.get(*cell) == AIR and plan.get(cell[0], cell[1] + 1, cell[2]) == AIR:
+                ways += 1
+        if ways < 2:
+            problems.append(f"the landing of {door} at {list(landing)} has {ways} way(s) out")
     return problems
+
+
+def plan_cells_of_zone(plan: MapPlan, door: str) -> set:
+    """The cells of the cabin a lift door belongs to (lift_top_door: the zone lift_top)."""
+    name = door[: -len("_door")]
+    box = plan.zones[name]
+    return {(x, y, z) for x in range(box[0], box[3] + 1) for y in range(box[1], box[4] + 1) for z in range(box[2], box[5] + 1)}

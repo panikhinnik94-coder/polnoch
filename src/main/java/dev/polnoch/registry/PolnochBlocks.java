@@ -195,7 +195,7 @@ public final class PolnochBlocks {
 			.noCollision()
 			.noOcclusion()
 			.sound(SoundType.WOOD)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	/** «Капкан»: steel jaws on the floor that hold a player until a teammate or a lock pick opens them (stage 7). */
 	public static final Block BEAR_TRAP = register("bear_trap", BearTrapBlock::new, BlockBehaviour.Properties.of()
