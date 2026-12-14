@@ -291,23 +291,23 @@ public final class LobbyScreen extends CrtScreen {
 			Component name = Component.literal((member.host() ? "★ " : "") + member.name());
 			Component ready = Component.translatable(member.ready() ? "screen.polnoch.lobby.member.ready" : "screen.polnoch.lobby.member.choosing");
 			int readyColor = member.ready() ? Ui.GREEN : Ui.DIM;
-			int room = playersWidth - 22;
+			int line = playersWidth - 22;
 			Component module = member.module().isEmpty() ? Component.translatable("screen.polnoch.lobby.member.no_module")
 					: member.level() > 0 ? Component.translatable("screen.polnoch.lobby.member.module_level", Component.translatable(member.module()), member.level())
 					: Component.translatable("screen.polnoch.lobby.member.module", Component.translatable(member.module()));
 
 			// The name with the state at the right; on a narrow screen the state goes under the name, before the module.
-			if (Ui.width(name) + 8 + Ui.width(ready) <= room) {
+			if (Ui.width(name) + 8 + Ui.width(ready) <= line) {
 				Ui.right(graphics, ready, left + playersWidth - 6, y, readyColor);
 				Ui.text(graphics, name, left + 14, y, member.self() ? Ui.INK : Ui.DIM);
-				Ui.text(graphics, Ui.fit(module, room), left + 14, y + 10, Ui.FAINT);
+				Ui.text(graphics, Ui.fit(module, line), left + 14, y + 10, Ui.FAINT);
 			} else {
-				Ui.text(graphics, Ui.fit(name, room), left + 14, y, member.self() ? Ui.INK : Ui.DIM);
-				int readyWidth = Math.min(Ui.width(ready), room);
-				Ui.text(graphics, Ui.fit(ready, room), left + 14, y + 10, readyColor);
+				Ui.text(graphics, Ui.fit(name, line), left + 14, y, member.self() ? Ui.INK : Ui.DIM);
+				int readyWidth = Math.min(Ui.width(ready), line);
+				Ui.text(graphics, Ui.fit(ready, line), left + 14, y + 10, readyColor);
 
-				if (readyWidth + 16 < room) {
-					Ui.text(graphics, Ui.fit(Component.literal("· ").append(module), room - readyWidth - 6), left + 14 + readyWidth + 6, y + 10, Ui.FAINT);
+				if (readyWidth + 16 < line) {
+					Ui.text(graphics, Ui.fit(Component.literal("· ").append(module), line - readyWidth - 6), left + 14 + readyWidth + 6, y + 10, Ui.FAINT);
 				}
 			}
 
