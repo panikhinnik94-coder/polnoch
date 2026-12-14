@@ -1,37 +1,22 @@
 # Request for .github/workflows/api-probe.yml (format: tools/ci/api_probe.py).
-# Stage 11: the interface — drawing, fonts, widgets, screens, the HUD of the game.
+# Stage 11: the interface — fonts, components, builders, inventory.
 
-class net.minecraft.client.gui.GuiGraphicsExtractor
-class net.minecraft.network.chat.Style
-find .*FontDescription.*
-class net.minecraft.client.gui.Font
-class net.minecraft.client.gui.components.Button
-class net.minecraft.client.gui.components.Button$Plain
-class net.minecraft.client.gui.components.AbstractButton
-class net.minecraft.client.gui.components.AbstractWidget
-class net.minecraft.client.gui.screens.Screen
-class net.minecraft.client.gui.components.AbstractSliderButton
-private net.minecraft.client.gui.Hud
-class net.minecraft.client.renderer.RenderPipelines
-resources assets/minecraft/font/
-resource assets/minecraft/font/default.json
-resource assets/minecraft/font/include/default.json
-resource assets/minecraft/font/include/space.json
-find .*gui\.font\.providers\..*
-private net.minecraft.client.gui.font.providers.BitmapProvider$Definition
-private net.minecraft.client.gui.font.providers.BitmapProvider
-class net.minecraft.client.gui.components.Tooltip
-class net.minecraft.client.input.MouseButtonEvent
-class net.minecraft.client.input.KeyEvent
-class net.minecraft.client.input.InputWithModifiers
-class com.mojang.blaze3d.platform.Window
-class net.minecraft.client.gui.components.events.GuiEventListener
-resources assets/minecraft/textures/gui/sprites/hud/
-resource assets/minecraft/textures/gui/sprites/widget/button.png.mcmeta
-class net.minecraft.client.renderer.texture.DynamicTexture
-class net.minecraft.client.gui.components.Renderable
-class net.minecraft.client.Options
-class net.minecraft.client.KeyMapping
-class net.minecraft.network.chat.Component
-class net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
-find .*gui\.render\.state\..*
+class net.minecraft.network.chat.FontDescription
+class net.minecraft.network.chat.FontDescription$Resource
+class net.minecraft.network.chat.MutableComponent
+class net.minecraft.client.gui.components.Button$Builder
+class net.minecraft.client.gui.components.Button$OnPress
+resource assets/minecraft/atlases/gui.json
+class com.mojang.blaze3d.platform.NativeImage
+class net.minecraft.world.entity.player.Inventory
+class net.minecraft.client.gui.components.AbstractWidget$WithInactiveMessage
+class net.minecraft.client.gui.ActiveTextCollector
+class net.minecraft.client.renderer.texture.TextureManager
+class net.minecraft.client.sounds.SoundManager
+class net.minecraft.client.resources.sounds.SimpleSoundInstance
+class net.minecraft.client.gui.components.events.AbstractContainerEventHandler
+class net.minecraft.client.gui.screens.ChatScreen
+class net.minecraft.client.gui.components.ChatComponent
+private net.minecraft.client.gui.components.SubtitleOverlay
+class net.minecraft.util.ARGB
+class net.minecraft.client.Minecraft
