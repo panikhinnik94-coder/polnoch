@@ -7,6 +7,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -39,9 +41,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -294,6 +299,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.getInput().lookAt(spot.target());
 		context.waitTicks(5);
+		// v0.5.1: the fuse lies as a task item of the Institute (its picture in the red stencil, the tag) in its glow.
+		context.takeScreenshot("polnoch-" + variant + "-trial-task-item");
 		context.getInput().pressKey(options -> options.keyUse);
 		server.waitFor(s -> TrialClientChecks.progress(s, "fuses") >= 1, TIMEOUT_TICKS);
 		context.waitFor(client -> count(client, PolnochItems.FUSE) == 1, TIMEOUT_TICKS);
@@ -1739,6 +1746,15 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		for (SampleRoom room : SAMPLE_ROOMS) {
 			film(context, server, dimension, me, variant, room, "dark");
 		}
+
+		// v0.5.1, «полоски света из-под дверей»: a ward lit behind its shut door — a strip of light on the floor of the dark
+		// corridor, made by the round and lit by the client.
+		HospitalClientChecks.DoorStrip strip = server.computeOnServer(s -> HospitalClientChecks.lightBehindDoor(s, 62, WhiteHospital.GROUND_Y, 34));
+		server.waitFor(s -> HospitalClientChecks.stripUnder(s, strip.door()), TIMEOUT_TICKS);
+		teleport(server, dimension, strip.feet(), strip.yaw(), 32.0F);
+		context.waitTicks(30);
+		TurntableClientChecks.film(context, "polnoch-" + variant + "-rooms-door-strip");
+		server.runOnServer(s -> HospitalClientChecks.unlight(s, strip.light()));
 
 		context.getInput().pressKey(options -> options.keyToggleGui);
 		context.getInput().pressKey(ClientGear.nightVisionKey());
@@ -3356,6 +3372,69 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		static boolean lit(MinecraftServer server, String section) {
 			return StealthClientChecks.round(server).power().lit(section);
+		}
+
+		/** v0.5.1: a door with a lit room behind it (a light block there), and where to stand in front of it, facing it. */
+		record DoorStrip(BlockPos door, BlockPos light, Vec3 feet, float yaw) {
+		}
+
+		/**
+		 * v0.5.1: the shut door of the Institute nearest to map cell (x, y, z) that has an empty cell behind it gets a light
+		 * block (level 15) there: the room behind the door is lit, the side of (x, y, z) stays dark.
+		 */
+		static DoorStrip lightBehindDoor(MinecraftServer server, int x, int y, int z) {
+			Round round = StealthClientChecks.round(server);
+			ServerLevel level = round.level();
+			BlockPos from = round.toWorld(new BlockPos(x, y, z));
+			List<BlockPos> doors = new ArrayList<>();
+
+			for (BlockPos pos : BlockPos.betweenClosed(from.offset(-16, -1, -16), from.offset(16, 1, 16))) {
+				BlockState state = level.getBlockState(pos);
+
+				if (state.getBlock() instanceof InstituteDoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER && InstituteDoorBlock.shut(state)) {
+					doors.add(pos.immutable());
+				}
+			}
+
+			doors.sort(Comparator.comparingDouble(pos -> pos.distSqr(from)));
+
+			for (BlockPos door : doors) {
+				Direction facing = level.getBlockState(door).getValue(DoorBlock.FACING);
+				boolean frontNear = door.relative(facing).distSqr(from) <= door.relative(facing.getOpposite()).distSqr(from);
+				// From the door towards the side of (x, y, z): the dark side, where the strip lies.
+				Direction out = frontNear ? facing : facing.getOpposite();
+				BlockPos room = door.relative(out.getOpposite());
+
+				if (!level.getBlockState(room).isAir() || !standable(level, door.relative(out))) {
+					continue;
+				}
+
+				for (int back = 3; back >= 2; back--) {
+					BlockPos feet = door.relative(out, back);
+
+					if (standable(level, feet)) {
+						level.setBlockAndUpdate(room, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15));
+						return new DoorStrip(door, room, Vec3.atBottomCenterOf(feet), out.getOpposite().toYRot());
+					}
+				}
+			}
+
+			throw new AssertionError("no shut door with an empty cell behind it near " + from + " (doors " + doors + ")");
+		}
+
+		/** The round has a strip of light under the door (the clients get it with the light field). */
+		static boolean stripUnder(MinecraftServer server, BlockPos door) {
+			return StealthClientChecks.round(server).atmosphere().doorStrips().containsKey(door);
+		}
+
+		static void unlight(MinecraftServer server, BlockPos light) {
+			StealthClientChecks.round(server).level().setBlockAndUpdate(light, Blocks.AIR.defaultBlockState());
+		}
+
+		private static boolean standable(ServerLevel level, BlockPos feet) {
+			return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+					&& level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+					&& !level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty();
 		}
 	}
 

@@ -194,11 +194,21 @@ public final class ClientGear {
 		}
 
 		if (inPlay(player)) {
+			boolean tapped = false;
+
 			while (client.options.keyInventory.consumeClick()) {
 				// v0.5.1: in a round the inventory key is the hands key (the inventory is shut): it is held, not clicked.
+				tapped = true;
 			}
 
-			hands(client.options.keyInventory.isDown());
+			boolean down = client.options.keyInventory.isDown();
+
+			if (tapped && !down && !handsDown) {
+				// Pressed and let go between two ticks: still a press the server answers (no backpack, or nothing to do).
+				hands(true);
+			}
+
+			hands(down);
 
 			int drops = 0;
 
