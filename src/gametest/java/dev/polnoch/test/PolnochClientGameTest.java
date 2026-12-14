@@ -1781,6 +1781,21 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
 		}
 
+		// v0.5.1, «двери отличаются с первого взгляда»: in the same beam, a sealed door's red stencil cross and the yellow
+		// band of a door with a card reader.
+		for (DoorLock lock : List.of(DoorLock.SEALED, DoorLock.KEYCARD)) {
+			HospitalClientChecks.DoorSpot door = server.computeOnServer(s -> HospitalClientChecks.lockedDoor(s, lock));
+			teleport(server, dimension, door.feet(), door.yaw(), 0.0F);
+			context.waitTicks(5);
+			int computes = context.computeOnClient(client -> ClientLights.computes());
+			server.runCommand("execute as " + me + " run polnoch light spot 15 10 50 " + roundId);
+			context.waitFor(client -> ClientLights.computes() > computes, TIMEOUT_TICKS);
+			context.waitTicks(20);
+			TurntableClientChecks.film(context, "polnoch-" + variant + "-rooms-door-" + lock.id());
+			server.runCommand("polnoch light clear " + roundId);
+			context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
+		}
+
 		server.runCommand("polnoch trial next_stage");
 		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
 		server.runCommand("title @a clear");
@@ -3420,6 +3435,49 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			}
 
 			throw new AssertionError("no shut door with an empty cell behind it near " + from + " (doors " + doors + ")");
+		}
+
+		/** v0.5.1: a door and where to stand in front of it, facing it. */
+		record DoorSpot(BlockPos door, Vec3 feet, float yaw) {
+		}
+
+		/**
+		 * v0.5.1: the door of the Institute with this lock nearest to the corridor of the wards, and a place two or three
+		 * blocks in front of it (on the side it faces, else the other), looking at it.
+		 */
+		static DoorSpot lockedDoor(MinecraftServer server, DoorLock lock) {
+			Round round = StealthClientChecks.round(server);
+			ServerLevel level = round.level();
+			MapTemplate map = round.definition().mapTemplate();
+			BlockPos from = round.toWorld(new BlockPos(62, WhiteHospital.GROUND_Y, 34));
+			List<BlockPos> doors = new ArrayList<>();
+
+			for (BlockPos pos : BlockPos.betweenClosed(round.toWorld(BlockPos.ZERO), round.toWorld(new BlockPos(map.sizeX() - 1, map.sizeY() - 1, map.sizeZ() - 1)))) {
+				BlockState state = level.getBlockState(pos);
+
+				if (state.getBlock() instanceof InstituteDoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+						&& Doors.lock(level, pos).orElse(DoorLock.NONE) == lock) {
+					doors.add(pos.immutable());
+				}
+			}
+
+			doors.sort(Comparator.comparingDouble(pos -> pos.distSqr(from)));
+
+			for (BlockPos door : doors) {
+				Direction facing = level.getBlockState(door).getValue(DoorBlock.FACING);
+
+				for (Direction out : List.of(facing, facing.getOpposite())) {
+					for (int back = 3; back >= 2; back--) {
+						BlockPos feet = door.relative(out, back);
+
+						if (standable(level, feet) && standable(level, door.relative(out))) {
+							return new DoorSpot(door, Vec3.atBottomCenterOf(feet), out.getOpposite().toYRot());
+						}
+					}
+				}
+			}
+
+			throw new AssertionError("no door locked " + lock + " with room to stand in front of it: " + doors);
 		}
 
 		/** The round has a strip of light under the door (the clients get it with the light field). */
