@@ -5,7 +5,6 @@ import java.util.List;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -13,28 +12,29 @@ import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 import dev.polnoch.Polnoch;
-import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.ui.Ui;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.trial.RoundState;
 
 /**
- * Temporary trial panel (top left): trial and state, the timer, the current stage and its tasks, the
- * player's role and, while the round plays, the team — the state of every player and the room they are in (stage 6).
- * The full HUD in the «аппаратная» style comes at stage 11.
+ * The objective and the team (stage 11, in place of the text panel of stage 1): the top left of the screen.
+ *
+ * <ul>
+ * <li><b>«ЗАДАНИЕ»</b>: the trial and the clock of the round (red in its last minute), the stage — its number and name —
+ *     and its tasks: a box for a task, a ticked box for a done one, a padlock for one that is not open yet, a diamond for
+ *     an optional one, with the count where a task needs several; before the play — the state of the round and its
+ *     status (gathering, the pavilion loading).</li>
+ * <li><b>«ГРУППА»</b> under it while the round plays: every player — their state as a mark and a word (the unconscious
+ *     blink with the seconds left), the room they are in under the name; the player themselves is marked «▸».</li>
+ * </ul>
+ * The panels stop short of the compass and cut what does not fit ({@link HudLayout}). All texts are lang keys sent by the
+ * server and translated here.
  */
 public final class TrialHud {
 	public static final Identifier ID = Polnoch.id("trial_hud");
-
-	private static final int BACKGROUND = 0xB0000000;
-	private static final int ACCENT = 0xFFB3261E;
-	private static final int TITLE = 0xFFFF5A4E;
-	private static final int TEXT = 0xFFD8D8D8;
-	private static final int DONE = 0xFF7FD67F;
-	private static final int LOCKED = 0xFF7A7A7A;
-	private static final int STATUS = 0xFFF2C94C;
-	private static final int PADDING = 5;
+	private static final int PAD = 5;
 
 	private TrialHud() {
 	}
@@ -46,91 +46,153 @@ public final class TrialHud {
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		TrialHudPayload hud = ClientTrialState.hud();
 		Minecraft minecraft = Minecraft.getInstance();
+		HudLayout.setLeftBottom(HudLayout.leftTop());
 
-		if (!hud.active() || ResultsHud.results() != null) {
-			// Nothing to show, or the results screen says it all.
+		if (!hud.active() || ResultsHud.results() != null || minecraft.player == null) {
 			return;
 		}
 
-		Font font = minecraft.font;
-		List<Row> rows = new ArrayList<>();
+		int width = HudLayout.leftWidth(graphics.guiWidth());
+		int x = HudLayout.EDGE;
+		int y = HudLayout.leftTop();
+		int bottom = objective(graphics, hud, x, y, width);
+
+		if (!hud.team().isEmpty()) {
+			bottom = team(graphics, hud, x, bottom + 9, width);
+		}
+
+		HudLayout.setLeftBottom(bottom);
+	}
+
+	private record Row(String icon, Component text, Component right, int color) {
+	}
+
+	/** The panel «ЗАДАНИЕ»; returns its bottom. */
+	private static int objective(GuiGraphicsExtractor graphics, TrialHudPayload hud, int x, int y, int maxWidth) {
 		RoundState state = RoundState.values()[Math.floorMod(hud.state(), RoundState.values().length)];
-		Component title = Component.translatable("hud.polnoch.trial.title", Component.translatable(hud.trial()), Component.translatable(state.langKey()));
-		Component timer = Component.literal(String.format("%d:%02d", hud.seconds() / 60, hud.seconds() % 60));
+		List<Row> rows = new ArrayList<>();
+		boolean playing = state == RoundState.PLAYING;
 
 		if (!hud.stage().isEmpty()) {
-			rows.add(new Row(Component.translatable("hud.polnoch.trial.stage", hud.stageIndex(), hud.stageCount(), Component.translatable(hud.stage())), TEXT));
+			rows.add(new Row(null, Component.translatable("hud.polnoch.objective.stage", hud.stageIndex(), hud.stageCount(),
+					Component.translatable(hud.stage())), Component.empty(), Ui.AMBER));
 
 			for (TrialHudPayload.Line line : hud.lines()) {
-				String mark = line.has(TrialHudPayload.Line.DONE) ? "✔ " : line.has(TrialHudPayload.Line.LOCKED) ? "○ "
-						: line.has(TrialHudPayload.Line.OPTIONAL) ? "◇ " : "• ";
-				Component text = line.target() > 1
-						? Component.translatable("hud.polnoch.trial.task.counted", mark, Component.translatable(line.title()), line.progress(), line.target())
-						: Component.translatable("hud.polnoch.trial.task", mark, Component.translatable(line.title()));
-				int color = line.has(TrialHudPayload.Line.DONE) ? DONE : line.has(TrialHudPayload.Line.LOCKED) ? LOCKED : TEXT;
-				rows.add(new Row(text, color));
+				boolean done = line.has(TrialHudPayload.Line.DONE);
+				boolean locked = line.has(TrialHudPayload.Line.LOCKED);
+				boolean optional = line.has(TrialHudPayload.Line.OPTIONAL);
+				String icon = done ? "task_done" : locked ? "lock" : optional ? "optional" : "task";
+				Component count = line.target() > 1 ? Component.literal(line.progress() + "/" + line.target()) : Component.empty();
+				int color = done ? Ui.GREEN : locked ? Ui.FAINT : optional ? Ui.DIM : Ui.INK;
+				rows.add(new Row(icon, Component.translatable(line.title()), count, color));
 			}
+		} else {
+			rows.add(new Row(null, Component.translatable("hud.polnoch.objective.state", Component.translatable(state.langKey())), Component.empty(),
+					Ui.AMBER));
 		}
 
 		if (!hud.status().isEmpty()) {
-			rows.add(new Row(Component.translatable(hud.status(), hud.statusArg()), STATUS));
+			rows.add(new Row(null, Component.translatable(hud.status(), hud.statusArg()), Component.empty(), Ui.GOLD));
 		}
 
 		if (hud.team().isEmpty()) {
 			PlayerRole role = PlayerRole.values()[Math.floorMod(hud.role(), PlayerRole.values().length)];
-			rows.add(new Row(Component.translatable("hud.polnoch.trial.role", Component.translatable(role.langKey())), LOCKED));
-		} else {
-			// The team while the round plays (stage 6): who is hurt, down or out, and the room each one is in.
-			boolean blink = System.currentTimeMillis() / 400L % 2L == 0L;
+			rows.add(new Row(null, Component.translatable("hud.polnoch.trial.role", Component.translatable(role.langKey())), Component.empty(), Ui.DIM));
+		}
 
-			for (TrialHudPayload.Mate mate : hud.team()) {
-				PlayerRole role = PlayerRole.values()[Math.floorMod(mate.role(), PlayerRole.values().length)];
-				Component condition = role == PlayerRole.DOWNED ? Component.translatable("hud.polnoch.team.downed", mate.seconds())
-						: Component.translatable(role.langKey());
-				String mark = mate.self() ? "▸ " : "  ";
-				Component text = mate.place().isEmpty() ? Component.translatable("hud.polnoch.team.mate", mark, mate.name(), condition)
-						: Component.translatable("hud.polnoch.team.mate.place", mark, mate.name(), condition, Component.translatable(mate.place()));
-				rows.add(new Row(text, role == PlayerRole.DOWNED && blink ? TEXT : roleColor(role)));
+		Component title = Component.translatable(hud.trial());
+		int seconds = hud.seconds();
+		Component timer = Component.literal(String.format("%d:%02d", seconds / 60, seconds % 60));
+		int width = Ui.width(title) + Ui.width(timer) + 14;
+
+		for (Row row : rows) {
+			width = Math.max(width, (row.icon() == null ? 0 : Ui.ICON + 3) + Ui.width(row.text()) + (Ui.width(row.right()) > 0 ? Ui.width(row.right()) + 6 : 0));
+		}
+
+		width = Math.min(maxWidth, width + PAD * 2);
+		int height = PAD * 2 + Ui.LINE * (rows.size() + 1) + 2;
+		Ui.panel(graphics, x, y, width, height);
+		Ui.label(graphics, Component.translatable("hud.polnoch.objective.label"), x + 6, y - 4, Ui.DIM);
+		int inner = width - PAD * 2;
+		int textY = y + PAD + 1;
+		int timerColor = playing && seconds <= 60 ? (Ui.blink(500) ? Ui.RED : Ui.ORANGE) : Ui.INK;
+		Ui.right(graphics, timer, x + width - PAD, textY, timerColor);
+		Ui.text(graphics, Ui.fit(title, inner - Ui.width(timer) - 6), x + PAD, textY, Ui.DIM);
+		textY += Ui.LINE + 2;
+		graphics.fill(x + PAD, textY - 2, x + width - PAD, textY - 1, Ui.withAlpha(Ui.BEZEL, 0.9F));
+
+		for (Row row : rows) {
+			int left = x + PAD;
+
+			if (row.icon() != null) {
+				Ui.icon(graphics, row.icon(), left, textY - 1, row.color());
+				left += Ui.ICON + 3;
+			}
+
+			int rightWidth = Ui.width(row.right());
+
+			if (rightWidth > 0) {
+				Ui.right(graphics, row.right(), x + width - PAD, textY, row.color());
+			}
+
+			Ui.text(graphics, Ui.fit(row.text(), x + width - PAD - left - (rightWidth > 0 ? rightWidth + 6 : 0)), left, textY, row.color());
+			textY += Ui.LINE;
+		}
+
+		return y + height;
+	}
+
+	/** The panel «ГРУППА»; returns its bottom. */
+	private static int team(GuiGraphicsExtractor graphics, TrialHudPayload hud, int x, int y, int maxWidth) {
+		int rows = 0;
+
+		for (TrialHudPayload.Mate mate : hud.team()) {
+			rows += mate.place().isEmpty() ? 1 : 2;
+		}
+
+		int width = maxWidth;
+		int height = PAD * 2 + rows * Ui.LINE;
+		Ui.panel(graphics, x, y, width, height);
+		Ui.label(graphics, Component.translatable("hud.polnoch.team.label"), x + 6, y - 4, Ui.DIM);
+		int textY = y + PAD + 1;
+		boolean blink = Ui.blink(400);
+
+		for (TrialHudPayload.Mate mate : hud.team()) {
+			PlayerRole role = PlayerRole.values()[Math.floorMod(mate.role(), PlayerRole.values().length)];
+			int color = roleColor(role);
+			String icon = switch (role) {
+				case DOWNED -> "cross";
+				case OUT, SPECTATOR -> "out";
+				case ESCAPED -> "escaped";
+				default -> "person";
+			};
+			boolean downed = role == PlayerRole.DOWNED;
+			Ui.icon(graphics, icon, x + PAD, textY - 1, downed && !blink ? Ui.RED_DIM : color);
+			Component state = downed ? Component.translatable("hud.polnoch.team.downed.short", mate.seconds()) : Component.translatable(role.langKey());
+			int stateWidth = Ui.width(state);
+			Ui.right(graphics, state, x + width - PAD, textY, downed && blink ? Ui.INK : color);
+			Component name = Component.literal((mate.self() ? "▸" : "") + mate.name());
+			Ui.text(graphics, Ui.fit(name, width - PAD * 2 - Ui.ICON - 3 - stateWidth - 6), x + PAD + Ui.ICON + 3, textY, mate.self() ? Ui.INK : Ui.DIM);
+			textY += Ui.LINE;
+
+			if (!mate.place().isEmpty()) {
+				Ui.text(graphics, Ui.fit(Component.translatable(mate.place()), width - PAD * 2 - Ui.ICON - 3), x + PAD + Ui.ICON + 3, textY, Ui.FAINT);
+				textY += Ui.LINE;
 			}
 		}
 
-		int width = font.width(title) + font.width(timer) + 12;
-
-		for (Row row : rows) {
-			width = Math.max(width, font.width(row.text()));
-		}
-
-		width += PADDING * 2 + 2;
-		int lineHeight = font.lineHeight + 2;
-		int height = PADDING * 2 + lineHeight * (rows.size() + 1);
-		int x = 4;
-		int y = ClientDebugState.isEnabled() ? 4 + font.lineHeight * 2 + 12 : 4;
-
-		graphics.fill(x, y, x + width, y + height, BACKGROUND);
-		graphics.fill(x, y, x + 2, y + height, ACCENT);
-		int textX = x + PADDING + 2;
-		int textY = y + PADDING;
-		graphics.text(font, title, textX, textY, TITLE, true);
-		graphics.text(font, timer, x + width - PADDING - font.width(timer), textY, TEXT, true);
-
-		for (Row row : rows) {
-			textY += lineHeight;
-			graphics.text(font, row.text(), textX, textY, row.color(), true);
-		}
+		return y + height;
 	}
 
-	/** The colour of a player's state in the team rows and on the results screen. */
+	/** The colour of a player's state in the team panel and on the results screen. */
 	public static int roleColor(PlayerRole role) {
 		return switch (role) {
-			case INTACT -> DONE;
-			case WOUNDED -> STATUS;
-			case BADLY_WOUNDED -> 0xFFE8A547;
-			case DOWNED -> 0xFFE0533D;
-			case ESCAPED -> 0xFF7FB8E6;
-			case OUT, SPECTATOR -> LOCKED;
+			case INTACT -> Ui.GREEN;
+			case WOUNDED -> Ui.AMBER;
+			case BADLY_WOUNDED -> Ui.ORANGE;
+			case DOWNED -> Ui.RED;
+			case ESCAPED -> Ui.BLUE;
+			case OUT, SPECTATOR -> Ui.FAINT;
 		};
-	}
-
-	private record Row(Component text, int color) {
 	}
 }

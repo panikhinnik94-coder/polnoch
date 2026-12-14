@@ -75,12 +75,20 @@ final class RoundRecorder {
 
 	private final Round round;
 	private final Map<UUID, Integer> players = new LinkedHashMap<>();
+	/** Stage 11: the round in two dimensions for the replay of the results screen (kept even when the file is not written). */
+	private final ReplayTrack replay;
 	private Writer writer;
 	private Path file;
 	private long noiseSerial;
 
 	RoundRecorder(Round round) {
 		this.round = round;
+		this.replay = new ReplayTrack(round);
+	}
+
+	/** The round in two dimensions (stage 11). */
+	ReplayTrack replay() {
+		return this.replay;
 	}
 
 	/** Where the record lies, once it was written to the end. */
@@ -177,6 +185,10 @@ final class RoundRecorder {
 
 	/** An event of the round's bus. Noises come with their radius from the round's log instead. */
 	void event(TrialEvent event) {
+		if (event.kind() != EventKind.NOISE) {
+			this.replay.event(event);
+		}
+
 		if (this.writer == null || event.kind() == EventKind.NOISE) {
 			return;
 		}
@@ -196,11 +208,19 @@ final class RoundRecorder {
 
 	/** One playing tick: the new noises, and four times a second the places of everyone. */
 	void tick() {
+		this.replay.tick();
+
 		if (this.writer == null) {
+			for (Noise noise : this.round.noisesSince(this.noiseSerial)) {
+				this.replay.noise(noise);
+			}
+
+			this.noiseSerial = this.round.noiseCount();
 			return;
 		}
 
 		for (Noise noise : this.round.noisesSince(this.noiseSerial)) {
+			this.replay.noise(noise);
 			JsonObject line = new JsonObject();
 			line.addProperty("t", noise.tick());
 			line.addProperty("type", "noise");

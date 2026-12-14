@@ -3,6 +3,7 @@ package dev.polnoch.trial;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -18,6 +19,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import dev.polnoch.Polnoch;
 import dev.polnoch.command.PolnochCommand;
 import dev.polnoch.net.PolnochNetwork;
+import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.player.PlayerRole;
 
@@ -120,6 +122,27 @@ final class RoundResults {
 				// The title of the finale goes: the results are read without it behind them.
 				this.round.online(participant).ifPresent(player -> player.connection.send(new ClientboundClearTitlesPacket(false)));
 				this.round.online(participant).ifPresent(player -> PolnochNetwork.send(player, payload(participant)));
+			}
+		}
+
+		// Stage 11: the round in two dimensions for the replay of the results screen; the plan is made once.
+		ReplayPayload replay = null;
+
+		for (Participant participant : this.round.participants()) {
+			if (participant.left()) {
+				continue;
+			}
+
+			Optional<ServerPlayer> player = this.round.online(participant);
+
+			if (player.isPresent()) {
+				if (replay == null) {
+					replay = this.round.replay(participant.id());
+				}
+
+				ReplayPayload own = replay.forViewer(replay.tracks().stream().filter(track -> track.kind() == ReplayPayload.PLAYER)
+						.map(ReplayPayload.Track::name).toList().indexOf(participant.name()));
+				PolnochNetwork.send(player.get(), own);
 			}
 		}
 	}

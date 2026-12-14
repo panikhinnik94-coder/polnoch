@@ -57,10 +57,13 @@ jobs:
       # Stage 23: gen_env_textures.py --check compares the textures of the Institute's own blocks (walls, floors,
       # ceilings, lamps, details, marks, signs, furniture) with what it draws, or with the hand-drawn file in
       # art/overrides; its sample sheet (build/previews/env_textures.png) goes into the log further down.
-      - name: Check generated textures, models, enemies, maps, sounds and lang files
+      # Stage 11: gen_ui.py --check compares the interface's font (the terminal letters), its icons and the film grain
+      # with what it draws; its sheet (build/previews/ui.png) goes into the log further down.
+      - name: Check generated textures, models, enemies, maps, sounds, the interface and lang files
         run: |
           python tools/gen_textures.py --check
           python tools/gen_env_textures.py --check
+          python tools/gen_ui.py --check
           python tools/gen_models.py --check
           python tools/gen_entities.py --check
           python tools/gen_maps.py --check

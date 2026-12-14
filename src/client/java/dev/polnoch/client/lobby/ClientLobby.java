@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
+import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.ui.Notices;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.net.LobbyRequestPayload;
 import dev.polnoch.net.LobbyStatePayload;
@@ -38,7 +40,12 @@ public final class ClientLobby {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (lobbyKey.consumeClick()) {
 				if (client.player != null && client.gui.screen() == null) {
-					request(LobbyRequestPayload.Action.OPEN, "");
+					if (ResultsHud.results() != null) {
+						// Stage 11: while the results are up the key opens their screen again.
+						ResultsHud.reopen();
+					} else {
+						request(LobbyRequestPayload.Action.OPEN, "");
+					}
 				}
 			}
 		});
@@ -82,9 +89,7 @@ public final class ClientLobby {
 			}
 		} else if (payload.open() && current == null) {
 			if (started()) {
-				if (client.player != null) {
-					client.player.sendOverlayMessage(Component.translatable("message.polnoch.lobby.playing"));
-				}
+				Notices.actionBar(Component.translatable("message.polnoch.lobby.playing"));
 			} else {
 				client.gui.setScreen(new LobbyScreen());
 			}

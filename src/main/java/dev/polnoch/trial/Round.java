@@ -67,7 +67,9 @@ import dev.polnoch.net.MoveRejectedPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.net.ResultsPayload;
 import dev.polnoch.net.StealthDebugPayload;
+import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.net.TrialHudPayload;
+import dev.polnoch.net.WatchersPayload;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundContext;
 import dev.polnoch.objective.RoundObject;
@@ -362,6 +364,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	}
 
 	/** The file of the round's record (stage 22), once the play began and the file could be written. */
+	/** Stage 11: the round in two dimensions, for the replay of the results screen (tests read it). */
+	public ReplayPayload replay(UUID viewer) {
+		return this.record.replay().build(viewer);
+	}
+
 	public Optional<Path> recordFile() {
 		return this.record.file();
 	}
@@ -1506,6 +1513,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** What the trial panel of a player shows now (sent when it changes; tests read it here). */
 	public TrialHudPayload hud(Participant participant) {
 		return this.hudPanel.panel(participant);
+	}
+
+	/** Stage 11, «глаза»: the enemies noticing a player now (sent when it changes; tests read it here). */
+	public WatchersPayload watchers(Participant participant) {
+		return this.hudPanel.watchers(participant);
 	}
 
 	/** Lang key of the room a player is in ({@link MapTemplate#roomAt}); "" outside every room or offline. */

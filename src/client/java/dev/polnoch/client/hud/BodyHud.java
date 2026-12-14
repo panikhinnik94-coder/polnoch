@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -23,38 +22,22 @@ import dev.polnoch.body.StaminaState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.broadcast.ClientBroadcast;
 import dev.polnoch.client.body.ClientBody;
+import dev.polnoch.client.ui.Ui;
 
 /**
- * The body on the screen: the stamina bar in place of the food bar (food means nothing inside a round), red edges
- * when badly wounded, the unconscious screen (timer, who is helping), and whom a player who is out is watching.
+ * The body on the screen: red edges when badly wounded, the unconscious screen (timer, who is helping), the grab and
+ * how far the player got breaking free, and whom a player who is out is watching. Stamina is on the panel «СОСТОЯНИЕ»
+ * since stage 11 ({@link StatusHud}), where the food bar of the game was a bar of stamina before.
  */
 public final class BodyHud {
 	public static final Identifier ID = Polnoch.id("body_hud");
 
-	private static final int BAR_WIDTH = 81;
-	private static final int BAR_BACK = 0xC0101010;
-	private static final int BAR_BORDER = 0xFF3A3A3A;
-	private static final int STAMINA = 0xFFE8C547;
-	private static final int STAMINA_LOW = 0xFFE07A2E;
-	private static final int EXHAUSTED = 0xFFB3261E;
 	private static final int DOWNED_TITLE = 0xFFFF4A3D;
-	private static final int TEXT = 0xFFE6E6E6;
-	private static final int REVIVE = 0xFF7FD67F;
-	private static final int MUTED = 0xFFA0A0A0;
 
 	private BodyHud() {
 	}
 
 	public static void register() {
-		HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, original -> (graphics, deltaTracker) -> {
-			Minecraft minecraft = Minecraft.getInstance();
-
-			if (minecraft.player != null && ClientBody.state(minecraft.player).isPresent()) {
-				stamina(graphics, minecraft.player, deltaTracker);
-			} else {
-				original.extractRenderState(graphics, deltaTracker);
-			}
-		});
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, ID, BodyHud::extract);
 	}
 
@@ -87,53 +70,20 @@ public final class BodyHud {
 
 	/** Held by an enemy (stage 4): red edges, «grabbed», which key to press to break free and how far the player got. */
 	private static void grabbed(GuiGraphicsExtractor graphics, Minecraft minecraft, BodyState state, float partialTick) {
-		Font font = minecraft.font;
 		int cx = graphics.guiWidth() / 2;
-		int y = graphics.guiHeight() / 2 + 26;
+		int y = graphics.guiHeight() / 2 + 30;
 		float time = minecraft.player.tickCount + partialTick;
 		edges(graphics, 0xB0, time * 2.0F);
-		graphics.centeredText(font, Component.translatable("hud.polnoch.body.grabbed"), cx, y, DOWNED_TITLE);
-		graphics.centeredText(font, Component.translatable("hud.polnoch.body.grabbed.hint", minecraft.options.keyJump.getTranslatedKeyMessage()), cx,
-				y + font.lineHeight + 4, TEXT);
-		int barWidth = 120;
-		int left = cx - barWidth / 2;
-		int top = y + (font.lineHeight + 4) * 2 + 2;
-		graphics.fill(left - 1, top - 1, left + barWidth + 1, top + 6, BAR_BORDER);
-		graphics.fill(left, top, left + barWidth, top + 5, BAR_BACK);
-		graphics.fill(left, top, left + Math.round(barWidth * Math.clamp(state.struggle(), 0, 100) / 100.0F), top + 5, REVIVE);
-	}
-
-	/** The stamina bar where the food bar was: amber, orange when low, red and blinking while exhausted. */
-	private static void stamina(GuiGraphicsExtractor graphics, Player player, DeltaTracker deltaTracker) {
-		if (player.isSpectator() || player.getAbilities().instabuild) {
-			return;
-		}
-
-		StaminaState stamina = ClientBody.stamina(player);
-		int right = graphics.guiWidth() / 2 + 91;
-		int left = right - BAR_WIDTH;
-		int top = graphics.guiHeight() - 39 + 2;
-		int bottom = top + 5;
-		graphics.fill(left - 1, top - 1, right + 1, bottom + 1, BAR_BORDER);
-		graphics.fill(left, top, right, bottom, BAR_BACK);
-		int filled = Math.round(BAR_WIDTH * Math.clamp(stamina.percent(), 0, 100) / 100.0F);
-		int color;
-
-		if (stamina.exhausted()) {
-			boolean blink = (player.tickCount / 5) % 2 == 0;
-			color = blink ? EXHAUSTED : 0xFF7A1A14;
-		} else {
-			color = stamina.percent() < 30 ? STAMINA_LOW : STAMINA;
-		}
-
-		if (filled > 0) {
-			graphics.fill(right - filled, top, right, bottom, color);
-		}
+		int width = 150;
+		Ui.panel(graphics, cx - width / 2, y - 5, width, 40, Ui.GLASS, Ui.RED);
+		Ui.centered(graphics, Component.translatable("hud.polnoch.body.grabbed"), cx, y, Ui.blink(250) ? Ui.RED : DOWNED_TITLE);
+		Ui.hint(graphics, Component.translatable("hud.polnoch.body.grabbed.hint", minecraft.options.keyJump.getTranslatedKeyMessage()), cx, y + 12,
+				Ui.INK);
+		Ui.bar(graphics, cx - 60, y + 26, 120, 4, Math.clamp(state.struggle(), 0, 100) / 100.0F, Ui.GREEN);
 	}
 
 	/** Unconscious: the screen darkens and reddens; how long help can still come, and who is helping. */
 	private static void downed(GuiGraphicsExtractor graphics, Minecraft minecraft, BodyState state, float partialTick) {
-		Font font = minecraft.font;
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		long now = minecraft.level.getGameTime();
@@ -144,23 +94,20 @@ public final class BodyHud {
 		// Below the hint under the crosshair (clear of the trial panel at the top left) and, on small screens, above the
 		// action bar (its text starts 72 pixels above the bottom).
 		int cx = width / 2;
-		int y = Math.max(height / 2 + 26, Math.min(height / 2 + 30, height - 72 - (font.lineHeight * 2 + 6)));
-		graphics.centeredText(font, Component.translatable("hud.polnoch.body.downed"), cx, y, DOWNED_TITLE);
+		int y = Math.max(height / 2 + 26, Math.min(height / 2 + 30, height - 72 - 26));
+		int panelWidth = Math.min(width - 16, 220);
+		Ui.panel(graphics, cx - panelWidth / 2, y - 5, panelWidth, 42, Ui.GLASS, Ui.RED);
+		Ui.centered(graphics, Component.translatable("hud.polnoch.body.downed"), cx, y, DOWNED_TITLE);
 		long seconds = state.downedSecondsLeft(now);
 		Component timer = Component.translatable("hud.polnoch.body.downed.timer", String.format("%d:%02d", seconds / 60, seconds % 60));
-		graphics.centeredText(font, timer, cx, y + font.lineHeight + 4, seconds <= 10 ? DOWNED_TITLE : TEXT);
+		Ui.centered(graphics, Ui.fit(timer, panelWidth - 10), cx, y + 11, seconds <= 10 ? (Ui.blink(300) ? Ui.RED : Ui.RED_DIM) : Ui.INK);
 
 		if (state.revive() > 0 && !state.reviver().isEmpty() && !state.reviver().equals(minecraft.player.getName().getString())) {
-			int barY = y + (font.lineHeight + 4) * 2 + 2;
-			graphics.centeredText(font, Component.translatable("hud.polnoch.body.downed.reviving", state.reviver()), cx, barY, REVIVE);
-			int barWidth = 120;
-			int left = cx - barWidth / 2;
-			int top = barY + font.lineHeight + 3;
-			graphics.fill(left - 1, top - 1, left + barWidth + 1, top + 5, BAR_BORDER);
-			graphics.fill(left, top, left + barWidth, top + 4, BAR_BACK);
-			graphics.fill(left, top, left + Math.round(barWidth * state.revive() / 1000.0F), top + 4, REVIVE);
+			Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.body.downed.reviving", state.reviver()), panelWidth - 10), cx, y + 22,
+					Ui.GREEN);
+			Ui.bar(graphics, cx - 60, y + 33, 120, 2, state.revive() / 1000.0F, Ui.GREEN);
 		} else if (!state.selfRevive()) {
-			graphics.centeredText(font, Component.translatable("hud.polnoch.body.downed.wait"), cx, y + (font.lineHeight + 4) * 2 + 2, MUTED);
+			Ui.centered(graphics, Ui.fit(Component.translatable("hud.polnoch.body.downed.wait"), panelWidth - 10), cx, y + 22, Ui.DIM);
 		}
 	}
 
@@ -178,12 +125,11 @@ public final class BodyHud {
 	/** Out of play and seeing through a teammate's eyes: whose, and how to leave. */
 	private static void watching(GuiGraphicsExtractor graphics, Minecraft minecraft) {
 		Entity camera = minecraft.getCameraEntity();
-		Font font = minecraft.font;
 		int cx = graphics.guiWidth() / 2;
 		int y = graphics.guiHeight() - 58;
 		Component text = camera instanceof Player watched && camera != minecraft.player
 				? Component.translatable("hud.polnoch.body.watching", watched.getName())
 				: Component.translatable("hud.polnoch.body.free_camera");
-		graphics.centeredText(font, text, cx, y, TEXT);
+		Ui.hint(graphics, text, cx, y, Ui.INK);
 	}
 }

@@ -78,6 +78,8 @@ DYNAMIC = [
     ("src/main/java/dev/polnoch/sound/Mood.java", "Mood", ["hud.polnoch.sound.mood.{id}"], set()),
     ("src/main/java/dev/polnoch/sound/SoundCue.java", "SoundCue", ["hud.polnoch.sound.cue.{id}"], set()),
     ("src/client/java/dev/polnoch/client/sound/MusicDirector.java", "Layer", ["hud.polnoch.sound.layer.{id}"], set()),
+    # Stage 11: the panel «СОСТОЯНИЕ» names the stage of the wounds (StatusHud).
+    ("src/main/java/dev/polnoch/body/HealthStage.java", "HealthStage", ["hud.polnoch.status.health.{id}"], set()),
 ]
 
 # Keys built at run time from string literals of a Java file: (file, regex whose group 1 is the id, key pattern).
@@ -108,6 +110,24 @@ for _kind in ("door", "stairs", "open", "alcove"):
 # The level buttons of the loadout screen (LoadoutScreen builds "screen.polnoch.loadout.level.<n>" for n 0..3).
 for _level in range(4):
     FIXED[f"screen.polnoch.loadout.level.{_level}"] = "src/client/java/dev/polnoch/client/gear/LoadoutScreen.java (levels 0-3)"
+# Stage 11: the compass names eight directions (CompassHud.POINTS), the panel «ЗАМЕТНОСТЬ» three kinds of light
+# (StealthHud), the hints have a card each (Hints.HINTS), the lobby explains the three difficulties, the loadout screen
+# describes every consumable of the store and every upgrade of the Bible's modules.
+for _point in ("n", "ne", "e", "se", "s", "sw", "w", "nw"):
+    FIXED[f"hud.polnoch.compass.{_point}"] = "src/client/java/dev/polnoch/client/hud/CompassHud.java (POINTS)"
+for _light in ("dark", "dim", "lit"):
+    FIXED[f"hud.polnoch.visibility.light.{_light}"] = "src/client/java/dev/polnoch/client/hud/StealthHud.java (light)"
+_hints = (ROOT / "src/client/java/dev/polnoch/client/ui/Hints.java").read_text(encoding="utf-8")
+for _hint in re.findall(r'new Hint\("([a-z_]+)"', _hints):
+    FIXED[f"hud.polnoch.hint_card.{_hint}"] = "src/client/java/dev/polnoch/client/ui/Hints.java (HINTS)"
+for _difficulty in sorted(path.stem for path in (RESOURCES / "data" / "polnoch" / "polnoch" / "difficulty").glob("*.json")):
+    FIXED[f"screen.polnoch.lobby.difficulty_note.{_difficulty}"] = "src/client/java/dev/polnoch/client/lobby/LobbyScreen.java (difficulty notes)"
+for _consumable in sorted((RESOURCES / "data" / "polnoch" / "polnoch" / "consumable").glob("*.json")):
+    if json.loads(_consumable.read_text(encoding="utf-8")).get("loadout", True):
+        FIXED[f"screen.polnoch.loadout.item.{_consumable.stem}"] = "src/client/java/dev/polnoch/client/gear/LoadoutScreen.java (the store)"
+for _module in sorted((RESOURCES / "data" / "polnoch" / "polnoch" / "module").glob("*.json")):
+    for _upgrade in range(1, 4):
+        FIXED[f"module.polnoch.{_module.stem}.upgrade.{_upgrade}"] = "src/client/java/dev/polnoch/client/gear/LoadoutScreen.java (upgrades)"
 # Getting into a hiding spot a block offers (Senses.enter builds "hud.polnoch.hint.hide.<kind>" and
 # "hud.polnoch.action.hide.<kind>" for the kinds of the hiding blocks).
 for _kind in ("locker", "crate", "under_bed"):

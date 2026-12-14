@@ -3,11 +3,8 @@ package dev.polnoch.client.hud;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.joml.Matrix3x2fStack;
-
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -27,6 +24,7 @@ import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.fx.Clouding;
 import dev.polnoch.client.ping.ClientPings;
+import dev.polnoch.client.ui.Ui;
 import dev.polnoch.ping.PingKind;
 
 /**
@@ -38,14 +36,12 @@ public final class PingHud {
 	public static final Identifier ID = Polnoch.id("ping_hud");
 
 	private static final int MARGIN = 14;
-	private static final int OUTLINE = 0xE0101010;
-	private static final int TEXT = 0xFFE6E6E6;
-	private static final int DOWNED = 0xFFFF4A3D;
-	private static final int REVIVING = 0xFF7FD67F;
+	private static final int DOWNED = Ui.RED;
+	private static final int REVIVING = Ui.GREEN;
 
 	/** Items on the floor are named from this far, blocks. */
 	private static final double ITEM_LABEL_RANGE = 6.0;
-	private static final int ITEM_LABEL_BACK = 0xA0101010;
+	private static final int ITEM_LABEL_BACK = 0xB0050907;
 	private static List<String> itemLabels = List.of();
 
 	private PingHud() {
@@ -63,9 +59,9 @@ public final class PingHud {
 	/** Colour of a mark kind. */
 	public static int color(PingKind kind) {
 		return switch (kind) {
-			case POINT -> 0xFFF2C94C;
-			case ENEMY -> 0xFFFF4A3D;
-			case ITEM -> 0xFF5ED1E8;
+			case POINT -> Ui.AMBER;
+			case ENEMY -> Ui.RED;
+			case ITEM -> Ui.CYAN;
 		};
 	}
 
@@ -78,7 +74,6 @@ public final class PingHud {
 
 		float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
 		Vec3 eye = minecraft.player.getEyePosition(partialTick);
-		Font font = minecraft.font;
 
 		for (Player other : minecraft.level.players()) {
 			if (other == minecraft.player) {
@@ -93,12 +88,12 @@ public final class PingHud {
 
 			Vec3 at = other.getPosition(partialTick).add(0, other.getBbHeight() + 0.6, 0);
 			Spot spot = spot(minecraft, graphics, at);
-			cross(graphics, spot.x(), spot.y());
+			Ui.icon(graphics, "cross", spot.x() - 4, spot.y() - 4, state.revive() > 0 ? REVIVING : Ui.blink(400) ? DOWNED : Ui.RED_DIM);
 			long seconds = state.downedSecondsLeft(minecraft.level.getGameTime());
 			Component line = state.revive() > 0
 					? Component.translatable("hud.polnoch.downed_marker.reviving", other.getName())
 					: Component.translatable("hud.polnoch.downed_marker", other.getName(), String.format("%d:%02d", seconds / 60, seconds % 60));
-			graphics.centeredText(font, line, spot.x(), spot.y() + 7, state.revive() > 0 ? REVIVING : DOWNED);
+			label(graphics, line, spot.x(), spot.y() + 7, state.revive() > 0 ? REVIVING : DOWNED);
 		}
 
 		// Consumables lying about are named (the first playtest of v0.1.0): what was thrown away, what did not fit the
@@ -123,9 +118,7 @@ public final class PingHud {
 			ItemStack stack = item.getItem();
 			Component line = stack.getCount() > 1 ? Component.translatable("message.polnoch.loot.item", stack.getHoverName(), stack.getCount())
 					: stack.getHoverName();
-			int half = font.width(line) / 2 + 3;
-			graphics.fill(spot.x() - half, spot.y() - 2, spot.x() + half, spot.y() + font.lineHeight, ITEM_LABEL_BACK);
-			graphics.centeredText(font, line, spot.x(), spot.y(), TEXT);
+			label(graphics, line, spot.x(), spot.y(), Ui.INK);
 			named.add(line.getString());
 		}
 
@@ -135,13 +128,13 @@ public final class PingHud {
 			Vec3 at = mark.position(minecraft, partialTick);
 			Spot spot = spot(minecraft, graphics, at);
 			int color = color(mark.kind());
-			diamond(graphics, spot.x(), spot.y(), color);
+			Ui.icon(graphics, "ping", spot.x() - 4, spot.y() - 4, color);
 			int distance = (int) Math.round(eye.distanceTo(at));
 			Component line = Component.translatable("hud.polnoch.ping.label", Component.translatable(mark.kind().langKey()), distance);
-			graphics.centeredText(font, line, spot.x(), spot.y() + 7, color);
+			label(graphics, line, spot.x(), spot.y() + 7, color);
 
 			if (spot.onScreen()) {
-				graphics.centeredText(font, Component.literal(mark.owner()), spot.x(), spot.y() + 8 + font.lineHeight, TEXT);
+				Ui.centered(graphics, Component.literal(mark.owner()), spot.x(), spot.y() + 18, Ui.DIM);
 			}
 		}
 	}
@@ -185,22 +178,11 @@ public final class PingHud {
 		return new Spot(Math.clamp(sx, MARGIN, width - MARGIN), Math.clamp(sy, MARGIN, height - MARGIN * 2), onScreen);
 	}
 
-	private static void diamond(GuiGraphicsExtractor graphics, int x, int y, int color) {
-		Matrix3x2fStack pose = graphics.pose();
-		pose.pushMatrix();
-		pose.translate(x, y);
-		pose.rotate((float) Math.toRadians(45));
-		graphics.fill(-5, -5, 5, 5, OUTLINE);
-		graphics.fill(-4, -4, 4, 4, color);
-		graphics.fill(-2, -2, 2, 2, OUTLINE);
-		pose.popMatrix();
-	}
-
-	private static void cross(GuiGraphicsExtractor graphics, int x, int y) {
-		graphics.fill(x - 6, y - 2, x + 6, y + 2, OUTLINE);
-		graphics.fill(x - 2, y - 6, x + 2, y + 6, OUTLINE);
-		graphics.fill(x - 5, y - 1, x + 5, y + 1, DOWNED);
-		graphics.fill(x - 1, y - 5, x + 1, y + 5, DOWNED);
+	/** A line of text over the world on a strip of dark glass. */
+	private static void label(GuiGraphicsExtractor graphics, Component line, int x, int y, int color) {
+		int half = Ui.width(line) / 2 + 3;
+		graphics.fill(x - half, y - 2, x + half, y + 9, ITEM_LABEL_BACK);
+		Ui.centered(graphics, line, x, y, color);
 	}
 
 	private record Spot(int x, int y, boolean onScreen) {

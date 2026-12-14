@@ -21,6 +21,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
+import dev.polnoch.client.hud.BroadcastHud;
+import dev.polnoch.client.hud.HudLayout;
+import dev.polnoch.client.ui.Notices;
+import dev.polnoch.client.ui.Ui;
 import dev.polnoch.sound.Mood;
 import dev.polnoch.sound.SoundCue;
 
@@ -47,15 +51,15 @@ public final class SoundHud {
 	private static final int PLATE = 0xB0080808;
 	private static final int TEXT = 0xFFE6E6E6;
 	private static final int MUTED = 0xFFA0A0A0;
-	private static final int SPEAKER = 0xFFE8C547;
+	private static final int SPEAKER = Ui.AMBER;
 	private static final int BAR_BACK = 0x80303030;
 	private static final int BAR = 0xFF7FD67F;
 	private static final int BAR_HOT = 0xFFE08A5A;
 	private static final int NOTCH = 0xFFFFFFFF;
 	/** The top of the subtitles: under the plate «ЭФИР» of the top right corner. */
-	private static final int SUBTITLES_TOP = 24;
+	private static final int SUBTITLES_TOP = 8;
 	/** The lines of the subtitles are no narrower and no wider than this. */
-	private static final int SUBTITLES_MIN = 120;
+	private static final int SUBTITLES_MIN = 100;
 	private static final int SUBTITLES_MAX = 200;
 	/** The overlay is drawn in small print. */
 	private static final float PANEL_SCALE = 0.5F;
@@ -98,10 +102,7 @@ public final class SoundHud {
 			return;
 		}
 
-		if (SoundSettings.microphone()) {
-			microphone(graphics, minecraft.font);
-		}
-
+		// Stage 11: the microphone's meter is on the panel «ЗАМЕТНОСТЬ» in play (StealthHud); a player who watches has none.
 		if (overlay || ClientDebugState.isEnabled()) {
 			panel(graphics, minecraft.font);
 		}
@@ -122,7 +123,8 @@ public final class SoundHud {
 
 	/** How wide a line of the subtitles may be on a screen this wide: the right half, clear of the crosshair's column. */
 	public static int subtitlesWidth(int guiWidth) {
-		return Math.clamp(guiWidth / 2 - 24, SUBTITLES_MIN, SUBTITLES_MAX);
+		// Stage 11: clear of the notices under the compass too (dev.polnoch.client.ui.Notices).
+		return Math.clamp(guiWidth / 2 - Notices.width(guiWidth) / 2 - 22, SUBTITLES_MIN, SUBTITLES_MAX);
 	}
 
 	private static void subtitles(GuiGraphicsExtractor graphics, Minecraft minecraft) {
@@ -132,7 +134,6 @@ public final class SoundHud {
 			return;
 		}
 
-		Font font = minecraft.font;
 		int width = subtitlesWidth(graphics.guiWidth());
 		List<FormattedCharSequence> lines = new ArrayList<>();
 		List<Integer> alphas = new ArrayList<>();
@@ -143,7 +144,7 @@ public final class SoundHud {
 			int alpha = (int) Math.clamp(left * 255L / 16L, 40L, 255L);
 			boolean first = true;
 
-			for (FormattedCharSequence line : font.split(line(subtitle), width)) {
+			for (FormattedCharSequence line : Ui.split(line(subtitle), width)) {
 				lines.add(line);
 				alphas.add(alpha);
 				firsts.add(first);
@@ -151,45 +152,34 @@ public final class SoundHud {
 			}
 		}
 
-		int step = font.lineHeight + 2;
+		int step = Ui.LINE + 1;
 		int widest = 0;
 
 		for (FormattedCharSequence line : lines) {
-			widest = Math.max(widest, font.width(line));
+			widest = Math.max(widest, minecraft.font.width(line));
 		}
 
-		int top = SUBTITLES_TOP;
-		int right = graphics.guiWidth() - 4;
-		int left = right - widest - 10;
-		graphics.fill(left, top, right, top + lines.size() * step + 5, PLATE);
+		int top = SUBTITLES_TOP + BroadcastHud.plateBottom() - 4;
+		int right = graphics.guiWidth() - 6;
+		int left = right - widest - 12;
+		Ui.panel(graphics, left, top, right - left, lines.size() * step + 6, Ui.GLASS, Ui.CORNER);
 
 		for (int i = 0; i < lines.size(); i++) {
-			int y = top + 3 + i * step;
+			int y = top + 4 + i * step;
 
 			if (firsts.get(i)) {
 				// A mark at the first line of each voice: two lines of one speaker are not two speakers.
-				graphics.fill(left, y - 1, left + 2, y + font.lineHeight, SPEAKER);
+				graphics.fill(left + 2, y - 1, left + 4, y + 8, SPEAKER);
 			}
 
-			graphics.text(font, lines.get(i), left + 6, y, alphas.get(i) << 24 | 0xFFFFFF, true);
+			Ui.text(graphics, lines.get(i), left + 7, y, alphas.get(i) << 24 | 0xFFFFFF);
 		}
 	}
 
 	// --- The microphone ---------------------------------------------------------------------------------
 
-	private static void microphone(GuiGraphicsExtractor graphics, Font font) {
-		// Right of the hotbar, at the bottom.
-		int x = graphics.guiWidth() / 2 + 99;
-		int y = graphics.guiHeight() - 10;
-		int width = 54;
-		boolean heard = MicInput.heard();
-		Component label = Component.translatable(heard ? "hud.polnoch.sound.mic.heard" : "hud.polnoch.sound.mic");
-		graphics.text(font, label, x, y - font.lineHeight - 2, heard ? BAR_HOT : MUTED, true);
-		meter(graphics, x, y, width, 4, MicInput.level(), SoundSettings.threshold(), heard);
-	}
-
 	/** A meter: a bar of {@code value} with a notch at {@code threshold}, both 0–1. */
-	static void meter(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float value, float threshold, boolean hot) {
+	public static void meter(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float value, float threshold, boolean hot) {
 		graphics.fill(x, y, x + width, y + height, BAR_BACK);
 		graphics.fill(x, y, x + Math.round(width * Math.clamp(value, 0.0F, 1.0F)), y + height, hot ? BAR_HOT : BAR);
 		int notch = x + Math.round(width * Math.clamp(threshold, 0.0F, 1.0F));
@@ -269,7 +259,18 @@ public final class SoundHud {
 		int height = 6 + (2 + layerRows + lines.size()) * step + 2;
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
-		pose.translate(4, Math.max(4.0F, graphics.guiHeight() - PANEL_BOTTOM - height * PANEL_SCALE));
+		// Stage 11: under the left column of the HUD; on a screen too low for it there, in the right column.
+		float shown = height * PANEL_SCALE;
+		float top = HudLayout.leftBottom() + 6;
+		float limit = graphics.guiHeight() - PANEL_BOTTOM - 26;
+		float panelX = 6;
+
+		if (top + shown > limit) {
+			top = Math.max(40.0F, limit - shown);
+			panelX = graphics.guiWidth() - 6 - width * PANEL_SCALE;
+		}
+
+		pose.translate(panelX, top);
 		pose.scale(PANEL_SCALE, PANEL_SCALE);
 		graphics.fill(0, 0, width, height, PLATE);
 		graphics.fill(0, 0, 2, height, moodColor(mood));

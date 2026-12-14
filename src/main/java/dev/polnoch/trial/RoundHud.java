@@ -1,13 +1,18 @@
 package dev.polnoch.trial;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 
+import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.net.TrialHudPayload;
+import dev.polnoch.net.WatchersPayload;
 import dev.polnoch.objective.StageRuntime;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.PlayerRole;
@@ -19,7 +24,13 @@ import dev.polnoch.trial.instance.TrialInstance;
  * player gets the panel only when it changed.
  */
 final class RoundHud {
+	/** «Глаза» go to the players every other tick at most (stage 11). */
+	static final int WATCHERS_EVERY = 2;
+	/** An enemy this little aware of a player does not count as noticing them. */
+	static final double MIN_AWARENESS = 0.02;
+
 	private final Round round;
+	private final Map<UUID, WatchersPayload> lastWatchers = new HashMap<>();
 
 	RoundHud(Round round) {
 		this.round = round;
@@ -30,6 +41,8 @@ final class RoundHud {
 		if (this.round.state() == RoundState.CLOSED) {
 			return;
 		}
+
+		boolean watchers = this.round.playTicks() % WATCHERS_EVERY == 0;
 
 		for (Participant participant : this.round.participants()) {
 			if (participant.left()) {
@@ -43,8 +56,45 @@ final class RoundHud {
 					participant.setLastHud(hud);
 					PolnochNetwork.send(player, hud);
 				}
+
+				if (watchers) {
+					WatchersPayload seen = watchers(participant);
+
+					if (!seen.equals(this.lastWatchers.getOrDefault(participant.id(), WatchersPayload.NONE))) {
+						this.lastWatchers.put(participant.id(), seen);
+						PolnochNetwork.send(player, seen);
+					}
+				}
 			});
 		}
+	}
+
+	/**
+	 * Stage 11, «глаза»: the enemies that are noticing a player in play — how aware each is (in steps of 5 %), whether it
+	 * sees them now or hunts them — the most aware first. Nobody, outside the play or for a player out of it.
+	 */
+	WatchersPayload watchers(Participant participant) {
+		if (this.round.state() != RoundState.PLAYING || !participant.role().inPlay() || !participant.inside()) {
+			return WatchersPayload.NONE;
+		}
+
+		List<WatchersPayload.Watcher> list = new ArrayList<>();
+
+		for (EnemyBrain brain : this.round.enemies().brains()) {
+			double awareness = brain.awareness(participant.id());
+			boolean hunts = brain.state().hunting() && brain.target().filter(participant.id()::equals).isPresent();
+
+			if (awareness < MIN_AWARENESS && !hunts) {
+				continue;
+			}
+
+			int percent = hunts ? 100 : (int) Math.clamp(Math.round(awareness * 20.0) * 5L, 5L, 100L);
+			int state = hunts ? WatchersPayload.HUNTS : brain.sees(participant.id()) ? WatchersPayload.SEES : WatchersPayload.AWARE;
+			list.add(new WatchersPayload.Watcher(brain.mob().getId(), percent, state));
+		}
+
+		list.sort((a, b) -> b.awareness() != a.awareness() ? b.awareness() - a.awareness() : a.entity() - b.entity());
+		return list.isEmpty() ? WatchersPayload.NONE : new WatchersPayload(List.copyOf(list.subList(0, Math.min(WatchersPayload.MAX, list.size()))));
 	}
 
 	/** What the trial panel of a player shows now (sent when it changes; tests read it here). */

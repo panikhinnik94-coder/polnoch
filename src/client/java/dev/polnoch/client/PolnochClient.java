@@ -25,6 +25,7 @@ import dev.polnoch.client.enemy.EnemyRenderer;
 import dev.polnoch.client.gear.ClientGear;
 import dev.polnoch.client.hud.BodyHud;
 import dev.polnoch.client.hud.BroadcastHud;
+import dev.polnoch.client.hud.CompassHud;
 import dev.polnoch.client.hud.DebugHud;
 import dev.polnoch.client.hud.EnemyDebugHud;
 import dev.polnoch.client.hud.GearHud;
@@ -32,15 +33,21 @@ import dev.polnoch.client.hud.InteractionHud;
 import dev.polnoch.client.hud.MapEditorHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.hud.StatusHud;
 import dev.polnoch.client.hud.StealthDebugHud;
 import dev.polnoch.client.hud.StealthHud;
 import dev.polnoch.client.hud.TrialHud;
+import dev.polnoch.client.hud.VanillaHud;
 import dev.polnoch.client.interaction.ClientInteraction;
 import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.sound.ClientSound;
 import dev.polnoch.client.stealth.ClientStealth;
+import dev.polnoch.client.stealth.ClientWatchers;
+import dev.polnoch.client.ui.Hints;
+import dev.polnoch.client.ui.Notices;
+import dev.polnoch.client.ui.UiSettings;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.net.DebugStatePayload;
 import dev.polnoch.net.TrialHudPayload;
@@ -57,6 +64,8 @@ public final class PolnochClient implements ClientModInitializer {
 			ClientTrialState.set(TrialHudPayload.HIDDEN);
 		});
 
+		// Stage 11: the settings of the interface first — the HUD reads them from the first frame.
+		UiSettings.load();
 		ClientBody.init();
 		ClientInteraction.init();
 		ClientPings.init();
@@ -75,6 +84,10 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientSound.init();
 		ClientMapEditor.init();
 		ClientBroadcast.init();
+		// Stage 11: who sees the player (the «eyes» around the crosshair), the notices of the round, the hints.
+		ClientWatchers.init();
+		Notices.init();
+		Hints.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);
 		EntityRendererRegistry.register(PolnochEntities.GADGET, ThrownItemRenderer::new);
 		// Stage 8: every enemy body wears its own model, animations and textures (assets/polnoch/bodies/<body>.json).
@@ -86,11 +99,15 @@ public final class PolnochClient implements ClientModInitializer {
 
 		EntityRendererRegistry.register(PolnochEntities.CAMERA_EYE, NoopRenderer::new);
 
+		// Stage 11: the vanilla bars, the effects and the hotbar give way to the control room's panels and the kit.
+		VanillaHud.register();
 		DebugHud.register();
 		TrialHud.register();
+		CompassHud.register();
 		PingHud.register();
 		BodyHud.register();
 		StealthHud.register();
+		StatusHud.register();
 		GearHud.register();
 		FallbackHud.register();
 		InteractionHud.register();
