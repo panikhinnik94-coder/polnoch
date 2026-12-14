@@ -184,8 +184,8 @@ public final class Enemies {
 		boolean onFeet(UUID player);
 
 		/**
-		 * v0.5.1: a player enemies may see, hear, chase and touch — on their feet and not shut in a riding lift. By default
-		 * whoever is on their feet.
+		 * v0.5.1: a player enemies may see, hear, chase and touch — on their feet and not shut in a riding lift; v0.5.2: and
+		 * not in the game's own spectator or creative mode. By default whoever is on their feet.
 		 */
 		default boolean exposed(UUID player) {
 			return onFeet(player);
@@ -735,7 +735,7 @@ public final class Enemies {
 		Set<UUID> now = new HashSet<>();
 
 		for (ServerPlayer player : this.host.playersInPlay()) {
-			if (!this.host.onFeet(player.getUUID()) || this.grabs.containsKey(player.getUUID())) {
+			if (!this.host.exposed(player.getUUID()) || this.grabs.containsKey(player.getUUID())) {
 				continue;
 			}
 
@@ -1258,7 +1258,8 @@ public final class Enemies {
 		for (Grab grab : List.copyOf(this.grabs.values())) {
 			Optional<ServerPlayer> player = this.host.player(grab.player).filter(online -> online.level() == this.host.level());
 
-			if (player.isEmpty() || !this.host.onFeet(grab.player) || !this.brains.contains(grab.brain) || grab.brain.stunned()) {
+			// v0.5.2: whoever is switched to spectator or creative mode in its arms is let go, like one who is down.
+			if (player.isEmpty() || !this.host.exposed(grab.player) || !this.brains.contains(grab.brain) || grab.brain.stunned()) {
 				release(grab);
 				continue;
 			}

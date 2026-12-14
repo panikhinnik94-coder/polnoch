@@ -302,9 +302,12 @@ public final class ThreatDirector {
 		return false;
 	}
 
-	/** The nearest calm enemy goes to look near a player of the team, as if it had heard something there. */
+	/**
+	 * The nearest calm enemy goes to look near a player of the team, as if it had heard something there (v0.5.2: never
+	 * near a player in spectator or creative mode).
+	 */
 	private void nudge() {
-		List<ServerPlayer> players = this.round.playersInPlay();
+		List<ServerPlayer> players = this.round.playersInReach();
 
 		if (players.isEmpty()) {
 			return;

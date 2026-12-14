@@ -1606,6 +1606,21 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	}
 
 	@Override
+	/**
+	 * v0.5.2 (the playtest of v0.5.1: «враги нападают даже на спектатора»): a player an operator switched to the game's own
+	 * spectator or creative mode — a command, F3+N — is out of the round's world whatever their role, as the game's own
+	 * monsters have it: enemies do not see, hear, chase or touch them, traps, gas and cameras do not catch them. The round
+	 * itself goes on counting them (tasks, the end of the round) until they are back in adventure mode.
+	 */
+	public static boolean ghost(ServerPlayer player) {
+		return player.isSpectator() || player.isCreative();
+	}
+
+	/** v0.5.2: the players in play the round's world can touch: not a {@link #ghost}. */
+	public List<ServerPlayer> playersInReach() {
+		return playersInPlay().stream().filter(player -> !ghost(player)).toList();
+	}
+
 	public List<ServerPlayer> playersAble() {
 		return playersInPlay().stream().filter(player -> role(player.getUUID()).map(PlayerRole::able).orElse(false)).toList();
 	}
@@ -1688,10 +1703,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.state == RoundState.PLAYING && participant(player).map(p -> p.inside() && !p.left() && p.role().able()).orElse(false);
 	}
 
-	/** v0.5.1: on their feet and not shut in a lift on its way. */
+	/** v0.5.1: on their feet and not shut in a lift on its way; v0.5.2: and not a {@link #ghost}. */
 	@Override
 	public boolean exposed(UUID player) {
-		return onFeet(player) && !this.lifts.sheltered(player);
+		return onFeet(player) && !this.lifts.sheltered(player) && player(player).map(online -> !ghost(online)).orElse(true);
 	}
 
 	/** v0.5.1: the cabins of the lifts and their doorways. */
