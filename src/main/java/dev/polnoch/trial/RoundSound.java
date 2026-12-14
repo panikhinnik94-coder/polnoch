@@ -823,7 +823,7 @@ public final class RoundSound {
 	 * {@value #MIC_EVERY} ticks.
 	 */
 	public void micLevel(ServerPlayer player, float level) {
-		if (!this.playing || !(level > 0.0F) || !this.round.playersAble().contains(player)) {
+		if (!this.playing || !(level > 0.0F) || !this.round.playersAble().contains(player) || Round.ghost(player)) {
 			return;
 		}
 

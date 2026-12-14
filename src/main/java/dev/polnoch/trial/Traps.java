@@ -445,7 +445,7 @@ public final class Traps {
 	}
 
 	private void tickWires() {
-		for (ServerPlayer player : this.round.playersInPlay()) {
+		for (ServerPlayer player : this.round.playersInReach()) {
 			BlockPos feet = player.blockPosition();
 			Wire wire = this.wires.get(feet);
 
@@ -530,7 +530,7 @@ public final class Traps {
 
 		Vec3 middle = Vec3.atBottomCenterOf(trap.pos);
 
-		for (ServerPlayer player : this.round.playersInPlay()) {
+		for (ServerPlayer player : this.round.playersInReach()) {
 			double dx = player.getX() - middle.x;
 			double dz = player.getZ() - middle.z;
 			double above = player.getY() - trap.pos.getY();
@@ -569,7 +569,7 @@ public final class Traps {
 	private void holdCaught(Trap trap) {
 		Optional<ServerPlayer> player = this.round.player(trap.caught);
 
-		if (player.isEmpty() || !this.round.onFeet(trap.caught) || grabbed(player.get())) {
+		if (player.isEmpty() || !this.round.onFeet(trap.caught) || grabbed(player.get()) || Round.ghost(player.get())) {
 			letGo(trap, player);
 			return;
 		}
@@ -643,7 +643,7 @@ public final class Traps {
 		if (trap.armed) {
 			double range = trap.definition.range().orElse(1.5);
 
-			for (ServerPlayer player : this.round.playersInPlay()) {
+			for (ServerPlayer player : this.round.playersInReach()) {
 				if (this.round.onFeet(player.getUUID()) && player.position().distanceTo(valve) <= range) {
 					letOut(trap, player, now);
 					return;
@@ -673,7 +673,7 @@ public final class Traps {
 
 		double seconds = trap.definition.cloudSeconds().orElse(8.0);
 
-		for (ServerPlayer player : this.round.playersInPlay()) {
+		for (ServerPlayer player : this.round.playersInReach()) {
 			if (player.position().add(0, 1.0, 0).distanceTo(cloud) <= radius) {
 				this.round.gear().cloud(player, seconds);
 			}
@@ -702,7 +702,7 @@ public final class Traps {
 		double walk = trap.definition.range().orElse(3.0);
 		double crouch = trap.definition.crouchRange().orElse(1.25);
 
-		for (ServerPlayer player : this.round.playersInPlay()) {
+		for (ServerPlayer player : this.round.playersInReach()) {
 			double dx = player.getX() - doll.x;
 			double dz = player.getZ() - doll.z;
 			double reach = careful(player) ? crouch : walk;
@@ -775,7 +775,7 @@ public final class Traps {
 		ServerPlayer nearest = null;
 		double best = reach;
 
-		for (ServerPlayer player : this.round.playersInPlay()) {
+		for (ServerPlayer player : this.round.playersInReach()) {
 			double distance = player.position().distanceTo(pos);
 
 			if (distance <= best) {

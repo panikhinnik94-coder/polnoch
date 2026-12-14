@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.Vec3;
@@ -51,6 +52,7 @@ import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.StealthState;
+import dev.polnoch.trap.TrapKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Rating;
 import dev.polnoch.trial.Round;
@@ -126,6 +128,83 @@ public class EnemyGameTests {
 					TestPlayers.leave(server, player);
 				})
 				.start();
+	}
+
+	/**
+	 * v0.5.2, the playtest of v0.5.1 («враги нападают даже на спектатора»): a player an operator switched to the game's own
+	 * spectator or creative mode — their role still «цел» — is out of the enemies' reach. An orderly an arm's length away
+	 * in full light does not notice them and never swings, a loud noise of theirs is not heard, a bear trap under them does
+	 * not shut. Back in adventure mode on the same spot, the trap shuts and the same orderly hunts them: the test would see
+	 * an attack.
+	 */
+	@GameTest(maxTicks = 2400)
+	public void leavesSpectatorsAlone(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "ai_ghost_a");
+		Round round = start(helper, List.of(player), 4021L);
+		AtomicReference<EnemyBrain> enemy = new AtomicReference<>();
+		AtomicInteger since = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " " + describe(enemy.get(), player) + " mode " + player.gameMode() + " caught "
+						+ round.traps().caught(player.getUUID()).isPresent())
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					light(round, 12, 15);
+					// As «/gamemode spectator» does: the round is not asked, the role stays «цел».
+					player.setGameMode(GameType.SPECTATOR);
+					place(player, at(round, 12, 15), EAST);
+					// A post an arm's length east, facing the player; held to it, it still sees, thinks and swings.
+					enemy.set(spawn(round, 13, 15, WEST));
+					enemy.get().immobilize(2000);
+					since.set(round.playTicks());
+				})
+				.then("a spectator at arm's length", () -> round.playTicks() >= since.get() + 60, () -> {
+					unnoticed(helper, round, enemy.get(), player, "spectator");
+					round.noise(at(round, 14, 15).add(0.0, 0.5, 0.0), NoiseKind.THROWN, 20.0, Optional.of(player.getUUID()));
+					since.set(round.playTicks());
+				})
+				.then("a spectator's noise", () -> round.playTicks() >= since.get() + 20, () -> {
+					helper.assertTrue(enemy.get().interest().isEmpty() && !enemy.get().state().alerted(),
+							"a spectator's noise is not heard: " + enemy.get().state());
+					player.setGameMode(GameType.CREATIVE);
+					place(player, at(round, 12, 15), EAST);
+					since.set(round.playTicks());
+				})
+				.then("creative at arm's length", () -> round.playTicks() >= since.get() + 60, () -> {
+					unnoticed(helper, round, enemy.get(), player, "creative");
+					BlockPos trap = round.toWorld(new BlockPos(11, 1, 15));
+					helper.assertTrue(round.traps().setAt(TrapKind.BEAR_TRAP, trap, Direction.NORTH, Optional.empty()).isPresent(), "a bear trap is set");
+					player.setGameMode(GameType.SPECTATOR);
+					place(player, at(round, 11, 15), EAST);
+					since.set(round.playTicks());
+				})
+				.then("a spectator on a bear trap", () -> round.playTicks() >= since.get() + 20, () -> {
+					helper.assertTrue(round.traps().caught(player.getUUID()).isEmpty(), "the trap does not shut on a spectator");
+					unnoticed(helper, round, enemy.get(), player, "spectator");
+					player.setGameMode(GameType.ADVENTURE);
+					place(player, at(round, 11, 15), EAST);
+					since.set(round.playTicks());
+				})
+				.then("caught when back", () -> round.traps().caught(player.getUUID()).isPresent(), () -> {
+				})
+				.then("hunted when back", () -> enemy.get().state() == EnemyState.CHASE && enemy.get().target().map(player.getUUID()::equals).orElse(false),
+						() -> {
+							helper.assertTrue(round.playTicks() - since.get() <= 200, "the same orderly hunts the player once back in adventure mode, took "
+									+ (round.playTicks() - since.get()) + " ticks");
+							round.finish(RoundOutcome.ABORTED);
+						})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/** v0.5.2: the enemy left the player alone — no target, not a trace of awareness, never held, still «цел». */
+	private static void unnoticed(GameTestHelper helper, Round round, EnemyBrain enemy, ServerPlayer player, String mode) {
+		helper.assertTrue(enemy.target().isEmpty(), "no target with the player in " + mode + " mode");
+		helper.assertValueEqual(enemy.awareness(player.getUUID()), 0.0, "not noticed at all in " + mode + " mode");
+		helper.assertTrue(!round.enemies().grabbed(player.getUUID()), "not held in " + mode + " mode");
+		helper.assertValueEqual(enemy.grabsMade(), 0, "no grab in " + mode + " mode");
+		helper.assertValueEqual(SliceGameTests.participant(round, player).role(), PlayerRole.INTACT, "still «цел» in " + mode + " mode");
 	}
 
 	/** Stage 9: whether an enemy hunts the player, as their client is told. */

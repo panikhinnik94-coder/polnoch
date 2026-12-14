@@ -183,11 +183,11 @@ public final class RoundCameras {
 		}
 	}
 
-	/** The meter of every player in play: up while the camera sees them, down while it does not. */
+	/** The meter of every player in play: up while the camera sees them, down while it does not (v0.5.2: no ghosts). */
 	private void watch(Camera camera, int now) {
 		ServerPlayer spotted = null;
 
-		for (ServerPlayer player : this.round.playersInPlay()) {
+		for (ServerPlayer player : this.round.playersInReach()) {
 			UUID id = player.getUUID();
 			int meter = camera.meters.getOrDefault(id, 0);
 			meter = sees(camera, player) ? meter + 2 : Math.max(0, meter - 1);
