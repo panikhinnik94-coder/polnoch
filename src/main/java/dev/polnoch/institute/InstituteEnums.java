@@ -125,7 +125,9 @@ public final class InstituteEnums {
 	/** A window: its glass painted over, or boarded up. */
 	public enum WindowKind implements StringRepresentable {
 		PAINTED,
-		BOARDED;
+		BOARDED,
+		/** v0.6.1 (stage 24, a landmark of the laboratory): the glass gone, the polar night and its snow behind the bars. */
+		BROKEN;
 
 		@Override
 		public String getSerializedName() {

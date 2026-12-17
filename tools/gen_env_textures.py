@@ -867,7 +867,29 @@ def draw_window(kind: str, part: str) -> np.ndarray:
     tint_mask(image, (xs == 7) | (xs == 8), (122, 118, 106), 256)
     if part == "lower":
         tint_mask(image, (ys >= 14) & (xs >= 1) & (xs <= 14), (128, 124, 112), 256)  # the sill
-    if kind == "boarded":
+    if kind == "broken":
+        # v0.6.1, the landmark of the laboratory: the paint and the glass are gone but for shards in the frame — the
+        # polar night shows through, snow flies in, a drift of it lies on the sill; the bars outside hold.
+        hole = glass & ~((ys == glass_top) | (ys == glass_bottom) | (xs == 2) | (xs == 13))
+        jag = value_noise(S, S, 3, seed + 7, None, None)
+        shards = glass & ~hole | (glass & (jag > 205))
+        night = hole & ~shards
+        tint_mask(image, night, (12, 16, 26), 256)
+        sky = value_noise(S, S, 4, seed + 9, None, None)
+        tint_mask(image, night & (sky > 168), (22, 28, 44), 256)
+        tint_mask(image, shards, (150, 160, 162), 256)
+        shade_mask(image, shards & (jag > 230), 280)
+        for _ in range(9 if part == "upper" else 6):
+            x, y = rand.between(3, 12), rand.between(glass_top + 1, glass_bottom - 1)
+            if night[y, x]:
+                put(image, x, y, (214, 222, 228))
+        if part == "lower":
+            drift = (ys >= 11) & (ys <= 14) & (xs >= 2) & (xs <= 13) & (ys >= 11 + (np.abs(xs - 7.5) / 3).astype(int))
+            tint_mask(image, drift, (226, 232, 236), 256)
+            shade_mask(image, drift & (ys == 14), 220)
+        bars = ((xs == 3) | (xs == 12) | (xs == 7)) & ~((ys == 15) & (part == "lower"))
+        tint_mask(image, bars & ~shards, (34, 34, 36), 256)
+    elif kind == "boarded":
         for y0 in ((2, 8) if part == "upper" else (3, 9)):
             board = (ys >= y0) & (ys <= y0 + 3) & (xs >= 0)
             tint_mask(image, board, (104, 84, 60), 256)
@@ -900,7 +922,7 @@ add("pipe", "details", draw_pipe)
 add("vent_grille", "details", draw_vent_grille)
 for _kind in ("switch", "socket", "bell", "clock"):
     add(f"fixture_{_kind}", "details", lambda k=_kind: draw_fixture(k))
-for _kind in ("painted", "boarded"):
+for _kind in ("painted", "boarded", "broken"):
     for _part in ("lower", "upper"):
         add(f"window_{_kind}_{_part}", "details", lambda k=_kind, p=_part: draw_window(k, p))
 for _color in ("red", "green", "blue", "yellow"):

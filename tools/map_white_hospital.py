@@ -1971,8 +1971,28 @@ class WhiteHospital(WhiteBlock):
         for base, x, z in ((g, 94, 33), (u, 94, 33), (g, 120, 39), (b, 120, 39), (u, 120, 7), (t, 120, 7), (b, 120, 44), (b, 99, 44),
                            (b, 90, 47), (b, 78, 48), (b, 72, 48)):
             self.guide_lamp(base, x, z)
+        # v0.6.1 (stage 24, part 2): the landmark of the laboratory — at the end of its long corridor a window with its
+        # glass gone, the polar night behind the bars, snow blown in on the floor. Seen down the whole corridor.
+        self.broken_window(t, 119, 47)
         self.m.landmarks = [("clock", (6, g + 6, 33)), ("winter_garden", (50, g + 1, 31)), ("courtyard", (69, g + 1, 31)),
+                            ("broken_window", (119, t + 2, 46)),
                             ("boiler", (89, b + 1, 44)), ("fridges", (111, b + 1, 20)), ("freight_gate", (67, b + 1, 48))]
+
+    def broken_window(self, base: int, x: int, z: int) -> None:
+        """A broken window in the outer wall at (x, z) — the wall block itself, two high — and the snow blown in under it:
+        deeper at the wall, a layer further in."""
+        m = self.m
+        for y, part in ((base + 2, "lower"), (base + 3, "upper")):
+            if kind(m.get(x, y, z)) != "full":
+                raise ValueError(f"the broken window at {(x, y, z)}: no wall there but {m.get(x, y, z)}")
+            m.set(x, y, z, f"polnoch:window[kind=broken,part={part}]")
+            m.undressed.add((x, y, z))
+        inward = -1 if m.get(x, base + 1, z - 1) == AIR else 1
+        for dx, dz, snow in ((0, 1, SNOW_DEEP), (-1, 1, SNOW), (1, 1, SNOW), (0, 2, SNOW)):
+            cell = (x + dx, base + 1, z + inward * dz)
+            if m.get(*cell) == AIR:
+                m.set(*cell, snow)
+                m.undressed.add(cell)
 
     def finishing(self) -> None:
         """What the plan says of itself for tools/dress.py and maplib: departments, finishes, the norms of stage 24."""

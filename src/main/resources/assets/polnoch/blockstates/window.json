@@ -11,6 +11,12 @@
 		},
 		"kind=boarded,part=upper": {
 			"model": "polnoch:block/institute/window_boarded_upper"
+		},
+		"kind=broken,part=lower": {
+			"model": "polnoch:block/institute/window_broken_lower"
+		},
+		"kind=broken,part=upper": {
+			"model": "polnoch:block/institute/window_broken_upper"
 		}
 	}
 }
