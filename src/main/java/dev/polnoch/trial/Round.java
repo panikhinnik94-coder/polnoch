@@ -1984,6 +1984,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public void message(ServerPlayer player, Component message) {
 		player.sendSystemMessage(message);
+		this.manager.messaged(this, player, message);
 	}
 
 	@Override

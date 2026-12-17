@@ -395,6 +395,30 @@
 			"event": "object_used", "id": "note_4", "once": false,
 			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.note.4"}]
 		},
+		{
+			"event": "object_used", "id": "evac_a", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.evac.a", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_b", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.evac.b", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_c", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.evac.c", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_archive", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.evac.archive", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_d", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.evac.d", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_e", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.evac.e", "display": "reader"}]
+		},
 		{"event": "role_changed", "id": "downed", "actions": [{"type": "say", "line": "announcer.white_hospital.downed"}]},
 		{"event": "noise", "id": "tripwire", "actions": [{"type": "say", "line": "announcer.white_hospital.tripwire"}]},
 		{"event": "noise", "id": "clatter", "actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.clatter"}]}

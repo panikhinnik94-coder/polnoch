@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -104,7 +105,7 @@ public final class ScriptRuntime {
 	/** Runs an action; {@code player} is the player of the event that fired the trigger, if any. */
 	public void run(ActionDefinition action, Optional<UUID> player) {
 		switch (action.type()) {
-			case MESSAGE -> message(action);
+			case MESSAGE -> message(action, player);
 			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> sound(sound, action));
 			case SAY -> action.line().ifPresent(this.round.sound()::say);
 			case START_TIMER -> action.timer().ifPresent(this::startTimer);
@@ -198,14 +199,23 @@ public final class ScriptRuntime {
 		}
 	}
 
-	private void message(ActionDefinition action) {
+	private void message(ActionDefinition action, Optional<UUID> player) {
 		Component text = Component.translatable(action.text().orElse(""));
 
 		switch (action.display()) {
 			case CHAT -> this.round.broadcast(text);
+			case READER -> {
+				Optional<ServerPlayer> reader = player.flatMap(id -> this.round.connectedPlayers().stream().filter(online -> online.getUUID().equals(id)).findFirst());
+
+				if (reader.isPresent()) {
+					this.round.message(reader.get(), text.copy().withStyle(ChatFormatting.GRAY));
+				} else if (player.isEmpty()) {
+					this.round.broadcast(text);
+				}
+			}
 			case ACTIONBAR -> {
-				for (ServerPlayer player : this.round.connectedPlayers()) {
-					this.round.actionBar(player, text);
+				for (ServerPlayer online : this.round.connectedPlayers()) {
+					this.round.actionBar(online, text);
 				}
 			}
 			case TITLE -> this.round.showTitle(text, action.subtitle().map(Component::translatable).orElse(null));

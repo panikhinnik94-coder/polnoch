@@ -988,7 +988,7 @@
 			"speaker": "announcer",
 			"words": true,
 			"ticks": [
-				201
+				180
 			],
 			"sound": "air.announcer"
 		},
@@ -996,7 +996,7 @@
 			"speaker": "announcer",
 			"words": true,
 			"ticks": [
-				250
+				277
 			],
 			"sound": "air.announcer"
 		},
@@ -1020,7 +1020,7 @@
 			"speaker": "announcer",
 			"words": true,
 			"ticks": [
-				161
+				168
 			],
 			"sound": "air.announcer"
 		},

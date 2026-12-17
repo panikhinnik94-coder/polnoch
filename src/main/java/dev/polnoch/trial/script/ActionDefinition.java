@@ -22,7 +22,10 @@ import dev.polnoch.sound.SoundCatalog;
  * An action run by a trigger or a director scene.
  *
  * <pre>
- * {"type": "message", "text": "lang.key", "display": "chat|actionbar|title", "subtitle": "lang.key"}
+ * {"type": "message", "text": "lang.key", "display": "chat|actionbar|title|reader", "subtitle": "lang.key"}
+ *                                                            "reader" (v0.6.1): into the chat of the player of the event
+ *                                                            alone — what a plan or a note they read says (every
+ *                                                            player's chat when the event has no player)
  * {"type": "sound", "sound": "polnoch:pa.chime", "volume": 1, "pitch": 1}
  *                                                            a signal with no place: every player of the round hears it
  *                                                            wherever they are (the chime of the loudspeakers, the power)
@@ -71,7 +74,7 @@ import dev.polnoch.sound.SoundCatalog;
  *                                                            most its jam_seconds), the shut cabin is safe for the ride,
  *                                                            its landing below is cleared, its door opens (lift_arrived)
  * </pre>
- * Messages and sounds go to every player of the round.
+ * Messages (but those for the reader) and sounds go to every player of the round.
  */
 public record ActionDefinition(Type type, Optional<String> text, Display display, Optional<String> subtitle, Optional<Identifier> sound,
 		float volume, float pitch, Optional<String> timer, Optional<String> flag, boolean value, Optional<String> task, Optional<String> scene,
@@ -321,7 +324,9 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 	public enum Display {
 		CHAT,
 		ACTIONBAR,
-		TITLE;
+		TITLE,
+		/** v0.6.1: the chat of the player of the event alone (what they read); everyone's when the event has no player. */
+		READER;
 
 		public static final Codec<Display> CODEC = PolnochCodecs.enumCodec(Display.class, Display::id);
 

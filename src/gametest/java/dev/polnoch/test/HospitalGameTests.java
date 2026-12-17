@@ -1,16 +1,20 @@
 package dev.polnoch.test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -20,6 +24,8 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,6 +50,11 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.enemy.EnemyState;
+import dev.polnoch.institute.InstituteEnums.PosterKind;
+import dev.polnoch.institute.InstituteEnums.SignText;
+import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.SignBlock;
+import dev.polnoch.interaction.Interaction;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.map.MapTemplate;
@@ -1212,6 +1223,101 @@ public class HospitalGameTests {
 		String colour = String.join(" | ", ContentManager.TRIAL.decode(typo).problems());
 		helper.assertTrue(colour.contains("#rrggbb"), "a colour that is not one says so: " + colour);
 		helper.succeed();
+	}
+
+	/**
+	 * v0.6.1, Issue #20 («все таблички и прочее должно иметь смысл геймплейный либо лорный, но не просто быть филлером»):
+	 * what hangs on the walls reads. A plan of evacuation, clicked on any of its four blocks, tells its reader alone where
+	 * they are and where to go; a poster gives its whole text (the instruction of the lift is the way the winch works); the
+	 * mechanic's note in the machine room says where the hand wheel is; a plate that names a room says all it has on its
+	 * face and is nothing to click. Whoever did not read hears none of it.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 400)
+	public void wallsSaySomething(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer reader = TestPlayers.join(server, "hosp_reader");
+		ServerPlayer other = TestPlayers.join(server, "hosp_other");
+		Round round = start(helper, List.of(reader, other), RoundOptions.instant(15008L));
+		InteractionManager interactions = SliceGameTests.interactions(helper);
+		Map<UUID, List<String>> told = new HashMap<>();
+		RoundListener listener = new RoundListener() {
+			@Override
+			public void message(Round from, ServerPlayer player, Component message) {
+				if (from == round && message.getContents() instanceof TranslatableContents contents) {
+					told.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).add(contents.getKey());
+				}
+			}
+		};
+		TrialManager.addListener(listener);
+		String plan = "trial.polnoch.white_hospital.evac.d";
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " told " + told)
+				.cleanup(() -> TrialManager.removeListener(listener))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(reader);
+					TestPlayers.acceptTeleport(other);
+					ServerLevel level = round.level();
+
+					// Every plan of evacuation is a poster of its kind, and an object of the round.
+					for (String id : List.of("evac_a", "evac_b", "evac_c", "evac_archive", "evac_d", "evac_e")) {
+						BlockState state = level.getBlockState(object(round, id));
+						helper.assertTrue(state.getBlock() instanceof PosterBlock && state.getValue(PosterBlock.KIND) == PosterKind.EVACUATION,
+								id + " is a plan of evacuation: " + state);
+					}
+
+					// The plan of the laboratory corridor, read on its upper block (not the one the object is).
+					stand(reader, round, 119, T, 20, EAST);
+					stand(other, round, 128, T, 19, EAST);
+					BlockPos upper = object(round, "evac_d").above();
+					helper.assertTrue(level.getBlockState(upper).getBlock() instanceof PosterBlock, "the plan is two blocks high");
+					interactions.use(reader, new InteractionTarget.OfBlock(upper));
+					interactions.release(reader);
+				})
+				.then("the plan is read", () -> told.getOrDefault(reader.getUUID(), List.of()).contains(plan), () -> {
+					helper.assertTrue(!told.getOrDefault(other.getUUID(), List.of()).contains(plan), "only its reader is told: " + told);
+					ServerLevel level = round.level();
+					// In the machine room: the instruction of the lift, the mechanic's note; outside its door, its plate.
+					BlockPos poster = find(helper, round, new BlockPos(125, T, 14), new BlockPos(131, T + 3, 22),
+							state -> state.getBlock() instanceof PosterBlock && state.getValue(PosterBlock.KIND) == PosterKind.LIFT_MANUAL);
+					BlockPos note = find(helper, round, new BlockPos(125, T, 14), new BlockPos(131, T + 3, 22),
+							state -> state.getBlock() instanceof SignBlock && state.getValue(SignBlock.TEXT) == SignText.NOTE_LIFT);
+					BlockPos plate = find(helper, round, new BlockPos(122, T, 8), new BlockPos(132, T + 4, 16),
+							state -> state.getBlock() instanceof SignBlock && state.getValue(SignBlock.TEXT) == SignText.MACHINE_ROOM);
+
+					Optional<Interaction> reading = interactions.find(reader, new InteractionTarget.OfBlock(poster));
+					helper.assertTrue(reading.isPresent() && reading.get().hint().getContents() instanceof TranslatableContents hint
+							&& hint.getKey().equals("hud.polnoch.hint.read_wall"), "the instruction reads: " + reading.map(Interaction::hint));
+					interactions.use(reader, new InteractionTarget.OfBlock(poster));
+					interactions.release(reader);
+					interactions.use(reader, new InteractionTarget.OfBlock(note));
+					interactions.release(reader);
+					List<String> read = told.getOrDefault(reader.getUUID(), List.of());
+					helper.assertTrue(read.contains("hud.polnoch.read.poster.lift_manual"), "the instruction of the lift: " + read);
+					helper.assertTrue(read.contains("hud.polnoch.read.sign.note_lift"), "the mechanic's note: " + read);
+					helper.assertTrue(interactions.find(reader, new InteractionTarget.OfBlock(plate)).isEmpty(), "a room's plate is nothing to click");
+					helper.assertTrue(level.getBlockState(plate).getBlock() instanceof SignBlock, "the plate hangs there");
+					helper.assertValueEqual(told.getOrDefault(other.getUUID(), List.of()), List.of(), "the other one was told nothing");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					TestPlayers.leave(server, reader);
+					TestPlayers.leave(server, other);
+				})
+				.start();
+	}
+
+	/** The first block of a box of the map (corners inclusive) that is what the test looks for. */
+	private static BlockPos find(GameTestHelper helper, Round round, BlockPos from, BlockPos to, Predicate<BlockState> what) {
+		for (BlockPos cell : BlockPos.betweenClosed(from, to)) {
+			BlockPos world = round.toWorld(cell);
+
+			if (what.test(round.level().getBlockState(world))) {
+				return world.immutable();
+			}
+		}
+
+		throw helper.assertionException("nothing of the kind between " + from + " and " + to);
 	}
 
 	// --- Helpers ---------------------------------------------------------------------------------------------

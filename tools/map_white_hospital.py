@@ -114,6 +114,142 @@ NORMS = {
 }
 
 
+# v0.6.1 (Issue #20: «поработай над неймингом комнат, чтобы было понятно и можно было адекватно ориентироваться»): what the
+# team's panel calls each room (TrialHud.team, the line under a teammate's name). First the department (DEPARTMENT_TAGS:
+# in Russian its letter, as on the plates at its entrances «Б — СТАЦИОНАР»; in English, which cannot read the plates, its
+# word), then the room: what its door plate says (dress.py: «ПАЛАТА № 2», «ЩИТОВАЯ», «КАСТЕЛЯННАЯ»), and a corridor or a
+# gallery by what it leads to or what stands by it — not by points of the compass nobody knows in the dark. The floor
+# only where one department has the same thing on two floors (its stairs, the corridors of the wing). Short: the panel
+# is as wide as its longest line and cuts what is wider (NAME_WIDTH), so what matters comes first.
+DEPARTMENT_TAGS: dict[str, tuple[str, str]] = {
+    "a": ("А", "Admission"), "b": ("Б", "Wards"), "c": ("В", "Surgery"), "d": ("Г", "Lab"), "e": ("Д", "Morgue"),
+    "exit": ("Выход", "Exit"),
+}
+ROOM_NAMES: dict[str, tuple[str, str]] = {
+    # А — admission: the ground floor west of the gate, and the mezzanine of its hall.
+    "reception": ("Приёмный покой", "Hall"),
+    "vestibule": ("Тамбур входа", "Entrance porch"),
+    "cloakroom": ("Гардероб", "Cloakroom"),
+    "exam_1": ("Смотровая № 1", "Exam room 1"),
+    "exam_2": ("Смотровая № 2", "Exam room 2"),
+    "equipment": ("Кладовая", "Storeroom"),
+    "switchboard": ("Щитовая", "Switchboard room"),
+    "registry": ("Регистратура", "Registry"),
+    "duty_office": ("Кабинет дежурного врача", "Duty doctor's office"),
+    "corridor_a_north": ("Коридор у гардероба", "Cloakroom corridor"),
+    "corridor_a_main": ("Коридор к стационару", "Corridor to the wards"),
+    "corridor_a_south": ("Коридор к рентгену", "X-ray corridor"),
+    "decontamination": ("Санпропускник", "Decontamination"),
+    "showers": ("Душевая", "Showers"),
+    "xray": ("Рентген-кабинет", "X-ray room"),
+    "linen": ("Бельевая", "Linen room"),
+    "mezzanine": ("Антресоль, 2 этаж", "Mezzanine, upper floor"),
+    # Б — the wards: the ground floor round the courtyard.
+    "ward_gallery": ("Галерея у палат", "Ward gallery"),
+    "service_passage": ("Ход за палатами", "Back passage"),
+    "doctors": ("Ординаторская", "Doctors' room"),
+    "ward_1": ("Палата № 1", "Ward 1"),
+    "ward": ("Палата № 2", "Ward 2"),
+    "ward_3": ("Палата № 3", "Ward 3"),
+    "padded": ("Палата с мягкими стенами", "Padded room"),
+    "isolation": ("Изолятор", "Isolation ward"),
+    "supplies": ("Материальная", "Supply room"),
+    "store": ("Кладовая", "Storeroom"),
+    "winter_garden": ("Зимний сад", "Winter garden"),
+    "courtyard": ("Двор", "Courtyard"),
+    "arcade_west": ("Галерея у зимнего сада", "Cloister by the garden"),
+    "arcade_east": ("Галерея у сестринской", "Cloister by the nurses"),
+    "arcade_south": ("Галерея у столовой", "Cloister by the canteen"),
+    "procedure": ("Процедурная", "Treatment room"),
+    "nurses": ("Сестринская", "Nurses' room"),
+    "corridor_b_east": ("Коридор у лестницы Б", "Stairwell B corridor"),
+    "lavatory": ("Санузел", "Lavatory"),
+    "canteen": ("Столовая", "Canteen"),
+    "kitchen": ("Кухня", "Kitchen"),
+    "showers_b": ("Душевые", "Showers"),
+    "lounge": ("Комната отдыха", "Day room"),
+    "pantry": ("Кладовая кухни", "Pantry"),
+    "laundry": ("Прачечная", "Laundry"),
+    "utility": ("Хозблок", "Utility room"),
+    # В — surgery: the upper floor, and its stairwell Б from the wards.
+    "stairs_b_lower": ("Лестница Б, 1 этаж", "Stairwell B, ground floor"),
+    "stairs_b_upper": ("Лестница Б, 2 этаж", "Stairwell B, upper floor"),
+    "archive": ("Архив", "Archive"),
+    "preop": ("Предоперационная", "Scrub room"),
+    "operating_1": ("Операционная 1", "Operating room 1"),
+    "operating_2": ("Операционная 2", "Operating room 2"),
+    "sterilization": ("Стерилизационная", "Sterilisation room"),
+    "recovery": ("Послеоперационная палата", "Recovery ward"),
+    "security": ("Комната охраны", "Security room"),
+    "corridor_c_east": ("Коридор у лестницы Б", "Stairwell B corridor"),
+    "closet": ("Подсобка", "Closet"),
+    "gallery_north": ("Галерея у операционных", "Operating gallery"),
+    "gallery_west": ("Галерея над зимним садом", "Garden gallery"),
+    "gallery_east": ("Галерея у сестринской", "Nurses' gallery"),
+    "gallery_south": ("Галерея у реанимации", "ICU gallery"),
+    "garden_bridge": ("Мост над зимним садом", "Garden bridge"),
+    "nurses_upper": ("Сестринская", "Nurses' room"),
+    "corridor_c_main": ("Коридор у архива", "Archive corridor"),
+    "linen_c": ("Бельевая", "Linen room"),
+    "surgeons": ("Ординаторская", "Surgeons' room"),
+    "head_office": ("Кабинет заведующего", "Head's office"),
+    "lavatory_upper": ("Санузел", "Lavatory"),
+    "icu": ("Реанимация", "Intensive care"),
+    "pharmacy": ("Аптека", "Pharmacy"),
+    "dressing": ("Перевязочная", "Dressing room"),
+    "corridor_c_south": ("Коридор к проявочной", "Darkroom corridor"),
+    "darkroom": ("Проявочная", "Darkroom"),
+    "linen_upper": ("Кастелянная", "Linen store"),
+    "staff_room": ("Комната персонала", "Staff room"),
+    "laboratory": ("Инструментальная", "Instrument room"),
+    "drug_store": ("Склад препаратов", "Drug store"),
+    "dispatch": ("Диспетчерская", "Dispatch room"),
+    # Г — the laboratory: the third floor of the wing, and the way up to it from the upper floor.
+    "wing_passage_upper": ("Переход во флигель", "Passage to the wing"),
+    "wing_corridor_upper": ("Коридор флигеля, 2 этаж", "Wing corridor, upper floor"),
+    "stairs_lab_lower": ("Лестница флигеля, 2 этаж", "Wing stairs, upper floor"),
+    "stairs_lab_upper": ("Лестница флигеля, 3 этаж", "Wing stairs, third floor"),
+    "corridor_lab": ("Коридор лаборатории", "Lab corridor"),
+    "lab_office": ("Кабинет завлаба", "Lab head's office"),
+    "lab": ("Лаборатория", "Laboratory"),
+    "lab_wash": ("Моечная", "Washing room"),
+    "cold_store": ("Холодильник образцов", "Sample cold store"),
+    "lab_boxes": ("Стерильные боксы", "Clean boxes"),
+    "lab_electrical": ("Электрощитовая", "Switch room"),
+    "lab_staff": ("Комната лаборантов", "Lab assistants' room"),
+    "lift_machine": ("Машинное отделение", "Lift machine room"),
+    "lift_top": ("Кабина лифта", "Lift cabin"),
+    # Д — the morgue: the basement, and the wing's ground floor that leads down to it.
+    "wing_passage_lower": ("Переход к моргу", "Wing passage"),
+    "wing_corridor_lower": ("Коридор флигеля, 1 этаж", "Wing corridor"),
+    "stairs_morgue_upper": ("Лестница в морг, 1 этаж", "Stairs, ground floor"),
+    "stairs_morgue_lower": ("Лестница в морг, подвал", "Stairs, basement"),
+    "corridor_morgue": ("Коридор морга", "Morgue corridor"),
+    "autopsy": ("Секционная", "Autopsy room"),
+    "morgue": ("Холодильник", "Cold room"),
+    "morgue_office": ("Кабинет патологоанатома", "Pathologist's office"),
+    "morgue_store": ("Склад", "Storeroom"),
+    "morgue_receiving": ("Приёмная морга", "Receiving room"),
+    "lift_bottom": ("Кабина лифта", "Lift cabin"),
+    "lift_pit": ("Приямок лифта", "Lift pit"),
+    "freight_tunnel": ("Грузовой тоннель", "Freight tunnel"),
+    "boiler_room": ("Котельная", "Boiler room"),
+    # The way out.
+    "tunnel_west": ("Тоннель к воротам", "Tunnel to the gate"),
+    "freight_gate": ("Грузовые ворота", "Freight gate"),
+}
+# The widest a name may be, in pixels of the game's font (estimated: NAME_GLYPHS): the column of the team's panel is at
+# most 210 wide (HudLayout.COLUMN_MAX), 188 of it for text; past that the name is cut with «…».
+NAME_WIDTH = 180
+NAME_GLYPHS = {" ": 4, "i": 2, "!": 2, ".": 2, ",": 2, ":": 2, ";": 2, "'": 2, "|": 2, "·": 2, "l": 3, "I": 4, "t": 4,
+               "f": 5, "k": 5, "(": 5, ")": 5, "№": 8, "—": 8}
+NAME_WIDE = set("ЖШЩЫЮжшщыю")
+
+
+def name_width(text: str) -> int:
+    """How wide a line is in the game's font, roughly (6 a letter; NAME_GLYPHS the narrower and wider ones)."""
+    return sum(NAME_GLYPHS.get(char, 7 if char in NAME_WIDE else 6) for char in text)
+
 class WhiteHospital(WhiteBlock):
     """The plan of the hospital. Coordinates are x (west to east) and z (north to south); a level is its base y."""
 
@@ -1170,6 +1306,8 @@ class WhiteHospital(WhiteBlock):
         m.object("lift_brake", 126, t + 1, 17, "polnoch:lift_brake[facing=east,released=false]", "trial.polnoch.white_hospital.object.lift_brake")
         self.lift_dial("lift_dial_machine", 126, t + 3, 20, "east")
         self.wall_poster(t, 126, 15, "south", "lift_manual")
+        # The mechanic's note by the hatch: read, it says where he left the hand wheel.
+        self.wall_sign(t, 130, 18, "west", "note_lift")
         self.furnish("lift_machine",
                      north="130:L",
                      east="17:S",
@@ -1813,19 +1951,20 @@ class WhiteHospital(WhiteBlock):
         self.wall_sign(t, 118, 10, "east", "dept_d")
         self.wall_sign(g, 104, 43, "west", "dept_e", y=g + 3)
         self.wall_sign(b, 118, 40, "east", "dept_e")
-        # Pointers at the forks.
-        self.way_sign(g, 94, 21, "west", "stairs", (95, 33))
+        # The plate of the autopsy room on the concrete of the morgue corridor, where the dresser finds no bare wall.
+        self.wall_sign(b, 118, 5, "east", "autopsy")
+        # Pointers at the forks (v0.6.1: the one to the stairs over the plate of the storeroom, not in its place).
+        self.way_sign(g, 94, 21, "west", "stairs", (95, 33), y=g + 3)
         self.way_sign(g, 94, 41, "west", "stairs", (95, 33))
         self.way_sign(g, 94, 41, "west", "morgue", (95, 46), y=g + 3)
         self.way_sign(u, 94, 21, "west", "lab", (93, 13))
         self.way_sign(b, 118, 41, "east", "exit", (117, 44), y=b + 3)
-        # The plans of evacuation with their red dot.
-        self.wall_poster(g, 20, 14, "south", "evacuation")
-        self.wall_poster(g, 53, 18, "south", "evacuation")
-        self.wall_poster(u, 55, 18, "south", "evacuation")
-        self.wall_poster(t, 118, 20, "east", "evacuation")
-        self.wall_poster(b, 118, 30, "east", "evacuation")
-        self.wall_poster(u, 28, 29, "north", "evacuation")
+        # The plans of evacuation with their red dot. v0.6.1 (Issue #20): each is an object of the map — read, it says
+        # where one is and where the stairs and the way out are (the trial's script, objects evac_*).
+        for name, base, x, z, facing in (("evac_a", g, 20, 14, "south"), ("evac_b", g, 53, 18, "south"), ("evac_c", u, 55, 18, "south"),
+                                         ("evac_d", t, 118, 20, "east"), ("evac_e", b, 118, 30, "east"), ("evac_archive", u, 28, 29, "north")):
+            self.wall_poster(base, x, z, facing, "evacuation")
+            self.m.object(name, x, base + 2, z, None, "trial.polnoch.white_hospital.object.evacuation")
         # The big clock of the reception hall, over the doors in from the street.
         self.wall_poster(g, 6, 34, "east", "clock", y=g + 6)
         # The red lamps: before the doors of the stairwells, along the way out.
@@ -1871,7 +2010,35 @@ class WhiteHospital(WhiteBlock):
         self.wayfinding()
         self.renumber_lamps()
         self.finishing()
+        self.name_rooms()
         return self.m
+
+    def name_rooms(self) -> None:
+        """
+        v0.6.1: every room gets its name of ROOM_NAMES after the tag of its department; no room goes nameless, no two
+        rooms are called the same, and no name is wider than the team's panel shows whole.
+        """
+        missing = sorted(room for room in self.m.rooms if room not in ROOM_NAMES)
+        stale = sorted(room for room in ROOM_NAMES if room not in self.m.rooms)
+        if missing or stale:
+            raise ValueError(f"ROOM_NAMES: rooms without a name {missing}, names of no room {stale}")
+        names = {}
+        for room in self.m.rooms:
+            ru, en = DEPARTMENT_TAGS[self.m.departments[room]]
+            body_ru, body_en = ROOM_NAMES[room]
+            names[room] = (f"{ru} · {body_ru}", f"{en} · {body_en}")
+        problems = []
+        for index in (0, 1):
+            seen: dict[str, str] = {}
+            for room, both in names.items():
+                if both[index] in seen:
+                    problems.append(f"{room} and {seen[both[index]]} are both called «{both[index]}»")
+                seen[both[index]] = room
+                if name_width(both[index]) > NAME_WIDTH:
+                    problems.append(f"«{both[index]}» is {name_width(both[index])} px wide, more than {NAME_WIDTH}")
+        if problems:
+            raise ValueError("room names: " + "; ".join(problems))
+        self.names = names
 
     def renumber_lamps(self) -> None:
         """The lamps of each power section numbered again in the order of their places (the wiping left gaps)."""

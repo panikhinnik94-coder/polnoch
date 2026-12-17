@@ -1148,12 +1148,28 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
     # The X-ray room: its plate and the warning over its heavy door.
     "xray": ("РЕНТГЕН", (40, 52, 70), (188, 186, 170)),
     "xray_warn": ("НЕ ВХОДИТЬ", (120, 116, 104), (110, 30, 26)),
+    # v0.6.1: what a service room is for (the breakers, the supplies, the closets, the lift's machine).
+    "switch_room": ("ЩИТОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "electrical": ("ЭЛЕКТРОЩИТОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "store": ("КЛАДОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "linen": ("БЕЛЬЕВАЯ", (40, 52, 70), (188, 186, 170)),
+    "utility": ("ХОЗБЛОК", (40, 52, 70), (188, 186, 170)),
+    "closet": ("ПОДСОБКА", (40, 52, 70), (188, 186, 170)),
+    "machine_room": ("МАШИННОЕ ОТД.", (120, 116, 104), (40, 38, 34)),
+    # v0.6.1 (Issue #20, the names of the rooms): every plate says what the room is called in the team's panel, and
+    # no two doors near each other read the same — the supply room by the storeroom, the linen store by the linen room.
+    "supplies": ("МАТЕРИАЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "linen_store": ("КАСТЕЛЯННАЯ", (40, 52, 70), (188, 186, 170)),
+    "dressing": ("ПЕРЕВЯЗОЧНАЯ", (40, 52, 70), (188, 186, 170)),
+    "autopsy": ("СЕКЦИОННАЯ", (40, 52, 70), (188, 186, 170)),
     # Paper notes of the subjects before (the staged stories of the hospital): a strip of paper, pencil, tape.
     "note_quiet": ("НЕ ШУМИ", (176, 168, 146), (52, 50, 58)),
     "note_light": ("ОНИ ВИДЯТ СВЕТ", (176, 168, 146), (52, 50, 58)),
+    # v0.6.1: the lift mechanic's note on the wall of the machine room (read, it says where the hand wheel is).
+    "note_lift": ("ШТУРВАЛ У МЕНЯ", (176, 168, 146), (52, 50, 58)),
 }
 # The signs drawn as paper, not enamel.
-PAPER_SIGNS = frozenset({"note_quiet", "note_light"})
+PAPER_SIGNS = frozenset({"note_quiet", "note_light", "note_lift"})
 
 
 # The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).

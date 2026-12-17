@@ -2,14 +2,18 @@ package dev.polnoch.trial;
 
 import java.util.Optional;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import dev.polnoch.body.Body;
 import dev.polnoch.door.Doors;
+import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.Readings;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.interaction.InteractionProvider;
 import dev.polnoch.interaction.InteractionTarget;
@@ -25,8 +29,9 @@ import dev.polnoch.player.Stat;
  * teammate up (hold on them), get into a hiding spot and out of it (stage 3), cut a tripwire (stage 6), push a breaker up
  * or pull it down, turn the lift's winch together, push a gurney (stage 15), deal with the traps of stage 7 (open a bear
  * trap on a teammate — on the trap or on them; v0.5.1: work one's own open alone, and spring an armed one by hand with
- * the hands key), knock the fuse out of a camera panel, or, unconscious, get up alone with «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get out: every
- * click of theirs ends here.
+ * the hands key), knock the fuse out of a camera panel, read a poster or a note on a wall (v0.6.1), or, unconscious, get
+ * up alone with «Стальной хребет». An unconscious player can do nothing else, and a player shut in a locker can only get
+ * out: every click of theirs ends here.
  */
 final class RoundInteractions implements InteractionProvider {
 	@Override
@@ -61,6 +66,7 @@ final class RoundInteractions implements InteractionProvider {
 					.or(() -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object)))
 					.or(() -> round.props().interaction(player, block.pos()))
 					.or(() -> round.senses().enter(player, block.pos()))
+					.or(() -> read(round, player, block.pos()))
 					.or(() -> noMenu(player, block.pos()));
 			case InteractionTarget.OfEntity entity -> entity.entity(player.level())
 					.flatMap(other -> revive(round, player, other).or(() -> round.traps().interaction(player, other)));
@@ -153,6 +159,37 @@ final class RoundInteractions implements InteractionProvider {
 				.finishWhen(holder -> crank.isDone())
 				.valid(holder -> round.objectAt(object.pos()).isPresent())
 				.optional();
+	}
+
+	/**
+	 * v0.6.1 (Issue #20: «все таблички и прочее должно иметь смысл»): a poster of the Institute or a note on a wall that is
+	 * no object of the round is read with a click — its whole text in the chat ({@link Readings}): a rule of the hospital
+	 * that is a rule of the game, an instruction, a word the subjects before left. A plan of evacuation that is an object
+	 * says where one is through the script instead (the objects come first).
+	 */
+	private static Optional<Interaction> read(Round round, ServerPlayer player, BlockPos pos) {
+		BlockState state = player.level().getBlockState(pos);
+
+		if (state.getBlock() instanceof PosterBlock) {
+			// A poster that is an object has it in its bottom left block: any part of it is that object.
+			BlockPos corner = PosterBlock.corner(state, pos);
+			Optional<RoundObject> object = corner.equals(pos) ? Optional.empty() : round.objectAt(corner);
+
+			if (object.isPresent()) {
+				return object(round, player, object.get());
+			}
+		}
+
+		Optional<String> text = Readings.of(state);
+
+		if (text.isEmpty()) {
+			return Optional.empty();
+		}
+
+		return Interaction.instant("read:" + pos.asLong(), Component.translatable("hud.polnoch.hint.read_wall"), reader -> {
+			round.message(reader, Component.translatable(text.get()).withStyle(ChatFormatting.GRAY));
+			return UseResult.CONSUME;
+		}).optional();
 	}
 
 	/**

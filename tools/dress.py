@@ -103,24 +103,27 @@ FINISHES: list[tuple[str, Finish]] = [
     ("pantry", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="")),
     ("laundry", F("tile_low", "floor_tile", lamp="tube", wear=1.8, extras="pipes damp")),
     ("procedure", F("tile_low", "floor_tile", lamp="tube", wear=1.3, extras="stains", sign="procedure")),
-    ("dressing", F("tile_low", "floor_tile", lamp="tube", wear=1.3, extras="stains", sign="procedure")),
+    ("dressing", F("tile_low", "floor_tile", lamp="tube", wear=1.3, extras="stains", sign="dressing")),
     ("nurse*", F("paint", None, lamp="plafond", wear=1.1, extras="papers clock", sign="nurses")),
     ("doctors", F("paint", None, "grid", wear=1.1, extras="papers", sign="doctors")),
     ("surgeons", F("paint", None, "grid", wear=1.1, extras="papers", sign="doctors")),
     ("head_office", F("paint", None, "grid", wear=1.0, extras="papers clock", sign="head")),
     ("isolation", F("tile_low", "floor_room", lamp="plafond", wear=1.6, extras="stains windows")),
     ("lounge*", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
-    ("supplies", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="windows", sign="staff")),
-    ("utility", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="staff")),
-    ("store", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="", sign="staff")),
+    ("supplies", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="windows", sign="supplies")),
+    ("utility", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="utility")),
+    ("store", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="", sign="store")),
     ("storage*", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="")),
     ("depot*", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="")),
-    ("equipment", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="", sign="staff")),
-    ("linen*", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="", sign="staff")),
-    ("closet", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="staff")),
+    ("equipment", F("plaster", "floor_concrete", lamp="tube", wear=1.5, extras="", sign="store")),
+    ("linen_upper", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="", sign="linen_store")),
+    ("linen*", F("plaster", "floor_concrete", lamp="tube", wear=1.4, extras="", sign="linen")),
+    ("closet", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="closet")),
     ("drug_store", F("plaster", "floor_room", lamp="tube", wear=1.3, extras="")),
-    ("switchboard", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="no_entry")),
+    ("switchboard", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="switch_room")),
     ("stairs*", F("paint", None, lamp="plafond", wear=1.3, extras="")),
+    ("lift_machine", F("paint", "floor_metal", lamp="tube", wear=1.6, extras="pipes", sign="machine_room")),
+    ("lift_pit", F("concrete", "floor_concrete", lamp="tube", wear=2.2, extras="damp drag")),
     ("lift*", F("paint", "floor_metal", lamp="plafond", wear=1.4, extras="")),
     ("operating*", F("tile", "floor_corridor", lamp="tube", wear=2.3, extras="stains", sign="operating")),
     ("preop", F("tile_low", "floor_corridor", lamp="tube", wear=1.6, extras="windows")),
@@ -132,7 +135,7 @@ FINISHES: list[tuple[str, Finish]] = [
     ("dispatch", F("paint", None, "grid", wear=1.1, extras="papers clock")),
     ("staff_room", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
     ("office*", F("paint", None, "grid", wear=1.1, extras="papers")),
-    ("autopsy", F("tile", "floor_tile", lamp="tube", wear=2.2, extras="damp stains drag", sign="morgue")),
+    ("autopsy", F("tile", "floor_tile", lamp="tube", wear=2.2, extras="damp stains drag", sign="autopsy")),
     ("morgue", F("tile", "floor_tile", lamp="tube", wear=2.4, extras="damp stains drag", sign="cold")),
     ("morgue_office", F("paint", None, lamp="plafond", wear=1.6, extras="papers")),
     ("morgue_store", F("concrete", "floor_concrete", lamp="tube", wear=2.0, extras="pipes damp")),
@@ -143,11 +146,26 @@ FINISHES: list[tuple[str, Finish]] = [
     ("lab_wash", F("tile", "floor_tile", lamp="tube", wear=1.7, extras="damp")),
     ("cold_store", F("tile", "floor_tile", lamp="tube", wear=1.6, extras="", sign="cold")),
     ("lab_boxes", F("tile", "floor_room", lamp="tube", wear=1.3, extras="")),
-    ("lab_electrical", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="no_entry")),
+    ("lab_electrical", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="electrical")),
     ("lab_staff", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
     ("operating", F("tile", "floor_corridor", lamp="tube", wear=2.2, extras="stains", sign="operating")),
 ]
 DEFAULT = F()
+
+# v0.6.1 (Issue #20: «все таблички и прочее должно иметь смысл»): a poster says something where it hangs (read, its whole
+# text is a rule of the game: Readings in the mod) — the ward round in the wards, quiet in the galleries the wards look
+# onto, the rules of the house in its halls, the Institute's «ВСЁ ХОРОШО» where the staff rest. Elsewhere, by chance.
+POSTER_PLACES: list[tuple[str, str]] = [
+    ("ward_gallery", "quiet"), ("gallery*", "quiet"), ("ward*", "rounds"), ("hall", "rules"), ("reception", "rules"),
+    ("mezzanine", "rules"), ("canteen*", "safe"), ("lounge*", "safe"), ("staff_room", "safe"), ("lab_staff", "safe"),
+]
+
+
+def poster_for(room: str, roll: int) -> str:
+    for pattern, poster in POSTER_PLACES:
+        if fnmatch.fnmatchcase(room, pattern):
+            return poster
+    return ("quiet", "rules", "rounds", "safe")[roll % 4]
 
 
 def finish_of(plan: MapPlan, room: str | None) -> Finish:
@@ -692,7 +710,7 @@ def details(ctx: Context) -> None:
                     continue
                 if ctx.dice.roll(POSTER, x, y, z) > 16000:
                     continue
-                poster = ("quiet", "rules", "rounds", "safe")[ctx.dice.roll(POSTER + 1, x, y, z) % 4]
+                poster = poster_for(name, ctx.dice.roll(POSTER + 1, x, y, z))
                 # Part 0 top left, 1 top right, 2 bottom left, 3 bottom right as the reader sees it.
                 for cell, part in ((cells[2], 0), (cells[3], 1), (cells[0], 2), (cells[1], 3)):
                     plan.cells[cell] = state("poster", kind=poster, part=part, facing=facing)
@@ -714,6 +732,35 @@ def door_sides(ctx: Context, pos: tuple[int, int, int], facing: str):
 
 def switches_and_signs(ctx: Context) -> None:
     plan = ctx.plan
+    # The sign of the room first (v0.6.1: the plate matters more than the switch, which goes where the plate is not).
+    for pos, facing in sorted(ctx.doors):
+        x, y, z = pos
+        # The sign of the room, on the other side, to the right of the door as the reader sees it.
+        sides = door_sides(ctx, pos, facing)
+        for (cell, room, side), (other_cell, other_room, other_side) in ((sides[0], sides[1]), (sides[1], sides[0])):
+            if other_room is None or room is None:
+                continue
+            text = ctx.finish(other_room).sign
+            if text is None or ctx.finish(room).sign == text or text not in SIGNS:
+                continue
+            width = sign_blocks(SIGNS[text][0])
+            # The reader stands in `room` looking at the wall; the sign faces him (`side`). To the right of the door, at
+            # the height of the eyes; where that wall is taken (a corner, a poster, the next door), to its left; failing
+            # both, over the door. v0.6.1 (Issue #20, the names of the rooms): every room that has a plate gets it — the
+            # team's panel names a room as its door does, and half of the doors of the hospital had no room for one.
+            right = DIRS[COUNTER[side]]
+            spots = (
+                [(k, y + 1) for k in range(1, width + 1)],
+                [(-k, y + 1) for k in range(width, 0, -1)],
+                [(j - (width - 1) // 2, y + 2) for j in range(width)],
+            )
+            for spot in spots:
+                cells = [(cell[0] + right[0] * k, h, cell[2] + right[1] * k) for k, h in spot]
+                walls = [(x + right[0] * k, h, z + right[1] * k) for k, h in spot]
+                if all(ctx.free(c) for c in cells) and all(ctx.wall_at(w) for w in walls) and not any(c in ctx.no_solid for c in cells):
+                    for part, c in enumerate(cells):
+                        plan.cells[c] = state("sign", text=text, part=part, facing=side)
+                    break
     for pos, facing in sorted(ctx.doors):
         x, y, z = pos
         for cell, room, side in door_sides(ctx, pos, facing):
@@ -727,22 +774,6 @@ def switches_and_signs(ctx: Context) -> None:
                 if ctx.wall_at(wall) and ctx.free(spot) and ctx.dice.chance(SWITCH, *spot, 0.55):
                     plan.cells[spot] = state("wall_fixture", kind="switch", facing=side)
                     break
-        # The sign of the room, on the other side, to the right of the door as the reader sees it.
-        sides = door_sides(ctx, pos, facing)
-        for (cell, room, side), (other_cell, other_room, other_side) in ((sides[0], sides[1]), (sides[1], sides[0])):
-            if other_room is None or room is None:
-                continue
-            text = ctx.finish(other_room).sign
-            if text is None or ctx.finish(room).sign == text or text not in SIGNS:
-                continue
-            width = sign_blocks(SIGNS[text][0])
-            # The reader stands in `room` looking at the wall; the sign faces him (`side`).
-            right = DIRS[COUNTER[side]]
-            cells = [(cell[0] + right[0] * k, y + 1, cell[2] + right[1] * k) for k in range(1, width + 1)]
-            walls = [(x + right[0] * k, y + 1, z + right[1] * k) for k in range(1, width + 1)]
-            if all(ctx.free(c) for c in cells) and all(ctx.wall_at(w) for w in walls) and not any(c in ctx.no_solid for c in cells):
-                for part, c in enumerate(cells):
-                    plan.cells[c] = state("sign", text=text, part=part, facing=side)
 
 
 def corridor_signs(ctx: Context) -> None:

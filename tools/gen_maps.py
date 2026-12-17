@@ -98,7 +98,10 @@ def import_edits(folder: Path) -> int:
 
 
 def write_room_names() -> int:
-    """Adds the missing names of the rooms of generated maps (NAMES) to ru_ru and en_us, after the last key of their map."""
+    """
+    Writes the names of the rooms of generated maps (NAMES) into ru_ru and en_us: a missing one after the last key of its
+    map; since v0.6.1 a changed one in its place, and the name of a room the map no longer has taken out.
+    """
     added = 0
     for name, names in NAMES.items():
         namespace, _, path = PLANS[name]().id.partition(":")
@@ -108,8 +111,27 @@ def write_room_names() -> int:
             file = LANG / f"{language}.json"
             lines = file.read_text(encoding="utf-8").split("\n")
             have = json.loads("\n".join(lines))
+            kept = []
+            changed = 0
+            for line in lines:
+                key = line.strip().split('"')[1] if line.strip().startswith('"') else None
+                if key is not None and key.startswith(prefix):
+                    room = key[len(prefix):]
+                    if room not in rooms:
+                        changed += 1
+                        continue
+                    if have[key] != rooms[room][index]:
+                        line = f"\t{json.dumps(key, ensure_ascii=False)}: {json.dumps(rooms[room][index], ensure_ascii=False)}" + ("," if line.rstrip().endswith(",") else "")
+                        changed += 1
+                kept.append(line)
+            lines = kept
+            if changed:
+                print(f"{language}: {changed} room name(s) of {name} changed or taken out")
+                added += changed
             missing = [(prefix + room, both[index]) for room, both in rooms.items() if prefix + room not in have]
             if not missing:
+                file.write_text("\n".join(lines), encoding="utf-8")
+                json.loads(file.read_text(encoding="utf-8"))
                 continue
             # After the last key of this map, or at the end of the file after a blank line.
             at = max((i for i, line in enumerate(lines) if line.strip().startswith(f'"{prefix}')), default=None)

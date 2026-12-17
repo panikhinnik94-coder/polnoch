@@ -141,8 +141,8 @@ SCRIPT = scripted((
     ("announcer.white_hospital.hint_code",
      "Кодовый замок кабинета заведующего. Порядок кнопок дежурная сестра записала в журнал — он в сестринской, на первом этаже",
      "The code lock of the head's office. The nurse on duty wrote the order of the buttons in her log — it is in the nurses' room, on the ground floor"),
-    ("announcer.white_hospital.keycard", "Ключ-карта у вас. Лестница Б — в восточном конце стационара. Архив и оперблок — на втором этаже",
-     "You have the key card. Stairwell B is at the east end of the wards. The archive and the operating block are upstairs"),
+    ("announcer.white_hospital.keycard", "Ключ-карта у вас. Лестница Б — в дальнем конце галереи у палат. Архив и оперблок — на втором этаже",
+     "You have the key card. Stairwell B is at the far end of the ward gallery. The archive and the operating block are upstairs"),
     ("announcer.white_hospital.records", "Две истории из архива. Третья — в кабинете заведующего",
      "Two records from the archive. The third is in the head's office"),
     ("announcer.white_hospital.files",
@@ -154,29 +154,28 @@ SCRIPT = scripted((
      "Кейс с образцами — штатив с пробирками на столе: в операционной № 1 или № 2, в реанимации или в предоперационной. Это второй этаж",
      "The sample case is a rack of test tubes on a counter: in operating room 1 or 2, in intensive care or in the scrub room. That is the upper floor"),
     ("announcer.white_hospital.samples",
-     "Образцы у вас. Проход во флигель открыт — из комнаты охраны в северном конце восточного коридора, второй этаж. "
-     "Дальше — лестница флигеля наверх, лаборатория, анализатор — на её западной стороне",
-     "You have the samples. The passage into the wing is open — through the security room at the north end of the east corridor, upper floor. "
-     "Then up the stairs of the wing to the laboratory; the analyzer is on its west side"),
+     "Образцы у вас. Проход во флигель открыт — через комнату охраны: от лестницы Б по коридору мимо подсобки, до конца. "
+     "Дальше — лестница флигеля наверх и лаборатория; анализатор — у дальней от двери стены",
+     "You have the samples. The passage into the wing is open — through the security room: from stairwell B along the corridor past the "
+     "closet, to its end. Then up the wing stairs to the laboratory; the analyzer stands by the wall across from the door"),
     ("announcer.white_hospital.hint_lab",
-     "В лабораторию: комната охраны в северном конце восточного коридора второго этажа, переход, коридор флигеля, лестница наверх. "
-     "Анализатор — на западной стороне лаборатории",
-     "To the laboratory: the security room at the north end of the east corridor of the upper floor, the passage, the wing corridor, the stairs up. "
-     "The analyzer is on the west side of the laboratory"),
+     "В лабораторию: от лестницы Б по коридору мимо подсобки — в комнату охраны, переход во флигель, лестница флигеля наверх. "
+     "Анализатор — у дальней от двери стены лаборатории",
+     "To the laboratory: from stairwell B along the corridor past the closet into the security room, the passage to the wing, the wing stairs "
+     "up. The analyzer stands by the far wall of the laboratory, across from the door"),
     ("announcer.white_hospital.lift",
      "Анализ пошёл. Выписка — лифтом в морг, он в коридоре лаборатории. Мотор лифта сгорел: кабину спускают вручную, лебёдкой "
-     "из машинного отделения у лестницы лаборатории. Штурвал от лебёдки механик унёс",
-     "The analysis is running. Discharge is by the lift down to the morgue; it is in the laboratory corridor. Its motor has burnt out: "
-     "the cabin is lowered by hand, with the winch in the machine room by the laboratory stairs. The mechanic took the winch's hand wheel"),
+     "из машинного отделения у лестницы флигеля. Штурвал от лебёдки механик унёс",
+     "The analysis is running. Discharge is by the lift down to the morgue; it is in the lab corridor. Its motor has burnt out: "
+     "the cabin is lowered by hand, with the winch in the machine room by the wing stairs. The mechanic took the winch's hand wheel"),
     ("announcer.white_hospital.hint_handwheel",
-     "Штурвал лебёдки — в электрощитовой, в комнате лаборантов или в кабинете заведующего лабораторией. Это третий этаж флигеля",
-     "The winch's hand wheel is in the laboratory switch room, the lab assistants' room or the laboratory head's office. That is the third "
-     "floor of the wing"),
+     "Штурвал лебёдки — в электрощитовой, в комнате лаборантов или в кабинете завлаба. Это третий этаж флигеля",
+     "The winch's hand wheel is in the switch room, the lab assistants' room or the lab head's office. That is the third floor of the wing"),
     ("announcer.white_hospital.hint_lift",
-     "Машинное отделение — дверь с площадки лестницы лаборатории. Штурвал на вал, рычаг тормоза вперёд — и крутите: кабина идёт, пока "
-     "крутят. Кто крутит, спускается следом — по лестнице в шахте",
-     "The machine room is the door off the landing of the laboratory stairs. The hand wheel onto the shaft, the brake lever forward — and "
-     "turn: the cabin goes as long as you turn. Whoever turns comes down after it, by the ladder in the shaft"),
+     "Машинное отделение — дверь с площадки лестницы флигеля, третий этаж. Штурвал на вал, рычаг тормоза вперёд — и крутите: кабина "
+     "идёт, пока крутят. Кто крутит, спускается следом — по лестнице в шахте",
+     "The machine room is the door off the landing of the wing stairs, third floor. The hand wheel onto the shaft, the brake lever forward — "
+     "and turn: the cabin goes as long as you turn. Whoever turns comes down after it, by the ladder in the shaft"),
     ("announcer.white_hospital.downed", "Испытуемый без сознания. Поднимите его: удерживайте ПКМ рядом",
      "A subject is unconscious. Get them up: hold RMB next to them"),
     ("announcer.white_hospital.tripwire", "Растяжка. Это слышали все. Перешагивайте присев — или срезайте",
@@ -199,7 +198,7 @@ SCRIPT = scripted((
      "The dark calms the patients. And I can hear everything anyway"),
     ("announcer.white_hospital.scene_blackout_breakers",
      "Рубильники: первый этаж — щитовая у ворот, второй — подсобка у лестницы Б, третий — электрощитовая лаборатории",
-     "The breakers: ground floor — the switchboard by the gate, upper floor — the closet by stairwell B, third floor — the laboratory switch room"),
+     "The breakers: ground floor — the switchboard room by the gate, upper floor — the closet by stairwell B, third floor — the lab's switch room"),
     ("shelest.white_hospital.scene_morgue_chase_1", "Выписка? Я её не подписывал",
      "Discharge? I never signed it"),
     ("announcer.white_wing.hint", "Предохранители лежат на столах в комнатах обоих этажей. Ищите — и не шумите",
