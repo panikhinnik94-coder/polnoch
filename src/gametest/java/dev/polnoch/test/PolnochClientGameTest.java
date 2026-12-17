@@ -1867,7 +1867,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ClientZone.release(true);
 			ScreenEffects.disable(true);
 		});
-		look(context, server, dimension, me, variant, "atmo-dark-before", 74, g, 19, -90.0F, 4.0F);
+		look(context, server, dimension, me, variant, "atmo-dark-before", 81, g, 19, -90.0F, 4.0F);
 		context.runOnClient(client -> {
 			ClientZone.release(false);
 			ScreenEffects.disable(false);
@@ -1894,9 +1894,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch light clear " + roundId);
 		context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
 
-		// The lamp of Доктор Шелест, turned on the player eight blocks down the gallery of the wards.
-		server.runOnServer(s -> HospitalClientChecks.host(s, 82, 19, 90.0F, false));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 74, g, 19)), -90.0F, 6.0F);
+		// The lamp of Доктор Шелест, turned on the player eight blocks down the gallery of the wards (its lit stretch
+		// between two lamps: the orderlies of the frames below have to see the player).
+		server.runOnServer(s -> HospitalClientChecks.host(s, 89, 19, 90.0F, false));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 81, g, 19)), -90.0F, 6.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client) && ClientLights.litBlocks() > 20, TIMEOUT_TICKS);
 		// The lit sections are built again with the lamp's light (as for the host's frames of the hospital part).
 		context.waitTicks(25);
@@ -1912,7 +1913,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ClientZone.release(true);
 			ScreenEffects.disable(true);
 		});
-		look(context, server, dimension, me, variant, "atmo-lit-before", 74, g, 19, -90.0F, 4.0F);
+		look(context, server, dimension, me, variant, "atmo-lit-before", 81, g, 19, -90.0F, 4.0F);
 		context.runOnClient(client -> {
 			ClientZone.release(false);
 			ScreenEffects.disable(false);
@@ -1980,7 +1981,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> StealthClientChecks.round(s).power().set("ground", true));
 
 		// Wounds drain the colour: intact, wounded, badly wounded.
-		look(context, server, dimension, me, variant, "atmo-intact", 74, g, 19, -90.0F, 4.0F);
+		look(context, server, dimension, me, variant, "atmo-intact", 81, g, 19, -90.0F, 4.0F);
 		server.runCommand("polnoch trial role " + me + " wounded");
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::stage).orElse(HealthStage.INTACT) == HealthStage.WOUNDED, TIMEOUT_TICKS);
 		context.waitTicks(30);
@@ -2011,7 +2012,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch trial role " + me + " intact");
 
 		// A chase and a grab: the picture closes in, a flash, the camera shakes.
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 81, 19, 90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 88, 19, 90.0F));
 		context.waitFor(client -> ClientStealth.state(client.player).hunted() == StealthState.HUNT_CHASE, TIMEOUT_TICKS);
 		context.waitTicks(6);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-chase");
@@ -2029,7 +2030,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// «Без тряски»: the same grab, the camera still.
 		context.runOnClient(client -> FxSettings.setNoShake(true));
 		context.waitTicks(200);
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 78, 19, 90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 85, 19, 90.0F));
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
 		float still = context.computeOnClient(client -> Shake.now(client.player.tickCount, 0.0F));
 		server.runOnServer(EnemyClientChecks::clear);
@@ -2041,8 +2042,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		// The gas: a teammate in front, then the same clouded — a shadow; a phantom; false sounds; the antidote.
-		server.runOnServer(s -> AtmosphereClientChecks.teammateAhead(s, 78, 19));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 74, g, 19)), -90.0F, 4.0F);
+		server.runOnServer(s -> AtmosphereClientChecks.teammateAhead(s, 85, 19));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 81, g, 19)), -90.0F, 4.0F);
 		context.waitFor(client -> client.level.players().stream().anyMatch(player -> player.getName().getString().equals(TEAMMATE)), TIMEOUT_TICKS);
 		context.waitTicks(20);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-teammate");
@@ -2157,7 +2158,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("title @a clear");
 		String dimension = server.computeOnServer(StealthClientChecks::dimension);
 		int g = WhiteHospital.GROUND_Y;
-		Vec3 corridor = server.computeOnServer(s -> SliceClientChecks.feet(s, 74, g, 19));
+		Vec3 corridor = server.computeOnServer(s -> SliceClientChecks.feet(s, 81, g, 19));
 		MusicDirector.Layer calm = MusicDirector.Layer.CALM;
 		MusicDirector.Layer tense = MusicDirector.Layer.TENSION;
 		MusicDirector.Layer search = MusicDirector.Layer.SEARCH;
@@ -2315,7 +2316,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		});
 
 		// Tension: an orderly eight blocks away, its back turned. Nobody knows about the player, and the music already does.
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 82, 19, -90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 89, 19, -90.0F));
 		awaitSound(context, "tension with an orderly near", client -> MusicDirector.mood() == Mood.TENSION && MusicDirector.gain(tense) > 0.55F
 				&& MusicDirector.leading() == tense && EnemyClientChecks.orderlySeen(client));
 		float near = context.computeOnClient(client -> MusicDirector.tension());
@@ -2351,7 +2352,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// orderly's shout.
 		server.runOnServer(EnemyClientChecks::clear);
 		awaitSound(context, "the first orderly's words are off the screen", client -> ClientVoice.subtitles().isEmpty());
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 81, 19, 90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 88, 19, 90.0F));
 		awaitSound(context, "a chase", client -> MusicDirector.mood() == Mood.CHASE && MusicDirector.cues(SoundCue.SPOTTED) == spotted + 1
 				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("orderly.spotted") && subtitle.entity() >= 0));
 		// Its layer comes in a quarter of a second, long before the orderly covers seven blocks: the frame is of the chase,

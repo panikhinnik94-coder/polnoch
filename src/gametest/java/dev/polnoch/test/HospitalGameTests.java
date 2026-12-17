@@ -517,14 +517,15 @@ public class HospitalGameTests {
 		ServerPlayer player = TestPlayers.join(server, "hosp_round");
 		Round round = start(helper, List.of(player), RoundOptions.instant(15005L));
 		AtomicReference<EnemyBrain> host = new AtomicReference<>();
-		BlockPos bed = new BlockPos(64, G, 8);
+		// Across the ward from the beds he looks under first: his lamp is on them, not on this one, until he turns to it.
+		BlockPos bed = new BlockPos(72, G, 8);
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " host " + (host.get() == null ? "-" : host.get().state() + " checked " + host.get().checkedSpots() + " " + host.get().walk()))
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
 					round.enemies().forceRolls(0.99);
-					round.senses().getIn(player, HidingKind.UNDER_BED, round.toWorld(bed), Direction.EAST);
+					round.senses().getIn(player, HidingKind.UNDER_BED, round.toWorld(bed), Direction.WEST);
 					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.UNDER_BED, "under a bed of the ward");
 					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(66, G, 15)));
 					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, WEST).orElseThrow(() -> helper.assertionException("no host")));
@@ -971,17 +972,20 @@ public class HospitalGameTests {
 				() -> round.isStageDone("rounds") && !round.objectives().pickupPositions("keycard").isEmpty(), () -> round.isTaskDone("keycard"));
 		keeper.use("card reader", () -> stairs, always, stairsOpen);
 
+		// Stage 24: the upper floor is reached by stairwell B only (the arch from the gallery of the hall is walled up), so
+		// the records and the buttons of the lock wait for the card reader; a record is done when the task has counted it
+		// (before its stage nothing lies at the slots, and an empty list is not a record taken).
 		for (int k = 0; k < 2; k++) {
-			int left = 1 - k;
+			int taken = k;
 			leader.use("record " + (k + 1), () -> round.objectives().pickupPositions("records").getFirst(),
 					() -> stairsOpen.getAsBoolean() && round.isTaskDone("keycard") && !round.objectives().pickupPositions("records").isEmpty(),
-					() -> round.isTaskDone("records") || round.objectives().pickupPositions("records").size() <= left);
+					() -> round.isTaskDone("records") || progress(round, "records") > taken);
 		}
 
 		for (int i = 0; i < 4; i++) {
 			int index = i;
 			leader.use("button " + (i + 1), () -> object(round, round.objectives().puzzleCode("office_code").get(index)),
-					() -> round.objectives().puzzleCode("office_code").size() == 4,
+					() -> stairsOpen.getAsBoolean() && round.objectives().puzzleCode("office_code").size() == 4,
 					() -> round.isTaskDone("office_code") || progress(round, "office_code") > index);
 		}
 
