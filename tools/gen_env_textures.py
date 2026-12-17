@@ -20,6 +20,8 @@ walls, floors and ceilings put together as a room would show them.
 
 from __future__ import annotations
 
+import math
+
 import argparse
 import shutil
 import sys
@@ -316,6 +318,40 @@ def draw_plaster(wear_name: str, variant: int) -> np.ndarray:
     return finish(image)
 
 
+def draw_padded(wear_name: str, variant: int) -> np.ndarray:
+    """
+    Stage 24, the padded room: quilted leatherette over the walls, yellowed white, a button where the stitches cross
+    every 4 px; worn — grimy at the foot, rubbed shiny; ruined — slit open, the grey wadding showing.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("padded", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas((176, 168, 146))
+    ys, xs = np.mgrid[0:S, 0:S]
+    # The quilting: diamonds, each a little puffed (lighter in the middle), the seams between them darker.
+    u = (xs + ys + variant) % 8
+    v = (xs - ys + 64 + variant) % 8
+    seam = (u == 0) | (v == 0)
+    puff = (np.minimum(u, 8 - u) + np.minimum(v, 8 - v))
+    for level in range(1, 8):
+        shade_mask(image, ~seam & (puff == level), 236 + 4 * level)
+    tint_mask(image, seam, (128, 120, 102), 256)
+    buttons = (u == 0) & (v == 0)
+    tint_mask(image, buttons, (96, 88, 74), 256)
+    mottle(image, seed + 1, 262, 240, 80 + 120 * wear, ~seam, size=1)
+    if wear >= 1:
+        gradient_rows(image, range(9, 16), GRIME, 0, 50 + 40 * wear)
+        ring_stain(image, rand, rand.between(3, 12), rand.between(3, 12), 3, 2, WATER, 70 + 30 * wear, np.ones((S, S), dtype=bool))
+    if wear == 2:
+        # A slit along a seam, the wadding bulging out of it.
+        x0, y0 = rand.between(3, 8), rand.between(3, 8)
+        for i in range(5):
+            put(image, x0 + i, y0 + i, (148, 150, 146))
+            put(image, x0 + i + 1, y0 + i, (124, 126, 122))
+        put(image, x0 + 2, y0 + 1, (172, 174, 170))
+    return finish(image)
+
+
 def draw_concrete(wear_name: str, variant: int) -> np.ndarray:
     """Cast concrete (the basement, the tunnel, the edges of floors): marks of the formwork boards, pores; rebar where it spalled."""
     wear = wear_index(wear_name)
@@ -567,6 +603,7 @@ for _wear in WEARS:
         add(f"tiled_{_wear}_{_v}", "walls: tiles", lambda w=_wear, v=_v: draw_tiled(w, v))
         add(f"plaster_{_wear}_{_v}", "walls: plaster", lambda w=_wear, v=_v: draw_plaster(w, v))
         add(f"concrete_{_wear}_{_v}", "walls: concrete", lambda w=_wear, v=_v: draw_concrete(w, v))
+        add(f"padded_{_wear}_{_v}", "walls: padded", lambda w=_wear, v=_v: draw_padded(w, v))
         for _color in LINOLEUM:
             add(f"linoleum_{_color}_{_wear}_{_v}", "floors: linoleum", lambda c=_color, w=_wear, v=_v: draw_linoleum(c, w, v))
         add(f"floor_tile_{_wear}_{_v}", "floors: tile", lambda w=_wear, v=_v: draw_floor_tile(w, v))
@@ -956,6 +993,17 @@ def draw_floor_mark(mark: str, variant: int) -> np.ndarray:
                 put(image, x + i, y - i // 3, (156, 160, 162), 240)
         x, y = rand.between(10, 13), rand.between(2, 12)
         rect(image, x, y, x + 2, y + 2, (216, 214, 206), 240)
+    elif mark.startswith("stripe_"):
+        # A stripe of floor paint along z (the block state turns it), 4 px wide in the middle of the block; worn by feet.
+        color = STRIPES[mark[len("stripe_"):]]
+        band = (xs >= 6) & (xs <= 9)
+        tint_mask(image, band, color, 256)
+        image[band, 3] = 235
+        mottle(image, seed + 1, 262, 236, 160, band, size=1)
+        for _ in range(3 + variant * 2):
+            x, y = rand.between(6, 9), rand.between(0, 15)
+            image[y, x, 3] = rand.pick([0, 90, 140])
+        shade_mask(image, band & ((xs == 6) | (xs == 9)), 226)
     elif mark == "footprints":
         # Shoe prints along z (the block state turns them): somebody went this way in a hurry, on wet soles.
         for x0, y0 in ((4, 1), (9, 9)):
@@ -1030,7 +1078,12 @@ def draw_wall_mark(mark: str, variant: int) -> np.ndarray:
     return finish(image)
 
 
-FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers", "linen", "pills", "tray", "footprints")
+FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers", "linen", "pills", "tray", "footprints",
+               "stripe_green", "stripe_ochre", "stripe_blue", "stripe_gray", "stripe_red")
+# Stage 24: the coloured stripes on the floor that lead to the departments (as in a real hospital), each the colour of
+# its department's paint, brighter, so it reads on the floor in the dark; red leads to the way out.
+STRIPES: dict[str, RGB] = {"green": (92, 150, 104), "ochre": (184, 150, 70), "blue": (88, 128, 176), "gray": (150, 152, 148),
+                           "red": (164, 58, 46)}
 WALL_MARKS = ("drip", "crack", "damp", "soot", "scratches", "tally", "handprint")
 for _v in range(2):
     for _mark in FLOOR_MARKS:
@@ -1060,6 +1113,41 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
     "quiet": ("ТИХИЙ ЧАС", (120, 116, 104), (40, 38, 34)),
     "on_air": ("ТИШЕ! ИДЁТ ЭФИР", (84, 24, 22), (210, 190, 160)),
     "exit": ("ВЫХОД", (40, 84, 52), (210, 220, 200)),
+    # Stage 24: the plate of each department at its entrances, in its colour, the letter first.
+    "dept_a": ("А — ПРИЁМНОЕ", (58, 92, 66), (214, 222, 206)),
+    "dept_b": ("Б — СТАЦИОНАР", (128, 100, 50), (226, 218, 196)),
+    "dept_c": ("В — ОПЕРБЛОК", (52, 76, 112), (214, 220, 228)),
+    "dept_d": ("Г — ЛАБОРАТОРИЯ", (84, 88, 88), (220, 222, 216)),
+    "dept_e": ("Д — МОРГ", (70, 72, 70), (210, 212, 206)),
+    # ...and the signs that show the way to them (the arrow as the reader sees it).
+    "way_wards_r": ("СТАЦИОНАР →", (40, 52, 70), (188, 186, 170)),
+    "way_wards_l": ("← СТАЦИОНАР", (40, 52, 70), (188, 186, 170)),
+    "way_admission_r": ("ПРИЁМНОЕ →", (40, 52, 70), (188, 186, 170)),
+    "way_admission_l": ("← ПРИЁМНОЕ", (40, 52, 70), (188, 186, 170)),
+    "way_surgery_up": ("ОПЕРБЛОК ↑", (40, 52, 70), (188, 186, 170)),
+    "way_surgery_r": ("ОПЕРБЛОК →", (40, 52, 70), (188, 186, 170)),
+    "way_surgery_l": ("← ОПЕРБЛОК", (40, 52, 70), (188, 186, 170)),
+    "way_archive_r": ("АРХИВ →", (40, 52, 70), (188, 186, 170)),
+    "way_archive_l": ("← АРХИВ", (40, 52, 70), (188, 186, 170)),
+    "way_lab_up": ("ЛАБОРАТОРИЯ ↑", (40, 52, 70), (188, 186, 170)),
+    "way_lab_r": ("ЛАБОРАТОРИЯ →", (40, 52, 70), (188, 186, 170)),
+    "way_lab_l": ("← ЛАБОРАТОРИЯ", (40, 52, 70), (188, 186, 170)),
+    "way_morgue_down": ("МОРГ ↓", (40, 52, 70), (188, 186, 170)),
+    "way_morgue_r": ("МОРГ →", (40, 52, 70), (188, 186, 170)),
+    "way_morgue_l": ("← МОРГ", (40, 52, 70), (188, 186, 170)),
+    "way_exit_r": ("ВЫХОД →", (40, 84, 52), (210, 220, 200)),
+    "way_exit_l": ("← ВЫХОД", (40, 84, 52), (210, 220, 200)),
+    "way_stairs_r": ("ЛЕСТНИЦА →", (40, 52, 70), (188, 186, 170)),
+    "way_stairs_l": ("← ЛЕСТНИЦА", (40, 52, 70), (188, 186, 170)),
+    # Rooms that come in rows have numbers.
+    "ward_1": ("ПАЛАТА № 1", (40, 52, 70), (188, 186, 170)),
+    "ward_2": ("ПАЛАТА № 2", (40, 52, 70), (188, 186, 170)),
+    "ward_3": ("ПАЛАТА № 3", (40, 52, 70), (188, 186, 170)),
+    "operating_1": ("ОПЕРАЦИОННАЯ 1", (40, 52, 70), (188, 186, 170)),
+    "operating_2": ("ОПЕРАЦИОННАЯ 2", (40, 52, 70), (188, 186, 170)),
+    # The X-ray room: its plate and the warning over its heavy door.
+    "xray": ("РЕНТГЕН", (40, 52, 70), (188, 186, 170)),
+    "xray_warn": ("НЕ ВХОДИТЬ", (120, 116, 104), (110, 30, 26)),
     # Paper notes of the subjects before (the staged stories of the hospital): a strip of paper, pencil, tape.
     "note_quiet": ("НЕ ШУМИ", (176, 168, 146), (52, 50, 58)),
     "note_light": ("ОНИ ВИДЯТ СВЕТ", (176, 168, 146), (52, 50, 58)),
@@ -1136,7 +1224,9 @@ def draw_sign_part(name: str, part: int) -> np.ndarray:
     return finish(strip[:, part * S:(part + 1) * S])
 
 
-POSTERS = ("quiet", "rules", "rounds", "safe")
+POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock")
+# The posters dress.py hangs by chance (stage 23); the plan, not the dice, hangs the evacuation plans and the clock.
+DRESS_POSTERS = ("quiet", "rules", "rounds", "safe")
 
 
 def draw_poster_sheet(name: str) -> np.ndarray:
@@ -1182,11 +1272,63 @@ def draw_poster_sheet(name: str) -> np.ndarray:
         put(image, 18, 21, ink)
         for x in range(13, 20):
             put(image, x, 25 + (1 if x in (14, 15, 16, 17, 18) else 0), ink)
-    # The stamp of the Institute, a little crooked.
+    elif name == "evacuation":
+        # Stage 24: «ПЛАН» in red over a plan of a floor — corridors, rooms, green arrows to the stairs and the exit — and
+        # the red dot «ВЫ ЗДЕСЬ». The same plan everywhere: it says where one is only by where it hangs.
+        draw_text(image, "ПЛАН", 9, 2, red)
+        line = (58, 56, 52)
+        rect(image, 3, 9, 29, 10, line)
+        rect(image, 3, 23, 29, 24, line)
+        rect(image, 3, 9, 4, 24, line)
+        rect(image, 28, 9, 29, 24, line)
+        rect(image, 3, 15, 29, 16, line)
+        for x in (9, 15, 21):
+            rect(image, x, 9, x + 1, 15, line)
+            rect(image, x + 2, 16, x + 3, 23, line)
+        green = (52, 120, 60)
+        for x in range(6, 26, 2):
+            put(image, x, 18, green)
+        put(image, 26, 17, green)
+        put(image, 26, 19, green)
+        put(image, 27, 18, green)
+        ys, xs = np.mgrid[0:size, 0:size]
+        dot = ((xs - 7) ** 2 + (ys - 19) ** 2) <= 3
+        tint_mask(image, dot, red, 256)
+        # The legend under the plan: the red dot, «ЗДЕСЬ».
+        legend = ((xs - 5) ** 2 + (ys - 28) ** 2) <= 3
+        tint_mask(image, legend, red, 256)
+        draw_text(image, "ЗДЕСЬ", 9, 26, ink)
+    elif name == "clock":
+        # Stage 24: the big clock of the reception hall, stopped at midnight: a white dial, the hours as strokes, both
+        # hands up; a crack across the glass.
+        ys, xs = np.mgrid[0:size, 0:size]
+        clear_area = np.ones((size, size), dtype=bool)
+        image[clear_area, 3] = 0
+        r2 = (xs - 15.5) ** 2 + (ys - 15.5) ** 2
+        rim = (r2 <= 15.5 ** 2) & (r2 > 13.5 ** 2)
+        dial = r2 <= 13.5 ** 2
+        tint_mask(image, dial, (196, 190, 172), 256)
+        image[dial, 3] = 255
+        tint_mask(image, rim, (44, 40, 36), 256)
+        image[rim, 3] = 255
+        mottle(image, seed + 5, 262, 240, 120, dial, size=1)
+        for hour in range(12):
+            angle = hour * math.pi / 6
+            for radius in (11.0, 12.0):
+                put(image, int(round(15.5 + radius * math.sin(angle))), int(round(15.5 - radius * math.cos(angle))), (40, 36, 32))
+        rect(image, 15, 6, 17, 16, (30, 28, 26))
+        rect(image, 15, 9, 17, 16, (30, 28, 26))
+        put(image, 15, 16, (120, 36, 30))
+        put(image, 16, 16, (120, 36, 30))
+        for i in range(9):
+            put(image, 6 + i, 20 + i // 3, (230, 228, 220), 200)
+        return image
+    # The stamp of the Institute, a little crooked (not over the plan of a floor: it has to stay readable).
     sx, sy = rand.between(20, 24), rand.between(22, 25)
     ys, xs = np.mgrid[0:size, 0:size]
     stamp = (((xs - sx) ** 2 + (ys - sy) ** 2) <= 12) & (((xs - sx) ** 2 + (ys - sy) ** 2) >= 6)
-    tint_mask(image, stamp & region, (86, 60, 104), 110)
+    if name != "evacuation":
+        tint_mask(image, stamp & region, (86, 60, 104), 110)
     # Torn corners and a water stain.
     for cx, cy in ((1, 1), (size - 2, size - 2)):
         if rand.below(2) == 0:

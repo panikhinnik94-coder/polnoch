@@ -12,6 +12,8 @@
 		"minecraft:birch_pressure_plate",
 		"minecraft:brewing_stand",
 		"minecraft:jukebox",
-		"minecraft:flower_pot"
+		"minecraft:flower_pot",
+		"minecraft:snow",
+		"minecraft:potted_dead_bush"
 	]
 }

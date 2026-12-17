@@ -55,6 +55,8 @@ VANILLA = {
     "jukebox": "full", "sea_lantern": "full", "spruce_stairs": "part", "lectern": "part", "spruce_trapdoor": 3 / 16,
     # Stage 15: the winch of the lift, the colour plates of a code lock, the bands of the wing.
     "grindstone": "part",
+    # Stage 24: the snow of the courtyard (a layer or two: nothing a body stops at), the dead plants of the winter garden.
+    "snow": "none", "potted_dead_bush": "part",
 }
 # Light a block gives when it is lit (a copper bulb or a lamp with lit=true; lanterns always).
 LIGHT = {
@@ -224,6 +226,12 @@ class MapPlan:
     # Enemies do not start next to the players (CONVENTIONS): the first point of a route on the floor of the spawns is
     # farther than this from each of them, blocks across.
     start_distance: float = 24.0
+    # Stage 24, not written to the file: the place of the catalogue each room is (BIBLE, «Нормы карты»), its department
+    # (a letter), the landmarks seen from afar ((name, cell)) and the norms the map is held to (see `norms`; empty: none).
+    places: dict[str, str] = field(default_factory=dict)
+    departments: dict[str, str] = field(default_factory=dict)
+    landmarks: list[tuple[str, tuple[int, int, int]]] = field(default_factory=list)
+    norms: dict[str, float] = field(default_factory=dict)
 
     def inside(self, x: int, y: int, z: int) -> bool:
         return 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz
@@ -924,6 +932,9 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems.extend(crawl_problems(plan))
     for check in plan.checks:
         problems.extend(check(plan))
+    # Stage 24: the norms of diversity, balance, light, orientation and traps of a map that is held to them.
+    if plan.norms and graph is not None:
+        problems.extend(norms(plan, graph)[1])
     return problems
 
 
@@ -1029,6 +1040,451 @@ def metrics(plan: MapPlan, graph: RoomGraph | None = None) -> dict:
     return out
 
 
+# --- Stage 24: the norms of a map (BIBLE, «Нормы карты») -------------------------------------------------------------
+
+# Rooms that are ways rather than places: their straight runs must break (a door, a niche, a hiding spot, a turn).
+WAYS = ("corridor", "gallery", "arcade", "passage", "tunnel", "mezzanine", "bridge")
+# The kinds of the traps of stage 7 (trial.TrapKind) and how far apart two places of one kind stand at least.
+TRAP_KINDS = ("bear_trap", "gas", "doll", "bell", "firecracker")
+# What a player finds his way by: signs, posters, the stripes on the floor (and MapPlan.landmarks).
+MARKS = {"sign", "poster"}
+
+
+def bare(room: str) -> str:
+    """The name of a room without the prefix of its zone (room_ward -> ward)."""
+    return room[len("room_"):] if room.startswith("room_") else room
+
+
+def department_of(plan: MapPlan, room: str | None) -> str | None:
+    return plan.departments.get(bare(room)) if room else None
+
+
+def spread(sources: list[tuple[int, int, int]], edges: dict[tuple[int, int, int], list[tuple[int, int, int]]]) -> dict[tuple[int, int, int], int]:
+    """Steps from the nearest of `sources` to every cell the walk graph reaches."""
+    dist = {cell: 0 for cell in sources if cell in edges}
+    queue = deque(dist)
+    while queue:
+        cell = queue.popleft()
+        for nxt in edges[cell]:
+            if nxt not in dist:
+                dist[nxt] = dist[cell] + 1
+                queue.append(nxt)
+    return dist
+
+
+def is_bell_place(plan: MapPlan, cell: tuple[int, int, int]) -> bool:
+    """trial.Traps#place for a bell: air, a wall on one side and the lower half of a door two blocks under that wall."""
+    x, y, z = cell
+    if plan.get(*cell) != AIR:
+        return False
+    for dx, dz in DIRS.values():
+        wall = (x + dx, y, z + dz)
+        door = (x + dx, y - 2, z + dz)
+        namespace, path, props = split(plan.get(*door))
+        if kind(plan.get(*wall)) == "full" and path == "door" and props.get("half") == "lower":
+            return True
+    return False
+
+
+def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str]]:
+    """
+    The numbers of stage 24 (diversity, balance with the enemies, light, orientation, traps) and what is out of the
+    norms of `plan.norms` (BIBLE, «Нормы карты»). A plan without norms gets an empty report.
+    """
+    want = plan.norms
+    if not want:
+        return {}, []
+    graph = graph if graph is not None else room_graph(plan)
+    report: dict = {}
+    problems: list[str] = []
+    if graph is None:
+        return report, ["norms: the map has no rooms"]
+    edges = graph.edges
+    in_rooms = set(graph.area_of)
+    area_dept = {index: department_of(plan, area.room) for index, area in enumerate(graph.areas)}
+    departments = sorted({d for d in area_dept.values() if d and d != "exit"})
+
+    # Diversity: the types of places of the catalogue.
+    types = sorted(set(plan.places.values()))
+    report["place_types"] = len(types)
+    if len(types) < want.get("place_types", 0):
+        problems.append(f"norms: {len(types)} types of places, the norm is {int(want['place_types'])} at least")
+
+    # Loops a chase runs round inside each department: portals between its areas minus areas plus pieces.
+    loops: dict[str, int] = {}
+    for dept in departments:
+        nodes = {i for i, d in area_dept.items() if d == dept}
+        parent = {i: i for i in nodes}
+
+        def root(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        count = 0
+        for portal in graph.portals:
+            inside = sorted({a for a in portal.areas if a in nodes})
+            for a in inside[1:]:
+                count += 1
+                parent[root(a)] = root(inside[0])
+        pieces = len({root(i) for i in nodes})
+        loops[dept] = count - len(nodes) + pieces
+    report["loops_by_department"] = loops
+    for dept, value in loops.items():
+        if value < want.get("loops_per_department", 0):
+            problems.append(f"norms: department {dept} has {value} loop(s) for a chase, the norm is {int(want['loops_per_department'])}")
+
+    # How far a hiding place is: steps from every cell of the rooms to the nearest one.
+    spots = hiding_spots(plan)
+    fronts = [stand if stand is not None and stand in edges else spot for _, spot, stand in spots]
+    to_hiding = spread([cell for cell in fronts if cell in edges], edges)
+    # A stairwell is itself a way to get away (up or down): the norm is for the rooms and ways of the floors.
+    floors_cells = [cell for cell in in_rooms if not bare(graph.areas[graph.area_of[cell]].room).startswith(("stairs", "lift"))]
+    far = sorted(((to_hiding.get(cell, 999), cell) for cell in floors_cells), reverse=True)
+    report["hiding_reach"] = {"farthest": far[0][0] if far else 0, "at": list(far[0][1]) if far else None,
+                              "p95": far[len(far) // 20][0] if far else 0}
+    limit = want.get("hiding_reach")
+    if limit is not None:
+        bad = [(steps, cell) for steps, cell in far if steps > limit]
+        if bad:
+            rooms_far = sorted({bare(graph.areas[graph.area_of[cell]].room) for _, cell in bad})
+            problems.append(f"norms: {len(bad)} cell(s) farther than {int(limit)} steps from a hiding place (farthest {bad[0][0]} "
+                            f"at {list(bad[0][1])}; rooms {', '.join(rooms_far[:6])})")
+
+    # Dead ends: an area with one way out has a hiding place or a vent in it.
+    links = graph.links()
+    vents = {tuple(v) for v in plan.vents}
+    dead_bad = []
+    for index, near in links.items():
+        area = graph.areas[index]
+        if len(near) != 1 or bare(area.room).startswith("lift") or len(area.cells) < 6 or area_dept.get(index) == "exit":
+            continue
+        doors_out = sum(1 for portal in graph.portals if index in portal.areas and len(portal.areas) > 1)
+        hides = any(cell in area.cells for cell in fronts) or any(spot in area.cells for _, spot, _ in spots)
+        vented = any(abs(v[0] - c[0]) + abs(v[2] - c[2]) <= 2 and -1 <= v[1] - c[1] <= 3 for v in vents for c in area.cells)
+        if doors_out < 2 and not hides and not vented:
+            dead_bad.append(bare(area.room))
+    report["dead_ends_without_cover"] = sorted(dead_bad)
+    if dead_bad and want.get("dead_ends_without_cover", 0) < len(dead_bad):
+        problems.append(f"norms: dead ends without a hiding place or a second way: {', '.join(sorted(dead_bad))}")
+
+    # Straight runs of the ways: no stretch longer than the norm without cover (a door or a portal beside the run, a
+    # hiding place, a niche).
+    cover: set[tuple[int, int, int]] = set()
+    for _, spot, stand in spots:
+        for cell in (spot, stand):
+            if cell is not None:
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        cover.add((cell[0] + dx, cell[1], cell[2] + dz))
+    for cell in graph.portal_of:
+        for dx, dz in DIRS.values():
+            cover.add((cell[0] + dx, cell[1], cell[2] + dz))
+    longest: list = [0, None, None]
+    for index, area in enumerate(graph.areas):
+        if not any(word in area.room for word in WAYS):
+            continue
+        for cell in area.cells:
+            for dx, dz in ((1, 0), (0, 1)):
+                if (cell[0] - dx, cell[1], cell[2] - dz) in area.cells:
+                    continue
+                run = 0
+                step = 0
+                while (cell[0] + dx * step, cell[1], cell[2] + dz * step) in area.cells:
+                    here = (cell[0] + dx * step, cell[1], cell[2] + dz * step)
+                    run = 0 if here in cover else run + 1
+                    if run > longest[0]:
+                        longest = [run, bare(area.room), list(here)]
+                    step += 1
+    report["open_run"] = {"longest": longest[0], "room": longest[1], "at": longest[2]}
+    if want.get("open_run") is not None and longest[0] > want["open_run"]:
+        problems.append(f"norms: a straight run of {longest[0]} blocks without cover in {longest[1]} (to {longest[2]}), "
+                        f"the norm is {int(want['open_run'])}")
+
+    # Patrols do not squeeze through passages one block wide.
+    narrow = []
+    for name, points in sorted(plan.routes.items()):
+        for point in points:
+            x, y, z = point
+            for room, (base, x1, z1, x2, z2) in plan.rooms.items():
+                if x1 <= x <= x2 and z1 <= z <= z2 and base < y <= base + plan.height and min(x2 - x1, z2 - z1) == 0:
+                    narrow.append(f"{name} at {point} ({room})")
+    report["patrols_in_narrow_ways"] = narrow
+    if narrow and want.get("patrols_in_narrow_ways", 0) < len(narrow):
+        problems.append(f"norms: patrol points in passages one block wide: {'; '.join(narrow[:5])}")
+
+    # Objectives: a hiding place near each slot.
+    worst = [0, None]
+    for group, slots in sorted(plan.slots.items()):
+        for slot in slots:
+            sx, sy, sz = slot
+            near = [to_hiding[c] for c in to_hiding if abs(c[0] - sx) + abs(c[2] - sz) <= 2 and -3 <= sy - c[1] <= 2]
+            steps = min(near) if near else 999
+            if steps > worst[0]:
+                worst = [steps, f"{group} {slot}"]
+    report["objective_cover"] = {"farthest": worst[0], "slot": worst[1]}
+    if want.get("objective_cover") is not None and worst[0] > want["objective_cover"]:
+        problems.append(f"norms: the slot {worst[1]} is {worst[0]} steps from a hiding place, the norm is {int(want['objective_cover'])}")
+
+    # Quiet rooms: rooms of a department no patrol point is in.
+    patrolled = set()
+    for points in plan.routes.values():
+        for x, y, z in points:
+            for room, (base, x1, z1, x2, z2) in plan.rooms.items():
+                if x1 <= x <= x2 and z1 <= z <= z2 and base < y <= base + plan.height:
+                    patrolled.add(room)
+    quiet = {dept: sorted(room for room, d in plan.departments.items() if d == dept and room not in patrolled and room in plan.rooms
+                          and not room.startswith(WAYS) and not room.startswith(("stairs", "lift")))
+             for dept in departments}
+    report["quiet_rooms"] = {dept: len(rooms) for dept, rooms in quiet.items()}
+    for dept, rooms in quiet.items():
+        if len(rooms) < want.get("quiet_rooms", 0):
+            problems.append(f"norms: department {dept} has {len(rooms)} quiet room(s), the norm is {int(want['quiet_rooms'])}")
+
+    # Light: the share of the floor of the rooms that is lit once the power is on, and in the dark of the start.
+    for power, key in ((True, "lit_share_power"), (False, "lit_share_dark")):
+        light = flood_light(plan, power)
+        lit = sum(1 for (x, y, z) in in_rooms if max(light.get((x, y, z), 0), light.get((x, y + 1, z), 0)) >= 4)
+        share = round(lit / max(1, len(in_rooms)), 3)
+        report[key] = share
+        low, high = want.get(f"{key}_min"), want.get(f"{key}_max")
+        if low is not None and share < low or high is not None and share > high:
+            problems.append(f"norms: {key} is {share}, the norm is {low}..{high}")
+
+    # The red lamps of the alarm lead to the stairs and to the exit.
+    alarms = [pos for pos, state in plan.cells.items() if split(state)[1] == "lamp" and split(state)[2].get("kind") == "alarm"
+              and split(state)[2].get("lit") == "true"]
+    unguided = []
+    targets = [(room, box) for room, box in plan.rooms.items() if room.startswith("stairs")]
+    exit_zone = plan.zones.get("exit")
+    if exit_zone:
+        targets.append(("exit", (exit_zone[1] - 1, exit_zone[0], exit_zone[2], exit_zone[3], exit_zone[5])))
+    for room, (base, x1, z1, x2, z2) in targets:
+        reach = want.get("guide_lamp_reach", 8)
+        if not any(x1 - reach <= a[0] <= x2 + reach and z1 - reach <= a[2] <= z2 + reach and base < a[1] <= base + plan.height + 1 for a in alarms):
+            unguided.append(room)
+    report["guide_lamps"] = {"lamps": len(alarms), "unguided": unguided}
+    if want.get("guide_lamp_reach") is not None and unguided:
+        problems.append(f"norms: no red lamp leads to {', '.join(unguided)}")
+
+    # Orientation: the signs of the departments, the plans of evacuation, a mark in sight from (almost) everywhere.
+    marks: list[tuple[int, int, int]] = []
+    dept_signs: dict[str, int] = {dept: 0 for dept in departments}
+    evacuation: dict[str, int] = {dept: 0 for dept in departments}
+    room_at_cell = {}
+    for room, (base, x1, z1, x2, z2) in plan.rooms.items():
+        room_at_cell[room] = (base, x1, z1, x2, z2)
+
+    def room_of(pos: tuple[int, int, int]) -> str | None:
+        x, y, z = pos
+        best, size = None, None
+        for room, (base, x1, z1, x2, z2) in room_at_cell.items():
+            if x1 - 1 <= x <= x2 + 1 and z1 - 1 <= z <= z2 + 1 and base < y <= base + plan.height:
+                area = (x2 - x1 + 1) * (z2 - z1 + 1)
+                inside = x1 <= x <= x2 and z1 <= z <= z2
+                if size is None or (inside, -area) > size:
+                    best, size = room, (inside, -area)
+        return best
+
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if namespace != "polnoch":
+            continue
+        if path in MARKS or path == "floor_mark" and props.get("mark", "").startswith("stripe_"):
+            marks.append(pos)
+            if path == "sign" and props.get("text", "").startswith("dept_") and props.get("part") == "0":
+                dept = props["text"][len("dept_"):]
+                if dept in dept_signs:
+                    dept_signs[dept] += 1
+            if path == "poster" and props.get("kind") == "evacuation" and props.get("part") == "0":
+                dept = department_of(plan, room_of(pos))
+                if dept in evacuation:
+                    evacuation[dept] += 1
+    reach = want.get("mark_reach", 12)
+    far_reach = want.get("landmark_reach", reach)
+    reaches = [(pos, reach) for pos in marks] + [(pos, far_reach) for _, pos in plan.landmarks]
+    report["dept_signs"] = dept_signs
+    report["evacuation_plans"] = evacuation
+    for dept in departments:
+        if dept_signs[dept] < want.get("dept_signs", 0):
+            problems.append(f"norms: department {dept} has {dept_signs[dept]} sign(s) of its letter, the norm is {int(want['dept_signs'])}")
+        if evacuation[dept] < want.get("evacuation_plans", 0):
+            problems.append(f"norms: department {dept} has {evacuation[dept]} plan(s) of evacuation, the norm is {int(want['evacuation_plans'])}")
+    buckets: dict[tuple[int, int], list[tuple[tuple[int, int, int], float]]] = {}
+    for pos, distance in reaches:
+        buckets.setdefault((pos[0] // 8, pos[2] // 8), []).append((pos, distance))
+    seen_ok = 0
+    blind: dict[str, int] = {}
+    widest = int(max(reach, far_reach))
+    for cell in in_rooms:
+        x, y, z = cell
+        found = False
+        for bx in range((x - widest) // 8, (x + widest) // 8 + 1):
+            for bz in range((z - widest) // 8, (z + widest) // 8 + 1):
+                for pos, distance in buckets.get((bx, bz), ()):
+                    if -1 <= pos[1] - y <= 6 and (pos[0] - x) ** 2 + (pos[2] - z) ** 2 <= distance * distance:
+                        found = True
+                        break
+                if found:
+                    break
+            if found:
+                break
+        if found:
+            seen_ok += 1
+        else:
+            room = bare(graph.areas[graph.area_of[cell]].room)
+            blind[room] = blind.get(room, 0) + 1
+    share = round(seen_ok / max(1, len(in_rooms)), 3)
+    report["mark_in_sight"] = {"share": share, "blind_rooms": dict(sorted(blind.items(), key=lambda kv: -kv[1])[:8])}
+    if want.get("mark_in_sight") is not None and share < want["mark_in_sight"]:
+        problems.append(f"norms: a sign, plan, stripe or landmark is within {int(reach)} blocks of {share:.0%} of the floor, the norm "
+                        f"is {want['mark_in_sight']:.0%} (blind: {', '.join(list(blind)[:6])})")
+
+    # Traps: places for every kind, spread out, by meaning; none takes a slot, the front of a door or the only way.
+    slots = [tuple(slot) for group in plan.slots.values() for slot in group]
+    fronts_of_doors = set()
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if path == "door" and props.get("half") == "lower":
+            fx, fz = DIRS[props["facing"]]
+            fronts_of_doors.add((pos[0] + fx, pos[1], pos[2] + fz))
+            fronts_of_doors.add((pos[0] - fx, pos[1], pos[2] - fz))
+    places: dict[str, list[tuple[int, int, int]]] = {kind_name: [] for kind_name in TRAP_KINDS}
+    for name, entry in plan.objects.items():
+        if name.startswith("trap_"):
+            for kind_name in TRAP_KINDS:
+                if name.startswith(f"trap_{kind_name}_"):
+                    places[kind_name].append(tuple(entry["pos"]))
+    report["trap_places"] = {k: len(v) for k, v in places.items()}
+    spacing = want.get("trap_spacing", 0)
+    for kind_name, cells in places.items():
+        if len(cells) < want.get("trap_places", 0):
+            problems.append(f"norms: {len(cells)} place(s) for traps of kind {kind_name}, the norm is {int(want['trap_places'])}")
+        for i, a in enumerate(cells):
+            for b in cells[i + 1:]:
+                if a[1] // 5 == b[1] // 5 and abs(a[0] - b[0]) + abs(a[2] - b[2]) < spacing:
+                    problems.append(f"norms: two places of {kind_name} traps too close: {list(a)} and {list(b)}")
+            if kind_name == "bell":
+                if not is_bell_place(plan, a):
+                    problems.append(f"norms: the bell's place {list(a)} is not over a door on its wall")
+                continue
+            if plan.get(*a) != AIR or a not in edges:
+                problems.append(f"norms: the {kind_name} trap's place {list(a)} is not air on a floor")
+                continue
+            if any(abs(a[0] - s[0]) + abs(a[2] - s[2]) <= 2 and abs(a[1] - s[1]) <= 2 for s in slots):
+                problems.append(f"norms: the {kind_name} trap's place {list(a)} is by a slot")
+            if a in fronts_of_doors:
+                problems.append(f"norms: the {kind_name} trap's place {list(a)} is in front of a door")
+            if kind_name in ("bear_trap", "gas", "doll"):
+                # A way round it: its neighbours stay joined within 6 blocks without it.
+                near = [n for n in edges[a]]
+                if len(near) > 1:
+                    start = near[0]
+                    reached = {start}
+                    queue = deque([start])
+                    while queue:
+                        cell = queue.popleft()
+                        for nxt in edges[cell]:
+                            if nxt != a and nxt not in reached and abs(nxt[0] - a[0]) <= 6 and abs(nxt[2] - a[2]) <= 6:
+                                reached.add(nxt)
+                                queue.append(nxt)
+                    if not all(n in reached for n in near):
+                        problems.append(f"norms: the {kind_name} trap's place {list(a)} has no way round it")
+    return report, problems
+
+
+DEPARTMENT_COLOURS = {"a": (70, 132, 82), "b": (168, 134, 56), "c": (70, 108, 160), "d": (128, 130, 126), "e": (90, 84, 92),
+                      "exit": (150, 50, 44)}
+
+
+def scheme(plan: MapPlan, base: int, path: Path) -> None:
+    """
+    Stage 24: the scheme of a floor — the departments in their colours, walls, doors, hiding places (white), patrol
+    routes (red), the slots of the objectives (yellow), signs and plans (cyan), the stripes on the floor, the red lamps,
+    the landmarks (stars) and the places of traps (magenta); the light of the lamps with the power on as brightness.
+    """
+    from PIL import Image, ImageDraw
+
+    scale = 12
+    image = Image.new("RGB", (plan.sx * scale, plan.sz * scale + 40), (8, 8, 10))
+    draw = ImageDraw.Draw(image)
+    light = flood_light(plan, True)
+    feet = base + 1
+    dept_at: dict[tuple[int, int], str] = {}
+    for room, (room_base, x1, z1, x2, z2) in sorted(plan.rooms.items(), key=lambda kv: -(kv[1][3] - kv[1][1] + 1) * (kv[1][4] - kv[1][2] + 1)):
+        if room_base != base:
+            continue
+        dept = plan.departments.get(room)
+        if dept:
+            for x in range(x1, x2 + 1):
+                for z in range(z1, z2 + 1):
+                    dept_at[(x, z)] = dept
+    for z in range(plan.sz):
+        for x in range(plan.sx):
+            state = plan.get(x, feet, z)
+            what = kind(state)
+            box = (x * scale, z * scale, x * scale + scale - 1, z * scale + scale - 1)
+            if what == "full":
+                colour = (46, 46, 50)
+            elif what == "door":
+                colour = (200, 200, 200)
+            else:
+                dept = dept_at.get((x, z))
+                colour = DEPARTMENT_COLOURS.get(dept, (30, 30, 34)) if dept else (20, 20, 24)
+                level = max(light.get((x, feet, z), 0), light.get((x, feet + 1, z), 0))
+                factor = 0.35 + 0.65 * min(1.0, level / 12)
+                colour = tuple(int(c * factor) for c in colour)
+                if what != "none":
+                    colour = tuple(min(255, c + 30) for c in colour)
+            draw.rectangle(box, fill=colour)
+            namespace, name, props = split(state)
+            if name == "floor_mark" and props.get("mark", "").startswith("stripe_"):
+                stripe = {"green": (110, 220, 120), "ochre": (240, 200, 90), "blue": (110, 170, 255), "gray": (220, 220, 220),
+                          "red": (255, 80, 70)}[props["mark"][len("stripe_"):]]
+                draw.rectangle((x * scale + 4, z * scale + 4, x * scale + 7, z * scale + 7), fill=stripe)
+    for _, spot, stand in hiding_spots(plan):
+        if spot[1] == feet:
+            draw.ellipse((spot[0] * scale + 3, spot[2] * scale + 3, spot[0] * scale + 8, spot[2] * scale + 8), fill=(240, 240, 240))
+    for pos, state in plan.cells.items():
+        x, y, z = pos
+        if not base < y <= base + plan.height + 1:
+            continue
+        namespace, name, props = split(state)
+        if name in ("sign", "poster") and props.get("part") == "0":
+            draw.rectangle((x * scale + 2, z * scale + 2, x * scale + 9, z * scale + 9), outline=(80, 230, 230), width=2)
+        if name == "lamp" and props.get("kind") == "alarm":
+            draw.ellipse((x * scale + 1, z * scale + 1, x * scale + 10, z * scale + 10), outline=(255, 40, 40), width=2)
+    for name, points in sorted(plan.routes.items()):
+        line = [(p[0] * scale + scale // 2, p[2] * scale + scale // 2) for p in points if p[1] == feet]
+        if len(line) > 1:
+            draw.line(line, fill=(220, 60, 60), width=2)
+    for group, slots in plan.slots.items():
+        for x, y, z in slots:
+            if base < y <= base + plan.height:
+                draw.rectangle((x * scale + 3, z * scale + 3, x * scale + 8, z * scale + 8), fill=(250, 220, 40))
+    for name, entry in plan.objects.items():
+        x, y, z = entry["pos"]
+        if name.startswith("trap_") and base < y <= base + plan.height:
+            draw.line((x * scale + 1, z * scale + 1, x * scale + 10, z * scale + 10), fill=(250, 60, 250), width=2)
+            draw.line((x * scale + 10, z * scale + 1, x * scale + 1, z * scale + 10), fill=(250, 60, 250), width=2)
+    for label, (x, y, z) in plan.landmarks:
+        if base < y <= base + plan.height + 6:
+            cx, cz = x * scale + scale // 2, z * scale + scale // 2
+            draw.polygon([(cx, cz - 9), (cx + 3, cz - 3), (cx + 9, cz - 2), (cx + 4, cz + 2), (cx + 6, cz + 9), (cx, cz + 5),
+                          (cx - 6, cz + 9), (cx - 4, cz + 2), (cx - 9, cz - 2), (cx - 3, cz - 3)], fill=(255, 230, 90))
+    legend_y = plan.sz * scale + 6
+    x0 = 6
+    for dept, colour in DEPARTMENT_COLOURS.items():
+        draw.rectangle((x0, legend_y, x0 + 14, legend_y + 14), fill=colour)
+        draw.text((x0 + 18, legend_y + 2), dept.upper(), fill=(220, 220, 220))
+        x0 += 60
+    draw.text((x0 + 10, legend_y + 2), "white: hiding  red: patrols  yellow: slots  cyan: signs  magenta: traps  star: landmark",
+              fill=(220, 220, 220))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+
+
 def stats(plan: MapPlan) -> dict[str, int]:
     spots = hiding_spots(plan)
     containers = sum(1 for state in plan.cells.values() if split(state)[0] == "polnoch" and split(state)[1] in CONTAINERS)
@@ -1052,9 +1508,10 @@ def stats(plan: MapPlan) -> dict[str, int]:
 # --- The file the game reads ---------------------------------------------------------------------------------
 
 def reverb_of(name: str, box: list[int]) -> str:
-    """How a room sounds (stage 10 gives it its reverb): by its volume; a corridor is a corridor."""
+    """How a room sounds (stage 10 gives it its reverb): by its volume; a corridor is a corridor, and so is a gallery, a
+    passage, an arcade or a tunnel (stage 24)."""
     volume = (box[3] - box[0] + 1) * (box[4] - box[1] + 1) * (box[5] - box[2] + 1)
-    if "corridor" in name:
+    if any(word in name for word in ("corridor", "gallery", "passage", "arcade", "tunnel")):
         return "corridor"
     if "stair" in name:
         return "stairwell"

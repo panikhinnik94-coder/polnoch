@@ -13,7 +13,9 @@ public final class InstituteEnums {
 	public enum CladdingMaterial implements StringRepresentable {
 		TILE,
 		PLASTER,
-		CONCRETE;
+		CONCRETE,
+		/** Stage 24: the quilted leatherette of the padded room. */
+		PADDED;
 
 		@Override
 		public String getSerializedName() {
@@ -146,7 +148,13 @@ public final class InstituteEnums {
 		/** v0.5.1: a kidney dish turned over, the instruments out of it. */
 		TRAY,
 		/** v0.5.1: shoe prints of somebody in a hurry. */
-		FOOTPRINTS;
+		FOOTPRINTS,
+		/** Stage 24: the stripes of floor paint that lead to the departments, in their colours; red leads out. */
+		STRIPE_GREEN,
+		STRIPE_OCHRE,
+		STRIPE_BLUE,
+		STRIPE_GRAY,
+		STRIPE_RED;
 
 		@Override
 		public String getSerializedName() {
@@ -194,7 +202,42 @@ public final class InstituteEnums {
 		/** Paper notes the subjects before left on the walls (stage 23, the staged stories): «НЕ ШУМИ». */
 		NOTE_QUIET,
 		/** «ОНИ ВИДЯТ СВЕТ». */
-		NOTE_LIGHT;
+		NOTE_LIGHT,
+		/** Stage 24: the plates of the departments, «А — ПРИЁМНОЕ»… */
+		DEPT_A,
+		DEPT_B,
+		DEPT_C,
+		DEPT_D,
+		DEPT_E,
+		/** Stage 24: the signs that show the way (the arrow as the reader sees it). */
+		WAY_WARDS_R,
+		WAY_WARDS_L,
+		WAY_ADMISSION_R,
+		WAY_ADMISSION_L,
+		WAY_SURGERY_UP,
+		WAY_SURGERY_R,
+		WAY_SURGERY_L,
+		WAY_ARCHIVE_R,
+		WAY_ARCHIVE_L,
+		WAY_LAB_UP,
+		WAY_LAB_R,
+		WAY_LAB_L,
+		WAY_MORGUE_DOWN,
+		WAY_MORGUE_R,
+		WAY_MORGUE_L,
+		WAY_EXIT_R,
+		WAY_EXIT_L,
+		WAY_STAIRS_R,
+		WAY_STAIRS_L,
+		/** Stage 24: the numbers of the rooms that come in rows. */
+		WARD_1,
+		WARD_2,
+		WARD_3,
+		OPERATING_1,
+		OPERATING_2,
+		/** Stage 24: the X-ray room and the warning over its door. */
+		XRAY,
+		XRAY_WARN;
 
 		@Override
 		public String getSerializedName() {
@@ -207,7 +250,11 @@ public final class InstituteEnums {
 		QUIET,
 		RULES,
 		ROUNDS,
-		SAFE;
+		SAFE,
+		/** Stage 24: the plan of the floor with «ВЫ ЗДЕСЬ». */
+		EVACUATION,
+		/** Stage 24: the big clock of the reception hall, stopped at midnight. */
+		CLOCK;
 
 		@Override
 		public String getSerializedName() {

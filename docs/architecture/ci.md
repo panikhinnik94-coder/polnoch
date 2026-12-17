@@ -19,9 +19,10 @@
    сборки (`pack/build_pack.py --resolve-only`); `runPackClientGameTest`; проверка лога; с этапа 22 — сравнение
    скриншотов с эталонами (`tools/ci/compare_screenshots.py`, см. [testing.md](testing.md#эталонные-скриншоты)).
    Артефакты: скриншоты и таблица сравнения, логи.
-3. **package** (после build) — `pack/build_pack.py` собирает `.mrpack` и серверный пакет из jar job build;
-   `pack/smoke_server.py` запускает серверный пакет, ждёт `Done`, выполняет `polnoch version`, останавливает; проверка лога.
-   Артефакты: `.mrpack`, lock-файл, серверный пакет, логи.
+3. **package** (после build) — `pack/build_pack.py` собирает `.mrpack`, архив для игроков без Modrinth
+   (`polnoch-client-<версия>.zip`, с v0.6.0) и серверный пакет из jar job build; `pack/smoke_server.py` запускает
+   серверный пакет, ждёт `Done`, выполняет `polnoch version`, останавливает; проверка лога. Артефакты: `.mrpack`,
+   клиентский архив, lock-файл, серверный пакет, логи.
 
 `tools/check_logs.py` валит прогон на любой строке ERROR/FATAL и на любом исключении, с v0.5.1 — и на предупреждении
 игры о том, что она отвергла или не нашла ресурс мода (модели предметов задачи с текстурой предмета 26.3 отвергла
@@ -32,7 +33,7 @@
 behavior_tree=2`); сервер GameTest — строки бюджета тика `Tick budget with 4 players and 10 enemies on
 polnoch:white_block` и (этап 15) `… on polnoch:white_hospital`, прогон бота по больнице (этап 15) `Bot run of
 polnoch:white_hospital: seed 15101, 1 bot` и (этап 12) итог ночного прогона `The night of polnoch:white_annex: 3
-rounds`; серверный пакет — `network protocol 20` (v0.5.1; в v0.5.0 — 19, в v0.4.5 — 18, в v0.4.4 — 17, на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
+rounds`; серверный пакет — `network protocol 21` (v0.6.0; в v0.5.1 — 20, в v0.5.0 — 19, в v0.4.5 — 18, в v0.4.4 — 17, на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
 11 bodies, 15 models, 11 animation sets (0 problems)`; клиент — `Polnoch client gametest passed (variant prod|pack)`, с этапа 9 — `Polnoch post effects applied`, с этапа 10 — `Polnoch acoustics ready` (фильтр и реверберация OpenAL EFX завелись) и итог звуковой части теста `Sound (prod|pack): calm, the power, tension…`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.
@@ -55,8 +56,8 @@ Minecraft. Иначе `setup-gradle` находит уже созданный `~
 
 `.github/workflows/release.yml` запускается кнопкой Actions → Release → Run workflow (версия, например `0.0.1`) или тегом
 `vX.Y.Z`: весь CI (вызовом `ci.yml`), сверка версии с `mod_version`, проверка, что уже существующий тег указывает
-на собранный коммит, заметки к релизу из `CHANGELOG.md` и состава сборки, публикация `.mrpack`, серверного пакета
-и jar в GitHub Releases. По кнопке тег создаёт сам workflow; если релиз уже создан вручную на GitHub, файлы и заметки
+на собранный коммит, заметки к релизу из `CHANGELOG.md` и состава сборки, публикация `.mrpack`, клиентского архива
+`polnoch-client-<версия>.zip` (с v0.6.0), серверного пакета и jar в GitHub Releases. По кнопке тег создаёт сам workflow; если релиз уже создан вручную на GitHub, файлы и заметки
 добавляются в него, повторный запуск перезаливает файлы. Сессия Claude теги не пушит (прокси песочницы отвечает 403),
 поэтому релиз запускает владелец.
 
@@ -85,3 +86,11 @@ Minecraft. Иначе `setup-gradle` находит уже созданный `~
 5. Серверный пакет: лаунчер сервера Fabric, наш jar, серверные моды, `start.sh`/`start.bat`, `README.txt`, `THIRD-PARTY.txt`.
    Кладутся только моды с лицензией, разрешающей распространение; иначе сборка падает с объяснением. Сервер Minecraft лаунчер скачивает сам с серверов Mojang.
 6. `modpack-lock.json` — что именно попало в сборку; из него собираются заметки к релизу.
+7. Клиентский архив (с v0.6.0, по просьбе владельца — Issue #18: друзьям без Modrinth App) `polnoch-client-<версия>.zip`:
+   папка `polnoch-client-<версия>/mods` — наш jar, Fabric API и необязательные клиентские моды, чьи лицензии разрешают
+   распространение (`REDISTRIBUTABLE`: свободные лицензии OSI, LGPL тоже; сейчас e4mc, Lithium, FerriteCore, Mod Menu,
+   Placeholder API), остальные (Sodium — Polyform Shield) — ссылками на их страницы в инструкции; `README.txt` по-русски
+   (BOM, CRLF — читается Блокнотом): установщик Fabric для Minecraft 26.3 и версии загрузчика, куда положить файлы на
+   Windows, macOS и Linux, как хост открывает мир через e4mc и как друг заходит по адресу; `THIRD-PARTY.txt` — лицензии
+   и ссылки на исходники. Без Fabric API или с модом закрытой лицензии сборка падает (`validate_client`); тесты —
+   `pack/test_build_pack.py` (шаг CI «Test the pack tools»).

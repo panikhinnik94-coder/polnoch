@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.institute.FloorMarkBlock;
 import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.TrialManager;
@@ -32,10 +33,14 @@ public final class Gurneys {
 		return state.getBlock() instanceof GurneyBlock;
 	}
 
-	/** An empty block with a whole floor under it: a gurney may roll in. */
+	/**
+	 * An empty block with a whole floor under it: a gurney may roll in. A mark on the floor does not stop it (stage 24:
+	 * the stripes of the hospital run down every corridor); the wheels wipe it out.
+	 */
 	public static boolean free(ServerLevel level, BlockPos pos) {
 		BlockPos below = pos.below();
-		return level.getBlockState(pos).isAir() && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
+		BlockState state = level.getBlockState(pos);
+		return (state.isAir() || state.getBlock() instanceof FloorMarkBlock) && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
 	}
 
 	/** The direction a push from {@code from} sends the gurney at {@code pos}: along the axis it is pushed most. */

@@ -75,6 +75,28 @@ FINISHES: list[tuple[str, Finish]] = [
     ("exam*", F("tile_low", "floor_room", lamp="plafond", wear=1.1, extras="windows radiators")),
     ("registry", F("paint", None, "grid", wear=1.1, extras="papers", sign="registry")),
     ("duty*", F("paint", None, "grid", wear=1.1, extras="papers")),
+    # Stage 24, the rebuilt hospital: the ways round the courtyard and over it, the rooms of the catalogue.
+    ("ward_gallery", F("paint", "floor_corridor", lamp="plafond", wear=1.3, extras="windows radiators posters")),
+    ("service_passage", F("plaster", "floor_concrete", lamp="tube", wear=1.8, extras="pipes damp stains")),
+    ("padded", F("padded", "floor_room", lamp="plafond", wear=1.7, extras="stains")),
+    ("arcade_*", F("plaster", "floor_tile", lamp="plafond", wear=1.7, extras="damp stains")),
+    ("winter_garden", F("paint", "floor_tile", lamp="plafond", wear=1.6, extras="windows damp")),
+    ("courtyard", F("plaster", None, lamp="plafond", wear=2.0, extras="")),
+    ("gallery_*", F("paint", "floor_corridor", lamp="plafond", wear=1.3, extras="windows posters")),
+    ("garden_bridge", F("paint", "floor_corridor", lamp="plafond", wear=1.5, extras="")),
+    ("mezzanine", F("paint", "floor_wood", lamp="plafond", wear=1.3, extras="papers posters")),
+    ("xray", F("tile_low", "floor_room", lamp="tube", wear=1.4, extras="stains", sign="xray")),
+    ("darkroom", F("paint", "floor_concrete", lamp="tube", wear=1.6, extras="pipes damp stains", sign="xray_warn")),
+    ("sterilization", F("tile", "floor_tile", lamp="tube", wear=1.6, extras="pipes damp")),
+    ("recovery", F("paint", "floor_room", lamp="plafond", wear=1.4, extras="windows radiators stains")),
+    ("boiler_room", F("concrete", "floor_concrete", lamp="tube", wear=2.3, extras="pipes damp drag")),
+    ("tunnel_west", F("concrete", "floor_concrete", lamp="tube", wear=2.1, extras="pipes damp")),
+    # The numbered doors of the hospital (MapPlan.finishes picks them by room; no room has these names).
+    ("hospital_ward_1", F("paint", "floor_wood", lamp="plafond", wear=1.35, extras="windows radiators clock stains posters", sign="ward_1")),
+    ("hospital_ward_2", F("paint", "floor_wood", lamp="plafond", wear=1.35, extras="windows radiators clock stains posters", sign="ward_2")),
+    ("hospital_ward_3", F("paint", "floor_wood", lamp="plafond", wear=1.35, extras="windows radiators clock stains posters", sign="ward_3")),
+    ("hospital_operating_1", F("tile", "floor_corridor", lamp="tube", wear=2.3, extras="stains", sign="operating_1")),
+    ("hospital_operating_2", F("tile", "floor_corridor", lamp="tube", wear=2.3, extras="stains", sign="operating_2")),
     ("ward*", F("paint", "floor_wood", lamp="plafond", wear=1.35, extras="windows radiators clock stains posters", sign="ward")),
     ("canteen*", F("paint", "floor_room", lamp="plafond", wear=1.3, extras="posters clock stains")),
     ("kitchen*", F("tile_low", "floor_tile", lamp="tube", wear=1.7, extras="pipes stains")),
@@ -204,7 +226,7 @@ CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
 COUNTER = {value: key for key, value in CLOCKWISE.items()}
 WALLS = {"painted_wall", "tiled_wall", "plaster_wall", "concrete_wall"}
 FLOORS = {"linoleum", "floor_tile", "terrazzo", "concrete_floor", "steel_floor"}
-CLADDING = {"tile": "tile", "tile_low": "tile", "plaster": "plaster", "concrete": "concrete"}
+CLADDING = {"tile": "tile", "tile_low": "tile", "plaster": "plaster", "concrete": "concrete", "padded": "padded"}
 
 # Purposes of the dice.
 WEAR, FLOOR_WEAR, HOLE, PANEL_WEAR, WINDOW, BOARDED, RADIATOR, SWITCH, DIRT, STAIN, PAPER, DAMP, DRIP, CRACK, DEBRIS, POSTER, CLAD = range(17)
@@ -214,7 +236,15 @@ LITTER, INCIDENT, PRINTS, HAND, TALLY = range(17, 22)
 # kind of what happened in it (None: nothing did): the place is next to a bed ("bed"), a table or a desk ("table"), a
 # medicine cabinet ("cabinet") or anywhere in the room ("any"). By the room's name, first match wins.
 CLUTTER: list[tuple[str, tuple[str, ...], float, str | None]] = [
+    ("ward_gallery", ("footprints", "papers"), 0.02, None),
     ("ward*", ("linen", "pills", "papers"), 0.07, "bed"),
+    ("recovery", ("linen", "pills"), 0.06, "bed"),
+    ("padded", ("linen",), 0.04, None),
+    ("sterilization", ("tray",), 0.05, "table"),
+    ("gallery_*", ("footprints", "papers"), 0.02, None),
+    ("arcade_*", ("footprints",), 0.02, None),
+    ("service_passage", ("footprints", "linen"), 0.03, None),
+    ("boiler_room", ("footprints",), 0.03, None),
     ("icu", ("linen", "pills", "tray"), 0.07, "bed"),
     ("isolation", ("linen", "pills"), 0.06, "bed"),
     ("preop", ("linen", "tray"), 0.05, "bed"),
@@ -531,7 +561,8 @@ def ceilings(ctx: Context) -> None:
                     moved[(x, top, z)] = (x, grid, z)
         for old, new in moved.items():
             lamp = plan.cells.pop(old)
-            plan.cells[new] = with_props(lamp, kind="panel")
+            # A red lamp of the alarm stays red in the grid (stage 24: it leads to the stairs and the exit).
+            plan.cells[new] = lamp if split(lamp)[2].get("kind") == "alarm" else with_props(lamp, kind="panel")
             if old in plan.powered:
                 plan.powered.discard(old)
                 plan.powered.add(new)
