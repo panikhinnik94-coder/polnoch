@@ -83,6 +83,8 @@ ATRIUM = (46, 22, 53, 40)
 # The columns of the winter garden along its east side, up through both floors (the bridge crosses at z 32..34).
 GARDEN_COLUMNS = (25, 29, 37)
 COURTYARD = (58, 22, 80, 40)
+# Rooms under the open sky: no stripe is painted across them.
+OUTDOORS = frozenset({"courtyard"})
 # The mezzanine of the reception hall (zone A on the upper level) and the grand stair up to it.
 MEZZANINE = (19, 18, 24, 48)
 STAIRS_B = (96, 27, 104, 39)
@@ -1435,6 +1437,15 @@ class WhiteHospital(WhiteBlock):
 
         y = base + 1
         cost_of: dict[tuple[int, int], int] = {}
+        # A stripe is painted indoors: never across the courtyard under the sky (its snow would swallow it).
+        outdoors = {room for room in self.m.rooms if room in OUTDOORS}
+
+        known: dict[tuple[int, int], bool] = {}
+
+        def inside(x: int, z: int) -> bool:
+            if (x, z) not in known:
+                known[(x, z)] = self.walkable(x, y, z) and self.room_at((x, y, z)) not in outdoors
+            return known[(x, z)]
 
         def cost(x: int, z: int) -> int:
             if (x, z) not in cost_of:
@@ -1447,7 +1458,7 @@ class WhiteHospital(WhiteBlock):
             """The point, or the nearest cell to it (2 blocks at most) a body stands at: a plant may stand on the line."""
             near = sorted(((dx * dx + dz * dz, (point[0] + dx, point[1] + dz)) for dx in range(-2, 3) for dz in range(-2, 3)))
             for _, cell in near:
-                if self.walkable(cell[0], y, cell[1]):
+                if inside(*cell):
                     return cell
             raise ValueError(f"a stripe on {base} runs through {point}, and nobody stands there or next to it")
 
@@ -1467,7 +1478,7 @@ class WhiteHospital(WhiteBlock):
                     continue
                 for direction, (dx, dz) in DIRS.items():
                     nxt = (cell[0] + dx, cell[1] + dz)
-                    if not self.walkable(nxt[0], y, nxt[1]):
+                    if not inside(*nxt):
                         continue
                     total = spent + cost(*nxt) + (2 if came is not None and came != direction else 0)
                     if total < best.get((nxt, direction), 1 << 30):
