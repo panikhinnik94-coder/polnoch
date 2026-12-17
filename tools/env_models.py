@@ -317,7 +317,7 @@ def marks(result: dict[str, Json]) -> None:
     result["items/wall_mark.json"] = item("wall_mark_drip_0")
 
 
-CLADDING = {"tile": "tiled", "plaster": "plaster", "concrete": "concrete"}
+CLADDING = {"tile": "tiled", "plaster": "plaster", "concrete": "concrete", "padded": "padded"}
 CLADDING_MARKS = ("damp", "drip", "crack")
 # The side of the block a wall is on -> the turn of a model drawn with its wall to the south.
 WALL_SIDE_Y = {"south": 0, "west": 90, "north": 180, "east": 270}

@@ -1,21 +1,33 @@
-"""«Корпус «Белый»» of stage 15 (polnoch:white_hospital): the whole hospital, the trial of Доктор Шелест.
+"""«Корпус «Белый»» (polnoch:white_hospital): the hospital of Доктор Шелест, rebuilt on stage 24.
 
-The plan starts from the block of v0.2.0 (tools/map_white_block.py): its two floors are pasted one level up, so that a
-basement fits under them, and a new east wing (x 105..131) is built beside them. The map is 132 x 21 x 68 blocks:
+Stage 15 made the hospital out of the block of v0.2.0 (tools/map_white_block.py), one level up, a basement under it and a
+wing of three floors to its east. The playtest of v0.5 (Issue #18) found it monotonous: rooms of one size in rows along
+corridors 67 blocks long, walls of three colours, tripwires for the only trap. Stage 24 keeps the scenario, the host and
+the outline of the building and rebuilds what a team walks through:
 
     level        y (floor block)   what is there
-    basement     0                 the morgue under the wing, the freight tunnel west under the block, the way out
-    ground       5                 zones A «Приёмное отделение» and B «Стационар» of the block; the wing's service door
-    upper        10                zone C «Оперблок и архив»; the passage into the wing and the laboratory stairs
+    basement     0                 the morgue under the wing, the freight tunnel west under the block with the boiler room
+                                   on it, the way out
+    ground       5                 zone A «Приёмное отделение» (the reception hall with the grand stair, the X-ray room);
+                                   zone B «Стационар» rebuilt round a courtyard under snow: a row of wards with a narrow
+                                   service passage behind them, a winter garden two floors high at the gate, a colonnade
+                                   round the courtyard, the food block, the laundry, the nurses
+    upper        10                zone C «Оперблок и архив» rebuilt round the two voids: galleries over the courtyard and
+                                   the winter garden, a bridge across the garden, the operating suite, intensive care, the
+                                   pharmacy store; the mezzanine of the reception hall belongs to zone A
     top          15                zone D «Лаборатория»: the third floor of the wing, the lift down to the morgue
 
-The scenario opens the way forward, as in the block; a lock pick never does:
+How the departments look and are told apart (their faces, the signs, the stripes on the floor, the landmarks) and the
+numbers every part must keep (corridors, loops, hiding, light, traps) are in docs/BIBLE.md («Нормы карты»); the plan
+declares them (MapPlan.departments, places, landmarks) and maplib checks them.
+
+The scenario opens the way forward; a lock pick never does:
 
     1 «Обход»       three fuses from zone A into the three fuse boxes of the switchboard: each lights one floor (a power
                     section of the trial); all three open the gate into zone B
     2 «Картотека»   the key card in zone B opens stairwell B up to zone C; two medical records in the archive, the third
                     in the head's office behind a code lock (the code is in the nurses' duty log, zone B)
-    3 «Процедура»   the sample case from an operating room of zone C up to the analyzer of the laboratory: the passage
+    3 «Процедура»   the sample case from the operating suite of zone C up to the analyzer of the laboratory: the passage
                     into the wing opens; on the way the power goes out (the script)
     4 «Выписка»     the lift of the laboratory floor: two turn its winch, the cabin goes down to the morgue (the script
                     moves whoever is in it); out through the freight tunnel. The service door of the wing on the ground
@@ -30,22 +42,28 @@ check_zones() plays the chain on the plan.
 from __future__ import annotations
 
 from maplib import (AIR, CORRIDOR, DIRS, ROOM, SLAB, STEP, STEP_SLAB, TILE, WALL_HIGH, WOOD, MapPlan, Walker, bulb, door_state, kind,
-                    reaches_block, split)
+                    lamp_state, reaches_block, split)
 import map_white_block
-from map_white_block import BARREL, BARS_X, WhiteBlock
+from dress import OPPOSITE
+from map_white_block import BARREL, BARS_X, BARS_Z, WhiteBlock
 
 # The levels: the y of the floor blocks; rooms are four blocks of air above them.
 B0, G1, G2, G3, ROOF = 0, 5, 10, 15, 20
 H = 4
-# The block of v0.2.0 goes up by this much.
+# The block of v0.2.0 goes up by this much; its roof is the floor of the top level.
 DY = 5
+BLOCK_ROOF = G3
 SX, SY, SZ = 132, ROOF + 1, 68
 # The wing: its west wall is the east wall of the block, its corridor runs north–south.
 WING_X1, WING_X2, WING_Z2 = 105, 131, 47
 CORRIDOR_X = (118, 120)
-# The band of the walls of each level of the wing (the block keeps its own: cyan A, yellow B, light grey C).
-# Stage 23: the paint of each floor of the wing at the foot of its walls (tools/dress.py carries it up the wall).
-WING_BAND = {B0: "zone:paint_gray", G1: "zone:paint_ochre", G2: "zone:paint_blue", G3: "zone:paint_green"}
+# The wall between zones A and B of the ground floor (the gate).
+ZONE_WALL_X = 45
+# Stage 24: the paint of each department at the foot of its walls (tools/dress.py carries it up the wall): admission
+# green, the wards ochre, surgery blue, the laboratory and the basement grey (the laboratory is tiled to two metres, the
+# basement is bare concrete — that tells them apart).
+PAINT_A, PAINT_B, PAINT_C, PAINT_GREY = "zone:paint_green", "zone:paint_ochre", "zone:paint_blue", "zone:paint_gray"
+WING_BAND = {B0: PAINT_GREY, G1: PAINT_GREY, G2: PAINT_C, G3: PAINT_GREY}
 LEVEL_NAMES = {B0: ("подвал", "basement"), G1: ("1 этаж", "ground floor"), G2: ("2 этаж", "upper floor"), G3: ("3 этаж", "third floor")}
 # Lamps on the power line by level: the trial's power sections light and darken them as groups.
 SECTION = {G1: "g", G2: "u", G3: "t"}
@@ -54,6 +72,46 @@ IV_STAND = "polnoch:iv_stand[facing={facing},fallen=false]"
 LECTERN = "minecraft:lectern[facing={facing},has_book=true,powered=false]"
 OBSERVER = "minecraft:observer[facing={facing},powered=false]"
 NIGHT = "oxidized_"
+SNOW = "minecraft:snow[layers=1]"
+SNOW_DEEP = "minecraft:snow[layers=2]"
+DEAD_PLANT = "minecraft:potted_dead_bush"
+BARS_X_ = BARS_X
+COLUMN = WALL_HIGH
+
+# The voids of stage 24: two floors of air over the winter garden at the gate, the open sky over the courtyard.
+ATRIUM = (46, 22, 53, 40)
+# The columns of the winter garden along its east side, up through both floors (the bridge crosses at z 32..34).
+GARDEN_COLUMNS = (25, 29, 37)
+COURTYARD = (58, 22, 80, 40)
+# Rooms under the open sky: no stripe is painted across them.
+OUTDOORS = frozenset({"courtyard"})
+# The mezzanine of the reception hall (zone A on the upper level) and the grand stair up to it.
+MEZZANINE = (19, 18, 24, 48)
+STAIRS_B = (96, 27, 104, 39)
+
+
+# Stage 24: the norms the hospital is held to (BIBLE, «Нормы карты»; maplib.norms checks them on every build).
+NORMS = {
+    "place_types": 20,              # types of places of the catalogue, at least
+    "loops_per_department": 2,      # loops for a chase in each department, at least
+    "hiding_reach": 22,             # steps from any cell of a room to the nearest hiding place, at most
+    "dead_ends_without_cover": 0,   # dead ends with neither a hiding place nor a second way
+    "open_run": 16,                 # blocks of a straight way without cover, at most
+    "patrols_in_narrow_ways": 0,    # patrol points in passages one block wide
+    "objective_cover": 14,          # steps from a slot to a hiding place, at most
+    "quiet_rooms": 1,               # rooms no patrol goes into, in each department
+    "lit_share_power_min": 0.3,     # the share of the floor lit once the power is on
+    "lit_share_power_max": 0.7,
+    "lit_share_dark_max": 0.1,      # ... and in the dark of the start
+    "guide_lamp_reach": 8,          # a red lamp this close to each stairwell and to the exit
+    "dept_signs": 1,                # the letter of the department at its entrance
+    "evacuation_plans": 1,          # a plan of evacuation in each department
+    "mark_reach": 12,               # a sign, a plan or a stripe this close ...
+    "landmark_reach": 20,           # ... or a landmark this close ...
+    "mark_in_sight": 0.85,          # ... to this share of the floor
+    "trap_places": 6,               # places for each kind of trap, at least
+    "trap_spacing": 8,              # blocks between two places of one kind, at least
+}
 
 
 class WhiteHospital(WhiteBlock):
@@ -64,12 +122,15 @@ class WhiteHospital(WhiteBlock):
         m = MapPlan("polnoch:white_hospital", SX, SY, SZ)
         m.floors = [("basement", B0), ("ground", G1), ("upper", G2), ("top", G3)]
         m.height = H
-        m.minimum = {"rooms": 85, "hiding_spots": 280, "floors": 4, "vent_holes": 9, "containers": 135, "tripwire_places": 85,
+        m.minimum = {"rooms": 85, "hiding_spots": 280, "floors": 4, "vent_holes": 6, "containers": 120, "tripwire_places": 70,
                      "search_points": 280}
         m.zoned = True
         m.checks = [check_zones]
         self.m = m
         self.section_lamps = {floor: 0 for floor in SECTION.values()}
+        # Stage 24: what each room is (a place of the catalogue in docs/BIBLE.md) and which department it belongs to.
+        self.places: dict[str, str] = {}
+        self.departments: dict[str, str] = {}
 
     # --- The block of v0.2.0, one level up ----------------------------------------------------------------------------
 
@@ -84,8 +145,6 @@ class WhiteHospital(WhiteBlock):
             x, y, z = entry["pos"]
             moved = dict(entry, pos=[x, y + DY, z])
             if name.startswith("lamp"):
-                # Every lamp of the block goes into the power section of its floor; the hall, two floors high, is the
-                # ground floor's.
                 floor = "g" if y < map_white_block.G2 or x <= 20 and 18 <= z <= 48 else "u"
                 name = self.section_name(floor)
                 moved["id"] = name
@@ -107,9 +166,6 @@ class WhiteHospital(WhiteBlock):
         m.powered = {(x, y + DY, z) for x, y, z in plan.powered}
         m.vents = [(x, y + DY, z) for x, y, z in plan.vents]
         self.names = dict(old.names)
-        # The laboratory of the block is the instrument room here: «Лаборатория» is the room of the analyzer upstairs, and
-        # two rooms of one name sent the players of v0.3.0 with the samples into the wrong one.
-        self.names["laboratory"] = ("Инструментальная", "Instrument room")
         self.keep_free = {(x, y + DY, z) for x, y, z in old.keep_free}
         self.niches = old.niches
 
@@ -126,65 +182,26 @@ class WhiteHospital(WhiteBlock):
         self.m.powered.add(pos)
 
     def piece(self, base: int, x: int, z: int, code: str, facing: str, room: str) -> None:
-        """The furniture of the block, and two pieces of stage 15: g a gurney, i an IV stand."""
+        """
+        The furniture of the block and of stage 15 (g a gurney, i an IV stand), and of stage 24: p a tub with a dead
+        plant (a drum, the pot on it), Y a tall one (two drums), s a drift of snow.
+        """
         m = self.m
-        if code in "gi":
+        if code in "gipYs":
             if m.get(x, base + 1, z) != AIR:
                 raise ValueError(f"{room}: '{code}' at {x} {z} lands on {m.get(x, base + 1, z)}")
-            if (x, base, z) in self.keep_free:
+            if (x, base, z) in self.keep_free and code != "s":
                 raise ValueError(f"{room}: '{code}' at {x} {z} stands in a doorway")
-            m.set(x, base + 1, z, (GURNEY if code == "g" else IV_STAND).format(facing=facing))
+            if code in "gi":
+                m.set(x, base + 1, z, (GURNEY if code == "g" else IV_STAND).format(facing=facing))
+            elif code == "s":
+                m.set(x, base + 1, z, SNOW)
+            else:
+                tall = 2 if code == "Y" else 1
+                m.fill(x, base + 1, z, x, base + tall, z, BARREL)
+                m.set(x, base + tall + 1, z, DEAD_PLANT)
             return
         super().piece(base, x, z, code, facing, room)
-
-    # --- What the plan changes in the block ------------------------------------------------------------------------------
-
-    def remake_block(self) -> None:
-        m = self.m
-        g, u = G1, G2
-        # The switchboard: three fuse boxes on the cabinets of the east wall (the switch of v0.2.0 is gone), each the
-        # power of one floor; the breaker of the ground floor beside them.
-        del m.objects["fuse_box"]
-        del m.objects["switch"]
-        for index, z in enumerate((23, 24, 25), start=1):
-            m.set(44, g + 1, z, map_white_block.CABINET)
-            m.object(f"fuse_box_{index}", 44, g + 2, z, "zone:signal_lamp", f"trial.polnoch.white_hospital.object.fuse_box_{index}")
-        self.breaker("breaker_ground", 44, g + 2, 27, "west")
-        # The breaker of the upper floor: on the west wall of the closet by stairwell B.
-        self.breaker("breaker_upper", 96, u + 2, 22, "east")
-
-        # The head's office is shut: its door opens when the code is pressed on the lock beside it (four buttons and the
-        # colour plates above them, on the corridor's side); the code is in the duty log of the nurses' room.
-        self.relock(40, u + 1, 36, "sealed", "door_office")
-        colours = (("red", "polnoch:code_plate[color=red]"), ("green", "polnoch:code_plate[color=green]"), ("blue", "polnoch:code_plate[color=blue]"),
-                   ("yellow", "polnoch:code_plate[color=yellow]"))
-        for (colour, plate), x in zip(colours, (37, 38, 42, 43)):
-            m.set(x, u + 3, 36, plate)
-            m.object(f"office_button_{colour}", x, u + 2, 35, "minecraft:stone_button[face=wall,facing=north,powered=false]",
-                     f"trial.polnoch.color.{colour}")
-        m.object("duty_log", 78, g + 1, 22, LECTERN.format(facing="west"), "trial.polnoch.white_hospital.object.duty_log")
-        for x in (39, 41):
-            m.slot("office_record", x, u + 2, 42)
-        # The orderly of the archive no longer walks into the office.
-        route = m.routes["c_west"]
-        at = next(i for i, point in enumerate(route) if point == [40, u + 1, 39])
-        del route[at:at + 2]
-
-        # The sample case lies on a counter of an operating room, intensive care or the scrub room.
-        for x, z in ((50, 21), (70, 25), (79, 1), (61, 1)):
-            m.slot("samples", x, u + 2, z)
-
-        # Notes by the people who worked here (the scenario has them read nothing; they tell the story).
-        m.object("note_1", 42, g + 1, 40, LECTERN.format(facing="west"), "trial.polnoch.white_hospital.object.note")
-        m.object("note_2", 32, u + 1, 45, LECTERN.format(facing="north"), "trial.polnoch.white_hospital.object.note")
-
-        # Gurneys along the walls of the wide corridors and the wards, IV stands by the beds.
-        for x, y, z, facing in ((51, g + 1, 31, "south"), (79, g + 1, 35, "north"), (94, g + 1, 23, "west"), (48, u + 1, 44, "west"),
-                                (69, u + 1, 31, "south"), (94, u + 1, 44, "west"), (53, g + 1, 52, "north")):
-            self.place(x, y, z, GURNEY.format(facing=facing))
-        for x, y, z in ((51, g + 1, 3), (69, g + 1, 9), (51, g + 1, 21), (69, g + 1, 27), (74, u + 1, 3), (88, u + 1, 12),
-                        (74, u + 1, 17), (88, u + 1, 27), (54, u + 1, 25), (66, u + 1, 21)):
-            self.place(x, y, z, IV_STAND.format(facing="south"))
 
     def place(self, x: int, y: int, z: int, state: str) -> None:
         if self.m.get(x, y, z) != AIR or (x, y - 1, z) in self.keep_free:
@@ -210,6 +227,794 @@ class WhiteHospital(WhiteBlock):
             raise ValueError(f"{name}: no wall behind {x} {y} {z}")
         self.m.object(name, x, y, z, f"minecraft:lever[face=wall,facing={facing},powered=true]", "trial.polnoch.white_hospital.object.breaker")
 
+    # --- Stage 24: taking parts of the old block away ---------------------------------------------------------------------
+
+    def wipe(self, base: int, x1: int, z1: int, x2: int, z2: int, band: str) -> list[str]:
+        """
+        Turns the box of a level (floor block `base` and the four blocks of air above it) back into solid wall, and takes
+        away everything the old plan put there: rooms, doors, furniture, lamps, points, slots, tripwires, ducts. Returns the
+        names of the patrol routes it cut (they are made anew).
+        """
+        m = self.m
+        top = base + H
+
+        def inside(x: int, y: int, z: int) -> bool:
+            return x1 <= x <= x2 and z1 <= z <= z2 and base <= y <= top
+
+        for x in range(x1, x2 + 1):
+            for z in range(z1, z2 + 1):
+                m.set(x, base, z, SLAB)
+                m.set(x, base + 1, z, band)
+                for y in range(base + 2, top + 1):
+                    m.set(x, y, z, WALL_HIGH)
+        for name in [name for name, entry in m.objects.items() if inside(*entry["pos"])]:
+            del m.objects[name]
+        m.powered = {pos for pos in m.powered if not inside(*pos)}
+        for group in list(m.slots):
+            m.slots[group] = [slot for slot in m.slots[group] if not inside(*slot)]
+            if not m.slots[group]:
+                del m.slots[group]
+        m.search_points = [point for point in m.search_points if not inside(*point)]
+        m.tripwires = [line for line in m.tripwires if not any(inside(*cell) for cell in line)]
+        cut = [name for name, points in m.routes.items() if any(inside(*point) for point in points)]
+        for name in cut:
+            del m.routes[name]
+        for name in [name for name, box in m.forbidden.items() if box[0] <= x2 and box[3] >= x1 and box[2] <= z2 and box[5] >= z1
+                     and base <= box[1] <= top]:
+            del m.forbidden[name]
+        m.vents = [vent for vent in m.vents if not inside(*vent)]
+        for name in [name for name, box in m.zones.items() if box[0] <= x2 and box[3] >= x1 and box[2] <= z2 and box[5] >= z1
+                     and base < box[1] <= top and box[4] <= top]:
+            del m.zones[name]
+            room = name[len("room_"):] if name.startswith("room_") else None
+            if room in m.rooms:
+                del m.rooms[room]
+                self.names.pop(room, None)
+        self.keep_free = {cell for cell in self.keep_free if not inside(*cell)}
+        m.undressed = {cell for cell in m.undressed if not inside(*cell)}
+        return cut
+
+    def wall_cell(self, base: int, x: int, z: int, band: str) -> None:
+        """One cell of a level made solid wall again (where a door or an arch was)."""
+        m = self.m
+        m.set(x, base, z, SLAB)
+        m.set(x, base + 1, z, band)
+        for y in range(base + 2, base + H + 1):
+            m.set(x, y, z, WALL_HIGH)
+
+    def through_door(self, base: int, x: int, z: int, facing: str, band: str, lock: str = "none", name: str | None = None) -> None:
+        """A door across an open run (a passage, a gallery): the cell becomes wall, then a door."""
+        self.wall_cell(base, x, z, band)
+        self.m.set(x, base, z, CORRIDOR)
+        self.door(base, x, z, facing, lock, name=name)
+
+    def bars(self, base: int, x1: int, z1: int, x2: int, z2: int, height: int = 2) -> None:
+        """A railing two blocks high on a level: nobody climbs over it, everybody sees through it."""
+        state = BARS_X if x1 != x2 else BARS_Z
+        if x1 == x2 and z1 == z2:
+            state = BARS_X
+        self.m.fill(x1, base + 1, z1, x2, base + height, z2, state)
+
+    def column(self, x: int, z: int, low: int, high: int, band: str) -> None:
+        """A column from the floor of level `low` up to the ceiling of level `high` (the floor slabs on the way stay)."""
+        m = self.m
+        m.set(x, low + 1, z, band)
+        m.fill(x, low + 2, z, x, high + H, z, COLUMN)
+
+    def catalogue(self, room: str, place: str, department: str) -> None:
+        """Stage 24: the room is a place of the catalogue (BIBLE, «Нормы карты») in a department."""
+        self.places[room] = place
+        self.departments[room] = department
+
+    def refresh_doors(self) -> None:
+        """The cells in front of and behind every door stay free (after the wiping, for the doors that stayed)."""
+        m = self.m
+        for (x, y, z), state in m.cells.items():
+            namespace, path, props = split(state)
+            if namespace == "polnoch" and path == "door" and props.get("half") == "lower":
+                fx, fz = DIRS[props["facing"]]
+                for side in (1, -1):
+                    if m.get(x + fx * side, y, z + fz * side) == AIR or kind(m.get(x + fx * side, y, z + fz * side)) == "none":
+                        self.keep_free.add((x + fx * side, y - 1, z + fz * side))
+
+    # --- Zone A: the reception hall, the grand stair, the X-ray room ---------------------------------------------------
+
+    def remake_admission(self) -> None:
+        m = self.m
+        g, u = G1, G2
+        # Stairwell A goes: the grand stair of the hall leads up to its mezzanine instead. Below, the X-ray room behind a
+        # heavy door; above, the darkroom of the X-ray department.
+        self.wipe(g, 26, 54, 34, 66, PAINT_A)
+        self.wipe(u, 26, 54, 34, 66, PAINT_C)
+        self.room("xray", g, 26, 54, 34, 66, "Рентген-кабинет", "X-ray room", TILE)
+        self.catalogue("xray", "xray", "a")
+        self.room("darkroom", u, 26, 54, 34, 66, "Проявочная", "Darkroom", ROOM)
+        self.catalogue("darkroom", "darkroom", "c")
+        # The old short cut (bolted from the corridor of zone C onto stairwell A) is a plain door into the darkroom.
+        del m.objects["door_shortcut_a"]
+        self.relock(30, u + 1, 53, "none")
+        # The X-ray room: the table under the tube, the control booth behind a screen of lead glass (a partition), the
+        # lead aprons on their hooks (lockers), cassettes on the shelves.
+        self.furnish("xray",
+                     north="26:L 27:L 32:H 33:H 34:L",
+                     south="26:I 28:K 29:K 30:D 31:D 33:I 34:n",
+                     west="57:H 60:H 63:S",
+                     east="57:I 59:M 62:I",
+                     inside=((29, 58, "Q"), (30, 58, "Q"), (28, 61, "WWWW"), (30, 60, "U"), (32, 57, "f")),
+                     points=((30, 56), (27, 59), (33, 60), (30, 64)),
+                     lamps=[(30, 58)])
+        # The fuse slot of the equipment of the X-ray room: an extra place for a fuse, in admission.
+        self.furnish("darkroom",
+                     north="26:K 28:K 32:K 34:L",
+                     south="26:H 28:H 31:I 33:H 34:n",
+                     west="57:K 61:K",
+                     east="58:H 62:S",
+                     inside=((29, 59, "KKKK"), (29, 62, "~"), (32, 63, "x")),
+                     points=((30, 56), (27, 60), (33, 61), (30, 64)),
+                     lamps=[])
+        # The red safelight of the darkroom, always on and barely there.
+        m.set(30, u + H, 60, lamp_state("alarm", "faint", True))
+
+        # The gallery of the hall becomes its mezzanine, zone A: the grand stair climbs to it along the north wall of the
+        # hall. The arch from the corridor of zone C is walled up; a bolted door there is the short cut back (picked from
+        # the corridor's side).
+        self.wipe_gallery()
+        for z in range(31, 36):
+            self.wall_cell(u, 25, z, PAINT_C)
+        m.set(25, u, 33, CORRIDOR)
+        self.door(u, 25, 33, "east", "bolted", name="door_shortcut_a")
+        self.grand_stair()
+        # The north patrol of zone A goes into the hall by the door west of the stair.
+        self.m.routes["a_north"] = [[x, g + 1, z] for x, z in ((40, 33), (40, 27), (40, 21), (40, 15), (22, 15), (15, 11), (15, 7), (15, 15),
+                                                              (7, 15), (7, 20), (14, 24), (15, 33), (14, 24), (7, 20), (7, 15), (30, 15),
+                                                              (30, 21), (30, 27), (30, 33))]
+
+    def wipe_gallery(self) -> None:
+        """The gallery of the block over the hall (zone C) goes; its floor and the railing are made anew below."""
+        m = self.m
+        u = G2
+        name = "gallery"
+        del m.zones[f"room_{name}"]
+        del m.rooms[name]
+        self.names.pop(name, None)
+        for x in range(21, 25):
+            for z in range(18, 53):
+                for y in range(u + 1, u + H + 1):
+                    m.set(x, y, z, AIR)
+        for x in range(21, 25):
+            for z in range(49, 53):
+                self.wall_cell(u, x, z, PAINT_A)
+        for name in [name for name, entry in m.objects.items() if 19 <= entry["pos"][0] <= 24 and entry["pos"][1] > u and 18 <= entry["pos"][2] <= 52]:
+            del m.objects[name]
+        m.powered = {pos for pos in m.powered if not (19 <= pos[0] <= 24 and pos[1] > u and 18 <= pos[2] <= 52)}
+        m.search_points = [p for p in m.search_points if not (19 <= p[0] <= 24 and p[1] > u and 18 <= p[2] <= 52)]
+        m.tripwires = [line for line in m.tripwires if not any(19 <= c[0] <= 24 and c[1] > u and 18 <= c[2] <= 52 for c in line)]
+
+    def grand_stair(self) -> None:
+        """
+        «Парадная лестница»: ten half steps three blocks wide along the north wall of the hall (x 9..18, z 18..20), up to a
+        landing (x 19..21) and the mezzanine along the east side of the hall (x 22..24). A balustrade of bars keeps
+        everybody on the steps once they are higher than a step and a half.
+        """
+        m = self.m
+        g, u = G1, G2
+        # What stood in the north strip of the hall goes (the benches, the lockers at the wall, a lamp).
+        self.clear(6, g + 1, 18, 24, u + H, 21)
+        # The door from the north corridor came out where the stair climbs: it moves west of the stair.
+        self.wall_cell(g, 15, 17, PAINT_A)
+        self.door(g, 7, 17, "south")
+        for k in range(10):
+            x = 9 + k
+            top = 0.5 * (k + 1)
+            whole = int(top)
+            for z in range(18, 21):
+                if whole >= 1:
+                    m.fill(x, g + 1, z, x, g + whole, z, STEP)
+                if top > whole:
+                    m.set(x, g + whole + 1, z, STEP_SLAB)
+        # The landing and the mezzanine: the floor of the upper level over the east side of the hall.
+        m.fill(19, u, 18, 21, u, 20, SLAB)
+        m.fill(19, u, 18, 21, u, 20, CORRIDOR)
+        m.fill(22, u, 18, 24, u, 48, CORRIDOR)
+        # The balustrade of the stair, and the railing of the landing and of the mezzanine.
+        for x in range(12, 19):
+            m.fill(x, g + 1, 21, x, u + 2, 21, BARS_X)
+        self.bars(u, 19, 21, 21, 21)
+        self.bars(u, 21, 22, 21, 48)
+        self.room_box("mezzanine", u, 19, 18, 24, 48, "Антресоль приёмного покоя", "Mezzanine of the reception hall")
+        self.catalogue("mezzanine", "mezzanine", "a")
+        self.catalogue("reception", "reception", "a")
+        self.furnish("mezzanine",
+                     east="22:b 24:b 26:L 30:C 38:b 40:b 44:L 46:N",
+                     inside=((23, 34, "f"),),
+                     points=((20, 19), (23, 24), (23, 33), (23, 44)),
+                     lamps=[(23, 28), (23, 40)])
+        # Under the landing: a nook to crouch in, dark.
+        self.niches += 1
+        m.zone(f"niche_{self.niches}", 20, g + 1, 18, 20, g + 2, 18)
+        m.fill(19, g + 1, 18, 19, g + 2, 18, BARREL)
+        m.fill(21, g + 1, 18, 21, g + 2, 18, BARREL)
+        m.fill(20, g + 3, 18, 20, g + 4, 18, WALL_HIGH)
+        # The hall again where the stair took its north side: the benches of those who wait, facing the counters.
+        for x in (6, 7, 8):
+            self.points(g, (x, 19))
+        self.points(g, (22, 20), (15, 23))
+
+    def clear(self, x1: int, y1: int, z1: int, x2: int, y2: int, z2: int) -> None:
+        """Empties a box of air: its blocks, lamps, points, slots and tripwires go (the rooms and their walls stay)."""
+        m = self.m
+
+        def inside(x: int, y: int, z: int) -> bool:
+            return x1 <= x <= x2 and y1 <= y <= y2 and z1 <= z <= z2
+
+        m.fill(x1, y1, z1, x2, y2, z2, AIR)
+        for name in [name for name, entry in m.objects.items() if inside(*entry["pos"])]:
+            del m.objects[name]
+        m.powered = {pos for pos in m.powered if not inside(*pos)}
+        m.search_points = [point for point in m.search_points if not inside(*point)]
+        for group in list(m.slots):
+            m.slots[group] = [slot for slot in m.slots[group] if not inside(*slot)]
+        m.tripwires = [line for line in m.tripwires if not any(inside(*cell) for cell in line)]
+        self.keep_free = {cell for cell in self.keep_free if not inside(cell[0], cell[1] + 1, cell[2])}
+
+    def room_box(self, name: str, base: int, x1: int, z1: int, x2: int, z2: int, ru: str, en: str) -> None:
+        """A room of the plan whose cells are made by hand (a mezzanine, a gallery): only its zone and its name."""
+        self.m.zone(f"room_{name}", x1, base + 1, z1, x2, base + H, z2)
+        self.m.rooms[name] = (base, x1, z1, x2, z2)
+        self.names[name] = (ru, en)
+
+    # --- Zone B: the wards round the courtyard ---------------------------------------------------------------------------
+
+    def rebuild_wards(self) -> None:
+        m = self.m
+        g = G1
+        self.wipe(g, 46, 0, 91, 67, PAINT_B)
+
+        # The service passage behind the wards: one block wide, doors across it, two niches off it.
+        self.room("service_passage", g, 46, 2, 90, 2, "Служебный ход", "Service passage", "zone:floor_concrete")
+        self.catalogue("service_passage", "service_passage", "b")
+        for x in (63, 83):
+            self.through_door(g, x, 2, "east", PAINT_B)
+        for x in (52, 74):
+            m.fill(x, g + 1, 1, x, g + 2, 1, AIR)
+            self.niches += 1
+            m.zone(f"niche_{self.niches}", x, g + 1, 1, x, g + 2, 1)
+
+        # The row of wards: the doctors' room, three wards of eight beds (the middle one is the ward of the round), the
+        # padded room and the isolation ward.
+        self.room("doctors", g, 46, 4, 52, 16, "Ординаторская", "Doctors' room", WOOD)
+        self.room("ward_1", g, 54, 4, 62, 16, "Палата № 1", "Ward 1", WOOD)
+        self.room("ward", g, 64, 4, 72, 16, "Палата № 2", "Ward 2", WOOD)
+        self.room("ward_3", g, 74, 4, 82, 16, "Палата № 3", "Ward 3", WOOD)
+        self.room("padded", g, 84, 4, 90, 9, "Палата с мягкими стенами", "Padded room", ROOM)
+        self.room("isolation", g, 84, 11, 90, 16, "Изолятор", "Isolation ward", TILE)
+        self.catalogue("doctors", "doctors", "b")
+        for name in ("ward_1", "ward", "ward_3"):
+            self.catalogue(name, "ward", "b")
+        self.catalogue("padded", "padded_room", "b")
+        self.catalogue("isolation", "isolation", "b")
+
+        # The colonnade round the courtyard: the ward gallery (north), the west and east arcades, the south arcade; the
+        # winter garden two floors high at the gate; the courtyard open to the sky.
+        self.room("ward_gallery", g, 46, 18, 90, 21, "Палатная галерея", "Ward gallery", CORRIDOR)
+        self.room("arcade_west", g, 54, 22, 57, 40, "Западная галерея двора", "West cloister", CORRIDOR)
+        self.room("arcade_east", g, 81, 22, 84, 40, "Восточная галерея двора", "East cloister", CORRIDOR)
+        self.room("arcade_south", g, 46, 41, 90, 44, "Южная галерея двора", "South cloister", CORRIDOR)
+        self.catalogue("ward_gallery", "ward_corridor", "b")
+        for name in ("arcade_west", "arcade_east", "arcade_south"):
+            self.catalogue(name, "cloister", "b")
+        self.room("winter_garden", g, *ATRIUM[:2], *ATRIUM[2:], "Зимний сад", "Winter garden", "zone:floor_tile")
+        m.zones["room_winter_garden"][4] = G2 + H
+        self.catalogue("winter_garden", "atrium", "b")
+        self.room("courtyard", g, *COURTYARD[:2], *COURTYARD[2:], "Внутренний двор", "Courtyard", "zone:floor_concrete")
+        m.zones["room_courtyard"][4] = G2 + H
+        self.catalogue("courtyard", "courtyard", "b")
+        # The columns of the colonnade, every four blocks along the courtyard and the garden.
+        for x in range(58, 81, 4):
+            self.column(x, 21, g, g, PAINT_B)
+            self.column(x, 41, g, g, PAINT_B)
+        for z in range(25, 40, 4):
+            self.column(57, z, g, g, PAINT_B)
+            self.column(81, z, g, g, PAINT_B)
+        for z in GARDEN_COLUMNS:
+            self.column(53, z, g, g, PAINT_B)
+        # Fire doors across the ward gallery and the south cloister: what one sees along them ends at a door.
+        for x in (63, 73):
+            for z in range(18, 21):
+                self.wall_cell(g, x, z, PAINT_B)
+            self.door(g, x, 19, "east", hinge="left")
+        for x in (63, 73):
+            for z in range(42, 45):
+                self.wall_cell(g, x, z, PAINT_B)
+            self.door(g, x, 43, "east", hinge="left")
+
+        # The doors of the row of wards: one onto the service passage, one onto the ward gallery.
+        for x in (49, 58, 68, 78):
+            self.door(g, x, 3, "north")
+            self.door(g, x, 17, "south")
+        self.door(g, 87, 3, "north")
+        self.door(g, 87, 17, "south", "boarded", name="door_isolation")
+
+        # East of the courtyard: the treatment room and the nurses' room, between the east cloister and the corridor.
+        self.room("procedure", g, 86, 23, 90, 28, "Процедурная", "Treatment room", TILE)
+        self.room("nurses", g, 86, 30, 90, 39, "Сестринская", "Nurses' room", WOOD)
+        self.catalogue("procedure", "procedure", "b")
+        self.catalogue("nurses", "nurses", "b")
+        for z, facing in ((25, "east"), (35, "east")):
+            self.door(g, 85, z, facing)
+            self.door(g, 91, z, facing)
+
+        # South: the food block, the showers, the laundry, the day room (a quiet room), the pantry.
+        self.room("canteen", g, 46, 46, 61, 56, "Столовая", "Canteen", ROOM)
+        self.room("kitchen", g, 63, 46, 75, 56, "Пищеблок", "Kitchen", TILE)
+        self.room("showers_b", g, 77, 46, 90, 56, "Душевые стационара", "Ward showers", TILE)
+        self.room("lounge", g, 46, 58, 56, 66, "Комната отдыха", "Day room", WOOD)
+        self.room("pantry", g, 58, 58, 66, 66, "Кладовая пищеблока", "Pantry", "zone:floor_concrete")
+        self.room("laundry", g, 68, 58, 90, 66, "Прачечная", "Laundry", TILE)
+        self.catalogue("canteen", "canteen", "b")
+        self.catalogue("kitchen", "food_block", "b")
+        self.catalogue("showers_b", "showers", "b")
+        self.catalogue("lounge", "quiet_room", "b")
+        self.catalogue("pantry", "store", "b")
+        self.catalogue("laundry", "laundry", "b")
+        for x, z, facing in ((53, 45, "south"), (69, 45, "south"), (83, 45, "south"), (62, 51, "east"), (52, 57, "south"),
+                             (63, 57, "south"), (57, 62, "east"), (67, 62, "east"), (83, 57, "south"), (91, 51, "east"), (91, 60, "east")):
+            self.door(g, x, z, facing)
+        # The ends of the ward gallery and the south cloister open onto the east corridor of the block.
+        self.door(g, 91, 19, "east")
+        self.door(g, 91, 43, "east")
+        # The east corridor: its west side lost the rooms of v0.2.0; a passage of the service door to the supply room.
+        self.clear(92, g + 1, 2, 92, g + 2, 2)
+        self.door(g, 91, 2, "east")
+
+        self.duct("duct_b_south", g, 50, 67, 74, 67, [(50, 67), (60, 67), (74, 67)])
+        self.furnish_wards()
+
+    def furnish_wards(self) -> None:
+        m = self.m
+        g = G1
+        beds = "6:B 7:N 8:B 11:B 12:N 13:B"
+        for name, x1 in (("ward_1", 54), ("ward", 64), ("ward_3", 74)):
+            x2 = x1 + 8
+            self.furnish(name,
+                         north=f"{x1}:L {x1 + 2}:U {x2 - 2}:U {x2}:M",
+                         south=f"{x1}:L {x1 + 2}:S {x2 - 2}:i {x2}:L",
+                         west=beds,
+                         east=beds,
+                         inside=((x1 + 2, 6, "i"), (x2 - 2, 13, "i"), (x1 + 4, 10, "T")),
+                         points=((x1 + 4, 6), (x1 + 4, 14), (x1 + 2, 10), (x1 + 6, 8)),
+                         lamps=[(x1 + 4, 7), (x1 + 4, 13)])
+        # One keycard slot in each ward: the card fell from somebody's pocket by a bed.
+        for x1 in (54, 64, 74):
+            m.set(x1 + 6, g + 1, 10, "zone:desk")
+            m.slot("keycard", x1 + 6, g + 2, 10)
+        self.furnish("doctors",
+                     north="46:H 48:H 50:L 52:L",
+                     south="46:L 48:N 51:D 52:D",
+                     west="6:D 8:D 11:B 13:N",
+                     east="6:k 9:I 13:L",
+                     inside=((48, 10, "22"), (48, 11, "TT")),
+                     points=((49, 6), (49, 14), (50, 10)),
+                     lamps=[(49, 9)])
+        self.furnish("padded",
+                     south="84:C",
+                     east="5:B 8:N",
+                     points=((87, 6),),
+                     lamps=[])
+        self.furnish("isolation",
+                     north="84:B 86:N 88:X 89:I 90:n",
+                     south="84:U 90:C",
+                     west="13:B",
+                     east="13:M",
+                     inside=((87, 13, "x"), (86, 14, "~")),
+                     points=((87, 12), (89, 13)),
+                     lamps=[])
+        self.furnish("service_passage", points=((47, 2), (57, 2), (68, 2), (78, 2), (89, 2)), lamps=[])
+        self.furnish("ward_gallery",
+                     north="47:b 51:L 56:b 61:C 66:b 71:L 76:b 81:C 85:b 90:L",
+                     inside=((60, 20, "g", "south"), (79, 20, "g", "south")),
+                     points=((48, 19), (58, 19), (68, 19), (78, 19), (88, 19), (55, 21), (86, 20)),
+                     lamps=[(50, 19), (60, 19), (70, 19), (80, 19), (88, 19)])
+        self.furnish("arcade_west",
+                     west="27:b 33:b",
+                     points=((55, 24), (55, 31), (55, 38)),
+                     lamps=[(55, 27), (55, 35)])
+        self.furnish("arcade_east",
+                     east="24:L 30:b 37:C",
+                     points=((83, 24), (83, 31), (83, 38)),
+                     lamps=[(83, 27), (83, 35)])
+        self.furnish("arcade_south",
+                     south="48:b 55:L 60:b 66:C 71:b 78:L 86:b",
+                     inside=((59, 42, "g", "north"), (80, 42, "g", "north")),
+                     points=((48, 43), (58, 43), (68, 43), (78, 43), (88, 43), (56, 41)),
+                     lamps=[(50, 43), (60, 43), (70, 43), (80, 43), (88, 43)])
+        # The winter garden: tubs of dead palms and ficus in rows, benches between them, the dry fountain in the middle.
+        self.furnish("winter_garden",
+                     north="",
+                     west="23:Y 26:p 29:b 31:b 36:b 38:p",
+                     inside=((48, 24, "pbp"), (48, 28, "Y.Y"), (49, 31, "c"), (48, 36, "Y.p"), (48, 39, "pbp"), (51, 24, "Y"), (51, 39, "Y")),
+                     points=((47, 33), (50, 26), (50, 37), (52, 31)),
+                     lamps=[])
+        for z in (26, 37):
+            self.lamp(50, G1, z, y=G2 + H)
+        # The courtyard under snow: the snow everywhere, deeper by the walls; the dead tree of the courtyard in its bed of
+        # tubs, benches round it, a lamp post that does not light.
+        for x in range(COURTYARD[0], COURTYARD[2] + 1):
+            for z in range(COURTYARD[1], COURTYARD[3] + 1):
+                if m.get(x, g + 1, z) == AIR:
+                    m.set(x, g + 1, z, SNOW)
+        for x in range(68, 71):
+            for z in range(30, 33):
+                m.set(x, g + 1, z, BARREL)
+        m.set(69, g + 2, 31, BARREL)
+        m.set(69, g + 3, 31, DEAD_PLANT)
+        for x, z in ((68, 30), (70, 30), (68, 32), (70, 32)):
+            m.set(x, g + 2, z, DEAD_PLANT)
+        for x, z in ((63, 27), (75, 27), (63, 35), (75, 35)):
+            m.set(x, g + 1, z, "zone:bench")
+        m.fill(62, g + 1, 38, 62, g + 3, 38, "zone:post")
+        self.points(g, (60, 24), (78, 24), (60, 38), (78, 38), (66, 31), (72, 31))
+        self.furnish("procedure",
+                     north="86:M 88:I 90:K",
+                     south="86:L 88:S 90:N",
+                     east="24:K 26:K",
+                     inside=((88, 25, "Q"),),
+                     points=((87, 23), (88, 27)),
+                     lamps=[(88, 25)])
+        self.furnish("nurses",
+                     north="86:M 87:N 90:H",
+                     south="86:L 88:S 90:L",
+                     west="32:D 37:B",
+                     east="31:k 33:D 37:H",
+                     inside=((88, 34, "TT"),),
+                     points=((88, 31), (88, 38)),
+                     lamps=[(88, 35)])
+        m.object("duty_log", 89, g + 1, 36, LECTERN.format(facing="west"), "trial.polnoch.white_hospital.object.duty_log")
+        self.furnish("canteen",
+                     north="47:L 50:C 58:S 61:L",
+                     south="46:K 48:K 50:K 55:N 58:K 60:K",
+                     west="48:b 50:b 53:b",
+                     east="48:b 53:b",
+                     inside=((49, 49, "TT.TT"), (49, 50, "bb.bb"), (56, 49, "TT"), (56, 50, "bb"), (49, 53, "TT.TT"), (49, 54, "bb.bb"),
+                             (56, 53, "k"), (57, 54, "x")),
+                     points=((47, 47), (53, 51), (60, 47), (60, 55), (52, 55)),
+                     lamps=[(50, 51), (57, 51)])
+        self.furnish("kitchen",
+                     north="64:KKK 70:K 74:L",
+                     south="64:K 66:K 70:S 72:C 75:L",
+                     west="48:K 54:K",
+                     east="48:K 50:K 52:K 54:I",
+                     inside=((66, 50, "KKKKK"), (67, 51, "c"), (70, 51, "c"), (66, 53, "~"), (72, 49, "x")),
+                     points=((64, 47), (69, 49), (74, 52), (65, 55)),
+                     lamps=[(68, 48), (68, 54)])
+        self.furnish("showers_b",
+                     north="77:W 79:W 81:W 85:W 87:W 90:L",
+                     south="77:W 79:W 81:W 86:W 89:W 90:n",
+                     west="49:~ 53:W",
+                     inside=((80, 50, "~"), (85, 52, "~"), (88, 50, "x")),
+                     points=((79, 48), (84, 51), (89, 53)),
+                     lamps=[])
+        self.night_light(84, g + H, 51, sort=NIGHT)
+        self.furnish("lounge",
+                     north="46:L 50:H 56:L",
+                     south="46:B 48:N 51:b 52:b 55:C 56:L",
+                     west="60:b 62:b",
+                     east="60:H",
+                     inside=((49, 61, "2222"), (49, 62, "TTTT"), (49, 63, "2222"), (54, 60, "p")),
+                     points=((48, 59), (51, 64), (55, 62)),
+                     lamps=[(51, 62)])
+        self.furnish("pantry",
+                     north="58:HH 61:H 65:HH",
+                     south="58:CC 61:J 63:S 66:G",
+                     west="60:H 64:H",
+                     east="64:k",
+                     inside=((60, 61, "HH"), (64, 61, "J")),
+                     points=((59, 59), (62, 63), (65, 60)),
+                     lamps=[])
+        self.night_light(62, g + H, 62, sort=NIGHT)
+        # The laundry: sheets on lines in rows (screens), the machines by the walls, a sluice of water.
+        self.furnish("laundry",
+                     north="68:c 70:c 72:c 74:J 76:G 78:c 80:c 84:J 86:G 88:C 90:L",
+                     south="68:CC 72:S 76:J 80:G 84:C 87:S 89:J 90:n",
+                     west="61:J",
+                     east="62:L",
+                     inside=((71, 60, "U.U.U"), (77, 60, "U.U.U"), (83, 60, "U.U"), (71, 63, "U.U.U"), (77, 63, "U.U.U"), (83, 63, "U.U"),
+                             (76, 61, "~"), (82, 62, "~")),
+                     points=((69, 62), (75, 59), (81, 64), (87, 61)),
+                     lamps=[(74, 62), (85, 62)])
+
+    # --- Zone C: surgery round the voids --------------------------------------------------------------------------------
+
+    def rebuild_surgery(self) -> None:
+        m = self.m
+        u = G2
+        self.wipe(u, 46, 0, 91, 67, PAINT_C)
+        # The kept corridors of the west part of zone C end at the wall of the wiped part.
+        for name, box in (("corridor_c_main", (26, 31, 44, 35)), ("corridor_c_south", (26, 50, 44, 52))):
+            if f"room_{name}" in m.zones:
+                del m.zones[f"room_{name}"]
+                del m.rooms[name]
+            self.room_box(name, u, *box[:2], *box[2:], *self.old_name(name))
+        for z in range(50, 53):
+            self.wall_cell(u, 25, z, PAINT_C)
+
+        for z in list(range(31, 36)) + list(range(50, 53)):
+            self.wall_cell(u, 45, z, PAINT_C)
+
+        # The voids: the winter garden (two floors), the courtyard (the open sky above it).
+        x1, z1, x2, z2 = ATRIUM
+        m.fill(x1, u, z1, x2, u + H, z2, AIR)
+        x1, z1, x2, z2 = COURTYARD
+        m.fill(x1, u, z1, x2, ROOF, z2, AIR)
+        # The roof of the block over the courtyard is gone too: the slab of the top level there.
+
+        # The galleries over the colonnade, railings on the side of the voids.
+        self.room_box("gallery_north", u, 46, 18, 90, 21, "Северная галерея над двором", "North gallery over the courtyard")
+        self.room_box("gallery_west", u, 54, 22, 57, 40, "Галерея над зимним садом", "Gallery over the winter garden")
+        self.room_box("gallery_east", u, 81, 22, 84, 40, "Восточная галерея над двором", "East gallery over the courtyard")
+        self.room_box("gallery_south", u, 46, 41, 90, 44, "Южная галерея над двором", "South gallery over the courtyard")
+        for name in ("gallery_north", "gallery_west", "gallery_east", "gallery_south"):
+            self.catalogue(name, "glazed_gallery", "c")
+        for x1, z1, x2, z2 in ((46, 18, 90, 21), (54, 22, 57, 40), (81, 22, 84, 40), (46, 41, 90, 44)):
+            m.fill(x1, u, z1, x2, u, z2, CORRIDOR)
+            m.fill(x1, u + 1, z1, x2, u + H, z2, AIR)
+        self.bars(u, 46, 21, 53, 21)
+        self.bars(u, 58, 21, 80, 21)
+        self.bars(u, 46, 41, 53, 41)
+        self.bars(u, 58, 41, 80, 41)
+        self.bars(u, 54, 22, 54, 40)
+        self.bars(u, 57, 22, 57, 40)
+        self.bars(u, 81, 22, 81, 40)
+        # The bridge across the winter garden: from the main corridor of the west part to the west gallery.
+        self.room_box("garden_bridge", u, 46, 32, 53, 34, "Мост над зимним садом", "Bridge over the winter garden")
+        self.catalogue("garden_bridge", "bridge", "c")
+        m.fill(46, u, 32, 53, u, 34, CORRIDOR)
+        self.bars(u, 46, 31, 53, 31)
+        self.bars(u, 46, 35, 53, 35)
+        self.door(u, 45, 33, "east")
+        # The columns of the winter garden go on up to its roof.
+        for z in GARDEN_COLUMNS:
+            m.fill(53, u, z, 53, u + H, z, COLUMN)
+        # The bars of the west gallery leave the bridge through.
+        for z in range(32, 35):
+            for y in (u + 1, u + 2):
+                m.set(54, y, z, AIR)
+        # Fire doors across the north and south galleries.
+        for x in (63, 73):
+            for z in range(18, 21):
+                self.wall_cell(u, x, z, PAINT_C)
+            m.set(x, u, 19, CORRIDOR)
+            self.door(u, x, 19, "east")
+            for z in range(42, 45):
+                self.wall_cell(u, x, z, PAINT_C)
+            m.set(x, u, 43, CORRIDOR)
+            self.door(u, x, 43, "east")
+
+        # North: the operating suite — scrub room, two operating rooms with the sterilisation room between them, the
+        # recovery ward; each opens onto the gallery and onto its neighbours.
+        self.room("preop", u, 46, 1, 53, 16, "Предоперационная", "Scrub room", TILE)
+        self.room("operating_1", u, 55, 1, 64, 16, "Операционная № 1", "Operating room 1", TILE)
+        self.room("sterilization", u, 66, 4, 70, 16, "Стерилизационная", "Sterilisation room", TILE)
+        self.room("operating_2", u, 72, 1, 81, 16, "Операционная № 2", "Operating room 2", TILE)
+        self.room("recovery", u, 83, 1, 90, 16, "Послеоперационная палата", "Recovery ward", WOOD)
+        self.catalogue("preop", "preop", "c")
+        self.catalogue("operating_1", "operating", "c")
+        self.catalogue("operating_2", "operating", "c")
+        self.catalogue("sterilization", "sterilization", "c")
+        self.catalogue("recovery", "ward", "c")
+        for x in (50, 60, 68, 77, 86):
+            self.door(u, x, 17, "south")
+        for x, z in ((54, 8), (65, 10), (71, 10), (82, 8)):
+            self.door(u, x, z, "east")
+        # South: intensive care, the pharmacy store, the dressing room; behind them the staff room, the instrument room,
+        # the drug store and the dispatch room.
+        self.room("icu", u, 46, 46, 61, 56, "Реанимация", "Intensive care", TILE)
+        self.room("pharmacy", u, 63, 46, 75, 56, "Аптечный склад", "Pharmacy store", ROOM)
+        self.room("dressing", u, 77, 46, 90, 56, "Перевязочная", "Dressing room", TILE)
+        self.room("staff_room", u, 46, 58, 56, 66, "Комната персонала", "Staff room", WOOD)
+        self.room("laboratory", u, 58, 58, 66, 66, "Инструментальная", "Instrument room", TILE)
+        self.room("drug_store", u, 68, 58, 78, 66, "Склад препаратов", "Drug store", ROOM)
+        self.room("dispatch", u, 80, 58, 90, 66, "Диспетчерская", "Dispatch room", WOOD)
+        self.catalogue("icu", "icu", "c")
+        self.catalogue("pharmacy", "pharmacy_store", "c")
+        self.catalogue("dressing", "dressing", "c")
+        self.catalogue("staff_room", "staff_room", "c")
+        self.catalogue("laboratory", "instrument_room", "c")
+        self.catalogue("drug_store", "store", "c")
+        self.catalogue("dispatch", "dispatch", "c")
+        for x, z, facing in ((53, 45, "south"), (69, 45, "south"), (83, 45, "south"), (51, 57, "south"), (64, 57, "south"), (85, 57, "south"),
+                             (67, 62, "east"), (79, 62, "east"), (45, 51, "east"), (91, 60, "east"), (62, 50, "east"), (76, 50, "east")):
+            self.door(u, x, z, facing)
+        # East of the courtyard: the surgery nurses and the linen of the suite, between the east gallery and the corridor.
+        self.room("nurses_upper", u, 86, 23, 90, 30, "Сестринская оперблока", "Surgery nurses' room", WOOD)
+        self.room("linen_c", u, 86, 32, 90, 39, "Бельевая оперблока", "Surgery linen room", ROOM)
+        self.catalogue("nurses_upper", "nurses", "c")
+        self.catalogue("linen_c", "store", "c")
+        for z in (26, 36):
+            self.door(u, 85, z, "east")
+        # (the corridor of the east column has a fire door at z 26)
+        for z in (24, 36):
+            self.door(u, 91, z, "east")
+        # The galleries open onto the corridor of the east column, the archive and the old south corridor.
+        self.door(u, 91, 19, "east")
+        self.door(u, 91, 43, "east")
+        self.door(u, 45, 19, "east")
+
+        m.forbidden["duct_c"] = [45, u + 1, 6, 45, u + 1, 6]
+        self.duct("duct_c_south", u, 52, 67, 70, 67, [(52, 67), (61, 67), (70, 67)])
+        self.furnish_surgery()
+
+    def old_name(self, room: str) -> tuple[str, str]:
+        return {"corridor_c_main": ("Главный коридор оперблока", "Surgery, main corridor"),
+                "corridor_c_south": ("Южный коридор оперблока", "Surgery, south corridor")}[room]
+
+    def furnish_surgery(self) -> None:
+        m = self.m
+        u = G2
+        self.furnish("gallery_north",
+                     north="47:b 52:L 57:b 62:C 66:b 71:L 76:b 80:C 84:b 89:L",
+                     points=((48, 19), (58, 19), (68, 19), (78, 19), (88, 19)),
+                     lamps=[(50, 19), (60, 19), (70, 19), (80, 19), (88, 19)])
+        self.furnish("gallery_west", points=((55, 25), (55, 38)), lamps=[(56, 28), (56, 37)])
+        self.furnish("gallery_east", east="24:L 31:b 38:C", points=((83, 25), (83, 37)), lamps=[(83, 28), (83, 36)])
+        self.furnish("gallery_south",
+                     south="47:L 52:b 58:C 62:b 66:L 71:b 77:C 81:b 88:L",
+                     points=((48, 43), (58, 43), (68, 43), (78, 43), (88, 43)),
+                     lamps=[(50, 43), (60, 43), (70, 43), (80, 43), (88, 43)])
+        self.furnish("garden_bridge", points=((49, 33),), lamps=[])
+        self.furnish("preop",
+                     north="46:K 48:K 50:K 52:M",
+                     south="46:L 48:b 52:L",
+                     west="4:b 7:b 12:L",
+                     east="3:K 13:S",
+                     inside=((49, 6, "~"), (48, 10, "bbbb"), (50, 13, "x")),
+                     points=((47, 3), (50, 8), (52, 14)),
+                     lamps=[(50, 5), (50, 12)])
+        for name, x1 in (("operating_1", 55), ("operating_2", 72)):
+            x2 = x1 + 9
+            self.furnish(name,
+                         north=f"{x1}:M {x1 + 2}:K {x2 - 2}:K {x2}:I",
+                         south=f"{x1}:L {x1 + 2}:K {x2 - 1}:I {x2}:n",
+                         west="4:K 12:I",
+                         east="4:K 13:K",
+                         inside=((x1 + 4, 8, "QQ"), (x1 + 2, 11, "i"), (x2 - 2, 6, "i"), (x1 + 5, 12, "x")),
+                         points=((x1 + 2, 4), (x2 - 2, 13), (x1 + 6, 10)),
+                         lamps=[(x1 + 4, 7), (x1 + 5, 7)], bright=True)
+        self.furnish("sterilization",
+                     north="66:K 68:I 70:K",
+                     south="66:C 70:L",
+                     west="8:K 12:I",
+                     east="7:I 13:K",
+                     inside=((68, 9, "c"), (68, 13, "~")),
+                     points=((68, 6), (68, 15)),
+                     lamps=[(68, 11)])
+        bays = "3:B 4:N 7:B 9:B 10:N 13:B"
+        self.furnish("recovery",
+                     north="84:L 86:M 89:L",
+                     south="83:L 85:S 89:N",
+                     west=bays,
+                     east="5:B 6:N 10:B 11:N 14:B",
+                     inside=((86, 5, "U"), (86, 10, "U"), (87, 13, "i")),
+                     points=((86, 3), (86, 8), (86, 15)),
+                     lamps=[(86, 7), (86, 13)])
+        # The sample case lies on a counter of an operating room, the sterilisation room or the scrub room.
+        for x, z in ((57, 1), (74, 1), (66, 4), (48, 1)):
+            m.slot("samples", x, u + 2, z)
+        icu_beds = "48:B 49:N 53:B 54:N"
+        self.furnish("icu",
+                     north="46:L 48:M 52:K 56:K 59:M 61:L",
+                     south="46:L 48:S 52:N 56:C 61:L",
+                     west=icu_beds,
+                     east=icu_beds,
+                     inside=((49, 49, "U"), (58, 49, "U"), (49, 53, "U"), (58, 53, "U"), (52, 51, "DDDD"), (52, 52, "D"), (55, 52, "D"),
+                             (50, 50, "i"), (57, 54, "i")),
+                     points=((47, 47), (60, 47), (53, 49), (53, 54), (47, 55), (60, 55)),
+                     lamps=[(50, 51), (57, 51)])
+        # The pharmacy store: a maze of shelves with narrow aisles, a counter by the door.
+        shelves = tuple(entry for z in (48, 51, 54) for entry in ((64, z, "HHHH"), (70, z, "HHHH")))
+        self.furnish("pharmacy",
+                     north="63:K 65:K 75:L",
+                     south="63:S 69:X 75:L",
+                     west="49:M 52:M",
+                     east="49:H 52:H 54:M",
+                     inside=shelves,
+                     points=((63, 47), (69, 50), (74, 53), (66, 56)),
+                     lamps=[(69, 47), (69, 55)])
+        self.furnish("dressing",
+                     north="77:M 79:K 81:K 87:K 90:M",
+                     south="77:L 79:U 82:B 86:U 90:N",
+                     west="49:B 53:K",
+                     east="49:B 54:L",
+                     inside=((82, 50, "Q"), (86, 50, "Q"), (84, 53, "~")),
+                     points=((80, 48), (88, 51), (84, 55)),
+                     lamps=[(84, 51)])
+        self.furnish("staff_room",
+                     north="46:LL 52:N 54:LL",
+                     south="46:B 48:N 50:S 54:C 56:L",
+                     west="60:b 62:b",
+                     east="60:b 64:H",
+                     inside=((48, 61, "TTT"), (48, 62, "bbb"), (53, 63, "11"), (53, 64, "11")),
+                     points=((47, 59), (51, 63), (55, 61)),
+                     lamps=[(51, 62)])
+        self.furnish("laboratory",
+                     north="58:K 60:K 62:K 66:L",
+                     south="58:I 60:K 62:K 64:S 66:L",
+                     west="61:I",
+                     east="60:I 64:K",
+                     inside=((60, 62, "KKKK"), (62, 63, "c")),
+                     points=((59, 59), (64, 61), (60, 65)),
+                     lamps=[(62, 61)])
+        self.furnish("drug_store",
+                     north="68:HH 71:HH 74:HH 77:X 78:H",
+                     south="68:CC 71:HH 74:HH 77:H 78:n",
+                     west="61:H",
+                     east="61:H 64:S",
+                     inside=((70, 60, "HHH"), (74, 60, "HH"), (70, 63, "JGJ"), (74, 63, "HH")),
+                     points=((69, 59), (73, 62), (77, 65)),
+                     lamps=[])
+        self.night_light(73, u + H, 62, sort=NIGHT)
+        self.furnish("dispatch",
+                     north="80:DD 83:D 87:D 89:DD",
+                     south="80:L 82:I 84:I 89:I 90:n",
+                     west="61:D 63:D",
+                     east="59:D 63:S",
+                     inside=((84, 61, "TTT"), (85, 63, "N", "north")),
+                     points=((82, 59), (87, 61), (85, 65)),
+                     lamps=[(85, 62)])
+        self.furnish("nurses_upper",
+                     north="86:M 88:N 90:L",
+                     south="86:D 88:D 90:L",
+                     east="27:H",
+                     inside=((88, 25, "TT"),),
+                     points=((87, 23), (88, 28)),
+                     lamps=[(88, 26)])
+        self.furnish("linen_c",
+                     north="86:HH 89:HH",
+                     south="86:CC 88:S 89:H 90:n",
+                     east="34:H",
+                     inside=((88, 35, "UU"),),
+                     points=((87, 33), (88, 38)),
+                     lamps=[])
+        self.night_light(88, u + H, 36, sort=NIGHT)
+
+    # --- The objects of the scenario in the block ----------------------------------------------------------------------
+
+    def scenario_objects(self) -> None:
+        m = self.m
+        g, u = G1, G2
+        # The switchboard: three fuse boxes on the cabinets of the east wall (the switch of v0.2.0 is gone), each the
+        # power of one floor; the breaker of the ground floor beside them.
+        del m.objects["fuse_box"]
+        del m.objects["switch"]
+        for index, z in enumerate((23, 24, 25), start=1):
+            m.set(44, g + 1, z, map_white_block.CABINET)
+            m.object(f"fuse_box_{index}", 44, g + 2, z, "zone:signal_lamp", f"trial.polnoch.white_hospital.object.fuse_box_{index}")
+        self.breaker("breaker_ground", 44, g + 2, 27, "west")
+        # The breaker of the upper floor: on the west wall of the closet by stairwell B.
+        self.breaker("breaker_upper", 96, u + 2, 22, "east")
+
+        # The head's office is shut: its door opens when the code is pressed on the lock beside it (four buttons and the
+        # colour plates above them, on the corridor's side); the code is in the duty log of the nurses' room.
+        self.relock(40, u + 1, 36, "sealed", "door_office")
+        colours = (("red", "polnoch:code_plate[color=red]"), ("green", "polnoch:code_plate[color=green]"), ("blue", "polnoch:code_plate[color=blue]"),
+                   ("yellow", "polnoch:code_plate[color=yellow]"))
+        for (colour, plate), x in zip(colours, (37, 38, 42, 43)):
+            m.set(x, u + 3, 36, plate)
+            m.object(f"office_button_{colour}", x, u + 2, 35, "minecraft:stone_button[face=wall,facing=north,powered=false]",
+                     f"trial.polnoch.color.{colour}")
+        for x in (39, 41):
+            m.slot("office_record", x, u + 2, 42)
+        self.catalogue("head_office", "chief_office", "c")
+        self.catalogue("archive", "archive", "c")
+        self.catalogue("surgeons", "doctors", "c")
+        # Notes by the people who worked here (the scenario has them read nothing; they tell the story).
+        m.object("note_1", 42, g + 1, 40, LECTERN.format(facing="west"), "trial.polnoch.white_hospital.object.note")
+        m.object("note_2", 32, u + 1, 45, LECTERN.format(facing="north"), "trial.polnoch.white_hospital.object.note")
+
+        # Gurneys along the wide corridors, IV stands by the beds (the wards have theirs).
+        for x, y, z, facing in ((94, g + 1, 23, "west"), (94, u + 1, 44, "west"), (90, g + 1, 42, "north")):
+            self.place(x, y, z, GURNEY.format(facing=facing))
+
     # --- The wing and the basement --------------------------------------------------------------------------------------
 
     def wing_shell(self) -> None:
@@ -227,11 +1032,11 @@ class WhiteHospital(WhiteBlock):
         m.fill(WING_X1, ROOF, 0, WING_X2, ROOF, WING_Z2, SLAB)
 
     def tunnel_shell(self) -> None:
-        """The freight tunnel under the block: walls round it, the floor slab of the block is its ceiling."""
+        """The freight tunnel under the block and the boiler room on it: walls round them, the block's floor is their ceiling."""
         m = self.m
-        m.fill(64, B0, 42, WING_X1 - 1, B0, 46, SLAB)
-        m.fill(64, B0 + 1, 42, WING_X1 - 1, B0 + 1, 46, WING_BAND[B0])
-        m.fill(64, B0 + 2, 42, WING_X1 - 1, B0 + H, 46, WALL_HIGH)
+        m.fill(64, B0, 36, WING_X1 - 1, B0, 52, SLAB)
+        m.fill(64, B0 + 1, 36, WING_X1 - 1, B0 + 1, 52, WING_BAND[B0])
+        m.fill(64, B0 + 2, 36, WING_X1 - 1, B0 + H, 52, WALL_HIGH)
 
     def level_name(self, base: int) -> tuple[str, str]:
         return LEVEL_NAMES[base]
@@ -294,8 +1099,6 @@ class WhiteHospital(WhiteBlock):
         x, z = at(8, 0)
         self.niches += 1
         m.zone(f"niche_{self.niches}", x, low + 1, z, x, low + 2, z)
-        # The night lights of both levels: over the strip, and (stage 23: dim, not faint) over the lobby at the foot of the
-        # flights, so a stairwell reads as one from its landing while the flights go up into the dark.
         for base in (low, high):
             x, z = at(1, 6)
             self.night_light(x, base + H, z)
@@ -313,6 +1116,7 @@ class WhiteHospital(WhiteBlock):
         for base, name, door in ((G3, "lift_top", "lift_top_door"), (B0, "lift_bottom", "lift_bottom_door")):
             ru, en = ("Кабина лифта, 3 этаж", "Lift cabin, third floor") if base == G3 else ("Кабина лифта, морг", "Lift cabin, morgue")
             self.room(name, base, 122, 18, 124, 20, ru, en, "zone:floor_metal")
+            self.catalogue(name, "lift", "d" if base == G3 else "e")
             m.zone(name, 122, base + 1, 18, 124, base + H, 20)
             self.door(base, 121, 19, "east", "sealed", "left", door)
             self.night_light(123, base + H, 19, sort="weathered_")
@@ -326,16 +1130,24 @@ class WhiteHospital(WhiteBlock):
         self.corridor("wing_passage_lower", G1, 106, 43, 117, 45, "Переход в морг", "Passage to the morgue")
         self.corridor("wing_corridor_lower", G1, 118, 33, 120, 46, "Служебный коридор флигеля", "Service corridor of the wing")
         self.door(G1, 105, 44, "east", "sealed", "left", "door_wing_lower")
-        self.stairwell_between("stairs_morgue", 122, 33, B0, G1, "Лестница в морг", "Morgue stairs")
+        self.stairwell_between("stairs_morgue", 122, 33, B0, G1, "Пожарная лестница в морг", "Fire stairs to the morgue")
         self.door(G1, 121, 39, "east")
+        self.catalogue("wing_passage_lower", "corridor", "e")
+        self.catalogue("wing_corridor_lower", "service_passage", "e")
+        self.catalogue("stairs_morgue_lower", "fire_stairs", "e")
+        self.catalogue("stairs_morgue_upper", "fire_stairs", "e")
         self.furnish("wing_passage_lower", north="108:b 112:g", south="110:C 115:b", points=((108, 44), (115, 44)), lamps=[(111, 44)])
         self.furnish("wing_corridor_lower", west="35:b", east="42:i", points=((119, 35), (119, 45)), lamps=[(119, 38)])
         # Upper floor: from the security room of zone C (the door the script opens for the samples) to the lab stairs.
         self.corridor("wing_passage_upper", G2, 106, 8, 117, 10, "Переход в лабораторию", "Passage to the laboratory")
         self.corridor("wing_corridor_upper", G2, 118, 1, 120, 15, "Коридор флигеля, 2 этаж", "Wing corridor, upper floor")
         self.door(G2, 105, 9, "east", "sealed", "left", "door_wing_upper")
-        self.stairwell_between("stairs_lab", 122, 1, G2, G3, "Лестница в лабораторию", "Laboratory stairs")
+        self.stairwell_between("stairs_lab", 122, 1, G2, G3, "Служебная лестница лаборатории", "Laboratory service stairs")
         self.door(G2, 121, 7, "east")
+        self.catalogue("wing_passage_upper", "corridor", "d")
+        self.catalogue("wing_corridor_upper", "corridor", "d")
+        self.catalogue("stairs_lab_lower", "service_stairs", "d")
+        self.catalogue("stairs_lab_upper", "service_stairs", "d")
         self.furnish("wing_passage_upper", north="108:b 113:L", south="110:g 115:C", points=((109, 9), (115, 9)), lamps=[(111, 9)])
         self.furnish("wing_corridor_upper", west="3:L 13:b", east="12:C", points=((119, 3), (119, 13)), lamps=[(119, 4), (119, 12)])
 
@@ -351,9 +1163,18 @@ class WhiteHospital(WhiteBlock):
         self.room("lab_boxes", t, 122, 23, 130, 31, "Боксы", "Clean boxes", TILE)
         self.room("lab_electrical", t, 122, 33, 130, 37, "Электрощитовая лаборатории", "Laboratory switch room")
         self.room("lab_staff", t, 122, 39, 130, 46, "Комната лаборантов", "Lab assistants' room", WOOD)
+        for name, place in (("corridor_lab", "corridor"), ("lab_office", "office"), ("lab", "laboratory"), ("lab_wash", "washroom"),
+                            ("cold_store", "cold_store"), ("lab_boxes", "clean_boxes"), ("lab_electrical", "switch_room"), ("lab_staff", "staff_room")):
+            self.catalogue(name, place, "d")
         for x, z, facing in ((117, 5, "east"), (117, 15, "east"), (117, 23, "east"), (117, 32, "east"), (117, 41, "east"),
                              (121, 7, "east"), (121, 27, "east"), (121, 35, "east"), (121, 42, "east")):
             self.door(t, x, z, facing)
+        # Stage 24: fire doors across the corridor of the laboratory — no more forty-six blocks to see along.
+        for z in (12, 31):
+            for x in range(118, 121):
+                self.wall_cell(t, x, z, WING_BAND[t])
+            m.set(119, t, z, CORRIDOR)
+            self.door(t, 119, z, "south")
 
         self.furnish("corridor_lab",
                      west="10:b 20:g 34:b 45:L",
@@ -411,7 +1232,7 @@ class WhiteHospital(WhiteBlock):
                      points=((123, 41), (128, 44)))
 
     def basement(self) -> None:
-        """The morgue under the wing and the freight tunnel out under the block."""
+        """The morgue under the wing, the freight tunnel out under the block and the boiler room on its way."""
         m = self.m
         b = B0
         self.corridor("corridor_morgue", b, 118, 1, 120, 46, "Коридор морга", "Morgue corridor")
@@ -420,19 +1241,36 @@ class WhiteHospital(WhiteBlock):
         self.room("morgue_office", b, 106, 31, 116, 40, "Кабинет патологоанатома", "Pathologist's office", WOOD)
         self.room("morgue_store", b, 122, 1, 130, 15, "Склад морга", "Morgue store")
         self.room("morgue_receiving", b, 122, 23, 130, 31, "Приёмная морга", "Morgue receiving room", TILE)
-        self.corridor("freight_tunnel", b, 70, 43, 117, 45, "Грузовой тоннель", "Freight tunnel")
-        self.room("freight_gate", b, 66, 43, 69, 45, "Грузовые ворота", "Freight gate", "zone:floor_concrete")
-        m.zone("exit", 66, b + 1, 43, 69, b + H, 45)
+        for name, place in (("corridor_morgue", "basement_corridor"), ("autopsy", "autopsy"), ("morgue", "morgue"), ("morgue_office", "office"),
+                            ("morgue_store", "store"), ("morgue_receiving", "morgue_receiving")):
+            self.catalogue(name, place, "e")
+        # The freight tunnel: from the morgue corridor west, through the boiler room, to the freight gate. Its two
+        # stretches are offset, the boiler room between them, so nobody sees from one end to the other.
+        self.corridor("freight_tunnel", b, 98, 43, 116, 45, "Грузовой тоннель", "Freight tunnel")
+        self.room("boiler_room", b, 82, 37, 96, 51, "Котельная", "Boiler room", "zone:floor_metal")
+        self.corridor("tunnel_west", b, 70, 47, 80, 49, "Тоннель к воротам", "Tunnel to the gate")
+        self.room("freight_gate", b, 66, 46, 69, 50, "Грузовые ворота", "Freight gate", "zone:floor_concrete")
+        m.zone("exit", 66, b + 1, 46, 69, b + H, 50)
+        self.catalogue("freight_tunnel", "pipe_basement", "e")
+        self.catalogue("boiler_room", "boiler_room", "e")
+        self.catalogue("tunnel_west", "pipe_basement", "exit")
+        self.catalogue("freight_gate", "gate", "exit")
         for x, z, facing in ((117, 6, "east"), (117, 17, "east"), (117, 25, "east"), (117, 35, "east"), (121, 8, "east"),
-                             (121, 27, "east"), (121, 39, "east")):
+                             (121, 27, "east"), (121, 39, "east"), (117, 44, "east"), (97, 44, "east"), (81, 48, "east")):
             self.door(b, x, z, facing)
+        # Stage 24: fire doors across the morgue corridor.
+        for z in (12, 32):
+            for x in range(118, 121):
+                self.wall_cell(b, x, z, WING_BAND[b])
+            m.set(119, b, z, CORRIDOR)
+            self.door(b, 119, z, "south")
 
         self.furnish("corridor_morgue",
                      west="9:b 30:g 41:L",
-                     east="13:C 24:i 32:b",
-                     points=((119, 2), (119, 12), (119, 23), (119, 30), (119, 40)),
+                     east="13:C 24:i 34:b",
+                     points=((119, 2), (119, 10), (119, 23), (119, 30), (119, 40)),
                      lamps=[])
-        for z in (4, 13, 24, 32, 41):
+        for z in (4, 14, 24, 34, 41):
             self.night_light(119, b + H, z, sort=NIGHT)
         self.furnish("autopsy",
                      north="106:K 108:K 110:M 112:K 114:K 116:L",
@@ -451,8 +1289,6 @@ class WhiteHospital(WhiteBlock):
                      inside=((110, 17, "g"), (113, 17, "g"), (110, 21, "g"), (113, 25, "g"), (111, 19, "i")),
                      points=((108, 16), (114, 15), (111, 23), (108, 27), (114, 27)),
                      lamps=[])
-        # Stage 23: of the two tubes of the cold room the one over its south end still works (a pool of light on the
-        # overturned gurney of the story), the other barely glows.
         self.night_light(111, b + H, 17, sort=NIGHT)
         self.night_light(111, b + H, 25, sort="weathered_")
         self.furnish("morgue_office",
@@ -481,26 +1317,92 @@ class WhiteHospital(WhiteBlock):
                      lamps=[])
         self.night_light(126, b + H, 27, sort=NIGHT)
         self.furnish("freight_tunnel",
-                     north="74:C 82:g 94:G 103:g 112:C",
-                     south="78:g 88:C 99:i 108:g",
-                     points=((75, 44), (85, 44), (95, 44), (105, 44), (115, 44)),
+                     north="100:C 106:g 113:C",
+                     south="103:G 110:i",
+                     points=((100, 44), (108, 44), (115, 44)),
                      lamps=[])
-        for x in (73, 81, 89, 97, 105, 113):
+        for x in (101, 109, 115):
             self.night_light(x, b + H, 44, sort=NIGHT)
-        self.night_light(67, b + H, 44, sort="weathered_")
+        # The boiler room: three boilers (stacks of drums) on a steel floor, the pipes, the coal heap; its fire is the
+        # only warm light of the basement.
+        self.furnish("boiler_room",
+                     north="82:J 84:J 88:I 92:J 94:J 96:C",
+                     south="82:C 84:J 88:G 92:J 93:L 95:J 96:n",
+                     west="40:J 45:G",
+                     east="40:J 48:J",
+                     inside=((85, 41, "JJ"), (91, 41, "JJ"), (85, 47, "JJ"), (91, 47, "JJ"), (88, 44, "c"), (84, 44, "~")),
+                     points=((83, 38), (89, 39), (95, 38), (83, 50), (89, 49), (95, 50), (88, 46)),
+                     lamps=[])
+        m.set(89, b + H, 44, lamp_state("alarm", "dim", True))
+        self.furnish("tunnel_west", north="72:G 77:C", south="74:g 79:i", points=((72, 48), (78, 48)), lamps=[])
+        self.night_light(75, b + H, 48, sort=NIGHT)
+        self.night_light(67, b + H, 48, sort="weathered_")
 
     def wing_traps(self) -> None:
-        for z in (12, 28, 44):
+        for z in (8, 22, 40):
             self.tripwire(G3, 118, z, 120, z)
         for x, z in ((116, 15), (116, 23), (122, 27), (122, 42)):
             self.tripwire(G3, x, z, x, z)
-        for z in (10, 22, 36):
+        for z in (8, 22, 38):
             self.tripwire(B0, 118, z, 120, z)
-        for x in (80, 92, 104):
+        for x in (102, 112):
             self.tripwire(B0, x, 43, x, 45)
+        self.tripwire(B0, 76, 47, 76, 49)
         for z in (5, 11):
             self.tripwire(G2, 118, z, 120, z)
         self.tripwire(G1, 119, 44, 119, 44)
+
+    # --- Stage 24: traps, patrols, search points of the rebuilt parts ----------------------------------------------------
+
+    def block_traps(self) -> None:
+        g, u = G1, G2
+        # Tripwires where they belong: in the narrow passage, across the cloisters and galleries, behind doors.
+        for x in (56, 70, 77, 88):
+            self.tripwire(g, x, 2, x, 2)
+        for x in (52, 68, 86):
+            self.tripwire(g, x, 18, x, 20)
+        for x in (51, 67, 87):
+            self.tripwire(g, x, 42, x, 44)
+        for z in (24, 37):
+            self.tripwire(g, 54, z, 56, z)
+        for z in (27, 34):
+            self.tripwire(g, 82, z, 84, z)
+        for x, z in ((49, 16), (58, 16), (68, 16), (78, 16), (53, 46), (69, 46), (83, 46), (84, 23), (84, 36)):
+            self.tripwire(g, x, z, x, z)
+        for x in (54, 69, 87):
+            self.tripwire(u, x, 18, x, 20)
+        for x in (50, 68, 86):
+            self.tripwire(u, x, 42, x, 44)
+        for z in (25, 38):
+            self.tripwire(u, 55, z, 56, z)
+        for z in (28, 33):
+            self.tripwire(u, 82, z, 84, z)
+        for x, z in ((50, 16), (60, 16), (77, 16), (86, 16), (53, 46), (69, 46), (83, 46), (51, 58), (85, 58), (28, 33), (41, 51)):
+            self.tripwire(u, x, z, x, z)
+
+    def block_enemies(self) -> None:
+        m = self.m
+
+        def route(name: str, base: int, *points: tuple[int, int]) -> None:
+            m.routes[name] = [[x, base + 1, z] for x, z in points]
+
+        g, u = G1, G2
+        route("b_ward", g, (47, 33), (50, 25), (55, 19), (58, 19), (58, 8), (58, 19), (68, 19), (68, 8), (68, 19), (78, 19), (78, 8),
+              (78, 19), (68, 19), (56, 22), (56, 31), (50, 37))
+        route("b_east", g, (93, 33), (93, 29), (89, 25), (83, 25), (83, 31), (83, 38), (88, 35), (93, 35), (93, 43), (88, 43),
+              (83, 51), (79, 61), (69, 62), (69, 51), (60, 51), (53, 43), (60, 43), (70, 43), (80, 43), (93, 43), (93, 20), (88, 19),
+              (80, 19), (93, 19))
+        route("c_west", u, (33, 11), (33, 3), (39, 3), (39, 11), (39, 15), (43, 19), (48, 19), (50, 12), (50, 4), (50, 12),
+              (48, 19), (55, 24), (55, 33), (49, 33), (40, 33), (30, 33), (30, 39), (30, 46), (30, 51), (40, 51), (49, 51), (53, 44),
+              (55, 38), (55, 24), (48, 19), (43, 19), (35, 27))
+        route("c_east", u, (93, 33), (93, 29), (93, 20), (98, 20), (93, 20), (93, 19), (86, 19), (86, 8), (77, 10), (77, 19), (68, 19),
+              (68, 10), (60, 10), (60, 19), (70, 19), (83, 25), (83, 36), (88, 36), (93, 36), (93, 43), (83, 43), (84, 51), (85, 62),
+              (77, 62), (69, 51), (69, 43), (83, 43), (93, 43), (93, 37))
+        # Доктор Шелест walks these: the script sends him from one to the next as the scenario goes on.
+        route("shelest_wards", g, (93, 33), (93, 19), (78, 19), (68, 19), (68, 8), (67, 6), (69, 13), (68, 19), (58, 19), (56, 31),
+              (50, 33), (56, 38), (68, 43), (83, 43), (83, 31), (93, 33))
+        route("shelest_upper", u, (93, 33), (93, 19), (77, 19), (77, 10), (68, 19), (55, 24), (55, 33), (47, 33), (55, 33), (55, 43),
+              (69, 43), (83, 43), (83, 25), (86, 19))
 
     def wing_enemies(self) -> None:
         m = self.m
@@ -512,17 +1414,364 @@ class WhiteHospital(WhiteBlock):
         route("d_lab", G3, (119, 44), (119, 30), (112, 25), (114, 14), (119, 15), (119, 5), (112, 5), (119, 5), (119, 35), (126, 35),
               (119, 35), (119, 42), (126, 44), (119, 42))
         route("e_morgue", B0, (119, 30), (119, 10), (111, 7), (119, 6), (126, 8), (119, 8), (119, 21), (111, 22), (119, 25), (126, 27),
-              (119, 27), (119, 44), (96, 44), (119, 44))
-        # Доктор Шелест walks these: the script sends him from one to the next as the scenario goes on.
-        route("shelest_wards", G1, (93, 33), (93, 15), (76, 15), (68, 15), (66, 22), (60, 19), (54, 22), (52, 15), (47, 15), (47, 33),
-              (58, 33), (76, 33))
-        route("shelest_upper", G2, (93, 33), (75, 33), (60, 33), (47, 33), (47, 15), (60, 15), (66, 22), (66, 33))
+              (119, 27), (119, 44), (108, 44), (99, 44), (90, 44), (99, 44), (119, 44))
         route("shelest_lab", G3, (119, 40), (119, 10), (112, 19), (119, 20))
         route("shelest_morgue", B0, (111, 9), (119, 9), (119, 40), (119, 20), (112, 21))
 
+    # --- Stage 24: traps by the meaning of the place, the way about, the red lamps ----------------------------------------
+
+    def walkable(self, x: int, y: int, z: int) -> bool:
+        """A body stands at (x, y, z): its feet and head pass (a door too), the floor under it is whole."""
+        m = self.m
+        if not m.inside(x, y, z):
+            return False
+        return (kind(m.get(x, y, z)) in ("none", "door") and kind(m.get(x, y + 1, z)) in ("none", "door")
+                and kind(m.get(x, y - 1, z)) == "full")
+
+    def floor_path(self, base: int, points: tuple[tuple[int, int], ...]) -> list[tuple[int, int]]:
+        """
+        The way a stripe takes through `points` on the floor `base`: the shortest walk that keeps off the walls and turns
+        seldom (Dijkstra over cells and directions).
+        """
+        import heapq
+
+        y = base + 1
+        cost_of: dict[tuple[int, int], int] = {}
+        # A stripe is painted indoors: never across the courtyard under the sky (its snow would swallow it).
+        outdoors = {room for room in self.m.rooms if room in OUTDOORS}
+
+        known: dict[tuple[int, int], bool] = {}
+
+        def inside(x: int, z: int) -> bool:
+            if (x, z) not in known:
+                known[(x, z)] = self.walkable(x, y, z) and self.room_at((x, y, z)) not in outdoors
+            return known[(x, z)]
+
+        def cost(x: int, z: int) -> int:
+            if (x, z) not in cost_of:
+                near = sum(1 for dx, dz in DIRS.values() if not self.walkable(x + dx, y, z + dz))
+                far = sum(1 for dx, dz in DIRS.values() if not self.walkable(x + 2 * dx, y, z + 2 * dz))
+                cost_of[(x, z)] = 1 + 3 * near + far
+            return cost_of[(x, z)]
+
+        def snap(point: tuple[int, int]) -> tuple[int, int]:
+            """The point, or the nearest cell to it (2 blocks at most) a body stands at: a plant may stand on the line."""
+            near = sorted(((dx * dx + dz * dz, (point[0] + dx, point[1] + dz)) for dx in range(-2, 3) for dz in range(-2, 3)))
+            for _, cell in near:
+                if inside(*cell):
+                    return cell
+            raise ValueError(f"a stripe on {base} runs through {point}, and nobody stands there or next to it")
+
+        points = tuple(snap(point) for point in points)
+        path: list[tuple[int, int]] = [points[0]]
+        for start, goal in zip(points, points[1:]):
+            best = {(start, None): 0}
+            back: dict = {}
+            queue = [(0, start, None)]
+            end = None
+            while queue:
+                spent, cell, came = heapq.heappop(queue)
+                if cell == goal:
+                    end = (cell, came)
+                    break
+                if spent > best.get((cell, came), 1 << 30):
+                    continue
+                for direction, (dx, dz) in DIRS.items():
+                    nxt = (cell[0] + dx, cell[1] + dz)
+                    if not inside(*nxt):
+                        continue
+                    total = spent + cost(*nxt) + (2 if came is not None and came != direction else 0)
+                    if total < best.get((nxt, direction), 1 << 30):
+                        best[(nxt, direction)] = total
+                        back[(nxt, direction)] = (cell, came)
+                        heapq.heappush(queue, (total, nxt, direction))
+            if end is None:
+                raise ValueError(f"a stripe on {base} finds no way from {start} to {goal}")
+            leg = []
+            node = end
+            while node != (start, None):
+                leg.append(node[0])
+                node = back[node]
+            path.extend(reversed(leg))
+        return path
+
+    def stripe(self, base: int, colour: str, *points: tuple[int, int]) -> None:
+        """
+        A coloured stripe on the floor (floor_mark stripe_<colour>) from the first point through the others, as in a real
+        hospital: it runs through doorways and halls; where another stripe already lies it moves a block aside.
+        """
+        m = self.m
+        y = base + 1
+        path = self.floor_path(base, points)
+        reserved = self.reserved()
+        mark = f"stripe_{colour}"
+        for index, (x, z) in enumerate(path):
+            ahead = path[index + 1] if index + 1 < len(path) else path[index - 1]
+            along_x = ahead[0] != x
+            facing = "east" if along_x else "north"
+            candidates = [(x, z)]
+            if along_x:
+                candidates += [(x, z + 1), (x, z - 1)]
+            else:
+                candidates += [(x + 1, z), (x - 1, z)]
+            for cx, cz in candidates:
+                pos = (cx, y, cz)
+                state = m.get(*pos)
+                if state == AIR and pos not in reserved and kind(m.get(cx, y - 1, cz)) == "full":
+                    m.set(*pos, f"polnoch:floor_mark[facing={facing},mark={mark}]")
+                    m.undressed.add(pos)
+                    break
+                if split(state)[1] == "floor_mark" and split(state)[2].get("mark") == mark:
+                    break
+                if not (split(state)[1] == "floor_mark" and split(state)[2].get("mark", "").startswith("stripe_")):
+                    break
+
+    def reserved(self) -> set:
+        """The cells the plan's systems keep (dress.context): slots, tripwires, objects, vents, forbidden, staged."""
+        import dress
+
+        return dress.context(self.m).keep
+
+    def wall_sign(self, base: int, x: int, z: int, facing: str, text: str, y: int | None = None) -> None:
+        """A sign of gen_env_textures.SIGNS on the wall behind (x, z); (x, z) is its left end as the reader sees it."""
+        from dress import COUNTER
+        from gen_env_textures import SIGNS, sign_blocks
+
+        m = self.m
+        y = base + 2 if y is None else y
+        right = DIRS[COUNTER[facing]]
+        back = DIRS[OPPOSITE[facing]]
+        for part in range(sign_blocks(SIGNS[text][0])):
+            pos = (x + right[0] * part, y, z + right[1] * part)
+            wall = (pos[0] + back[0], y, pos[2] + back[1])
+            if m.get(*pos) != AIR or kind(m.get(*wall)) != "full":
+                raise ValueError(f"the sign {text} at {pos}: the cell is {m.get(*pos)}, the wall behind is {m.get(*wall)}")
+            m.set(*pos, f"polnoch:sign[facing={facing},part={part},text={text}]")
+            m.undressed.add(pos)
+
+    def way_sign(self, base: int, x: int, z: int, facing: str, where: str, target: tuple[int, int], y: int | None = None) -> None:
+        """A pointer «← <where>» or «<where> →» by the side `target` is on as the reader sees it."""
+        from dress import COUNTER
+
+        right = DIRS[COUNTER[facing]]
+        side = (target[0] - x) * right[0] + (target[1] - z) * right[1]
+        self.wall_sign(base, x, z, facing, f"way_{where}_{'r' if side > 0 else 'l'}", y)
+
+    def wall_poster(self, base: int, x: int, z: int, facing: str, poster: str, y: int | None = None) -> None:
+        """A poster 2 x 2 on the wall behind (x, z), its lower left block as the reader sees it at (x, y, z)."""
+        from dress import COUNTER
+
+        m = self.m
+        y = base + 2 if y is None else y
+        right = DIRS[COUNTER[facing]]
+        back = DIRS[OPPOSITE[facing]]
+        other = (x + right[0], z + right[1])
+        cells = {2: (x, y, z), 3: (other[0], y, other[1]), 0: (x, y + 1, z), 1: (other[0], y + 1, other[1])}
+        for part, pos in sorted(cells.items()):
+            wall = (pos[0] + back[0], pos[1], pos[2] + back[1])
+            if m.get(*pos) != AIR or kind(m.get(*wall)) != "full":
+                raise ValueError(f"the poster {poster} at {pos}: the cell is {m.get(*pos)}, the wall behind is {m.get(*wall)}")
+            m.set(*pos, f"polnoch:poster[facing={facing},kind={poster},part={part}]")
+            m.undressed.add(pos)
+
+    def guide_lamp(self, base: int, x: int, z: int) -> None:
+        """A red lamp of the alarm under the ceiling, always lit and faint: it leads to the stairs and to the exit."""
+        pos = (x, base + H, z)
+        if self.m.get(*pos) != AIR:
+            raise ValueError(f"a red lamp at {pos} lands on {self.m.get(*pos)}")
+        self.m.set(*pos, lamp_state("alarm", "faint", True))
+        self.m.undressed.add(pos)
+
+    def trap_places(self) -> None:
+        """
+        Places for the traps of the Bible by the meaning of the place (objects trap_<kind>_<n>; the round picks among them
+        by its seed, the trial says how many): a gas valve in the wet and the procedure rooms, a bear trap by a bed, a
+        signal doll where a doll would be left, a firecracker across a narrow way, a bell over the door of a department.
+        Two places of one kind stand 8 blocks apart at least; none is by a slot, before a door or the only way through.
+        """
+        import dress
+
+        m = self.m
+        ctx = dress.context(m)
+        slots = [tuple(slot) for group in m.slots.values() for slot in group]
+        taken: list[tuple[int, int, int]] = []
+
+        def free_floor(pos: tuple[int, int, int]) -> bool:
+            return (m.get(*pos) == AIR and pos not in ctx.keep and pos not in ctx.no_solid and self.walkable(*pos)
+                    and not any(abs(pos[0] - s[0]) + abs(pos[2] - s[2]) <= 2 and abs(pos[1] - s[1]) <= 2 for s in slots)
+                    and not any(abs(pos[0] - t[0]) + abs(pos[2] - t[2]) <= 1 and pos[1] == t[1] for t in taken))
+
+        def way_round(pos: tuple[int, int, int]) -> bool:
+            x, y, z = pos
+            near = [(x + dx, y, z + dz) for dx, dz in DIRS.values() if self.walkable(x + dx, y, z + dz)]
+            if len(near) < 2:
+                return False
+            seen = {near[0]}
+            queue = [near[0]]
+            while queue:
+                cx, cy, cz = queue.pop()
+                for dx, dz in DIRS.values():
+                    nxt = (cx + dx, cy, cz + dz)
+                    if nxt != pos and nxt not in seen and abs(nxt[0] - x) <= 6 and abs(nxt[2] - z) <= 6 and self.walkable(*nxt):
+                        seen.add(nxt)
+                        queue.append(nxt)
+            return all(n in seen for n in near)
+
+        def by_wall(pos: tuple[int, int, int]) -> bool:
+            x, y, z = pos
+            return any(kind(m.get(x + dx, y, z + dz)) == "full" for dx, dz in DIRS.values())
+
+        def next_to(pos: tuple[int, int, int], what: str) -> bool:
+            x, y, z = pos
+            return any(split(m.get(x + dx, y, z + dz))[1] == what for dx, dz in DIRS.values())
+
+        def pick(trap: str, rooms: tuple[str, ...], fits, per_room: int = 1, spacing: int = 8) -> None:
+            chosen: list[tuple[int, int, int]] = []
+            for room in rooms:
+                base, x1, z1, x2, z2 = m.rooms[room]
+                y = base + 1
+                cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+                cells = sorted(((x, y, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)),
+                               key=lambda c: ((c[0] - cx) ** 2 + (c[2] - cz) ** 2, c))
+                placed = 0
+                for pos in cells:
+                    if placed >= per_room:
+                        break
+                    if not free_floor(pos) or not fits(pos):
+                        continue
+                    if any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < spacing and abs(pos[1] - c[1]) < 4 for c in chosen):
+                        continue
+                    if trap != "firecracker" and not way_round(pos):
+                        continue
+                    chosen.append(pos)
+                    taken.append(pos)
+                    placed += 1
+            for number, pos in enumerate(chosen, start=1):
+                m.object(f"trap_{trap}_{number}", *pos)
+
+        pick("gas", ("procedure", "dressing", "sterilization", "darkroom", "decontamination", "showers_b", "laundry", "lab_wash",
+                     "autopsy", "kitchen"), by_wall)
+        pick("bear_trap", ("ward_1", "ward", "ward_3", "icu", "recovery", "preop", "isolation", "morgue"), lambda pos: next_to(pos, "cot")
+             or next_to(pos, "operating_table") or next_to(pos, "morgue_drawer"), per_room=1)
+        pick("doll", ("ward_1", "ward_3", "padded", "lounge", "staff_room", "winter_garden", "mezzanine", "canteen", "laboratory",
+                      "lab_staff", "showers"), by_wall)
+        pick("firecracker", ("service_passage", "garden_bridge", "mezzanine", "wing_passage_lower", "wing_passage_upper", "freight_tunnel",
+                             "tunnel_west", "corridor_lab", "corridor_morgue", "arcade_west", "gallery_east"),
+             lambda pos: kind(m.get(pos[0], pos[1] + 1, pos[2])) == "none")
+        # The bells: over the doors from a way into a department's room, on the side of the way.
+        ways = ("corridor", "gallery", "arcade", "passage", "ward_gallery")
+        bells: list[tuple[int, int, int]] = []
+        for (x, y, z), state in sorted(m.cells.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2])):
+            namespace, path, props = split(state)
+            if path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none":
+                continue
+            fx, fz = DIRS[props["facing"]]
+            for sign in (1, -1):
+                side = (x + fx * sign, y, z + fz * sign)
+                other = (x - fx * sign, y, z - fz * sign)
+                room_here, room_there = self.room_at(side), self.room_at(other)
+                if room_here is None or room_there is None or not room_here.startswith(ways) or room_there.startswith(ways):
+                    continue
+                bell = (side[0], y + 2, side[2])
+                if m.get(*bell) != AIR or bell in ctx.keep or kind(m.get(x, y + 2, z)) != "full":
+                    continue
+                if any(abs(bell[0] - b[0]) + abs(bell[2] - b[2]) < 8 and abs(bell[1] - b[1]) < 4 for b in bells):
+                    continue
+                bells.append(bell)
+                break
+        for number, pos in enumerate(bells, start=1):
+            m.object(f"trap_bell_{number}", *pos)
+
+    def room_at(self, pos: tuple[int, int, int]) -> str | None:
+        x, y, z = pos
+        best = None
+        for room, (base, x1, z1, x2, z2) in self.m.rooms.items():
+            if x1 <= x <= x2 and z1 <= z <= z2 and base < y <= base + H:
+                area = (x2 - x1 + 1) * (z2 - z1 + 1)
+                if best is None or area < best[0]:
+                    best = (area, room)
+        return best[1] if best else None
+
+    def chases(self) -> None:
+        """
+        Stage 24, the norms of balance: a second loop for a chase in the laboratory and in the morgue (doors between
+        rooms side by side), and cover halfway down the main corridor of admission (a locker for the bench facing the locker there was).
+        """
+        self.through_door(G3, 112, 36, "south", WING_BAND[G3])
+        self.through_door(B0, 111, 12, "south", WING_BAND[B0])
+        self.through_door(B0, 111, 30, "south", WING_BAND[B0])
+        self.m.set(35, G1 + 1, 35, AIR)
+        self.piece(G1, 35, 35, "L", "north", "corridor_a_main")
+
+    def wayfinding(self) -> None:
+        """
+        How a team finds its way (BIBLE, «Нормы карты»; ART, «Ориентирование»): stripes on the floor in the colour of
+        the department they lead to, the letter of each department at its entrance, pointers at the forks, a plan of
+        evacuation in every department, the big clock of the hall stopped at midnight; red lamps of the alarm, always
+        lit and faint, at the stairs and along the way out.
+        """
+        g, u, t, b = G1, G2, G3, B0
+        # Stripes. Ochre to the wards, blue to surgery (up stairwell B), red down to the morgue and out, grey to the
+        # laboratory, green along the corridors of admission.
+        self.stripe(g, "ochre", (10, 33), (44, 33), (49, 31), (50, 20), (89, 20))
+        self.stripe(g, "blue", (10, 34), (44, 34), (50, 38), (52, 42), (89, 42), (93, 42), (94, 33))
+        self.stripe(g, "green", (10, 30), (7, 19), (7, 15), (43, 15))
+        self.stripe(g, "green", (15, 46), (15, 51), (43, 51))
+        self.stripe(g, "red", (93, 44), (93, 47), (100, 46), (104, 44), (119, 44), (119, 39), (120, 39))
+        self.stripe(u, "blue", (94, 33), (93, 20), (89, 20), (50, 19))
+        self.stripe(u, "blue", (94, 34), (93, 42), (89, 42), (50, 42))
+        self.stripe(u, "gray", (93, 20), (93, 15), (96, 8), (104, 9), (119, 9), (120, 7))
+        self.stripe(t, "gray", (120, 7), (119, 10), (119, 44))
+        self.stripe(b, "red", (120, 39), (119, 42), (118, 44), (99, 44), (96, 44), (90, 47), (82, 48), (79, 48), (68, 48))
+        # The letters of the departments at their entrances.
+        self.wall_sign(g, 6, 29, "east", "dept_a")
+        self.wall_sign(g, 44, 31, "west", "dept_b", y=g + 3)
+        self.wall_sign(u, 92, 35, "east", "dept_c")
+        self.wall_sign(u, 104, 7, "west", "dept_d", y=u + 3)
+        self.wall_sign(t, 118, 10, "east", "dept_d")
+        self.wall_sign(g, 104, 43, "west", "dept_e", y=g + 3)
+        self.wall_sign(b, 118, 40, "east", "dept_e")
+        # Pointers at the forks.
+        self.way_sign(g, 94, 21, "west", "stairs", (95, 33))
+        self.way_sign(g, 94, 41, "west", "stairs", (95, 33))
+        self.way_sign(g, 94, 41, "west", "morgue", (95, 46), y=g + 3)
+        self.way_sign(u, 94, 21, "west", "lab", (93, 13))
+        self.way_sign(b, 118, 41, "east", "exit", (117, 44), y=b + 3)
+        # The plans of evacuation with their red dot.
+        self.wall_poster(g, 20, 14, "south", "evacuation")
+        self.wall_poster(g, 53, 18, "south", "evacuation")
+        self.wall_poster(u, 55, 18, "south", "evacuation")
+        self.wall_poster(t, 118, 20, "east", "evacuation")
+        self.wall_poster(b, 118, 30, "east", "evacuation")
+        self.wall_poster(u, 28, 29, "north", "evacuation")
+        # The big clock of the reception hall, over the doors in from the street.
+        self.wall_poster(g, 6, 34, "east", "clock", y=g + 6)
+        # The red lamps: before the doors of the stairwells, along the way out.
+        for base, x, z in ((g, 94, 33), (u, 94, 33), (g, 120, 39), (b, 120, 39), (u, 120, 7), (t, 120, 7), (b, 120, 44), (b, 99, 44),
+                           (b, 90, 47), (b, 78, 48), (b, 72, 48)):
+            self.guide_lamp(base, x, z)
+        self.m.landmarks = [("clock", (6, g + 6, 33)), ("winter_garden", (50, g + 1, 31)), ("courtyard", (69, g + 1, 31)),
+                            ("boiler", (89, b + 1, 44)), ("fridges", (111, b + 1, 20)), ("freight_gate", (67, b + 1, 48))]
+
+    def finishing(self) -> None:
+        """What the plan says of itself for tools/dress.py and maplib: departments, finishes, the norms of stage 24."""
+        m = self.m
+        for room, (base, x1, z1, x2, z2) in m.rooms.items():
+            if room not in self.departments:
+                self.departments[room] = zone_of(((x1 + x2) // 2, base + 1, (z1 + z2) // 2))
+        m.departments = dict(self.departments)
+        m.places = dict(self.places)
+        # The wards and the operating rooms have numbers on their doors.
+        m.finishes.update({"ward_1": "hospital_ward_1", "ward": "hospital_ward_2", "ward_3": "hospital_ward_3",
+                           "operating_1": "hospital_operating_1", "operating_2": "hospital_operating_2"})
+        m.norms = dict(NORMS)
+
     def build(self) -> MapPlan:
         self.paste_block()
-        self.remake_block()
+        self.remake_admission()
+        self.rebuild_wards()
+        self.rebuild_surgery()
+        self.scenario_objects()
         self.wing_shell()
         self.tunnel_shell()
         self.wing_ground_and_upper()
@@ -530,9 +1779,30 @@ class WhiteHospital(WhiteBlock):
         self.basement()
         self.lift()
         self.wing_traps()
+        self.block_traps()
+        self.block_enemies()
         self.wing_enemies()
+        self.refresh_doors()
         self.stories()
+        self.chases()
+        self.trap_places()
+        self.wayfinding()
+        self.renumber_lamps()
+        self.finishing()
         return self.m
+
+    def renumber_lamps(self) -> None:
+        """The lamps of each power section numbered again in the order of their places (the wiping left gaps)."""
+        m = self.m
+        for floor in SECTION.values():
+            prefix = f"lamp_{floor}_"
+            lamps = sorted((entry["pos"][1], entry["pos"][2], entry["pos"][0], name) for name, entry in m.objects.items() if name.startswith(prefix))
+            entries = [m.objects.pop(name) for *_, name in lamps]
+            for index, entry in enumerate(entries, start=1):
+                name = f"{prefix}{index}"
+                entry["id"] = name
+                m.objects[name] = entry
+            self.section_lamps[floor] = len(entries)
 
     def stories(self) -> None:
         """
@@ -561,19 +1831,15 @@ class WhiteHospital(WhiteBlock):
             put(x, b, 26, "polnoch:floor_mark[facing=east,mark=drag]")
         put(107, b, 27, "polnoch:floor_mark[facing=north,mark=papers]")
         put(110, b, 27, "polnoch:floor_mark[facing=west,mark=stain]")
-        # The isolation ward was held from inside: a cabinet, drums and a desk against its door, pushed aside since — the
-        # boards were nailed on from the corridor. The scratches of the furniture before the door.
-        put(85, g, 29, "polnoch:steel_cabinet[facing=east,half=lower]", solid=True)
-        put(85, g + 1, 29, "polnoch:steel_cabinet[facing=east,half=upper]", solid=True)
-        put(87, g, 29, "polnoch:drum", solid=True)
-        put(87, g + 1, 29, "polnoch:bench", solid=True)
-        put(88, g, 29, "polnoch:desk[facing=north]", solid=True)
-        put(86, g, 28, "polnoch:floor_mark[facing=south,mark=scratches]")
-        put(86, g, 27, "polnoch:floor_mark[facing=south,mark=scratches]")
-        put(84, g, 28, "polnoch:floor_mark[facing=north,mark=debris]")
+        # The isolation ward was held from inside: a cabinet and a desk against its door, pushed aside since — the boards
+        # were nailed on from the gallery. The scratches of the furniture before the door.
+        put(86, g, 15, "polnoch:steel_cabinet[facing=north,half=lower]", solid=True)
+        put(86, g + 1, 15, "polnoch:steel_cabinet[facing=north,half=upper]", solid=True)
+        put(88, g, 15, "polnoch:desk[facing=north]", solid=True)
+        put(87, g, 14, "polnoch:floor_mark[facing=south,mark=scratches]")
         # Outside, by the boards, a note in pencil: «НЕ ШУМИ».
-        for part, x in enumerate((87, 88, 89)):
-            put(x, g + 1, 31, f"polnoch:sign[facing=south,part={part},text=note_quiet]")
+        for part, x in enumerate((84, 85, 86)):
+            put(x, g + 1, 18, f"polnoch:sign[facing=south,part={part},text=note_quiet]")
         # The reception, in sight of the start: «ОНИ ВИДЯТ СВЕТ» on the east wall.
         for part, z in enumerate((26, 27, 28, 29)):
             put(24, g + 1, z, f"polnoch:sign[facing=west,part={part},text=note_light]")
@@ -597,11 +1863,16 @@ def zone_of(cell: tuple[int, int, int]) -> str:
     morgue and the tunnel, and the wing's ground floor that leads down there), exit."""
     x, y, z = cell
     if y <= B0 + H:
-        return "exit" if x <= 69 else "e"
+        return "exit" if x <= 70 else "e"
     if x >= WING_X1:
         return "e" if y <= G1 + H else "d"
-    block = map_white_block.zone_of((x, y - DY, z))
-    return block
+    if STAIRS_B[0] <= x <= STAIRS_B[2] and STAIRS_B[1] <= z <= STAIRS_B[3]:
+        return "c"
+    if y <= G1 + H:
+        return "a" if x <= ZONE_WALL_X else "b"
+    if x <= MEZZANINE[2] and MEZZANINE[1] - 1 <= z <= MEZZANINE[3]:
+        return "a"
+    return "c"
 
 
 def check_zones(plan: MapPlan) -> list[str]:
@@ -684,12 +1955,9 @@ def check_zones(plan: MapPlan) -> list[str]:
         problems.append("the winch is not in the cabin the scenario opens")
     if any(zone_of(cell) in ("e", "exit") for cell in in_lift):
         problems.append("the morgue is reached before the lift goes down")
-    # The way out, once the lift is down: everything opened (the walk from the top cabin is the lift; the plan walks
-    # down the morgue stairs instead).
     everything = walk(gate | office | wing | lift | down, picks | {"keycard"})
     if not any(zone_of(cell) == "exit" for cell in everything):
         problems.append("the way out is not reached when the lift is down")
-    # Without a single lock pick, all the same.
     no_picks = Walker(plan, {"none", "boarded", "keycard"}, opened=gate | office | wing | lift | down).reach(start)
     missed = sorted(cell for cell in everything if cell not in no_picks and kind(plan.get(*cell)) != "door")
     if missed:
@@ -717,8 +1985,6 @@ def check_zones(plan: MapPlan) -> list[str]:
             problems.append(f"duct {name} comes out in zones {sorted(zones)}")
     if len(plan.slots.get("office_record", [])) < 2 or len(plan.slots.get("samples", [])) < 3:
         problems.append(f"too few slots: {dict((group, len(cells)) for group, cells in plan.slots.items())}")
-    # v0.5.1 («ни одна цель не становится невыполнимой»): the doors of each cabin open onto a landing with two ways out
-    # at least, so one enemy in front of it never shuts the players in.
     for door in ("lift_top_door", "lift_bottom_door"):
         x, y, z = plan.objects[door]["pos"]
         facing = split(plan.get(x, y, z))[2].get("facing", "east")

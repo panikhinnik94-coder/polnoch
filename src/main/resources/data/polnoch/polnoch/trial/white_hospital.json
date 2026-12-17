@@ -448,7 +448,16 @@
 		{"type": "polnoch:orderly", "route": "c_east"}
 	],
 	"enemy_count": {"base": 2, "per_player": 1, "max": 6},
-	"tripwires": {"base": 8, "per_player": 2},
+	"tripwires": {"base": 5, "per_player": 1},
+	"threat": {
+		"traps": {
+			"bear_trap": {"base": 2, "per_player": 0},
+			"gas": {"base": 2, "per_player": 0},
+			"doll": {"base": 1, "per_player": 1},
+			"bell": {"base": 2, "per_player": 1},
+			"firecracker": {"base": 1, "per_player": 1}
+		}
+	},
 	"loot": {
 		"difficulty": "normal",
 		"tables": {

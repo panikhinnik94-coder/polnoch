@@ -1050,6 +1050,26 @@ public final class Traps {
 		return List.copyOf(this.traps.values());
 	}
 
+	/**
+	 * Tests take the trap of stage 7 in a block of the world away, its block with it, with no event and no count (the bot
+	 * runs of the hospital: its traps of the Bible are for players; the bots learn to walk round them on stage 24, part
+	 * two). False when no trap stands there.
+	 */
+	public boolean removeAt(BlockPos pos) {
+		Trap trap = this.traps.remove(pos);
+
+		if (trap == null) {
+			return false;
+		}
+
+		if (trap.caught != null) {
+			this.round.player(trap.caught).ifPresent(player -> feet(player, false));
+		}
+
+		this.round.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		return true;
+	}
+
 	/** The trap in this block of the world, if one of this round stands there. */
 	public Optional<Trap> trapAt(BlockPos pos) {
 		return Optional.ofNullable(this.traps.get(pos));

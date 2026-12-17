@@ -1,5 +1,5 @@
-# Publishes a GitHub release: runs the whole CI, then attaches the .mrpack, the server package and the
-# mod jar built by that run.
+# Publishes a GitHub release: runs the whole CI, then attaches the .mrpack, the client archive for players without
+# Modrinth (stage 24), the server package and the mod jar built by that run.
 #
 # Three ways to start it (any of them gives the same release):
 #   - Actions -> Release -> Run workflow, version 0.0.1: the run creates the tag v0.0.1 on the commit it built;
@@ -78,13 +78,17 @@ jobs:
           path: dist
       - uses: actions/download-artifact@v8
         with:
+          name: polnoch-client
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
           name: polnoch-jars
           path: dist/jars
       - name: Release notes
         run: python tools/release_notes.py "$VERSION" --lock dist/modpack-lock.json > notes.md
       - name: Publish the release
         run: |
-          files=("dist/polnoch-${VERSION}.mrpack" "dist/polnoch-server-${VERSION}.zip" "dist/jars/polnoch-${VERSION}.jar")
+          files=("dist/polnoch-${VERSION}.mrpack" "dist/polnoch-client-${VERSION}.zip" "dist/polnoch-server-${VERSION}.zip" "dist/jars/polnoch-${VERSION}.jar")
           ls -l "${files[@]}"
           title="Протокол «Полночь» ${TAG}"
           if gh release view "$TAG" > /dev/null 2>&1; then

@@ -379,6 +379,196 @@
 				"model": "polnoch:block/institute/floor_mark_footprints_1",
 				"y": 270
 			}
+		],
+		"facing=north,mark=stripe_green": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_1"
+			}
+		],
+		"facing=east,mark=stripe_green": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=stripe_green": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=stripe_green": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_green_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=stripe_ochre": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_1"
+			}
+		],
+		"facing=east,mark=stripe_ochre": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=stripe_ochre": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=stripe_ochre": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_ochre_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=stripe_blue": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_1"
+			}
+		],
+		"facing=east,mark=stripe_blue": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=stripe_blue": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=stripe_blue": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_blue_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=stripe_gray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_1"
+			}
+		],
+		"facing=east,mark=stripe_gray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=stripe_gray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=stripe_gray": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_gray_1",
+				"y": 270
+			}
+		],
+		"facing=north,mark=stripe_red": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_1"
+			}
+		],
+		"facing=east,mark=stripe_red": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=stripe_red": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=stripe_red": [
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_stripe_red_1",
+				"y": 270
+			}
 		]
 	}
 }

@@ -40,7 +40,7 @@ import map_white_annex  # noqa: E402
 import map_white_hospital  # noqa: E402
 import mappack  # noqa: E402
 from dress import dress  # noqa: E402
-from maplib import BUILD, MAPS, ROOT, annotate, metrics, package, preview, preview_iso, room_graph, stats, validate  # noqa: E402
+from maplib import BUILD, MAPS, ROOT, annotate, metrics, norms, package, preview, preview_iso, room_graph, scheme, stats, validate  # noqa: E402
 from map_menagerie import build_menagerie  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
 from map_white_annex import build_white_annex  # noqa: E402
@@ -174,6 +174,8 @@ def main() -> int:
             print(f"wrote {relative}")
 
         report = metrics(plan, graph)
+        if plan.norms:
+            report["norms"] = norms(plan, graph)[0]
         reports = BUILD / "reports" / "maps"
         reports.mkdir(parents=True, exist_ok=True)
         (reports / f"{name}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -182,6 +184,8 @@ def main() -> int:
                 for power in (False, True):
                     preview(plan, base, power, BUILD / "previews" / f"map_{name}_{label}_{'power' if power else 'dark'}.png")
                 preview_iso(plan, base, BUILD / "previews" / f"map_{name}_{label}_iso.png")
+                if plan.departments:
+                    scheme(plan, base, BUILD / "previews" / f"map_{name}_{label}_scheme.png")
         except ImportError:
             print("Pillow is not installed: no previews")
 
@@ -191,6 +195,12 @@ def main() -> int:
             summary.append(f"areas {report['areas']}, portals {report['portals']}, loops {report['loops']}, dead ends {len(report['dead_ends'])}")
             summary.append(f"sight lines {report['sight_lines']['average']} on average (longest {report['sight_lines']['longest'][0]})")
             summary.append(f"hiding {report['hiding']['per_100_cells']} per 100 cells")
+        if "norms" in report:
+            found = report["norms"]
+            summary.append(f"place types {found['place_types']}, loops by department {found['loops_by_department']}, "
+                           f"hiding within {found['hiding_reach']['farthest']} steps, open run {found['open_run']['longest']}, "
+                           f"lit {found['lit_share_power']:.0%} (dark {found['lit_share_dark']:.0%}), marks in sight "
+                           f"{found['mark_in_sight']['share']:.0%}, trap places {found['trap_places']}")
         print(f"  {'; '.join(summary)}")
 
     if failures == 0:

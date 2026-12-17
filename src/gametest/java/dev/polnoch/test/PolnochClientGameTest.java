@@ -1679,17 +1679,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("the hospital starts in the reception hall, the team row says " + place);
 		}
 
-		// In the dark, between the fire doors of the main corridor of the wards: the host walks away east, his lamp ahead.
-		server.runOnServer(s -> HospitalClientChecks.host(s, 66, 33, -90.0F, true));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.GROUND_Y, 33)), -90.0F, 4.0F);
+		// In the dark, in the gallery of the wards past its fire door: the host walks away east, his lamp ahead.
+		server.runOnServer(s -> HospitalClientChecks.host(s, 77, 19, -90.0F, true));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 74, WhiteHospital.GROUND_Y, 19)), -90.0F, 4.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client), TIMEOUT_TICKS);
 		context.waitTicks(30);
 		context.takeScreenshot("polnoch-" + variant + "-hospital-shelest-away");
 
 		// He stands at his post, the lamp turned on the player fourteen blocks away in the dark: beyond its reach, unseen.
 		server.runOnServer(EnemyClientChecks::clear);
-		server.runOnServer(s -> HospitalClientChecks.host(s, 64, 33, -90.0F, false));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 78, WhiteHospital.GROUND_Y, 33)), 90.0F, 2.0F);
+		server.runOnServer(s -> HospitalClientChecks.host(s, 75, 19, -90.0F, false));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 89, WhiteHospital.GROUND_Y, 19)), 90.0F, 2.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client), TIMEOUT_TICKS);
 		context.waitTicks(25);
 		context.takeScreenshot("polnoch-" + variant + "-hospital-shelest-lamp");
@@ -1699,12 +1699,12 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch trial next_stage");
 		server.waitFor(s -> HospitalClientChecks.lit(s, "lab") && SliceClientChecks.gateOpen(s), TIMEOUT_TICKS);
 		server.runCommand("title @a clear");
-		look(context, server, dimension, me, variant, "hospital-gurney", 74, WhiteHospital.GROUND_Y, 33, -68.0F, 18.0F);
+		look(context, server, dimension, me, variant, "hospital-gurney", 76, WhiteHospital.GROUND_Y, 19, -72.0F, 18.0F);
 
-		// An IV stand walked into: it lies on the floor.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 69, WhiteHospital.GROUND_Y, 27)), 0.0F, 0.0F);
+		// An IV stand of ward № 1 walked into: it lies on the floor.
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 60, WhiteHospital.GROUND_Y, 13)), 0.0F, 0.0F);
 		server.waitFor(s -> StealthClientChecks.round(s).props().knocked() == 1, TIMEOUT_TICKS);
-		look(context, server, dimension, me, variant, "hospital-iv-stand", 69, WhiteHospital.GROUND_Y, 24, 0.0F, 30.0F);
+		look(context, server, dimension, me, variant, "hospital-iv-stand", 60, WhiteHospital.GROUND_Y, 11, 0.0F, 30.0F);
 
 		look(context, server, dimension, me, variant, "hospital-lift", 122, WhiteHospital.TOP_Y, 19, -90.0F, 35.0F);
 
@@ -1719,11 +1719,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	private record SampleRoom(String name, int x, int y, int z, float yaw, float pitch) {
 	}
 
-	/** «Образцовые комнаты» of the hospital: a ward, a corridor, the procedure room, the morgue, the laboratory, a stairwell. */
+	/**
+	 * «Образцовые комнаты» of the hospital: a ward, a corridor (the gallery of the wards), the procedure room, the morgue,
+	 * the laboratory, a stairwell; since stage 24 the winter garden two floors high and the courtyard under snow.
+	 */
 	private static final List<SampleRoom> SAMPLE_ROOMS = List.of(
-			new SampleRoom("ward", 60, WhiteHospital.GROUND_Y, 27, 180.0F, 6.0F),
-			new SampleRoom("corridor", 62, WhiteHospital.GROUND_Y, 34, -105.0F, 4.0F),
-			new SampleRoom("procedure", 79, WhiteHospital.GROUND_Y, 11, 145.0F, 12.0F),
+			new SampleRoom("ward", 68, WhiteHospital.GROUND_Y, 15, 180.0F, 6.0F),
+			new SampleRoom("corridor", 74, WhiteHospital.GROUND_Y, 20, -95.0F, 4.0F),
+			new SampleRoom("procedure", 89, WhiteHospital.GROUND_Y, 27, 145.0F, 12.0F),
+			new SampleRoom("garden", 52, WhiteHospital.GROUND_Y, 39, 165.0F, -12.0F),
+			new SampleRoom("courtyard", 59, WhiteHospital.GROUND_Y, 23, -45.0F, 0.0F),
 			new SampleRoom("morgue", 111, WhiteHospital.BASEMENT_Y, 28, 150.0F, 8.0F),
 			new SampleRoom("lab", 113, WhiteHospital.TOP_Y, 19, 90.0F, 8.0F),
 			new SampleRoom("stairs", 103, WhiteHospital.GROUND_Y, 39, 180.0F, -18.0F));
@@ -1755,7 +1760,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		// v0.5.1, «полоски света из-под дверей»: a ward lit behind its shut door — a strip of light on the floor of the dark
 		// corridor, made by the round and lit by the client.
-		HospitalClientChecks.DoorStrip strip = server.computeOnServer(s -> HospitalClientChecks.lightBehindDoor(s, 62, WhiteHospital.GROUND_Y, 34));
+		HospitalClientChecks.DoorStrip strip = server.computeOnServer(s -> HospitalClientChecks.lightBehindDoor(s, 58, WhiteHospital.GROUND_Y, 20));
 		server.waitFor(s -> HospitalClientChecks.stripUnder(s, strip.door()), TIMEOUT_TICKS);
 		teleport(server, dimension, strip.feet(), strip.yaw(), 32.0F);
 		context.waitTicks(30);
@@ -1862,7 +1867,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ClientZone.release(true);
 			ScreenEffects.disable(true);
 		});
-		look(context, server, dimension, me, variant, "atmo-dark-before", 62, g, 33, -90.0F, 4.0F);
+		look(context, server, dimension, me, variant, "atmo-dark-before", 81, g, 19, -90.0F, 4.0F);
 		context.runOnClient(client -> {
 			ClientZone.release(false);
 			ScreenEffects.disable(false);
@@ -1889,9 +1894,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch light clear " + roundId);
 		context.waitFor(client -> ClientLights.litBlocks() == 0, TIMEOUT_TICKS);
 
-		// The lamp of Доктор Шелест, turned on the player eight blocks down the corridor (between the same fire doors).
-		server.runOnServer(s -> HospitalClientChecks.host(s, 70, 33, 90.0F, false));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33)), -90.0F, 6.0F);
+		// The lamp of Доктор Шелест, turned on the player eight blocks down the gallery of the wards (its lit stretch
+		// between two lamps: the orderlies of the frames below have to see the player).
+		server.runOnServer(s -> HospitalClientChecks.host(s, 89, 19, 90.0F, false));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 81, g, 19)), -90.0F, 6.0F);
 		context.waitFor(client -> HospitalClientChecks.hostSeen(client) && ClientLights.litBlocks() > 20, TIMEOUT_TICKS);
 		// The lit sections are built again with the lamp's light (as for the host's frames of the hospital part).
 		context.waitTicks(25);
@@ -1907,7 +1913,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			ClientZone.release(true);
 			ScreenEffects.disable(true);
 		});
-		look(context, server, dimension, me, variant, "atmo-lit-before", 62, g, 33, -90.0F, 4.0F);
+		look(context, server, dimension, me, variant, "atmo-lit-before", 81, g, 19, -90.0F, 4.0F);
 		context.runOnClient(client -> {
 			ClientZone.release(false);
 			ScreenEffects.disable(false);
@@ -1975,7 +1981,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> StealthClientChecks.round(s).power().set("ground", true));
 
 		// Wounds drain the colour: intact, wounded, badly wounded.
-		look(context, server, dimension, me, variant, "atmo-intact", 62, g, 33, -90.0F, 4.0F);
+		look(context, server, dimension, me, variant, "atmo-intact", 81, g, 19, -90.0F, 4.0F);
 		server.runCommand("polnoch trial role " + me + " wounded");
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::stage).orElse(HealthStage.INTACT) == HealthStage.WOUNDED, TIMEOUT_TICKS);
 		context.waitTicks(30);
@@ -2006,7 +2012,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("polnoch trial role " + me + " intact");
 
 		// A chase and a grab: the picture closes in, a flash, the camera shakes.
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 88, 19, 90.0F));
 		context.waitFor(client -> ClientStealth.state(client.player).hunted() == StealthState.HUNT_CHASE, TIMEOUT_TICKS);
 		context.waitTicks(6);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-chase");
@@ -2024,7 +2030,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// «Без тряски»: the same grab, the camera still.
 		context.runOnClient(client -> FxSettings.setNoShake(true));
 		context.waitTicks(200);
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 66, 33, 90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 85, 19, 90.0F));
 		context.waitFor(client -> ClientBody.state(client.player).map(BodyState::grabbed).orElse(false), TIMEOUT_TICKS);
 		float still = context.computeOnClient(client -> Shake.now(client.player.tickCount, 0.0F));
 		server.runOnServer(EnemyClientChecks::clear);
@@ -2036,8 +2042,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		// The gas: a teammate in front, then the same clouded — a shadow; a phantom; false sounds; the antidote.
-		server.runOnServer(s -> AtmosphereClientChecks.teammateAhead(s, 66, 33));
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33)), -90.0F, 4.0F);
+		server.runOnServer(s -> AtmosphereClientChecks.teammateAhead(s, 85, 19));
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 81, g, 19)), -90.0F, 4.0F);
 		context.waitFor(client -> client.level.players().stream().anyMatch(player -> player.getName().getString().equals(TEAMMATE)), TIMEOUT_TICKS);
 		context.waitTicks(20);
 		context.takeScreenshot("polnoch-" + variant + "-atmo-teammate");
@@ -2152,7 +2158,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("title @a clear");
 		String dimension = server.computeOnServer(StealthClientChecks::dimension);
 		int g = WhiteHospital.GROUND_Y;
-		Vec3 corridor = server.computeOnServer(s -> SliceClientChecks.feet(s, 62, g, 33));
+		Vec3 corridor = server.computeOnServer(s -> SliceClientChecks.feet(s, 81, g, 19));
 		MusicDirector.Layer calm = MusicDirector.Layer.CALM;
 		MusicDirector.Layer tense = MusicDirector.Layer.TENSION;
 		MusicDirector.Layer search = MusicDirector.Layer.SEARCH;
@@ -2169,7 +2175,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// part before this one finished seconds ago) went with that round.
 		String intro = "announcer.white_hospital.scene_intro_speaker";
 		awaitSound(context, "the announcer opens the trial, alone on the screen, and the music stepped back", client -> MusicDirector.deepestDuck() < 0.65F
-				&& ClientAcoustics.room().equals("room_corridor_b_main")
+				&& ClientAcoustics.room().equals("room_ward_gallery")
 				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals(intro + "1") && subtitle.entity() < 0)
 				&& ClientVoice.subtitles().stream().allMatch(subtitle -> subtitle.line().startsWith(intro)));
 		server.runCommand("title @a clear");
@@ -2177,10 +2183,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-sound-announcer");
 		context.runOnClient(client -> SoundSettings.setSubtitles(false));
 
-		// Calm, in the dark between the fire doors of the wards' corridor: the low pad, the wind in the ducts.
+		// Calm, in the dark of the gallery of the wards: the low pad, the wind in the ducts.
 		awaitSound(context, "calm in the dark corridor", client -> MusicDirector.on() && MusicDirector.mood() == Mood.CALM
 				&& MusicDirector.gain(calm) > 0.95F && MusicDirector.sounding(calm) && MusicDirector.leading() == calm && MusicDirector.gain(chase) == 0.0F
-				&& ClientAcoustics.active(client) && ClientAcoustics.room().equals("room_corridor_b_main") && ClientAcoustics.reverb().equals("corridor")
+				&& ClientAcoustics.active(client) && ClientAcoustics.room().equals("room_ward_gallery") && ClientAcoustics.reverb().equals("corridor")
 				&& StateSounds.dark() > 0.6F && StateSounds.lit() < 0.4F);
 		context.waitTicks(10);
 		context.takeScreenshot("polnoch-" + variant + "-sound-calm");
@@ -2237,9 +2243,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("a walking player's step is a walking step, heard " + step);
 		}
 
-		// In a locker of the corridor: the music all but leaves, the player's own quick breath stays, and the slam in the
+		// In a locker of the gallery: the music all but leaves, the player's own quick breath stays, and the slam in the
 		// ward is dull.
-		BlockPos locker = server.computeOnServer(s -> EnemyClientChecks.cell(s, 63, g, 31));
+		BlockPos locker = server.computeOnServer(s -> EnemyClientChecks.cell(s, 90, g, 18));
 		teleport(server, dimension, Vec3.atBottomCenterOf(locker.south()), 180.0F, 0.0F);
 		context.waitTicks(10);
 		hideIn(context, server, me, locker.above(), HidingKind.LOCKER);
@@ -2310,7 +2316,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		});
 
 		// Tension: an orderly eight blocks away, its back turned. Nobody knows about the player, and the music already does.
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 70, 33, -90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 89, 19, -90.0F));
 		awaitSound(context, "tension with an orderly near", client -> MusicDirector.mood() == Mood.TENSION && MusicDirector.gain(tense) > 0.55F
 				&& MusicDirector.leading() == tense && EnemyClientChecks.orderlySeen(client));
 		float near = context.computeOnClient(client -> MusicDirector.tension());
@@ -2346,7 +2352,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// orderly's shout.
 		server.runOnServer(EnemyClientChecks::clear);
 		awaitSound(context, "the first orderly's words are off the screen", client -> ClientVoice.subtitles().isEmpty());
-		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 69, 33, 90.0F));
+		server.runOnServer(s -> AtmosphereClientChecks.orderly(s, 88, 19, 90.0F));
 		awaitSound(context, "a chase", client -> MusicDirector.mood() == Mood.CHASE && MusicDirector.cues(SoundCue.SPOTTED) == spotted + 1
 				&& ClientVoice.subtitles().stream().anyMatch(subtitle -> subtitle.line().equals("orderly.spotted") && subtitle.entity() >= 0));
 		// Its layer comes in a quarter of a second, long before the orderly covers seven blocks: the frame is of the chase,
@@ -2355,7 +2361,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 				&& MusicDirector.sounding(chase));
 		context.takeScreenshot("polnoch-" + variant + "-sound-chase");
 		// Gone before it gets there: to the floor above.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 62, WhiteHospital.UPPER_Y, 33)), -90.0F, 4.0F);
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 74, WhiteHospital.UPPER_Y, 19)), -90.0F, 4.0F);
 		int lost = context.computeOnClient(client -> MusicDirector.cues(SoundCue.LOST));
 		awaitSound(context, "a search: the orderly lost the player", client -> MusicDirector.mood() == Mood.SEARCH
 				&& MusicDirector.cues(SoundCue.LOST) == lost + 1 && MusicDirector.gain(search) > 0.9F && MusicDirector.leading() == search
@@ -3295,17 +3301,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			return sound.waiting() == 0 && !sound.onAir();
 		}
 
-		/** A door slams in the ward of the ground floor, four blocks behind its door to the corridor. */
+		/** A door slams in ward № 3 of the ground floor, four blocks behind its door to the gallery. */
 		static void slamInWard(MinecraftServer server) {
 			Round round = StealthClientChecks.round(server);
-			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(65, WhiteHospital.GROUND_Y, 26))).add(0.0, 1.0, 0.0);
+			Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(78, WhiteHospital.GROUND_Y, 13))).add(0.0, 1.0, 0.0);
 			Sfx.play(round.level(), at, Sfx.DOOR_SLAM, SoundSource.BLOCKS);
 		}
 
-		/** The door between that ward and the corridor. */
+		/** The door between that ward and the gallery. */
 		static void wardDoor(MinecraftServer server, DoorOpening opening) {
 			Round round = StealthClientChecks.round(server);
-			BlockPos door = round.toWorld(new BlockPos(65, WhiteHospital.GROUND_Y, 30));
+			BlockPos door = round.toWorld(new BlockPos(78, WhiteHospital.GROUND_Y, 17));
 
 			if (Doors.opening(round.level(), door).isEmpty()) {
 				throw new AssertionError("no door of the ward at " + door);
@@ -3455,7 +3461,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			Round round = StealthClientChecks.round(server);
 			ServerLevel level = round.level();
 			MapTemplate map = round.definition().mapTemplate();
-			BlockPos from = round.toWorld(new BlockPos(62, WhiteHospital.GROUND_Y, 34));
+			BlockPos from = round.toWorld(new BlockPos(74, WhiteHospital.GROUND_Y, 19));
 			List<BlockPos> doors = new ArrayList<>();
 
 			for (BlockPos pos : BlockPos.betweenClosed(round.toWorld(BlockPos.ZERO), round.toWorld(new BlockPos(map.sizeX() - 1, map.sizeY() - 1, map.sizeZ() - 1)))) {

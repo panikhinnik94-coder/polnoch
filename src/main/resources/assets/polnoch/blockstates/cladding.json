@@ -867,6 +867,294 @@
 		{
 			"when": {
 				"south": "true",
+				"material": "padded",
+				"wear": "intact"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_0"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_1"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_2"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_3"
+				}
+			]
+		},
+		{
+			"when": {
+				"west": "true",
+				"material": "padded",
+				"wear": "intact"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_0",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_1",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_2",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_3",
+					"y": 90
+				}
+			]
+		},
+		{
+			"when": {
+				"north": "true",
+				"material": "padded",
+				"wear": "intact"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_0",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_1",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_2",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_3",
+					"y": 180
+				}
+			]
+		},
+		{
+			"when": {
+				"east": "true",
+				"material": "padded",
+				"wear": "intact"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_0",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_1",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_2",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_intact_3",
+					"y": 270
+				}
+			]
+		},
+		{
+			"when": {
+				"south": "true",
+				"material": "padded",
+				"wear": "worn"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_0"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_1"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_2"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_3"
+				}
+			]
+		},
+		{
+			"when": {
+				"west": "true",
+				"material": "padded",
+				"wear": "worn"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_0",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_1",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_2",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_3",
+					"y": 90
+				}
+			]
+		},
+		{
+			"when": {
+				"north": "true",
+				"material": "padded",
+				"wear": "worn"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_0",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_1",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_2",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_3",
+					"y": 180
+				}
+			]
+		},
+		{
+			"when": {
+				"east": "true",
+				"material": "padded",
+				"wear": "worn"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_0",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_1",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_2",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_worn_3",
+					"y": 270
+				}
+			]
+		},
+		{
+			"when": {
+				"south": "true",
+				"material": "padded",
+				"wear": "ruined"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_0"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_1"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_2"
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_3"
+				}
+			]
+		},
+		{
+			"when": {
+				"west": "true",
+				"material": "padded",
+				"wear": "ruined"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_0",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_1",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_2",
+					"y": 90
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_3",
+					"y": 90
+				}
+			]
+		},
+		{
+			"when": {
+				"north": "true",
+				"material": "padded",
+				"wear": "ruined"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_0",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_1",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_2",
+					"y": 180
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_3",
+					"y": 180
+				}
+			]
+		},
+		{
+			"when": {
+				"east": "true",
+				"material": "padded",
+				"wear": "ruined"
+			},
+			"apply": [
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_0",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_1",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_2",
+					"y": 270
+				},
+				{
+					"model": "polnoch:block/institute/cladding_padded_ruined_3",
+					"y": 270
+				}
+			]
+		},
+		{
+			"when": {
+				"south": "true",
 				"mark": "damp"
 			},
 			"apply": [
