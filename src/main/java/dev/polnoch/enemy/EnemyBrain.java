@@ -701,7 +701,7 @@ public final class EnemyBrain {
 			// a spot looked into a moment ago given away by one (only a noise from inside sends an enemy back).
 			boolean byRoll = hidden && concealment.spot() != null
 					&& (concealment.spot().equals(opening) || this.enemies.checkedRecently(concealment.spot()));
-			// Stage 15: a lamp sees into the hiding spot it shines on — a locker in its beam hides nobody.
+			// Stage 15: a lamp sees into the hiding spot it shines on — under a bed, into a crate; not into a locker (v0.6.1).
 			boolean beam = hidden && this.lamp != null && this.lamp.reveals(roundSenses, player, concealment);
 			boolean seen = beam || inView && !byRoll && roundSenses.lineOfSight(eye, player, concealment);
 

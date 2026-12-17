@@ -212,17 +212,30 @@ public record BalanceDefinition(
 	/**
 	 * Sprint stamina: a full bar lasts sprint_seconds of running and refills in full_recovery_seconds, starting
 	 * recovery_delay_seconds after the sprint stops. An empty bar locks sprinting until it is back at
-	 * sprint_again_percent. A vault and a slide cost a share of the bar.
+	 * sprint_again_percent. A vault and a slide cost a share of the bar. Since v0.6.1 (Issue #20: jumping along on the run
+	 * outran everyone) a jump costs it too — jump_cost_percent standing, run_jump_cost_percent on the run (as much as a
+	 * slide) — and the landing of a running jump slows the legs by stumble_percent for stumble_seconds.
 	 */
 	public record Stamina(double sprintSeconds, double fullRecoverySeconds, double recoveryDelaySeconds, int sprintAgainPercent,
-			int vaultCostPercent, int slideCostPercent) {
+			int vaultCostPercent, int slideCostPercent, int jumpCostPercent, int runJumpCostPercent, double stumbleSeconds,
+			int stumblePercent) {
+		/** v0.6.1: what a jump costs when a balance file does not say. */
+		public static final int JUMP_COST = 5;
+		public static final int RUN_JUMP_COST = 25;
+		public static final double STUMBLE_SECONDS = 0.5;
+		public static final int STUMBLE = 40;
+
 		public static final Codec<Stamina> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Stamina>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("sprint_seconds", Codec.DOUBLE).forGetter(Stamina::sprintSeconds),
 				PolnochCodecs.field("full_recovery_seconds", Codec.DOUBLE).forGetter(Stamina::fullRecoverySeconds),
 				PolnochCodecs.field("recovery_delay_seconds", Codec.DOUBLE).forGetter(Stamina::recoveryDelaySeconds),
 				PolnochCodecs.field("sprint_again_percent", Codec.INT).forGetter(Stamina::sprintAgainPercent),
 				PolnochCodecs.field("vault_cost_percent", Codec.INT).forGetter(Stamina::vaultCostPercent),
-				PolnochCodecs.field("slide_cost_percent", Codec.INT).forGetter(Stamina::slideCostPercent)
+				PolnochCodecs.field("slide_cost_percent", Codec.INT).forGetter(Stamina::slideCostPercent),
+				PolnochCodecs.optional("jump_cost_percent", Codec.INT, JUMP_COST).forGetter(Stamina::jumpCostPercent),
+				PolnochCodecs.optional("run_jump_cost_percent", Codec.INT, RUN_JUMP_COST).forGetter(Stamina::runJumpCostPercent),
+				PolnochCodecs.optional("stumble_seconds", Codec.DOUBLE, STUMBLE_SECONDS).forGetter(Stamina::stumbleSeconds),
+				PolnochCodecs.optional("stumble_percent", Codec.INT, STUMBLE).forGetter(Stamina::stumblePercent)
 		).apply(instance, Stamina::new)));
 	}
 

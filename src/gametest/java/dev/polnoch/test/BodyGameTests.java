@@ -14,8 +14,10 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -174,6 +176,78 @@ public class BodyGameTests {
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
 				.start();
+	}
+
+	/**
+	 * v0.6.1 (Issue #20: jumping along on the run outran every enemy): a jump costs stamina — a running one a quarter, as
+	 * much as a slide, a standing one 5 % — and its landing is heard: a running one as far as a landing (10 blocks), and
+	 * the legs lose the pace for half a second (−40 % speed); a standing one as far as a step (6). The server counts a
+	 * jump in the player's statistics, as it does for a real one; a test player is put in the air and on the ground by
+	 * hand (nothing moves it).
+	 */
+	@GameTest(maxTicks = 300)
+	public void jumpsCostStamina(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "jumper");
+		Round round = start(helper, List.of(player), 2003L);
+		AtomicInteger noises = new AtomicInteger();
+		AtomicInteger before = new AtomicInteger();
+		AtomicReference<Boolean> sprinting = new AtomicReference<>(false);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " " + player.getAttached(PolnochAttachments.STAMINA) + " stumbling " + stumbling(player))
+				.everyTick(() -> {
+					if (sprinting.get()) {
+						player.setSprinting(true);
+					}
+				})
+				// A few ticks into the round: the body has counted the jumps the player made before it.
+				.then("playing", () -> round.state() == RoundState.PLAYING && round.playTicks() > 5, () -> {
+					noises.set((int) round.noiseCount());
+					sprinting.set(true);
+					player.setSprinting(true);
+					player.setOnGround(false);
+					player.awardStat(Stats.JUMP);
+				})
+				.then("a running jump", () -> stamina(player).percent() <= 75, () -> {
+					helper.assertTrue(stamina(player).percent() >= 70, "a running jump takes a quarter: " + stamina(player));
+					helper.assertTrue(round.noisesSince(noises.get()).stream().noneMatch(noise -> noise.kind() == NoiseKind.LANDING),
+							"nothing is heard while in the air");
+					sprinting.set(false);
+					player.setSprinting(false);
+					player.setOnGround(true);
+				})
+				.then("landed", () -> round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.LANDING), () -> {
+					assertNoise(helper, round, noises.get(), NoiseKind.LANDING, 10.0);
+					helper.assertTrue(stumbling(player), "after a running jump the legs lose the pace");
+				})
+				// Rested to the full, so that nothing comes back in the tick of the next jump.
+				.then("the pace and the breath are back", () -> !stumbling(player) && stamina(player).percent() >= 100, () -> {
+					before.set(stamina(player).percent());
+					noises.set((int) round.noiseCount());
+					player.setOnGround(false);
+					player.awardStat(Stats.JUMP);
+				})
+				.then("a standing jump", () -> stamina(player).percent() < before.get(), () -> {
+					int took = before.get() - stamina(player).percent();
+					helper.assertTrue(took >= 4 && took <= 6, "a standing jump takes 5 %, it took " + took);
+					player.setOnGround(true);
+				})
+				.then("landed softly", () -> round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.LANDING), () -> {
+					assertNoise(helper, round, noises.get(), NoiseKind.LANDING, 6.0);
+					helper.assertTrue(!stumbling(player), "a standing jump does not break the pace");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+					helper.assertTrue(!stumbling(player), "the stumble goes with the round");
+					TestPlayers.leave(server, player);
+				})
+				.start();
+	}
+
+	private static boolean stumbling(ServerPlayer player) {
+		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+		return speed != null && speed.getModifier(Polnoch.id("stumble")) != null;
 	}
 
 	/**

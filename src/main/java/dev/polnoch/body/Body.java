@@ -12,6 +12,7 @@ import java.util.Set;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -60,6 +61,10 @@ public final class Body {
 
 	private static final Identifier LIMP = Polnoch.id("limp");
 	private static final Identifier NO_JUMP = Polnoch.id("no_jump");
+	/** v0.6.1: the legs lose the pace for a moment after landing a running jump. */
+	private static final Identifier STUMBLE = Polnoch.id("stumble");
+	/** A jump this many ticks after the end of a sprint is still a running one (the client stops sprinting as it jumps). */
+	private static final int RUN_JUMP_GRACE = 3;
 	private static final DustParticleOptions BLOOD = new DustParticleOptions(0x7A1010, 1.1F);
 
 	private final Host host;
@@ -72,6 +77,13 @@ public final class Body {
 	private boolean exhausted;
 	private int restTicks;
 	private int sinceSprint = 1000;
+	/** The game's count of this player's jumps (the server counts one from the movement); -1 until the first tick. */
+	private int jumpsCounted = -1;
+	/** In the air after a jump, and whether it was taken on the run. */
+	private boolean jumpInAir;
+	private boolean runJump;
+	/** Ticks of the stumble after landing a running jump. */
+	private int stumbleTicks;
 	private int bloodTicks;
 	private Vec3 lastPos;
 	private int moveTicks;
@@ -101,6 +113,9 @@ public final class Body {
 
 		/** The body made a noise. */
 		void noise(ServerPlayer player, NoiseKind kind, Vec3 pos);
+
+		/** The body made a noise of this radius. */
+		void noise(ServerPlayer player, NoiseKind kind, double radius, Vec3 pos);
 	}
 
 	// --- State -------------------------------------------------------------------------------------------
@@ -341,6 +356,7 @@ public final class Body {
 		}
 
 		tickStamina(player, balance);
+		tickJumps(player, balance);
 		tickMove(player);
 		tickBlood(player, balance);
 		boolean noSprint = this.exhausted || this.state.burdened();
@@ -394,6 +410,55 @@ public final class Body {
 
 		if (this.exhausted && this.stamina * 100 >= rules.sprintAgainPercent()) {
 			this.exhausted = false;
+		}
+	}
+
+	/**
+	 * Jumps (v0.6.1, Issue #20). The game counts each jump of a player in their statistics — the server sees it in the
+	 * movement — so a new one there is a jump made. It costs stamina: a standing one a little, a running one as much as
+	 * a slide (in the game a running jump pushes the player forward, and jumping along on the run outran any enemy). The
+	 * landing is heard — a running one as far as a landing, a standing one as far as a step — and the legs lose the pace
+	 * for a moment after a running one.
+	 */
+	private void tickJumps(ServerPlayer player, BalanceDefinition balance) {
+		BalanceDefinition.Stamina rules = balance.stamina();
+		int counted = player.getStats().getValue(Stats.CUSTOM.get(Stats.JUMP));
+		int jumps = this.jumpsCounted < 0 ? 0 : Math.max(0, counted - this.jumpsCounted);
+		this.jumpsCounted = counted;
+
+		if (this.jumpInAir && (player.onGround() || jumps > 0)) {
+			// Down again (a new jump means the last one landed, even in the same tick).
+			this.jumpInAir = false;
+			double radius = this.runJump ? balance.noiseRadius().landing() : balance.noiseRadius().walk();
+			this.host.noise(player, NoiseKind.LANDING, radius, player.position());
+
+			if (this.runJump) {
+				this.stumbleTicks = (int) Math.round(rules.stumbleSeconds() * 20);
+			}
+		}
+
+		if (jumps > 0 && !this.state.downed()) {
+			this.runJump = player.isSprinting() || this.sinceSprint <= RUN_JUMP_GRACE;
+			double cost = (this.runJump ? rules.runJumpCostPercent() : rules.jumpCostPercent()) / 100.0 * jumps;
+			this.stamina = Math.max(0.0, this.stamina - cost);
+			this.restTicks = 0;
+			this.jumpInAir = true;
+
+			if (this.stamina <= 0.0) {
+				this.exhausted = true;
+			}
+		}
+
+		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+
+		if (speed != null) {
+			if (this.stumbleTicks > 0 && !this.jumpInAir) {
+				this.stumbleTicks--;
+				speed.addOrUpdateTransientModifier(new AttributeModifier(STUMBLE, -rules.stumblePercent() / 100.0,
+						AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+			} else if (this.stumbleTicks <= 0) {
+				speed.removeModifier(STUMBLE);
+			}
 		}
 	}
 
@@ -726,6 +791,7 @@ public final class Body {
 
 		if (speed != null) {
 			speed.removeModifier(LIMP);
+			speed.removeModifier(STUMBLE);
 		}
 
 		if (jump != null) {

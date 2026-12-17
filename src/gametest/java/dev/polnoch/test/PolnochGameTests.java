@@ -92,6 +92,11 @@ public class PolnochGameTests {
 		helper.assertValueEqual(balance.stamina().sprintAgainPercent(), 25, "stamina.sprint_again_percent");
 		helper.assertValueEqual(balance.stamina().vaultCostPercent(), 15, "stamina.vault_cost_percent");
 		helper.assertValueEqual(balance.stamina().slideCostPercent(), 25, "stamina.slide_cost_percent");
+		// v0.6.1 (Issue #20): jumps cost stamina, a running one's landing breaks the pace.
+		helper.assertValueEqual(balance.stamina().jumpCostPercent(), 5, "stamina.jump_cost_percent");
+		helper.assertValueEqual(balance.stamina().runJumpCostPercent(), 25, "stamina.run_jump_cost_percent");
+		helper.assertValueEqual(balance.stamina().stumbleSeconds(), 0.5, "stamina.stumble_seconds");
+		helper.assertValueEqual(balance.stamina().stumblePercent(), 40, "stamina.stumble_percent");
 		helper.assertValueEqual(balance.downed().reviveRange(), 2.5, "downed.revive_range");
 		helper.assertValueEqual(balance.health().woundedBelowPercent(), 70, "health.wounded_below_percent");
 		helper.assertValueEqual(balance.health().badlyWoundedBelowPercent(), 35, "health.badly_wounded_below_percent");

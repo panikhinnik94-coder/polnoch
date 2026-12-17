@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
@@ -467,16 +468,18 @@ public class HospitalGameTests {
 	}
 
 	/**
-	 * «Луч лампы просвечивает укрытия: в луче шкаф не спасает»: the rolls are forced so that a locker would hide the
-	 * player from anyone (99), yet Доктор Шелест, his lamp on the locker four blocks away, makes them out and pulls them
-	 * out. His lamp lights the blocks round it and is a cone of the round's light.
+	 * «Луч лампы просвечивает укрытия под койками и ящики, но не шкафы» (v0.6.1, Issue #20): the rolls are forced so that
+	 * a locker hides the player from anyone (99), and Доктор Шелест, his lamp on its door four blocks away for five
+	 * seconds, does not make them out — the steel keeps the beam out. His lamp lights the blocks round it, is a cone of
+	 * the round's light and goes out with him. The traps of the round are taken away: the test is about the lamp.
 	 */
 	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
-	public void lampSeesIntoALocker(GameTestHelper helper) {
+	public void lampLeavesALockerShut(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "hosp_lamp");
 		Round round = start(helper, List.of(player), RoundOptions.instant(15004L));
 		AtomicReference<EnemyBrain> host = new AtomicReference<>();
+		AtomicLong lit = new AtomicLong();
 		BlockPos locker = new BlockPos(50, G, 4);
 
 		new Scenario(helper)
@@ -484,6 +487,7 @@ public class HospitalGameTests {
 						+ (host.get() == null ? "-" : host.get().state() + " awareness " + host.get().awareness(player.getUUID())))
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
+					clearTraps(round);
 					round.enemies().forceRolls(0.99);
 					round.senses().getIn(player, HidingKind.LOCKER, round.toWorld(locker), Direction.SOUTH);
 					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.LOCKER, "shut in the locker");
@@ -494,10 +498,12 @@ public class HospitalGameTests {
 					helper.assertTrue(round.light().sources().stream().anyMatch(source -> source.kind() == LightField.Kind.CONE), "a cone of light");
 					helper.assertTrue(glowNear(round.level(), host.get().mob().getEyePosition()), "the blocks round the lamp head are lit");
 					helper.assertTrue(host.get().mob().getMainHandItem().is(dev.polnoch.registry.PolnochItems.SURGICAL_LAMP), "the lamp is in his hands");
+					lit.set(round.level().getGameTime());
 				})
-				.then("pulled out", () -> SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, () -> {
-					helper.assertValueEqual(host.get().target(), Optional.of(player.getUUID()), "he has the player");
-					helper.assertTrue(host.get().checkedSpots().contains(round.toWorld(locker)), "out of that locker");
+				.then("five seconds in the beam", () -> round.level().getGameTime() - lit.get() >= 100, () -> {
+					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.LOCKER, "still in the locker");
+					helper.assertTrue(host.get().target().isEmpty(), "he has nobody: " + host.get().target());
+					helper.assertTrue(host.get().awareness(player.getUUID()) < 1.0, "he is not sure of anyone: " + host.get().awareness(player.getUUID()));
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
@@ -505,6 +511,45 @@ public class HospitalGameTests {
 					TestPlayers.leave(server, player);
 				})
 				.start();
+	}
+
+	/**
+	 * The other half of the rule: under a bed of ward № 1, the lamp of Доктор Шелест four blocks away makes the player out
+	 * (the rolls would hide them from anyone, 99) and he pulls them out.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
+	public void lampSeesUnderABed(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_lamp_bed");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15014L));
+		AtomicReference<EnemyBrain> host = new AtomicReference<>();
+		BlockPos bed = new BlockPos(54, G, 11);
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " hiding " + SliceGameTests.participant(round, player).concealment().hiding() + " host "
+						+ (host.get() == null ? "-" : host.get().state() + " awareness " + host.get().awareness(player.getUUID())))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					clearTraps(round);
+					round.enemies().forceRolls(0.99);
+					round.senses().getIn(player, HidingKind.UNDER_BED, round.toWorld(bed), Direction.EAST);
+					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.UNDER_BED, "under the bed");
+					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(58, G, 11)));
+					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, WEST).orElseThrow(() -> helper.assertionException("no host")));
+				})
+				.then("pulled out", () -> SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, () -> {
+					helper.assertValueEqual(host.get().target(), Optional.of(player.getUUID()), "he has the player");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/** The traps of stage 7 the round set: taken away, for a test about something else. */
+	private static void clearTraps(Round round) {
+		for (Traps.Trap trap : round.traps().standing()) {
+			round.traps().removeAt(trap.pos());
+		}
 	}
 
 	/**
