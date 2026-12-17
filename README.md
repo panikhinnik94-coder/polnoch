@@ -49,6 +49,12 @@
    Fabric и все моды сборки.
 3. Запустите сборку.
 
+**Без Modrinth App** (с v0.6.0) — архив `polnoch-client-<версия>.zip` с той же страницы релиза: в папке `mods` мод,
+Fabric API и необязательные моды сборки со свободной лицензией, в `README.txt` — инструкция на русском. Коротко:
+установщик Fabric ([fabricmc.net/use/installer](https://fabricmc.net/use/installer/), Minecraft 26.3, «Create Profile»),
+файлы из `mods` архива — в папку `mods` игры (`%APPDATA%\.minecraft\mods` на Windows), профиль Fabric в лаунчере.
+Играть вместе можно и так: у всех должна быть одна версия мода.
+
 ### С друзьями, без настройки портов
 
 1. Все ставят одну и ту же версию `.mrpack`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the Modrinth pack (.mrpack) and the server package.
+"""Builds the Modrinth pack (.mrpack), the client archive for players without Modrinth and the server package.
 
-    python pack/build_pack.py                         build both from build/libs/polnoch-<version>.jar
+    python pack/build_pack.py                         build the three from build/libs/polnoch-<version>.jar
     python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
                                                       only resolve and download the pack's client mods
                                                       (for ./gradlew runPackClientGameTest)
@@ -13,10 +13,18 @@ goes into overrides/mods. Required dependencies of every mod must be in the pack
 
 The server package bundles the Fabric server launcher, our jar and the server-side mods whose
 licenses allow redistribution (the Minecraft server itself is downloaded by the launcher from
-Mojang on first start). Only the standard library is used, so this runs on a bare CI runner.
+Mojang on first start).
+
+Stage 24 (the owner, Issue #18): the client archive is for players without Modrinth App — a folder
+mods with our jar, Fabric API and the other client mods of the pack whose licenses allow
+redistribution, and a short instruction in Russian (the Fabric installer for the pinned Minecraft,
+where the files go, how to join a host through e4mc). A client mod whose license is not on the
+list is not bundled: the instruction links its Modrinth page instead.
+
+Only the standard library is used, so this runs on a bare CI runner.
 
 Outputs in --out (default build/pack):
-    polnoch-<version>.mrpack, polnoch-server-<version>.zip, modpack-lock.json
+    polnoch-<version>.mrpack, polnoch-client-<version>.zip, polnoch-server-<version>.zip, modpack-lock.json
 """
 
 from __future__ import annotations
@@ -67,6 +75,8 @@ class ResolvedMod:
     env: dict[str, str]
     why: str
     dependencies: list[dict] = field(default_factory=list)
+    # Where the source of the mod is (Modrinth's source_url): THIRD-PARTY.txt names it for the copyleft licenses.
+    source_url: str = ""
 
 
 def gradle_properties() -> dict[str, str]:
@@ -133,6 +143,7 @@ def resolve(http: Http, spec: dict, props: dict[str, str], minecraft: str) -> Re
         why=spec.get("why", ""),
         dependencies=[{"project_id": d.get("project_id"), "version_id": d.get("version_id"), "type": d["dependency_type"]}
                       for d in match.get("dependencies", [])],
+        source_url=info.get("source_url") or "",
     )
 
 
@@ -223,6 +234,130 @@ def validate_mrpack(path: Path) -> None:
                 raise PackError(f"mrpack: bad env for {file_path}")
         if not any(name.startswith("overrides/mods/") and name.endswith(".jar") for name in names):
             raise PackError("mrpack: our mod jar is missing from overrides/mods")
+
+# Stage 24: the archive for players without Modrinth App. The text is for a player on Windows first (the instruction
+# opens in Notepad: CRLF, a byte order mark), the names of the game's menus are those of its Russian interface.
+CLIENT_README = """\
+«Протокол «Полночь»» {version} — сборка без Modrinth App
+Minecraft {minecraft}, Fabric Loader {loader}
+
+Нужна купленная Minecraft: Java Edition и официальный лаунчер. Проще всего играть
+через Modrinth App и файл polnoch-{version}.mrpack с той же страницы релиза: он ставит
+всё сам. Этот архив — для тех, кто ставит руками.
+
+УСТАНОВКА (один раз на каждом компьютере)
+1. Закройте игру и лаунчер.
+2. Скачайте установщик Fabric: https://fabricmc.net/use/installer/
+   Windows — «Download for Windows» (.exe; Java не нужна, он берёт Java лаунчера).
+   macOS и Linux — «Download universal jar» (нужна Java 25: https://adoptium.net/).
+3. В установщике: вкладка «Client», Minecraft {minecraft}, Loader {loader},
+   галочка «Create Profile» — «Install».
+4. Скопируйте все файлы из папки mods этого архива в папку mods игры:
+     Windows — %APPDATA%\\.minecraft\\mods  (Win+R, вставить путь, Enter)
+     macOS   — ~/Library/Application Support/minecraft/mods
+     Linux   — ~/.minecraft/mods
+   Нет папки mods — создайте. Файлы прежней версии «Протокола» и тех же модов
+   других версий из неё уберите: у всех игроков должна быть одна версия.
+5. В лаунчере выберите профиль Fabric (fabric-loader-…-{minecraft}) и нажмите «Играть».
+   В главном меню, в «Модах», должен быть «Протокол «Полночь»» {version}.
+
+ИГРА С ДРУЗЬЯМИ ЧЕРЕЗ E4MC (порты открывать не надо)
+1. У всех — этот архив одной версии (или .mrpack той же версии).
+2. Хост заходит в свой мир → меню паузы (Esc) → «Настройки мира…» → «Сетевая игра» →
+   «Локальная сеть: Вкл» → «Применить». e4mc пишет в чат адрес вида что-то.e4mc.link:
+   щелчок по нему копирует адрес — отправьте его друзьям.
+3. Друзья: главное меню → «Сетевая игра» → «Прямое подключение» (или «Добавить») →
+   вставить адрес → «Подключиться».
+4. В мире клавиша J — «Лобби испытаний»: один создаёт комнату, остальные входят,
+   каждый выбирает снаряжение, хост комнаты нажимает «Старт».
+
+{optional}Состав архива, лицензии и исходники модов — THIRD-PARTY.txt.
+Об игре: https://github.com/panikhinnik94-coder/polnoch
+"""
+
+
+def client_text(text: str) -> bytes:
+    """A text file of the client archive: UTF-8 with a byte order mark and CRLF, as Notepad reads it everywhere."""
+    return ("\ufeff" + text.replace("\r\n", "\n").replace("\n", "\r\n")).encode("utf-8")
+
+
+def build_client(path: Path, mods: list[ResolvedMod], files: dict[str, Path], jar: Path, props: dict[str, str]) -> list[str]:
+    """
+    The archive polnoch-client-<version>.zip: polnoch-client-<version>/mods (our jar, Fabric API and every other client mod
+    of the pack whose license allows redistribution), README.txt (the instruction) and THIRD-PARTY.txt. Returns the file
+    names in mods.
+    """
+    version = props["mod_version"]
+    root = f"polnoch-client-{version}/"
+    client_mods = [mod for mod in mods if mod.env["client"] != "unsupported"]
+    bundled = [mod for mod in client_mods if mod.license in REDISTRIBUTABLE]
+    linked = [mod for mod in client_mods if mod.license not in REDISTRIBUTABLE]
+    if not any(mod.project == "fabric-api" for mod in bundled):
+        raise PackError("the client archive needs Fabric API, and its license must allow bundling it")
+
+    optional = ""
+    if linked:
+        lines = ["НЕОБЯЗАТЕЛЬНО. Этих модов сборки в архиве нет: их лицензии — не из свободных",
+                 "(MIT, Apache, LGPL…), и класть их файлы в архив мы не берёмся. Игра идёт и без них;",
+                 "кто хочет, скачивает сам и кладёт в mods:"]
+        for mod in linked:
+            lines.append(f"  {mod.title} {mod.version_number} ({mod.why.rstrip('.').lower()}) —")
+            lines.append(f"    https://modrinth.com/mod/{mod.project}/version/{mod.version_id}")
+        optional = "\n".join(lines) + "\n\n"
+
+    third_party = [
+        "Состав клиентского архива. Сторонние файлы распространяются без изменений по их лицензиям.",
+        "",
+        f"- polnoch {version} — мод проекта, https://github.com/panikhinnik94-coder/polnoch",
+    ]
+    for mod in bundled:
+        line = f"- {mod.title} {mod.version_number} ({mod.filename}) — {mod.license} — https://modrinth.com/mod/{mod.project}"
+        if mod.source_url:
+            line += f"; исходный код: {mod.source_url}"
+        third_party.append(line)
+    if linked:
+        third_party += ["", "Не входят (лицензия не из свободных — список REDISTRIBUTABLE в pack/build_pack.py), ссылки — в README.txt:"]
+        third_party += [f"- {mod.title} {mod.version_number} — {mod.license}" for mod in linked]
+    third_party += ["", "Minecraft и Fabric Loader в архив не входят: их ставят лаунчер и установщик Fabric."]
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    names = [jar.name] + [mod.filename for mod in bundled]
+    with zipfile.ZipFile(path, "w") as archive:
+        zip_bytes(archive, root + "mods/" + jar.name, jar.read_bytes())
+        for mod in bundled:
+            zip_bytes(archive, root + "mods/" + mod.filename, files[mod.project].read_bytes())
+        zip_bytes(archive, root + "README.txt", client_text(CLIENT_README.format(
+            version=version, minecraft=props["minecraft_version"], loader=props["loader_version"], optional=optional)))
+        zip_bytes(archive, root + "THIRD-PARTY.txt", client_text("\n".join(third_party) + "\n"))
+    validate_client(path, mods, props)
+    return names
+
+
+def validate_client(path: Path, mods: list[ResolvedMod], props: dict[str, str]) -> None:
+    """What a player unpacking the client archive must find: our jar and Fabric API in mods, the instruction, nothing more."""
+    version = props["mod_version"]
+    root = f"polnoch-client-{version}/"
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        if any(not name.startswith(root) or ".." in Path(name).parts for name in names):
+            raise PackError(f"client archive: a file outside {root}")
+        jars = [name[len(root) + len("mods/"):] for name in names if name.startswith(root + "mods/")]
+        if f"{props['archives_base_name']}-{version}.jar" not in jars:
+            raise PackError("client archive: our mod jar is missing from mods")
+        by_file = {mod.filename: mod for mod in mods}
+        fabric = next((mod for mod in mods if mod.project == "fabric-api"), None)
+        if fabric is None or fabric.filename not in jars:
+            raise PackError("client archive: Fabric API is missing from mods")
+        for name in jars:
+            mod = by_file.get(name)
+            if mod is not None and (mod.license not in REDISTRIBUTABLE or mod.env["client"] == "unsupported"):
+                raise PackError(f"client archive: {name} must not be bundled ({mod.license}, client {mod.env['client']})")
+        readme = archive.read(root + "README.txt").decode("utf-8-sig")
+        for needed in ("fabricmc.net/use/installer", props["minecraft_version"], props["loader_version"], "e4mc", "mods"):
+            if needed not in readme:
+                raise PackError(f"client archive: README.txt does not say {needed!r}")
+        if root + "THIRD-PARTY.txt" not in names:
+            raise PackError("client archive: THIRD-PARTY.txt is missing")
 
 
 SERVER_README = """\
@@ -343,6 +478,10 @@ def main() -> int:
         mrpack = out / f"polnoch-{version}.mrpack"
         build_mrpack(mrpack, mods, jar, props, config)
         print(f"wrote {mrpack} ({mrpack.stat().st_size} bytes)")
+
+        client = out / f"polnoch-client-{version}.zip"
+        bundled = build_client(client, mods, files, jar, props)
+        print(f"wrote {client} ({client.stat().st_size} bytes): mods {', '.join(bundled)}")
 
         launcher_url = (f"{FABRIC_META}/versions/loader/{minecraft}/{props['loader_version']}/"
                         f"{props['fabric_installer_version']}/server/jar")

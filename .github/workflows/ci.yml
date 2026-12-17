@@ -2,7 +2,7 @@
 #   build   — compile, server GameTests, asset/lang validators, log check
 #   client  — production client under Xvfb: world + dedicated server, screenshots;
 #             then the same test with every client mod of the .mrpack
-#   package — .mrpack and server package, server smoke test
+#   package — .mrpack, the client archive for players without Modrinth (stage 24) and server package, server smoke test
 # release.yml calls this workflow for tags and publishes its artifacts.
 
 name: CI
@@ -74,6 +74,10 @@ jobs:
       # numbers of each map (ways, rooms, loops, sight lines, hiding spots); its previews go into the log further down.
       - name: Test the map tools
         run: python tools/test_maps.py
+      # Stage 24: the client archive (polnoch-client-<version>.zip) — what goes into its mods folder by license and side,
+      # the instruction in Russian. The package job builds the real one from the mods of the Modrinth API.
+      - name: Test the pack tools
+        run: python pack/test_build_pack.py
       # Stage 10: the loudness meter against signals of known loudness, the normalizer, the loops, the checks of the
       # sound catalog against broken files (a gap, a wrong loudness, a clipped or stereo sound of the world), the layers
       # of the music told apart, no speech anywhere, the recordings in the public domain.
@@ -246,7 +250,7 @@ jobs:
           if-no-files-found: ignore
 
   package:
-    name: Pack (.mrpack, server package) + server smoke test
+    name: Pack (.mrpack, client archive, server package) + server smoke test
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -263,7 +267,7 @@ jobs:
         with:
           name: polnoch-jars
           path: build/libs
-      - name: Build .mrpack and server package
+      - name: Build .mrpack, client archive and server package
         run: python pack/build_pack.py
       - name: Server smoke test
         run: python pack/smoke_server.py --workdir build/smoke-server
@@ -288,6 +292,12 @@ jobs:
         with:
           name: polnoch-server
           path: build/pack/polnoch-server-*.zip
+          if-no-files-found: error
+      - name: Upload client archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: polnoch-client
+          path: build/pack/polnoch-client-*.zip
           if-no-files-found: error
       - name: Upload smoke test logs
         if: ${{ !cancelled() }}
