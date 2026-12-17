@@ -1476,6 +1476,21 @@
 		],
 		"subtitle": "subtitles.polnoch.lamp.flicker"
 	},
+	"lift.pass": {
+		"sounds": [
+			{
+				"name": "polnoch:lift/pass_1",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:lift/pass_2",
+				"volume": 0.9,
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.lift.pass"
+	},
 	"lift.start": {
 		"sounds": [
 			{
@@ -4052,5 +4067,25 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.whisperer.steal"
+	},
+	"winch.brake": {
+		"sounds": [
+			{
+				"name": "polnoch:winch/brake_1",
+				"volume": 0.9,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.winch.brake"
+	},
+	"winch.mount": {
+		"sounds": [
+			{
+				"name": "polnoch:winch/mount_1",
+				"volume": 0.9,
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.winch.mount"
 	}
 }

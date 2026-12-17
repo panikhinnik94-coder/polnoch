@@ -48,6 +48,9 @@ import dev.polnoch.institute.WornBlock;
 import dev.polnoch.objective.TaskItemBlock;
 import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.prop.IvStandBlock;
+import dev.polnoch.prop.LiftBrakeBlock;
+import dev.polnoch.prop.LiftDialBlock;
+import dev.polnoch.prop.WinchBlock;
 import dev.polnoch.stealth.block.CotBlock;
 import dev.polnoch.stealth.block.CrateBlock;
 import dev.polnoch.stealth.block.LayerBlock;
@@ -184,6 +187,32 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.sound(SoundType.CHAIN)
 			.pushReaction(PushReaction.POPPED));
+
+	/**
+	 * «Лебёдка лифта» (v0.6.1): the gearbox with the shaft of the hand drive and the drum with the cable, in the machine
+	 * room of the hospital's lift; they turn while the cabin moves.
+	 */
+	public static final Block WINCH = register("winch", WinchBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GREEN)
+			.strength(5.0F)
+			.noOcclusion()
+			.sound(SoundType.IRON));
+
+	/** «Рычаг растормаживания» (v0.6.1): the brake lever of the lift's winch. */
+	public static final Block LIFT_BRAKE = register("lift_brake", LiftBrakeBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(3.0F)
+			.noOcclusion()
+			.sound(SoundType.METAL)
+			.pushReaction(PushReaction.BLOCK));
+
+	/** «Указатель этажей» (v0.6.1): the dial over the doors of the lift; its needle follows the cabin. */
+	public static final Block LIFT_DIAL = register("lift_dial", LiftDialBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_WHITE)
+			.strength(1.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
 
 	/**
 	 * v0.5.1, «вещь для задания»: what a collect task puts at its slots — the thing lying flat, a paper tag and a frame of

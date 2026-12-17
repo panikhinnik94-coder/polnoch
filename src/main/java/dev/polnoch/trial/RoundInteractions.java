@@ -140,9 +140,9 @@ final class RoundInteractions implements InteractionProvider {
 	}
 
 	/**
-	 * The lift's winch (stage 15): held as long as it takes. Every tick of the hold turns the drum (the task counts who
-	 * turns and whether everybody is in the cabin); the hold ends when the winch is turned, whoever held longer. The ring
-	 * fills in the time one player alone would take.
+	 * A winch (stage 15; v0.6.1 — the lift's, in its machine room): held as long as it takes. Every tick of the hold turns
+	 * it (the task counts who turns and moves the cabin of its lift); the hold ends when the task is done, whoever held
+	 * longer. The ring fills in the time one player alone would take.
 	 */
 	private static Optional<Interaction> crank(Round round, ServerPlayer player, RoundObject object, CrankTask crank) {
 		int ticks = (int) Math.ceil(crank.definition().playersNeeded() * crank.definition().seconds() * 20) + 20;
@@ -157,7 +157,7 @@ final class RoundInteractions implements InteractionProvider {
 
 	/**
 	 * A block of the game that would open its menu (a lectern's book, a grindstone, a barrel) and that nothing of the
-	 * round uses: in a round the click does nothing (stage 15: the lift's winch is a grindstone).
+	 * round uses: in a round the click does nothing (stage 15: the lift's winch was a grindstone).
 	 */
 	private static Optional<Interaction> noMenu(ServerPlayer player, BlockPos pos) {
 		if (!opensMenu(player.level(), pos)) {

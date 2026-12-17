@@ -24,7 +24,10 @@
 		{"id": "lab", "breaker": "breaker_lab", "lamps": "lamp_t_*", "name": "trial.polnoch.white_hospital.power.lab"}
 	],
 	"lifts": [
-		{"cabin": "lift_top", "door": "lift_top_door", "to": "lift_bottom", "arrival_door": "lift_bottom_door", "ride_seconds": 2.0, "jam_seconds": 4.0}
+		{
+			"cabin": "lift_top", "door": "lift_top_door", "to": "lift_bottom", "arrival_door": "lift_bottom_door", "ride_seconds": 2.0, "jam_seconds": 4.0,
+			"dials": ["lift_dial_machine", "lift_dial_top", "lift_dial_top_cabin", "lift_dial_bottom", "lift_dial_bottom_cabin"]
+		}
 	],
 	"atmosphere": {
 		"fog_color": "#090d10",
@@ -147,12 +150,38 @@
 			"title": "trial.polnoch.white_hospital.stage.discharge",
 			"tasks": [
 				{
+					"id": "handwheel",
+					"type": "collect",
+					"title": "trial.polnoch.white_hospital.task.handwheel",
+					"slots": "handwheel",
+					"count": 1,
+					"item": "polnoch:handwheel",
+					"hold_seconds": 1.0
+				},
+				{
+					"id": "mount",
+					"type": "deliver",
+					"title": "trial.polnoch.white_hospital.task.mount",
+					"requires": ["handwheel"],
+					"object": "winch",
+					"item": "polnoch:handwheel",
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "brake",
+					"type": "interact",
+					"title": "trial.polnoch.white_hospital.task.brake",
+					"object": "lift_brake",
+					"hold_seconds": 1.5
+				},
+				{
 					"id": "winch",
 					"type": "crank",
 					"title": "trial.polnoch.white_hospital.task.winch",
+					"requires": ["mount", "brake"],
 					"object": "winch",
 					"zone": "lift_top",
-					"seconds": 20,
+					"seconds": 15,
 					"players": 2
 				},
 				{
@@ -302,17 +331,53 @@
 		},
 		{
 			"event": "timer_fired", "id": "hint_lift",
-			"conditions": [{"type": "task_completed", "task": "winch", "value": false}],
+			"conditions": [{"type": "task_completed", "task": "handwheel", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_handwheel"}]
+		},
+		{
+			"event": "timer_fired", "id": "hint_lift",
+			"conditions": [{"type": "task_completed", "task": "handwheel"}, {"type": "task_completed", "task": "winch", "value": false}],
 			"actions": [{"type": "say", "line": "announcer.white_hospital.hint_lift"}]
 		},
-		{"event": "task_completed", "id": "winch", "actions": [{"type": "lift", "zone": "lift_top"}]},
+		{
+			"event": "task_completed", "id": "mount",
+			"actions": [{"type": "set_block", "object": "winch", "block": "polnoch:winch[facing=east,handle=true,part=drive,turning=false]"}]
+		},
+		{
+			"event": "task_completed", "id": "brake",
+			"actions": [
+				{"type": "set_block", "object": "lift_brake", "block": "polnoch:lift_brake[facing=east,released=true]"},
+				{"type": "sound", "sound": "polnoch:winch.brake", "object": "lift_brake"},
+				{"type": "noise", "object": "lift_brake", "amount": 14}
+			]
+		},
+		{
+			"event": "lift_departed", "id": "lift_top",
+			"actions": [{"type": "message", "text": "trial.polnoch.white_hospital.msg.lift_departed", "display": "actionbar"}]
+		},
 		{
 			"event": "lift_arrived", "id": "lift_bottom",
 			"actions": [
 				{"type": "door", "object": "door_wing_lower"},
-				{"type": "message", "text": "trial.polnoch.white_hospital.scene.lift.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.lift.subtitle"},
-				{"type": "play_scene", "scene": "lift"}
+				{"type": "set_block", "object": "shaft_hatch", "block": "minecraft:iron_trapdoor[facing=west,half=top,open=true]"},
+				{"type": "set_flag", "flag": "lift_down"},
+				{"type": "message", "text": "trial.polnoch.white_hospital.msg.lift_down", "display": "actionbar"}
 			]
+		},
+		{
+			"event": "lift_arrived", "id": "lift_bottom",
+			"conditions": [{"type": "players_in_zone", "zone": "lift_bottom", "count": 1}],
+			"actions": [{"type": "set_flag", "flag": "morgue"}, {"type": "play_scene", "scene": "lift"}]
+		},
+		{
+			"event": "zone_entered", "id": "room_lift_pit",
+			"conditions": [{"type": "flag", "flag": "lift_down"}, {"type": "flag", "flag": "morgue", "value": false}],
+			"actions": [{"type": "set_flag", "flag": "morgue"}, {"type": "play_scene", "scene": "lift"}]
+		},
+		{
+			"event": "zone_entered", "id": "room_corridor_morgue",
+			"conditions": [{"type": "flag", "flag": "lift_down"}, {"type": "flag", "flag": "morgue", "value": false}],
+			"actions": [{"type": "set_flag", "flag": "morgue"}, {"type": "play_scene", "scene": "lift"}]
 		},
 		{
 			"event": "object_used", "id": "note_1", "once": false,
@@ -415,6 +480,12 @@
 		},
 		"lift": {
 			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "message", "text": "trial.polnoch.white_hospital.scene.lift.title", "display": "title", "subtitle": "trial.polnoch.white_hospital.scene.lift.subtitle"}
+					]
+				},
 				{"at": 3, "actions": [{"type": "play_scene", "scene": "morgue_chase"}]}
 			]
 		},

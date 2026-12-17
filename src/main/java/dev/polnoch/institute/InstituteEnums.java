@@ -254,7 +254,9 @@ public final class InstituteEnums {
 		/** Stage 24: the plan of the floor with «ВЫ ЗДЕСЬ». */
 		EVACUATION,
 		/** Stage 24: the big clock of the reception hall, stopped at midnight. */
-		CLOCK;
+		CLOCK,
+		/** v0.6.1: the instruction in the lift's machine room — the hand wheel, the brake, turn. */
+		LIFT_MANUAL;
 
 		@Override
 		public String getSerializedName() {

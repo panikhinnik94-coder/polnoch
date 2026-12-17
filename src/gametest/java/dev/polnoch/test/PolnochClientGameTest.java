@@ -1706,13 +1706,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> StealthClientChecks.round(s).props().knocked() == 1, TIMEOUT_TICKS);
 		look(context, server, dimension, me, variant, "hospital-iv-stand", 60, WhiteHospital.GROUND_Y, 11, 0.0F, 30.0F);
 
-		look(context, server, dimension, me, variant, "hospital-lift", 122, WhiteHospital.TOP_Y, 19, -90.0F, 35.0F);
+		// v0.6.1: the machine room of the lift — the winch with its hand wheel on, turning, the brake let off, the dial over
+		// the drum, the instruction on the wall.
+		server.runOnServer(HospitalClientChecks::machineTurning);
+		look(context, server, dimension, me, variant, "hospital-lift", 129, WhiteHospital.TOP_Y, 19, 75.0F, 24.0F);
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
-		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, a gurney, a stand knocked over, the lift", variant);
+		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, a gurney, a stand knocked over, the lift's machine room", variant);
 	}
 
 	/** A room the look of the Institute is judged by (stage 23): where the camera stands on the map and where it looks. */
@@ -3399,6 +3402,29 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		static boolean lit(MinecraftServer server, String section) {
 			return StealthClientChecks.round(server).power().lit(section);
+		}
+
+		/**
+		 * v0.6.1: the machine room of the lift as it looks while the cabin goes down: the hand wheel on the winch, the
+		 * winch turning, the brake let off (the blocks only: no task is done, the cabin stays).
+		 */
+		static void machineTurning(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			ServerLevel level = round.level();
+			BlockPos drive = round.object("winch").orElseThrow(() -> new AssertionError("no winch")).pos();
+
+			for (BlockPos pos : List.of(drive, drive.west())) {
+				BlockState state = level.getBlockState(pos);
+
+				if (state.getBlock() instanceof dev.polnoch.prop.WinchBlock) {
+					level.setBlock(pos, state.setValue(dev.polnoch.prop.WinchBlock.HANDLE, true).setValue(dev.polnoch.prop.WinchBlock.TURNING, true),
+							net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+				}
+			}
+
+			BlockPos brake = round.object("lift_brake").orElseThrow(() -> new AssertionError("no brake")).pos();
+			level.setBlock(brake, level.getBlockState(brake).setValue(dev.polnoch.prop.LiftBrakeBlock.RELEASED, true),
+					net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
 		}
 
 		/** v0.5.1: a door with a lit room behind it (a light block there), and where to stand in front of it, facing it. */

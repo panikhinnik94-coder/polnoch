@@ -70,6 +70,7 @@ import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.net.WatchersPayload;
+import dev.polnoch.objective.HandLift;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundContext;
 import dev.polnoch.objective.RoundObject;
@@ -1993,6 +1994,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public boolean isStageDone(String stage) {
 		return this.objectives.isStageDone(stage);
+	}
+
+	@Override
+	public Optional<HandLift> handLift(String zone) {
+		return this.lifts.hand(zone);
 	}
 
 	// --- Effects used by scripts -------------------------------------------------------------------------

@@ -100,6 +100,17 @@ public final class PolnochItems {
 	/** «Контейнер с образцами»: the key item of «Процедура» in the hospital (stage 15). */
 	public static final Item SAMPLE_CASE = register("sample_case", properties -> new Item(properties.stacksTo(1)));
 
+	/**
+	 * «Штурвал ручного привода» (v0.6.1): the hand wheel of the hospital lift's winch, taken off its shaft by the
+	 * mechanic. The key item of «Выписка»: put on the shaft, it lets the winch be turned by hand.
+	 */
+	public static final Item HANDWHEEL = register("handwheel", properties -> new Item(properties.stacksTo(1)));
+
+	/** The lift's machinery of v0.6.1, for building maps. */
+	public static final Item WINCH = registerBlock(PolnochBlocks.WINCH, BlockItem::new);
+	public static final Item LIFT_BRAKE = registerBlock(PolnochBlocks.LIFT_BRAKE, BlockItem::new);
+	public static final Item LIFT_DIAL = registerBlock(PolnochBlocks.LIFT_DIAL, BlockItem::new);
+
 	/** The operating lamp on a pole Доктор Шелест pushes before him (stage 15): only he carries it. */
 	public static final Item SURGICAL_LAMP = register("surgical_lamp", properties -> new Item(properties.stacksTo(1)));
 

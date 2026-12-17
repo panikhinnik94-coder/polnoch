@@ -38,7 +38,8 @@ import dev.polnoch.trial.Round;
  * manners against the orderlies and count how often each gets through.
  */
 final class Bot {
-	/** Blocks a tick: a player's walk, sprint and crouch. */
+	/** Blocks a tick: a player's walk, sprint and crouch, and down a ladder (v0.6.1). */
+	static final double CLIMB = 0.15;
 	static final double WALK = 0.2158;
 	static final double SPRINT = 0.2806;
 	static final double CROUCH = 0.0647;
@@ -124,8 +125,13 @@ final class Bot {
 	 * @param use    use the block from the cell next to it (otherwise: walk into the cell)
 	 * @param ready  the bot waits where it is until this holds
 	 * @param done   the job is over when this holds
+	 * @param foot   v0.6.1: the cell at the foot of a ladder the bot climbs down once it is in the cell of the job (null:
+	 *               no ladder)
 	 */
-	private record Job(String name, Supplier<BlockPos> target, boolean use, BooleanSupplier ready, BooleanSupplier done) {
+	private record Job(String name, Supplier<BlockPos> target, boolean use, BooleanSupplier ready, BooleanSupplier done, Supplier<BlockPos> foot) {
+		Job(String name, Supplier<BlockPos> target, boolean use, BooleanSupplier ready, BooleanSupplier done) {
+			this(name, target, use, ready, done, null);
+		}
 	}
 
 	ServerPlayer player() {
@@ -141,6 +147,16 @@ final class Bot {
 	/** Walk into the cell; over when {@code done} holds. */
 	Bot go(String name, Supplier<BlockPos> target, BooleanSupplier ready, BooleanSupplier done) {
 		this.jobs.add(new Job(name, target, false, ready, done));
+		return this;
+	}
+
+	/**
+	 * v0.6.1: climbs down a ladder: walks into the cell next to its top ({@code top}), steps over the open hatch and goes
+	 * down at the speed a player climbs ({@value #CLIMB} blocks a tick) into the cell at its foot; over when it stands
+	 * there. The enemies' way finder does not climb, so this is how the bots take the shaft of the lift.
+	 */
+	Bot climb(String name, Supplier<BlockPos> top, Supplier<BlockPos> foot, BooleanSupplier ready) {
+		this.jobs.add(new Job(name, top, false, ready, () -> this.player.blockPosition().equals(foot.get()), foot));
 		return this;
 	}
 
@@ -291,6 +307,11 @@ final class Bot {
 			return;
 		}
 
+		if (job.foot() != null) {
+			climbDown(job.foot().get());
+			return;
+		}
+
 		if (job.use()) {
 			this.using = true;
 			this.interactions.use(this.player, new InteractionTarget.OfBlock(this.target));
@@ -429,6 +450,30 @@ final class Bot {
 		if (distance <= speed) {
 			this.next++;
 		}
+	}
+
+	/** Over to the ladder's column, then down it, as far as the cell at its foot. */
+	private void climbDown(BlockPos foot) {
+		Vec3 pos = this.player.position();
+		Vec3 column = Vec3.atBottomCenterOf(foot);
+		double dx = column.x - pos.x;
+		double dz = column.z - pos.z;
+		double across = Math.hypot(dx, dz);
+		this.player.setShiftKeyDown(false);
+		this.player.setSprinting(false);
+
+		if (across > 1.0e-3) {
+			double step = Math.min(across, WALK);
+			this.player.snapTo(pos.x + dx / across * step, pos.y, pos.z + dz / across * step, this.player.getYRot(), 0.0F);
+			this.walked += step;
+			return;
+		}
+
+		double y = Math.max(column.y, pos.y - CLIMB);
+		this.player.snapTo(column.x, y, column.z, this.player.getYRot(), 0.0F);
+		this.player.setOnGround(y <= column.y + 1.0e-6);
+		this.player.resetFallDistance();
+		this.walked += pos.y - y;
 	}
 
 	/** Held by an orderly or lying downed. */

@@ -319,15 +319,20 @@ public record TrialDefinition(
 	 * @param rideSeconds how long the shut cabin rides
 	 * @param jamSeconds  how long something in the doorway may hold the doors before the mechanism resets itself
 	 */
-	public record Lift(String cabin, String door, String to, String arrivalDoor, double rideSeconds, double jamSeconds) {
+	public record Lift(String cabin, String door, String to, String arrivalDoor, double rideSeconds, double jamSeconds, List<String> dials) {
 		public static final Codec<Lift> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Lift>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("cabin", Codec.STRING).forGetter(Lift::cabin),
 				PolnochCodecs.field("door", Codec.STRING).forGetter(Lift::door),
 				PolnochCodecs.field("to", Codec.STRING).forGetter(Lift::to),
 				PolnochCodecs.field("arrival_door", Codec.STRING).forGetter(Lift::arrivalDoor),
 				PolnochCodecs.optional("ride_seconds", Codec.DOUBLE, 2.0).forGetter(Lift::rideSeconds),
-				PolnochCodecs.optional("jam_seconds", Codec.DOUBLE, 4.0).forGetter(Lift::jamSeconds)
+				PolnochCodecs.optional("jam_seconds", Codec.DOUBLE, 4.0).forGetter(Lift::jamSeconds),
+				PolnochCodecs.optional("dials", Codec.STRING.listOf(), List.of()).forGetter(Lift::dials)
 		).apply(instance, Lift::new)));
+
+		public Lift(String cabin, String door, String to, String arrivalDoor, double rideSeconds, double jamSeconds) {
+			this(cabin, door, to, arrivalDoor, rideSeconds, jamSeconds, List.of());
+		}
 
 		/** The ride in ticks. */
 		public int rideTicks() {
@@ -353,6 +358,12 @@ public record TrialDefinition(
 					"zone '" + this.to + "' is not of the size of zone '" + this.cabin + "'")));
 			checks.require(!this.cabin.equals(this.to), path + ".to", "a lift goes from one cabin to another");
 			checks.range(path + ".ride_seconds", this.rideSeconds, 0.5, 60).range(path + ".jam_seconds", this.jamSeconds, 1, 60);
+
+			// v0.6.1: the dials whose needles follow the cabin (the left block of each, an object of the map).
+			for (int i = 0; i < this.dials.size(); i++) {
+				String dial = this.dials.get(i);
+				checks.require(map.object(dial).isPresent(), path + ".dials[" + i + "]", "object '" + dial + "' is not on map " + map.id());
+			}
 		}
 	}
 

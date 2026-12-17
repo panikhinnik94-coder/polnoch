@@ -164,10 +164,19 @@ SCRIPT = scripted((
      "To the laboratory: the security room at the north end of the east corridor of the upper floor, the passage, the wing corridor, the stairs up. "
      "The analyzer is on the west side of the laboratory"),
     ("announcer.white_hospital.lift",
-     "Анализ пошёл. Выписка: лифт — в коридоре лаборатории, напротив её дверей. Лебёдку крутят вдвоём, и в кабине должны быть все",
-     "The analysis is running. Discharge: the lift in the laboratory corridor, opposite its doors. Two turn the winch, and everybody must be in the cabin"),
-    ("announcer.white_hospital.hint_lift", "Лебёдка — в кабине лифта. Держите ПКМ вдвоём: одному вдвое дольше",
-     "The winch is in the lift cabin. Hold RMB, two of you: alone it takes twice as long"),
+     "Анализ пошёл. Выписка — лифтом в морг, он в коридоре лаборатории. Мотор лифта сгорел: кабину спускают вручную, лебёдкой "
+     "из машинного отделения у лестницы лаборатории. Штурвал от лебёдки механик унёс",
+     "The analysis is running. Discharge is by the lift down to the morgue; it is in the laboratory corridor. Its motor has burnt out: "
+     "the cabin is lowered by hand, with the winch in the machine room by the laboratory stairs. The mechanic took the winch's hand wheel"),
+    ("announcer.white_hospital.hint_handwheel",
+     "Штурвал лебёдки — в электрощитовой, в комнате лаборантов или в кабинете заведующего лабораторией. Это третий этаж флигеля",
+     "The winch's hand wheel is in the laboratory switch room, the lab assistants' room or the laboratory head's office. That is the third "
+     "floor of the wing"),
+    ("announcer.white_hospital.hint_lift",
+     "Машинное отделение — дверь с площадки лестницы лаборатории. Штурвал на вал, рычаг тормоза вперёд — и крутите: кабина идёт, пока "
+     "крутят. Кто крутит, спускается следом — по лестнице в шахте",
+     "The machine room is the door off the landing of the laboratory stairs. The hand wheel onto the shaft, the brake lever forward — and "
+     "turn: the cabin goes as long as you turn. Whoever turns comes down after it, by the ladder in the shaft"),
     ("announcer.white_hospital.downed", "Испытуемый без сознания. Поднимите его: удерживайте ПКМ рядом",
      "A subject is unconscious. Get them up: hold RMB next to them"),
     ("announcer.white_hospital.tripwire", "Растяжка. Это слышали все. Перешагивайте присев — или срезайте",

@@ -1109,8 +1109,9 @@ class WhiteHospital(WhiteBlock):
     def lift(self) -> None:
         """
         The lift: a shaft of walls through the wing (x 121..125, z 17..21), a cabin of three by three at the top and at
-        the bottom (zones lift_top and lift_bottom, the same cells fifteen blocks apart). The winch is in the top cabin;
-        the script moves whoever is in it down when the winch is turned.
+        the bottom (zones lift_top and lift_bottom, the same cells fifteen blocks apart). v0.6.1 (Issue #20): its winch
+        is in the machine room beside the shaft (machine_room); the cabin goes down as far as the winch is turned, and a
+        dial over each of its doors, inside and out, follows it (objects lift_dial_*).
         """
         m = self.m
         for base, name, door in ((G3, "lift_top", "lift_top_door"), (B0, "lift_bottom", "lift_bottom_door")):
@@ -1120,8 +1121,89 @@ class WhiteHospital(WhiteBlock):
             m.zone(name, 122, base + 1, 18, 124, base + H, 20)
             self.door(base, 121, 19, "east", "sealed", "left", door)
             self.night_light(123, base + H, 19, sort="weathered_")
-        m.object("winch", 124, G3 + 1, 19, "minecraft:grindstone[face=floor,facing=west]", "trial.polnoch.white_hospital.object.winch")
-        m.set(124, B0 + 1, 19, "minecraft:grindstone[face=floor,facing=west]")
+            # The dials: over the doors in the cabin (read facing the doors) and on the landing (read facing the shaft).
+            where = "top" if base == G3 else "bottom"
+            self.lift_dial(f"lift_dial_{where}_cabin", 122, base + 3, 20, "east")
+            self.lift_dial(f"lift_dial_{where}", 120, base + 3, 18, "west")
+        self.machine_room()
+
+    def lift_dial(self, name: str, x: int, y: int, z: int, facing: str) -> None:
+        """A floor dial of the lift, two blocks on the wall behind (x, z); (x, y, z) is its left block (the object)."""
+        from dress import COUNTER
+
+        m = self.m
+        right = DIRS[COUNTER[facing]]
+        back = DIRS[OPPOSITE[facing]]
+        for part in (0, 1):
+            pos = (x + right[0] * part, y, z + right[1] * part)
+            wall = (pos[0] + back[0], y, pos[2] + back[1])
+            if m.get(*pos) != AIR or kind(m.get(*wall)) != "full":
+                raise ValueError(f"the dial {name} at {pos}: the cell is {m.get(*pos)}, the wall behind is {m.get(*wall)}")
+            state = f"polnoch:lift_dial[facing={facing},part={part},pos=12]"
+            if part == 0:
+                m.object(name, *pos, state)
+            else:
+                m.set(*pos, state)
+            m.undressed.add(pos)
+
+    def machine_room(self) -> None:
+        """
+        v0.6.1 (Issue #20): the machine room of the lift beside its shaft on the third floor (off the landing of the
+        laboratory stairs), the pit under the shaft in the basement (off the morgue's receiving room), and the service
+        shaft between them: a ladder down a well of one block, an iron hatch in the floor of the machine room over it.
+
+        The machine room holds the winch — the drum the cable winds on and the gearbox, the shaft of the hand drive coming
+        out of it to the east (object winch: the hand wheel goes on it, then it is turned) —, the brake lever (object
+        lift_brake), a dial, and the instruction for moving the cabin by hand on the wall (a poster). The hatch (object
+        shaft_hatch) is shut until the cabin is down: then whoever turned the winch climbs down to the pit and comes out
+        in the morgue. The hand wheel lies in one of three places of the laboratory floor (slots handwheel): the switch
+        room, the lab assistants' room, the head's office.
+        """
+        m = self.m
+        t, b = G3, B0
+        self.room("lift_machine", t, 126, 15, 130, 21, "Машинное отделение лифта", "Lift machine room", "zone:floor_metal")
+        self.catalogue("lift_machine", "machine_room", "d")
+        self.door(t, 128, 14, "south")
+        m.set(126, t + 1, 19, "polnoch:winch[facing=east,handle=false,part=drum,turning=false]")
+        m.object("winch", 127, t + 1, 19, "polnoch:winch[facing=east,handle=false,part=drive,turning=false]",
+                 "trial.polnoch.white_hospital.object.winch")
+        m.object("lift_brake", 126, t + 1, 17, "polnoch:lift_brake[facing=east,released=false]", "trial.polnoch.white_hospital.object.lift_brake")
+        self.lift_dial("lift_dial_machine", 126, t + 3, 20, "east")
+        self.wall_poster(t, 126, 15, "south", "lift_manual")
+        self.furnish("lift_machine",
+                     north="130:L",
+                     east="17:S",
+                     points=((128, 16), (129, 20)),
+                     lamps=[(128, 18)])
+        for cell in ((126, t, 18), (126, t, 20), (127, t, 18), (127, t, 20), (128, t, 19), (128, t, 17), (127, t, 17)):
+            # Room to stand at the winch, the brake and the wheel.
+            self.keep_free.add(cell)
+
+        self.room("lift_pit", b, 126, 17, 130, 21, "Приямок лифта", "Lift pit", "zone:floor_concrete")
+        self.catalogue("lift_pit", "lift_pit", "e")
+        self.door(b, 127, 22, "south")
+        self.furnish("lift_pit",
+                     north="126:L",
+                     west="19:~",
+                     points=((128, 19),),
+                     lamps=[])
+        self.guide_lamp(b, 128, 19)
+
+        # The service shaft: a well at (130, 21) from the floor of the machine room down to the pit; the ladder on its
+        # east wall (the outer wall of the wing) stops two blocks over the floor of the pit (one drops off it onto the
+        # floor and walks out; a body stands under it), the hatch is its top. It is a way down only.
+        for y in range(b + 1, t):
+            m.set(130, y, 21, AIR)
+        for y in range(b + 3, t):
+            m.set(130, y, 21, "minecraft:ladder[facing=west,waterlogged=false]")
+        m.object("shaft_hatch", 130, t, 21, "minecraft:iron_trapdoor[facing=west,half=top,open=false,powered=false,waterlogged=false]")
+        m.undressed.update({(130, y, 21) for y in range(b + 1, t + 1)})
+        self.keep_free.update({(130, t, 21), (130, b, 21)})
+
+        # The hand wheel: on the drum in the switch room, on the table of the lab assistants' room, on the desk of the
+        # head's office (the mechanic took it off the shaft «so that nobody rides without him»: note_lift).
+        for x, z in ((126, 37), (125, 42), (110, 5)):
+            m.slot("handwheel", x, t + 2, z)
 
     def wing_ground_and_upper(self) -> None:
         """The two levels of the wing the scenario only passes through: a passage from the block and the stairs."""
@@ -1883,7 +1965,8 @@ def check_zones(plan: MapPlan) -> list[str]:
     * before the power only zone A; with the gate open, A and B; with the key card, C as well — but not the head's
       office (its code lock) and not the wing (its passage opens for the samples);
     * the fuses, the switchboard and its breaker in A; the key card in B; the records in C; the record of the office
-      behind its door; the sample case in C; the analyzer and the winch in D; the way out only behind the lift;
+      behind its door; the sample case in C; the analyzer, the hand wheel, the winch and its brake in D; the way out
+      only behind the lift; the ladder of the service shaft from the machine room down to the pit (v0.6.1);
     * nothing on the way is reached only with a lock pick; every route stays in its zone.
     """
     problems: list[str] = []
@@ -1950,14 +2033,28 @@ def check_zones(plan: MapPlan) -> list[str]:
             problems.append(f"{name} is not reached when it should be")
         if reaches_block(without, tuple(plan.objects[name]["pos"]), 4.5):
             problems.append(f"{name} is reached too early")
+    # v0.6.1: the winch and its brake are in the machine room off the landing of the laboratory stairs, the hand wheel
+    # lies on the laboratory floor: all of them are reached once the passage to the laboratory is open, none before.
+    for name in ("winch", "lift_brake"):
+        pos = tuple(plan.objects[name]["pos"])
+        if not reaches_block(upstairs, pos, 3.2) or reaches_block(carded, pos, 3.2):
+            problems.append(f"{name} is not reached with the laboratory, or is reached before it")
+    slots("handwheel", upstairs, carded, "with the passage to the laboratory open")
     in_lift = walk(gate | office | wing | lift, picks | {"keycard"})
-    if not reaches_block(in_lift, tuple(plan.objects["winch"]["pos"]), 3.2) or reaches_block(upstairs, tuple(plan.objects["winch"]["pos"]), 3.2):
-        problems.append("the winch is not in the cabin the scenario opens")
     if any(zone_of(cell) in ("e", "exit") for cell in in_lift):
         problems.append("the morgue is reached before the lift goes down")
     everything = walk(gate | office | wing | lift | down, picks | {"keycard"})
     if not any(zone_of(cell) == "exit" for cell in everything):
         problems.append("the way out is not reached when the lift is down")
+    # The service shaft: under the hatch a ladder all the way down, two blocks of air at its foot over the floor of the
+    # pit, and the pit is reached from the morgue (whoever climbs down walks out).
+    hx, hy, hz = plan.objects["shaft_hatch"]["pos"]
+    rungs = [y for y in range(hy - 1, 0, -1) if split(plan.get(hx, y, hz))[1] == "ladder"]
+    foot = (hx, rungs[-1] - 2, hz) if rungs else None
+    if not rungs or rungs[0] != hy - 1 or rungs != list(range(hy - 1, rungs[-1] - 1, -1)):
+        problems.append(f"the ladder under the hatch at {[hx, hy, hz]} does not go down unbroken")
+    elif plan.get(*foot) != AIR or plan.get(hx, foot[1] + 1, hz) != AIR or kind(plan.get(hx, foot[1] - 1, hz)) != "full" or foot not in everything:
+        problems.append(f"the foot of the ladder {list(foot)} is no place to step off and walk out")
     no_picks = Walker(plan, {"none", "boarded", "keycard"}, opened=gate | office | wing | lift | down).reach(start)
     missed = sorted(cell for cell in everything if cell not in no_picks and kind(plan.get(*cell)) != "door")
     if missed:

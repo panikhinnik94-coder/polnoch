@@ -1224,7 +1224,7 @@ def draw_sign_part(name: str, part: int) -> np.ndarray:
     return finish(strip[:, part * S:(part + 1) * S])
 
 
-POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock")
+POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual")
 # The posters dress.py hangs by chance (stage 23); the plan, not the dice, hangs the evacuation plans and the clock.
 DRESS_POSTERS = ("quiet", "rules", "rounds", "safe")
 
@@ -1298,6 +1298,15 @@ def draw_poster_sheet(name: str) -> np.ndarray:
         legend = ((xs - 5) ** 2 + (ys - 28) ** 2) <= 3
         tint_mask(image, legend, red, 256)
         draw_text(image, "ЗДЕСЬ", 9, 26, ink)
+    elif name == "lift_manual":
+        # v0.6.1: the instruction on the wall of the lift's machine room — how to move the cabin by hand, three steps
+        # in the order they are done: the hand wheel onto the shaft, the brake off, turn. A red arrow between them.
+        draw_text(image, "ЛИФТ", 8, 2, red)
+        for row, word in enumerate(("ШТУРВАЛ", "ТОРМОЗ", "КРУТИТЬ")):
+            y = 9 + row * 7
+            draw_text(image, word, (size - text_width(word)) // 2, y, ink)
+            if row < 2:
+                put(image, 16, y + 6, red)
     elif name == "clock":
         # Stage 24: the big clock of the reception hall, stopped at midnight: a white dial, the hours as strokes, both
         # hands up; a crack across the glass.

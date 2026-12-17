@@ -3,11 +3,13 @@ package dev.polnoch.objective;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.sound.Sfx;
 
 /** Bring {@code count} key items to an object: a right click puts in everything the player carries. */
@@ -79,7 +81,7 @@ final class DeliverTask extends TaskRuntime {
 		}
 
 		this.delivered += taken;
-		Sfx.play(this.round.level(), object.pos(), Sfx.TASK_DELIVER, SoundSource.BLOCKS);
+		Sfx.play(this.round.level(), object.pos(), sound(item), SoundSource.BLOCKS);
 		this.round.actionBar(player, Component.translatable("message.polnoch.trial.deliver.done", this.delivered, target()));
 
 		if (this.delivered >= target()) {
@@ -87,6 +89,14 @@ final class DeliverTask extends TaskRuntime {
 		}
 
 		return UseResult.CONSUME;
+	}
+
+	/**
+	 * What is heard as the thing goes in: a fuse or a sample case clicks home with a spark and the hum of the power; the
+	 * hand wheel of the lift's winch (v0.6.1) clanks onto its shaft.
+	 */
+	private static SoundEvent sound(Item item) {
+		return item == PolnochItems.HANDWHEEL ? Sfx.WINCH_MOUNT : Sfx.TASK_DELIVER;
 	}
 
 	/** Removes up to {@code max} items from the inventory; returns how many. */

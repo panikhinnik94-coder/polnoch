@@ -392,6 +392,10 @@
 			"reach": 10.0,
 			"ticks": 11
 		},
+		"lift.pass": {
+			"reach": 24.0,
+			"ticks": 30
+		},
 		"lift.start": {
 			"reach": 32.0,
 			"ticks": 63
@@ -779,6 +783,14 @@
 		"whisperer.steal": {
 			"reach": 8.0,
 			"ticks": 18
+		},
+		"winch.brake": {
+			"reach": 20.0,
+			"ticks": 22
+		},
+		"winch.mount": {
+			"reach": 12.0,
+			"ticks": 20
 		}
 	},
 	"speakers": {
@@ -972,6 +984,14 @@
 			],
 			"sound": "air.announcer"
 		},
+		"announcer.white_hospital.hint_handwheel": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				201
+			],
+			"sound": "air.announcer"
+		},
 		"announcer.white_hospital.hint_lab": {
 			"speaker": "announcer",
 			"words": true,
@@ -984,7 +1004,7 @@
 			"speaker": "announcer",
 			"words": true,
 			"ticks": [
-				121
+				280
 			],
 			"sound": "air.announcer"
 		},
@@ -1008,7 +1028,7 @@
 			"speaker": "announcer",
 			"words": true,
 			"ticks": [
-				197
+				280
 			],
 			"sound": "air.announcer"
 		},

@@ -73,6 +73,8 @@ MOD = {
     # Stage 15: a gurney blocks its cell (players vault it, enemies shove it away); an IV stand is only in the way of a
     # careless body (it clatters, nobody stops).
     "gurney": "part", "iv_stand": "none",
+    # v0.6.1: the winch of the lift and its brake lever stand in their cells; a dial hangs on a wall.
+    "winch": "part", "lift_brake": "part", "lift_dial": "none",
     # Stage 7: the traps stand on the floor without stopping anyone; a camera and its fuse panel hang on walls.
     "bear_trap": "none", "gas_valve": "none", "signal_doll": "none", "door_bell": "none", "firecracker": "none",
     "camera": "none", "camera_panel": "none",
@@ -116,6 +118,11 @@ def kind(state: str):
     if state.startswith("zone:"):
         state = resolve("white", state)
     namespace, path, props = split(state)
+    if namespace == "minecraft" and path == "iron_trapdoor":
+        # v0.6.1: the hatch of the lift's service shaft — shut and up in the floor it is floor, open it is a hole.
+        if props.get("open") == "true":
+            return "none"
+        return "full" if props.get("half") == "top" else 3 / 16
     table = VANILLA if namespace == "minecraft" else MOD
     if path not in table:
         raise KeyError(f"block {state} is not in the tables of tools/gen_maps.py")

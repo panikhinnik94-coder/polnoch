@@ -12,7 +12,6 @@ import java.util.Set;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -422,7 +421,7 @@ public final class Body {
 	 */
 	private void tickJumps(ServerPlayer player, BalanceDefinition balance) {
 		BalanceDefinition.Stamina rules = balance.stamina();
-		int counted = player.getStats().getValue(Stats.CUSTOM.get(Stats.JUMP));
+		int counted = player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.JUMP));
 		int jumps = this.jumpsCounted < 0 ? 0 : Math.max(0, counted - this.jumpsCounted);
 		this.jumpsCounted = counted;
 
