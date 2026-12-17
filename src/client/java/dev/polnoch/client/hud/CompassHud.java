@@ -59,7 +59,10 @@ public final class CompassHud {
 				.findFirst().orElse("") : "";
 
 		if (!place.isEmpty()) {
-			Component room = Ui.fit(Component.translatable(place), Math.max(width, 110));
+			// v0.6.1: the name of the room («Г · Машинное отделение») may take the free middle between the panels of the
+			// edges, not only the width of the strip — a name cut short under the compass tells where one is no more.
+			int fit = Math.max(Math.max(width, 110), HudLayout.centerRoom(graphics.guiWidth(), placeY - 1, placeY + 9) - 6);
+			Component room = Ui.fit(Component.translatable(place), fit);
 			int roomWidth = Ui.width(room);
 			int cx = graphics.guiWidth() / 2;
 			graphics.fill(cx - roomWidth / 2 - 3, placeY - 1, cx + roomWidth / 2 + 3, placeY + 9, 0x90000000);

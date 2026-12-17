@@ -11,3 +11,5 @@ prod/atmo-*
 pack/atmo-*
 prod/sound-*
 pack/sound-*
+# v0.6.1 (Issue #20): the lamps of each department in their own colour (atmo-*, rooms-*, hospital-*), the lift frame
+# taken in the machine room, the new room names in the team panel and under the compass (every frame of a round).
