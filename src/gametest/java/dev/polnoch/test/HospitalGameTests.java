@@ -1193,6 +1193,24 @@ public class HospitalGameTests {
 		helper.assertValueEqual(atmosphere.emergency(), new Atmosphere.Emergency(4, 5, 6.0, 0xFF2614), "every fourth lamp a dim red emergency light");
 		// v0.5.1 (the playtest of v0.5.0: the morgue was all but black): what the eyes still make out in the dark.
 		helper.assertValueEqual(atmosphere.sight(), new Atmosphere.Sight(0.5, 0.65, 0.4), "silhouettes, glints and edges in the dark");
+		// v0.6.1 (stage 24, «у отделения свой оттенок»): the lamps of each department in a colour of their own.
+		helper.assertValueEqual(atmosphere.departmentLight(), java.util.Map.of("a", 0xD9ECD6, "b", 0xFFDCAE, "c", 0xCFE2FF, "d", 0xE9EFF2, "e", 0xC4EEE0),
+				"greenish tubes in admission, warm bulbs over the wards, the cold of surgery, the white of the laboratory, the morgue's sickly green");
+		helper.assertTrue(atmosphere.lightTintIn(Optional.of("b")) == 0xFFDCAE && atmosphere.lightTintIn(Optional.empty()) == 0xCFE2FF
+				&& atmosphere.lightTintIn(Optional.of("exit")) == 0xCFE2FF, "a department's colour, the zone's out of every department");
+		// v0.6.1: and its own sounds of the building — the wind at the doors of admission, the buzz of the laboratory.
+		helper.assertValueEqual(atmosphere.departmentSounds().keySet(), Set.of("a", "b", "c", "d", "e"), "every department sounds its own way");
+		helper.assertValueEqual(atmosphere.soundsIn(Optional.of("a")).get("wind"), 5, "the wind at the doors of admission");
+		helper.assertValueEqual(atmosphere.soundsIn(Optional.of("d")).get("buzz"), 6, "the buzz of the laboratory's switch room");
+		helper.assertTrue(atmosphere.soundsIn(Optional.of("e")).containsKey("drip") && !atmosphere.soundsIn(Optional.of("e")).containsKey("phone"),
+				"no telephone rings in the morgue");
+		helper.assertValueEqual(atmosphere.soundsIn(Optional.empty()), java.util.Map.of(), "out of every department, all of them");
+		MapTemplate map = hospital.mapTemplate();
+		helper.assertValueEqual(map.departmentAt(68, G, 10), Optional.of("b"), "the general ward is of the wards");
+		helper.assertValueEqual(map.departmentAt(15, G, 30), Optional.of("a"), "the reception hall is of admission");
+		helper.assertValueEqual(map.departmentAt(110, B, 20), Optional.of("e"), "the cold room is of the morgue");
+		helper.assertValueEqual(map.departmentAt(128, T, 18), Optional.of("d"), "the machine room is of the laboratory");
+		helper.assertValueEqual(map.departmentAt(0, 0, 0), Optional.empty(), "a wall is of no department");
 
 		AtmospherePayload payload = AtmospherePayload.of(atmosphere);
 		helper.assertTrue(payload.fogColor() == 0x090D10 && payload.fogEnd() == 34.0F && payload.skyColor() == 0x020304 && payload.lightTint() == 0xCFE2FF
@@ -1206,7 +1224,12 @@ public class HospitalGameTests {
 		helper.assertTrue(plain.lightTint() == -1 && plain.ambient() == -1 && plain.skyColor() == -1 && !Atmosphere.DEFAULT.emergency().on(),
 				"the default keeps the game's lamps, dark and sky and has no emergency lights");
 
-		// Mistakes in the field name it.
+		// Mistakes in the field name it (v0.6.1: a sound of the building that is not there too).
+		JsonObject unknown = TrialDefinition.CODEC.encodeStart(JsonOps.INSTANCE, hospital).getOrThrow().getAsJsonObject();
+		unknown.getAsJsonObject("atmosphere").getAsJsonObject("department_sounds").getAsJsonObject("e").addProperty("organ", 3);
+		helper.assertTrue(ContentManager.TRIAL.decode(unknown).problems().stream().anyMatch(problem -> problem.contains("department_sounds.e.organ")),
+				"an unknown sound of a department is named: " + ContentManager.TRIAL.decode(unknown).problems());
+
 		JsonObject json = TrialDefinition.CODEC.encodeStart(JsonOps.INSTANCE, hospital).getOrThrow().getAsJsonObject();
 		helper.assertTrue(ContentManager.TRIAL.decode(json).problems().isEmpty(), "the hospital re-encoded is valid: " + ContentManager.TRIAL.decode(json).problems());
 		JsonObject wrong = json.deepCopy();
@@ -1266,8 +1289,16 @@ public class HospitalGameTests {
 								id + " is a plan of evacuation: " + state);
 					}
 
+					// v0.6.1: the lamps are of the colour of the department one stands in.
+					stand(reader, round, 68, G, 10, NORTH);
+					helper.assertValueEqual(round.atmosphere().payload(reader).lightTint(), 0xFFDCAE, "warm bulbs in a ward");
+					stand(reader, round, 110, B, 20, NORTH);
+					helper.assertValueEqual(round.atmosphere().payload(reader).lightTint(), 0xC4EEE0, "the green of the morgue");
+					helper.assertValueEqual(round.atmosphere().payload(reader).sounds().get("drip"), 5, "and its drips");
+
 					// The plan of the laboratory corridor, read on its upper block (not the one the object is).
 					stand(reader, round, 119, T, 20, EAST);
+					helper.assertValueEqual(round.atmosphere().payload(reader).lightTint(), 0xE9EFF2, "the white of the laboratory");
 					stand(other, round, 128, T, 19, EAST);
 					BlockPos upper = object(round, "evac_d").above();
 					helper.assertTrue(level.getBlockState(upper).getBlock() instanceof PosterBlock, "the plan is two blocks high");

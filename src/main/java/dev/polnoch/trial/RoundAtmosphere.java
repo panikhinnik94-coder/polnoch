@@ -2,11 +2,14 @@ package dev.polnoch.trial;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,6 +41,10 @@ import dev.polnoch.stealth.LightField;
  * <li><b>the emergency lights</b>: when a power section that had light loses it (the blackout, a breaker pulled down),
  *     every so many of its lamps become dim coloured point sources of the light field ({@link Atmosphere.Emergency});
  *     the power coming back puts them out.</li>
+ * <li><b>the department</b> (v0.6.1, stage 24): the colour of the lamps and the sounds of the building of the department
+ *     the player is in ({@link Atmosphere#departmentLight}, {@link Atmosphere#departmentSounds}), sent again when they
+ *     cross into another one — looked at every {@value #DEPARTMENT_EVERY} ticks; in a doorway, out of every room, the
+ *     last one stays;</li>
  * <li><b>the strips of light under the doors</b> (v0.5.1): a shut door of the Institute keeps the light of the room
  *     behind it, so where one side of a shut door is lit ({@value #STRIP_FROM} and up) and the other is much darker, a
  *     dim point of light lies on the floor of the dark side, at the door — the light that gets out under it. Only the
@@ -49,6 +56,8 @@ import dev.polnoch.stealth.LightField;
 public final class RoundAtmosphere {
 	/** The sources go to the clients at most this often, ticks. */
 	static final int SEND_EVERY = 2;
+	/** v0.6.1: which department each player is in is looked at this often, ticks. */
+	static final int DEPARTMENT_EVERY = 10;
 	/** v0.5.1: the strips of light under the doors are looked at this often, ticks. */
 	static final int STRIPS_EVERY = 10;
 	/** The lit side of a shut door has at least this block light… */
@@ -85,6 +94,8 @@ public final class RoundAtmosphere {
 	/** Counts every change of the strips, as the light field counts its own. */
 	private long stripChanges;
 	private long sentStripChanges = -1;
+	/** v0.6.1: the department each player was last sent ("" — none). */
+	private final Map<UUID, String> sentDepartment = new HashMap<>();
 
 	/** A strip of light under a door: its id for the clients, its level, the side of the door it lies on. */
 	private record Strip(int id, int level, Direction side, Vec3 pos) {
@@ -119,9 +130,27 @@ public final class RoundAtmosphere {
 		return List.copyOf(this.emergency.getOrDefault(section, List.of()));
 	}
 
+	/** What a player is told about the look of the zone: its lamps and its sounds those of the department they are in. */
+	public AtmospherePayload payload(ServerPlayer player) {
+		String department = departmentOf(player);
+		this.sentDepartment.put(player.getUUID(), department);
+		Optional<String> in = department.isEmpty() ? Optional.empty() : Optional.of(department);
+		return payload().withDepartment(atmosphere().lightTintIn(in), atmosphere().soundsIn(in));
+	}
+
+	/** The department where the player stands; out of every room (a doorway), the one they were last sent ("" — none). */
+	String departmentOf(ServerPlayer player) {
+		Optional<String> department = this.round.instance().filter(instance -> player.level() == instance.level()).flatMap(instance -> {
+			BlockPos origin = instance.origin();
+			BlockPos feet = player.blockPosition();
+			return this.round.map().departmentAt(feet.getX() - origin.getX(), feet.getY() - origin.getY(), feet.getZ() - origin.getZ());
+		});
+		return department.orElseGet(() -> this.sentDepartment.getOrDefault(player.getUUID(), ""));
+	}
+
 	/** A player came into the pavilion (or back into it): the look of the zone and its light. */
 	void enter(ServerPlayer player) {
-		PolnochNetwork.send(player, payload());
+		PolnochNetwork.send(player, payload(player));
 		PolnochNetwork.send(player, lights());
 	}
 
@@ -130,6 +159,16 @@ public final class RoundAtmosphere {
 
 		if (this.ticks % STRIPS_EVERY == 0) {
 			updateStrips();
+		}
+
+		if (this.ticks % DEPARTMENT_EVERY == 0 && !(atmosphere().departmentLight().isEmpty() && atmosphere().departmentSounds().isEmpty())) {
+			for (ServerPlayer player : inside()) {
+				String sent = this.sentDepartment.get(player.getUUID());
+
+				if (sent == null || !sent.equals(departmentOf(player))) {
+					PolnochNetwork.send(player, payload(player));
+				}
+			}
 		}
 
 		if (this.ticks % SEND_EVERY != 0) {
@@ -310,5 +349,6 @@ public final class RoundAtmosphere {
 		this.stripChanges++;
 		this.sentChanges = -1;
 		this.sentStripChanges = -1;
+		this.sentDepartment.clear();
 	}
 }

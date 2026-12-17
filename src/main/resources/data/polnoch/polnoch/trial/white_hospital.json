@@ -41,7 +41,15 @@
 		"saturation": 0.72,
 		"flicker": 0.08,
 		"emergency": {"every": 4, "level": 5, "range": 6.0, "color": "#ff2614"},
-		"sight": {"floor": 0.5, "glints": 0.65, "edges": 0.4}
+		"sight": {"floor": 0.5, "glints": 0.65, "edges": 0.4},
+		"department_light": {"a": "#d9ecd6", "b": "#ffdcae", "c": "#cfe2ff", "d": "#e9eff2", "e": "#c4eee0"},
+		"department_sounds": {
+			"a": {"wind": 5, "phone": 2, "static": 2, "creak": 2, "vent": 2, "buzz": 1},
+			"b": {"creak": 5, "pipe_tick": 4, "pipe_groan": 2, "drip": 2, "wind": 2, "boom": 1},
+			"c": {"drip": 4, "buzz": 4, "vent": 3, "pipe_groan": 2, "scrape": 1, "static": 1},
+			"d": {"buzz": 6, "vent": 3, "static": 2, "pipe_tick": 1, "drip": 1},
+			"e": {"drip": 5, "pipe_groan": 4, "boom": 2, "scrape": 2, "vent": 1}
+		}
 	},
 	"stages": [
 		{

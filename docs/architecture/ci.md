@@ -33,7 +33,7 @@
 behavior_tree=2`); сервер GameTest — строки бюджета тика `Tick budget with 4 players and 10 enemies on
 polnoch:white_block` и (этап 15) `… on polnoch:white_hospital`, прогон бота по больнице (этап 15) `Bot run of
 polnoch:white_hospital: seed 15101, 1 bot` и (этап 12) итог ночного прогона `The night of polnoch:white_annex: 3
-rounds`; серверный пакет — `network protocol 21` (v0.6.0; в v0.5.1 — 20, в v0.5.0 — 19, в v0.4.5 — 18, в v0.4.4 — 17, на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
+rounds`; серверный пакет — `network protocol 22` (v0.6.1; в v0.6.0 — 21, в v0.5.1 — 20, в v0.5.0 — 19, в v0.4.5 — 18, в v0.4.4 — 17, на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
 11 bodies, 15 models, 11 animation sets (0 problems)`; клиент — `Polnoch client gametest passed (variant prod|pack)`, с этапа 9 — `Polnoch post effects applied`, с этапа 10 — `Polnoch acoustics ready` (фильтр и реверберация OpenAL EFX завелись) и итог звуковой части теста `Sound (prod|pack): calm, the power, tension…`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.

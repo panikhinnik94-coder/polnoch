@@ -1577,6 +1577,8 @@ def package(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, bytes]
         "portals": [] if graph is None else [{"areas": portal.areas, "kind": portal.kind, "center": list(portal.center),
                                               "cells": [list(cell) for cell in portal.cells], "doors": [list(cell) for cell in portal.doors]}
                                              for portal in graph.portals],
+        # v0.6.1: the department of each room (MapTemplate.departmentAt): its lamps take the department's colour.
+        "departments": {name: plan.departments[name[len("room_"):]] for name in sorted(rooms) if name[len("room_"):] in plan.departments},
     }
     return meta, encode_blocks((plan.sx, plan.sy, plan.sz), plan.get)
 

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,8 @@ public final class MapTemplate {
 	private final Optional<BoundingBox> nonAirBounds;
 	private final RoomGraph rooms;
 	private final JsonObject meta;
+	/** v0.6.1: the department of each room zone, from the markup ({@code departments}). */
+	private final Map<String, String> departments;
 	private final Map<BlockState, String> names;
 	private final Optional<String> start;
 	private final Optional<String> exit;
@@ -98,6 +101,7 @@ public final class MapTemplate {
 		this.nonAirBounds = count == 0 ? Optional.empty() : Optional.of(new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ));
 		this.rooms = builder.areas.isEmpty() ? RoomGraph.EMPTY : new RoomGraph(this.sizeX, this.sizeY, this.sizeZ, builder.areas, builder.portals);
 		this.meta = builder.meta == null ? new JsonObject() : builder.meta.deepCopy();
+		this.departments = departmentsOf(this.meta);
 		this.names = Collections.unmodifiableMap(new HashMap<>(builder.names));
 		this.start = Optional.ofNullable(builder.start);
 		this.exit = Optional.ofNullable(builder.exit);
@@ -106,6 +110,20 @@ public final class MapTemplate {
 	/** The room graph of the map (stage 12): empty for a map without rooms. */
 	public RoomGraph rooms() {
 		return this.rooms;
+	}
+
+	private static Map<String, String> departmentsOf(JsonObject meta) {
+		Map<String, String> departments = new HashMap<>();
+
+		if (meta.has("departments") && meta.get("departments").isJsonObject()) {
+			for (Map.Entry<String, JsonElement> entry : meta.getAsJsonObject("departments").entrySet()) {
+				if (entry.getValue().isJsonPrimitive()) {
+					departments.put(entry.getKey(), entry.getValue().getAsString());
+				}
+			}
+		}
+
+		return Collections.unmodifiableMap(departments);
 	}
 
 	/** The markup of the package the map was read from, as it was read (stage 12); empty for a map built by code. */
@@ -242,6 +260,20 @@ public final class MapTemplate {
 	 * {@code room_<name>}); empty outside every room. Of rooms that overlap, the smallest wins.
 	 */
 	public Optional<String> roomAt(int x, int y, int z) {
+		return roomZoneAt(x, y, z).map(this::roomKey);
+	}
+
+	/**
+	 * v0.6.1: the department a relative position is in — the department of its room in the markup of the map
+	 * ({@code departments}: room zone → department, as the map's generator wrote them); empty outside every room or where
+	 * the map names none.
+	 */
+	public Optional<String> departmentAt(int x, int y, int z) {
+		return roomZoneAt(x, y, z).map(this.departments::get);
+	}
+
+	/** The id of the room zone a relative position is in; of rooms that overlap, the smallest. */
+	public Optional<String> roomZoneAt(int x, int y, int z) {
 		MapZone best = null;
 		long bestVolume = Long.MAX_VALUE;
 
@@ -260,7 +292,7 @@ public final class MapTemplate {
 			}
 		}
 
-		return best == null ? Optional.empty() : Optional.of(roomKey(best.id()));
+		return best == null ? Optional.empty() : Optional.of(best.id());
 	}
 
 	/** The lang key of a room zone of this map. */

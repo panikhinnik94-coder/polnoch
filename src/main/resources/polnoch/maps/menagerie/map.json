@@ -80,5 +80,6 @@
 	"reverb_zones": {},
 	"fog_zones": {},
 	"areas": [],
-	"portals": []
+	"portals": [],
+	"departments": {}
 }

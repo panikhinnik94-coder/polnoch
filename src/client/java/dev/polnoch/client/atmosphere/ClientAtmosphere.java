@@ -1,6 +1,8 @@
 package dev.polnoch.client.atmosphere;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -21,6 +23,7 @@ import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.fx.ScreenEffects;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.sound.Sfx;
+import dev.polnoch.trial.Atmosphere;
 import dev.polnoch.trial.RoundState;
 
 /**
@@ -30,7 +33,9 @@ import dev.polnoch.trial.RoundState;
  * <li><b>sounds of the building</b>: every 12–30 seconds something drips, hums or creaks somewhere near the player —
  *     since stage 10 the building's own sounds, carried through the rooms like any other; some come from far off (a
  *     boom floors away, metal dragged along metal in the walls). None of them is a sound the game uses to tell the
- *     player something (steps, doors, glass): the building may frighten, it does not lie;</li>
+ *     player something (steps, doors, glass): the building may frighten, it does not lie. Since v0.6.1 each department
+ *     of a map sounds its own way (the trial's {@code department_sounds}, sent with the atmosphere): the wind at the
+ *     doors of admission, the floors of the wards, the buzz of the laboratory, the drips and the boiler of the morgue;</li>
  * <li><b>the vignette</b>: the edges of the picture are darkened while the player is inside the pavilion.</li>
  * </ul>
  * The heartbeat near an enemy is the stealth's ({@code ClientStealth}, {@code StealthHud}).
@@ -63,6 +68,10 @@ public final class ClientAtmosphere {
 			new Ambient(Sfx.AMB_WIND, 1.0F, 0.94F, 1.04F, 2, false),
 			new Ambient(Sfx.AMB_STATIC, 1.0F, 0.96F, 1.04F, 1, false),
 			new Ambient(Sfx.AMB_PHONE, 1.0F, 1.0F, 1.0F, 1, true));
+
+	/** v0.6.1: the sounds by the names a department weighs them by: {@code amb.drip} is {@code drip}. */
+	private static final Map<String, Ambient> BY_NAME = SOUNDS.stream().collect(Collectors.toUnmodifiableMap(
+			ambient -> ambient.sound().location().getPath().substring(Atmosphere.BUILDING_SOUND.length()), ambient -> ambient));
 
 	private static final RandomSource RANDOM = RandomSource.create();
 	private static int wait = -1;
@@ -128,6 +137,27 @@ public final class ClientAtmosphere {
 	}
 
 	private static Ambient pick() {
+		// v0.6.1: the department's own sounds, by its weights; the ones it does not name are not heard there.
+		Map<String, Integer> department = ClientZone.atmosphere().sounds();
+
+		if (!department.isEmpty()) {
+			List<Map.Entry<String, Integer>> named = department.entrySet().stream()
+					.filter(entry -> entry.getValue() > 0 && BY_NAME.containsKey(entry.getKey())).sorted(Map.Entry.comparingByKey()).toList();
+			int weights = named.stream().mapToInt(Map.Entry::getValue).sum();
+
+			if (weights > 0) {
+				int roll = RANDOM.nextInt(weights);
+
+				for (Map.Entry<String, Integer> entry : named) {
+					roll -= entry.getValue();
+
+					if (roll < 0) {
+						return BY_NAME.get(entry.getKey());
+					}
+				}
+			}
+		}
+
 		int total = SOUNDS.stream().mapToInt(Ambient::weight).sum();
 		int roll = RANDOM.nextInt(total);
 
