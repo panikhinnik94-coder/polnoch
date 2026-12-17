@@ -203,8 +203,7 @@ public final class PolnochBlocks {
 			.mapColor(MapColor.METAL)
 			.strength(3.0F)
 			.noOcclusion()
-			.sound(SoundType.METAL)
-			.pushReaction(PushReaction.BLOCK));
+			.sound(SoundType.METAL));
 
 	/** «Указатель этажей» (v0.6.1): the dial over the doors of the lift; its needle follows the cabin. */
 	public static final Block LIFT_DIAL = register("lift_dial", LiftDialBlock::new, BlockBehaviour.Properties.of()
