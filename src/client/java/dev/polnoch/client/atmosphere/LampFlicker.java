@@ -10,6 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -161,28 +163,69 @@ public final class LampFlicker {
 		return (bits >>> phase & 1L) == 1L;
 	}
 
+	/**
+	 * The lamps around the player. v0.6.3 (Issue #24): over the sections of the chunks, and only those whose palette holds
+	 * a lit lamp — the box of 41 × 13 × 41 blocks was read block by block, a lookup in two maps each, once a second.
+	 */
 	private static void scan(ClientLevel level, BlockPos around, float share) {
 		FAULTY.entrySet().removeIf(entry -> entry.getKey().distManhattan(around) > RANGE * 3);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		int minX = around.getX() - RANGE;
+		int maxX = around.getX() + RANGE;
+		int minY = around.getY() - 6;
+		int maxY = around.getY() + 6;
+		int minZ = around.getZ() - RANGE;
+		int maxZ = around.getZ() + RANGE;
 
-		for (int dx = -RANGE; dx <= RANGE; dx++) {
-			for (int dy = -6; dy <= 6; dy++) {
-				for (int dz = -RANGE; dz <= RANGE; dz++) {
-					pos.set(around.getX() + dx, around.getY() + dy, around.getZ() + dz);
+		for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+			for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
 
-					if (FAULTY.containsKey(pos) || OUT.containsKey(pos)) {
+				if (chunk == null) {
+					continue;
+				}
+
+				LevelChunkSection[] sections = chunk.getSections();
+				int bottom = chunk.getMinY() >> 4;
+
+				for (int sectionY = minY >> 4; sectionY <= maxY >> 4; sectionY++) {
+					int index = sectionY - bottom;
+
+					if (index < 0 || index >= sections.length) {
 						continue;
 					}
 
-					BlockState state = level.getBlockState(pos);
+					LevelChunkSection section = sections[index];
 
-					if (state.getLightEmission() > 0 && state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)
-							&& faulty(pos, share)) {
-						FAULTY.put(pos.immutable(), state);
+					if (section == null || section.hasOnlyAir() || !section.maybeHas(LampFlicker::lamp)) {
+						continue;
+					}
+
+					for (int y = Math.max(minY, sectionY << 4); y <= Math.min(maxY, (sectionY << 4) + 15); y++) {
+						for (int z = Math.max(minZ, chunkZ << 4); z <= Math.min(maxZ, (chunkZ << 4) + 15); z++) {
+							for (int x = Math.max(minX, chunkX << 4); x <= Math.min(maxX, (chunkX << 4) + 15); x++) {
+								BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+
+								if (!lamp(state)) {
+									continue;
+								}
+
+								pos.set(x, y, z);
+
+								if (!FAULTY.containsKey(pos) && !OUT.containsKey(pos) && faulty(pos, share)) {
+									FAULTY.put(pos.immutable(), state);
+								}
+							}
+						}
 					}
 				}
 			}
 		}
+	}
+
+	/** A lit lamp: it gives light and can go out. */
+	private static boolean lamp(BlockState state) {
+		return state.getLightEmission() > 0 && state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT);
 	}
 
 	/** Whether the lamp at this place is one of the faulty ones (the same answer on every client). */

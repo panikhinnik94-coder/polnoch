@@ -720,10 +720,13 @@ public final class Enemies {
 
 	/** Whether the cell is in a place enemies keep out of (a lift's cabin or its doorway). */
 	boolean keptOut(BlockPos pos) {
-		Vec3 centre = Vec3.atCenterOf(pos);
+		// v0.6.3: asked for every cell a way looks at; the middle of the cell without an object.
+		double x = pos.getX() + 0.5;
+		double y = pos.getY() + 0.5;
+		double z = pos.getZ() + 0.5;
 
 		for (AABB box : this.keepOut) {
-			if (box.contains(centre)) {
+			if (box.contains(x, y, z)) {
 				return true;
 			}
 		}
@@ -944,10 +947,12 @@ public final class Enemies {
 
 	/** In a zone the map forbids the enemies (the ducts). */
 	private boolean mapForbidden(BlockPos pos) {
-		Vec3 centre = Vec3.atCenterOf(pos);
+		double x = pos.getX() + 0.5;
+		double y = pos.getY() + 0.5;
+		double z = pos.getZ() + 0.5;
 
 		for (AABB box : this.forbidden) {
-			if (box.contains(centre)) {
+			if (box.contains(x, y, z)) {
 				return true;
 			}
 		}

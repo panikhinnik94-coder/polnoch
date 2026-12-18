@@ -12,7 +12,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * Level.getBlockState} asks the chunk source each time, and on the server a chunk that is not among the last four it was
  * asked for costs a ticket (an object and a map of tickets) — the searches that read thousands of blocks over many chunks
  * (the ways of the enemies, the sounds, the light) spent much of their time there. A reader keeps the chunks it met, for
- * the tick it met them in (the next tick asks again: chunks unload between ticks).
+ * the tick it met them in (the next tick asks again: chunks unload between ticks). The server's ticks are counted by
+ * {@link #serverTicked} (the time of a trial's level is asked through the level it is made from, too slowly for every
+ * block); a client's reader goes by its level's time.
  *
  * <p>A chunk that is not loaded reads as {@code null}, and is never loaded for it (the callers take it for a wall, as
  * they did after {@code hasChunkAt}). Not thread-safe: one reader serves one thread (the server's or the client's).
@@ -20,7 +22,11 @@ import net.minecraft.world.level.chunk.LevelChunk;
 public final class LoadedBlocks {
 	private static final LevelChunk ABSENT = null;
 
+	/** The server's ticks so far (only the server thread counts them). */
+	private static volatile long serverTicks;
+
 	private final Level level;
+	private final boolean client;
 	private final Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
 	private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 	private long tick = Long.MIN_VALUE;
@@ -30,6 +36,12 @@ public final class LoadedBlocks {
 
 	public LoadedBlocks(Level level) {
 		this.level = level;
+		this.client = level.isClientSide();
+	}
+
+	/** The server's tick ends (before the rounds tick): the chunks the readers kept are asked for again. */
+	public static void serverTicked() {
+		serverTicks++;
 	}
 
 	public Level level() {
@@ -38,17 +50,17 @@ public final class LoadedBlocks {
 
 	/** The loaded chunk a block is in, or {@code null}. */
 	public LevelChunk chunk(int x, int z) {
-		long now = this.level.getGameTime();
+		int chunkX = x >> 4;
+		int chunkZ = z >> 4;
+		long key = (long) chunkZ << 32 | chunkX & 0xFFFFFFFFL;
+
+		long now = this.client ? this.level.getGameTime() : serverTicks;
 
 		if (now != this.tick) {
 			this.tick = now;
 			this.chunks.clear();
 			this.hasLast = false;
 		}
-
-		int chunkX = x >> 4;
-		int chunkZ = z >> 4;
-		long key = (long) chunkZ << 32 | chunkX & 0xFFFFFFFFL;
 
 		if (this.hasLast && key == this.lastKey) {
 			return this.last;

@@ -26,6 +26,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.core.LoadedBlocks;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
 import dev.polnoch.enemy.model.EntityModels;
@@ -91,6 +92,8 @@ public final class TrialManager {
 			RecordFiles.drain(RecordFiles.DRAIN_MILLIS);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			// v0.6.3: the chunks kept by the readers of blocks are asked for again (the levels may have unloaded some).
+			LoadedBlocks.serverTicked();
 			TrialManager manager = MANAGERS.get(server);
 
 			if (manager != null) {

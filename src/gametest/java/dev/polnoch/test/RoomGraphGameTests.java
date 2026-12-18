@@ -140,6 +140,16 @@ public class RoomGraphGameTests {
 					helper.assertTrue(Math.abs(toTheEar.strength(ear) - overBlocks) < 1.0e-9, "the way to the listener costs what the fill says: "
 							+ toTheEar.strength(ear) + " against " + overBlocks);
 					helper.assertTrue(toTheEar.size() < flood.size(), "for less work: " + toTheEar.size() + " against " + flood.size());
+					// And anywhere around the bell, through floors and walls: the same costs as the fill, place by place.
+					java.util.Random random = new java.util.Random(4801L);
+
+					for (int i = 0; i < 60; i++) {
+						Vec3 somewhere = bell.add(random.nextInt(61) - 30, random.nextInt(13) - 6, random.nextInt(61) - 30);
+						double searched = toTheEar.cost(somewhere);
+						double filled = flood.cost(somewhere);
+						helper.assertTrue(Double.isInfinite(searched) ? Double.isInfinite(filled) : Math.abs(searched - filled) < 1.0e-9,
+								"the way to " + somewhere + " costs what the fill says: " + searched + " against " + filled);
+					}
 					helper.assertTrue(overRooms > 0.3, "the corridor hears the alarm: " + overRooms);
 					helper.assertTrue(Math.abs(overRooms - overBlocks) < 0.25, "about as loud as the flood: " + overRooms + " against " + overBlocks);
 					helper.assertTrue(field.size() * 5 < flood.size(), "for a fraction of the work: " + field.size() + " against " + flood.size());
