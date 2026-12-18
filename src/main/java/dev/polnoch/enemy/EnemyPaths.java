@@ -7,7 +7,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.PriorityQueue;
 import java.util.Set;
 
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
@@ -25,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import dev.polnoch.core.LoadedBlocks;
+import dev.polnoch.core.NodeHeap;
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
 import dev.polnoch.prop.GurneyBlock;
@@ -85,9 +85,12 @@ public final class EnemyPaths {
 	/** v0.6.3 (Issue #24): the blocks read straight from their chunks, not through the chunk source a block. */
 	private final LoadedBlocks blocks;
 	private final Rules rules;
-	private final Long2DoubleOpenHashMap heights = new Long2DoubleOpenHashMap();
+	/** v0.6.3: the maps of a search start big enough for a few hundred cells (they grew from 16, copying, cell by cell). */
+	private static final int CELLS_EXPECTED = 512;
+
+	private final Long2DoubleOpenHashMap heights = new Long2DoubleOpenHashMap(CELLS_EXPECTED);
 	/** Stage 7: where a body of one block stands, before the rule of a wide body ({@link Rules#wide()}) is applied. */
-	private final Long2DoubleOpenHashMap bases = new Long2DoubleOpenHashMap();
+	private final Long2DoubleOpenHashMap bases = new Long2DoubleOpenHashMap(CELLS_EXPECTED);
 	private int expanded;
 	private boolean corridorUsed;
 
@@ -211,7 +214,8 @@ public final class EnemyPaths {
 		private long startKey;
 		private Long2DoubleOpenHashMap costs;
 		private Long2LongOpenHashMap parents;
-		private PriorityQueue<Node> open;
+		/** v0.6.3: the open list in arrays (the order of a PriorityQueue of nodes by their estimates). */
+		private NodeHeap open;
 		private long best;
 		private double bestH;
 		private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -267,12 +271,12 @@ public final class EnemyPaths {
 			this.corridor = through;
 			this.searchPartial = takePartial;
 			this.startKey = this.start.asLong();
-			this.costs = new Long2DoubleOpenHashMap();
+			this.costs = new Long2DoubleOpenHashMap(CELLS_EXPECTED);
 			this.costs.defaultReturnValue(Double.POSITIVE_INFINITY);
-			this.parents = new Long2LongOpenHashMap();
-			this.open = new PriorityQueue<>();
+			this.parents = new Long2LongOpenHashMap(CELLS_EXPECTED);
+			this.open = new NodeHeap(256);
 			this.costs.put(this.startKey, 0.0);
-			this.open.add(new Node(this.startKey, 0.0, heuristic(this.start, this.goal)));
+			this.open.push(heuristic(this.start, this.goal), this.startKey, 0.0);
 			this.best = this.startKey;
 			this.bestH = heuristic(this.start, this.goal);
 		}
@@ -287,17 +291,19 @@ public final class EnemyPaths {
 					continue;
 				}
 
-				Node node = this.open.poll();
+				long nodePos = this.open.topValue();
+				double nodeCost = this.open.topCost();
+				this.open.pop();
 
-				if (node.cost() > this.costs.get(node.pos())) {
+				if (nodeCost > this.costs.get(nodePos)) {
 					continue;
 				}
 
 				this.expanded++;
-				BlockPos cell = BlockPos.of(node.pos());
+				BlockPos cell = BlockPos.of(nodePos);
 
 				if (reached(cell, this.goal, this.tolerance)) {
-					this.result = Optional.of(build(this.parents, this.startKey, node.pos()));
+					this.result = Optional.of(build(this.parents, this.startKey, nodePos));
 					this.done = true;
 					break;
 				}
@@ -306,7 +312,7 @@ public final class EnemyPaths {
 
 				if (h < this.bestH) {
 					this.bestH = h;
-					this.best = node.pos();
+					this.best = nodePos;
 				}
 
 				double here = height(cell);
@@ -328,13 +334,13 @@ public final class EnemyPaths {
 						continue;
 					}
 
-					double cost = node.cost() + stepCost + Math.max(0, cell.getY() - next.getY()) * 0.5 + passCost(next);
+					double cost = nodeCost + stepCost + Math.max(0, cell.getY() - next.getY()) * 0.5 + passCost(next);
 					long key = next.asLong();
 
 					if (cost < this.costs.get(key)) {
 						this.costs.put(key, cost);
-						this.parents.put(key, node.pos());
-						this.open.add(new Node(key, cost, cost + heuristic(next, this.goal)));
+						this.parents.put(key, nodePos);
+						this.open.push(cost + heuristic(next, this.goal), key, cost);
 					}
 				}
 			}
@@ -1035,12 +1041,5 @@ public final class EnemyPaths {
 		}
 
 		return true;
-	}
-
-	private record Node(long pos, double cost, double estimate) implements Comparable<Node> {
-		@Override
-		public int compareTo(Node other) {
-			return Double.compare(this.estimate, other.estimate);
-		}
 	}
 }
