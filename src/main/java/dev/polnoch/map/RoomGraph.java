@@ -42,6 +42,16 @@ public final class RoomGraph {
 	/** The area of each cell of the map (-1: none), by the rule of the smallest box. */
 	private final int[] areaAt;
 	private final Long2IntOpenHashMap portalAt = new Long2IntOpenHashMap();
+	/** v0.6.3: the centres of the portals, relative: x, y and z of each in turn. */
+	private final double[] centres;
+	/** v0.6.3: the portals of each area, by number. */
+	private final int[][] areaPortals;
+	/** v0.6.3: the portals each portal leads to — those of its areas, each once, itself not — in the order of its areas. */
+	private final int[][] next;
+	/** v0.6.3: the area each of {@link #next} is reached through: the first of the portal's areas the two share. */
+	private final int[][] nextVia;
+	/** v0.6.3: how far the centre of each of {@link #next} is from the portal's. */
+	private final double[][] nextDistance;
 
 	/**
 	 * An area.
@@ -103,6 +113,62 @@ public final class RoomGraph {
 		}
 
 		this.portalsOf = of.stream().map(Collections::unmodifiableList).toList();
+		// v0.6.3 (Issue #24): what the searches over the portals read a step, worked out once: the ways of the noises went
+		// over tens of thousands of portal pairs in a tick, an object or two each.
+		this.centres = new double[portals.size() * 3];
+
+		for (Portal portal : portals) {
+			this.centres[portal.index() * 3] = portal.center().x;
+			this.centres[portal.index() * 3 + 1] = portal.center().y;
+			this.centres[portal.index() * 3 + 2] = portal.center().z;
+		}
+
+		this.areaPortals = new int[areas.size()][];
+
+		for (int area = 0; area < areas.size(); area++) {
+			this.areaPortals[area] = of.get(area).stream().mapToInt(Portal::index).toArray();
+		}
+
+		this.next = new int[portals.size()][];
+		this.nextVia = new int[portals.size()][];
+		this.nextDistance = new double[portals.size()][];
+		int[] seen = new int[portals.size()];
+		Arrays.fill(seen, -1);
+
+		for (Portal portal : portals) {
+			int from = portal.index();
+			int[] to = new int[16];
+			int[] via = new int[16];
+			int count = 0;
+
+			for (int area : portal.areas()) {
+				for (int other : this.areaPortals[area]) {
+					if (other == from || seen[other] == from) {
+						continue;
+					}
+
+					seen[other] = from;
+
+					if (count == to.length) {
+						to = Arrays.copyOf(to, count * 2);
+						via = Arrays.copyOf(via, count * 2);
+					}
+
+					to[count] = other;
+					via[count] = area;
+					count++;
+				}
+			}
+
+			this.next[from] = Arrays.copyOf(to, count);
+			this.nextVia[from] = Arrays.copyOf(via, count);
+			this.nextDistance[from] = new double[count];
+
+			for (int k = 0; k < count; k++) {
+				this.nextDistance[from][k] = Math.sqrt(squared(this.centres, from, to[k]));
+			}
+		}
+
 		this.areaAt = new int[areas.isEmpty() ? 0 : sizeX * sizeY * sizeZ];
 		Arrays.fill(this.areaAt, -1);
 		// The largest boxes first: a smaller box inside a larger one wins its cells.
@@ -120,8 +186,35 @@ public final class RoomGraph {
 		}
 	}
 
+	private static double squared(double[] centres, int a, int b) {
+		double dx = centres[b * 3] - centres[a * 3];
+		double dy = centres[b * 3 + 1] - centres[a * 3 + 1];
+		double dz = centres[b * 3 + 2] - centres[a * 3 + 2];
+		return dx * dx + dy * dy + dz * dz;
+	}
+
 	public boolean isEmpty() {
 		return this.areas.isEmpty();
+	}
+
+	/** v0.6.3: the portals of an area, by number (the order of {@link #portalsOf}). */
+	public int[] portalNumbersOf(int area) {
+		return this.areaPortals[area];
+	}
+
+	/** v0.6.3: the portals a portal leads to: those of its areas, each once, itself not, in the order of its areas. */
+	public int[] next(int portal) {
+		return this.next[portal];
+	}
+
+	/** v0.6.3: the area each of {@link #next} is reached through (the first of the portal's areas the two share). */
+	public int[] nextVia(int portal) {
+		return this.nextVia[portal];
+	}
+
+	/** v0.6.3: how far the centre of each of {@link #next} is from the centre of the portal. */
+	public double[] nextDistance(int portal) {
+		return this.nextDistance[portal];
 	}
 
 	public List<Area> areas() {
@@ -173,9 +266,24 @@ public final class RoomGraph {
 			return portal.center().add(this.origin.getX(), this.origin.getY(), this.origin.getZ());
 		}
 
+		/** v0.6.3: how far the centre of portal {@code portal} is from a point of the world (as {@link #center}, no object made). */
+		public double distanceToCenter(int portal, Vec3 at) {
+			double[] centres = this.graph.centres;
+			double dx = centres[portal * 3] + this.origin.getX() - at.x;
+			double dy = centres[portal * 3 + 1] + this.origin.getY() - at.y;
+			double dz = centres[portal * 3 + 2] + this.origin.getZ() - at.z;
+			return Math.sqrt(dx * dx + dy * dy + dz * dz);
+		}
+
 		/** The lower halves of the doors of a portal, in the world. */
 		public List<BlockPos> doors(Portal portal) {
 			return portal.doors().stream().map(this.origin::offset).toList();
+		}
+
+		/** v0.6.3: the lower half of door {@code i} of a portal, in the world, set into {@code cursor}. */
+		public BlockPos.MutableBlockPos door(Portal portal, int i, BlockPos.MutableBlockPos cursor) {
+			BlockPos door = portal.doors().get(i);
+			return cursor.set(door.getX() + this.origin.getX(), door.getY() + this.origin.getY(), door.getZ() + this.origin.getZ());
 		}
 
 		/**

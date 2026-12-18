@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.enemy.model.EntityModels;
 import dev.polnoch.gear.Loadout;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.net.GearKeyPayload;
@@ -75,6 +76,9 @@ public final class TrialManager {
 			MANAGERS.put(server, manager);
 			manager.instances.cleanUpAfterRestart();
 			Polnoch.LOGGER.info("Trials ready: {} instances", manager.instances.levels().size());
+			// v0.6.3 (Issue #24): the enemies' models and animations are read now, not in the tick an orderly first throws
+			// (up to 50 ms of it).
+			EntityModels.get();
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			TrialManager manager = MANAGERS.remove(server);
@@ -82,6 +86,9 @@ public final class TrialManager {
 			if (manager != null) {
 				manager.shutdown();
 			}
+
+			// v0.6.3: the records are written off the server thread; the server does not stop before they are on disk.
+			RecordFiles.drain(RecordFiles.DRAIN_MILLIS);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			TrialManager manager = MANAGERS.get(server);

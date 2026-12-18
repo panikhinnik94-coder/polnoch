@@ -93,6 +93,8 @@ public final class EnemyBrain {
 	int stateTicks;
 	int stateStart;
 	final Map<UUID, Awareness> awareness = new HashMap<>();
+	/** v0.6.3: the players in play this tick ({@link #perceive}). */
+	private final Set<UUID> present = new HashSet<>();
 	Interest interest;
 	boolean hurry;
 	long heardSerial;
@@ -706,7 +708,9 @@ public final class EnemyBrain {
 		double fullTicks = Math.max(1.0, balance.visibility().fullDetectionSeconds() * 20.0);
 		double fade = 1.0 / Math.max(1.0, this.definition.suspicion().forgetSeconds() * 20.0);
 		Senses roundSenses = this.enemies.host().senses();
-		Set<UUID> present = new HashSet<>();
+		// v0.6.3: one set for every tick, emptied (a new one a tick and an enemy was most of what perceiving allocated).
+		Set<UUID> present = this.present;
+		present.clear();
 
 		for (ServerPlayer player : this.enemies.host().playersInPlay()) {
 			UUID id = player.getUUID();

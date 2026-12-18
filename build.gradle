@@ -51,7 +51,7 @@ dependencies {
 // allocates, the pauses of the collector.
 def profiling = project.findProperty("polnoch.profile")
 def flightRecording = { File recording ->
-	"-XX:StartFlightRecording=filename=${recording.absolutePath},settings=profile,method-profiling=${profiling},dumponexit=true".toString()
+	"-XX:StartFlightRecording=filename=${recording.absolutePath},settings=profile,method-profiling=${profiling},class-loading=true,dumponexit=true".toString()
 }
 
 // Server GameTests run as part of `check` (and so of `build`); they also write a JUnit report.

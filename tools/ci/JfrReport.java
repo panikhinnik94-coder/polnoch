@@ -73,6 +73,10 @@ public final class JfrReport {
 		long gcNanos;
 		int samples;
 		final Map<String, Long> sites = new HashMap<>();
+		/** What the thread waited for in the tick: class loading, locks, parking, files, native code; nanoseconds by kind. */
+		final Map<String, Long> waits = new HashMap<>();
+		/** The classes loaded in the tick, by package. */
+		final Map<String, Long> classes = new HashMap<>();
 
 		double millis() {
 			return (this.end - this.start) / 1.0e6;
@@ -82,6 +86,21 @@ public final class JfrReport {
 	/** A pause of the garbage collector. */
 	private record Pause(long start, long end) {
 	}
+
+	/** Something a thread waited for: a class loaded, a lock, a park, a file, a native call (an instant for a native sample). */
+	private record Wait(long thread, long start, long end, String kind, String what) {
+	}
+
+	/** The events of the waits, by their kind as the report names it. */
+	private static final Map<String, String> WAITS = Map.of(
+			"jdk.ClassLoad", "class loading",
+			"jdk.JavaMonitorEnter", "a lock",
+			"jdk.ThreadPark", "parked",
+			"jdk.ThreadSleep", "sleeping",
+			"jdk.FileRead", "file reads",
+			"jdk.FileWrite", "file writes",
+			"jdk.FileForce", "file sync",
+			"jdk.NativeMethodSample", "native code");
 
 	public static void main(String[] args) throws IOException {
 		if (args.length == 0) {
@@ -106,9 +125,10 @@ public final class JfrReport {
 			return;
 		}
 
-		// The first pass: the slow ticks and the pauses of the collector.
+		// The first pass: the slow ticks, the pauses of the collector, what the threads waited for.
 		List<Window> windows = new ArrayList<>();
 		List<Pause> pauses = new ArrayList<>();
+		List<Wait> waits = new ArrayList<>();
 
 		try (RecordingFile recording = new RecordingFile(file)) {
 			while (recording.hasMoreEvents()) {
@@ -128,12 +148,37 @@ public final class JfrReport {
 					}
 					case "jdk.GCPhasePause" -> pauses.add(new Pause(nanos(event.getStartTime()), nanos(event.getEndTime())));
 					default -> {
+						String kind = WAITS.get(event.getEventType().getName());
+
+						if (kind != null) {
+							RecordedThread thread = event.getEventType().getName().equals("jdk.NativeMethodSample") ? event.getThread("sampledThread") : event.getThread();
+
+							if (thread != null) {
+								waits.add(new Wait(thread.getJavaThreadId(), nanos(event.getStartTime()), nanos(event.getEndTime()), kind, what(event)));
+							}
+						}
 					}
 				}
 			}
 		}
 
 		windows.sort(Comparator.comparingLong(window -> window.start));
+
+		for (Wait wait : waits) {
+			Window window = window(windows, wait.thread(), wait.start());
+
+			if (window == null) {
+				continue;
+			}
+
+			// A native sample stands for the time between samples: counted as one, in the report's sampling of 20 ms at most.
+			long nanos = wait.kind().equals("native code") ? 0L : Math.min(window.end, wait.end()) - wait.start();
+			window.waits.merge(wait.kind(), Math.max(0L, nanos), Long::sum);
+
+			if (wait.kind().equals("native code") || wait.kind().equals("class loading")) {
+				window.classes.merge(wait.kind().equals("native code") ? "native: " + wait.what() : wait.what(), 1L, Long::sum);
+			}
+		}
 
 		for (Window window : windows) {
 			for (Pause pause : pauses) {
@@ -298,16 +343,38 @@ public final class JfrReport {
 		long withGc = windows.stream().filter(window -> window.gcNanos > 0).count();
 		System.out.printf(Locale.ROOT, "Pauses of the garbage collector in them: in %d of the ticks, %.1f ms in all%n", withGc,
 				windows.stream().mapToLong(window -> window.gcNanos).sum() / 1.0e6);
-		System.out.printf(Locale.ROOT, "Samples of the server thread in them: %d, %.1f %% of them in the mod%n", samples.samples,
+		Map<String, Long> waited = new HashMap<>();
+		Map<String, Long> loaded = new HashMap<>();
+
+		for (Window window : windows) {
+			window.waits.forEach((kind, nanos) -> waited.merge(kind, nanos, Long::sum));
+			window.classes.forEach((what, count) -> loaded.merge(what, count, Long::sum));
+		}
+
+		if (!waited.isEmpty()) {
+			System.out.println("What the thread waited for in them: " + waited.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+					.map(entry -> String.format(Locale.ROOT, "%s %.1f ms", entry.getKey(), entry.getValue() / 1.0e6)).reduce((a, b) -> a + ", " + b).orElse(""));
+			System.out.println("The classes loaded and the native code met in them (by package): "
+					+ loaded.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed()).limit(12)
+							.map(entry -> entry.getKey() + " " + entry.getValue()).reduce((a, b) -> a + ", " + b).orElse("none"));
+		}
+
+		System.out.printf(Locale.ROOT, "Samples of the ticking thread in them: %d, %.1f %% of them in the mod%n", samples.samples,
 				100.0 * samples.modSamples / Math.max(1, samples.samples));
 		describe(samples, top);
 		System.out.printf(Locale.ROOT, "The slowest %d:%n", Math.min(SLOWEST_SHOWN, windows.size()));
 		windows.stream().sorted(Comparator.comparingDouble(Window::millis).reversed()).limit(SLOWEST_SHOWN).forEach(window -> {
 			String sites = window.sites.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed()).limit(4)
 					.map(site -> strip(site.getKey()) + " " + site.getValue()).reduce((a, b) -> a + ", " + b).orElse("none");
-			System.out.printf(Locale.ROOT, "  %7.1f ms  %s tick %d: %s%s%s; samples: %s%n", window.millis(), window.round, window.tick, window.parts,
+			String waits = window.waits.entrySet().stream().filter(entry -> entry.getValue() > 0 || entry.getKey().equals("native code"))
+					.sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+					.map(entry -> entry.getKey().equals("native code") ? "native code" : String.format(Locale.ROOT, "%s %.1f ms", entry.getKey(), entry.getValue() / 1.0e6))
+					.reduce((a, b) -> a + ", " + b).map(text -> "; waited: " + text).orElse("");
+			String classes = window.classes.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed()).limit(3)
+					.map(entry -> entry.getKey() + " " + entry.getValue()).reduce((a, b) -> a + ", " + b).map(text -> " (" + text + ")").orElse("");
+			System.out.printf(Locale.ROOT, "  %7.1f ms  %s tick %d: %s%s%s; samples: %s%s%s%n", window.millis(), window.round, window.tick, window.parts,
 					window.work == null || window.work.isBlank() ? "" : "; " + window.work,
-					window.gcNanos > 0 ? String.format(Locale.ROOT, "; GC %.1f ms", window.gcNanos / 1.0e6) : "", sites);
+					window.gcNanos > 0 ? String.format(Locale.ROOT, "; GC %.1f ms", window.gcNanos / 1.0e6) : "", sites, waits, classes);
 		});
 	}
 
@@ -338,6 +405,36 @@ public final class JfrReport {
 		}
 
 		return null;
+	}
+
+	/** What a wait was for: the package of the class loaded, the class of the lock, the file, the native method. */
+	private static String what(RecordedEvent event) {
+		try {
+			switch (event.getEventType().getName()) {
+				case "jdk.ClassLoad" -> {
+					RecordedClass loaded = event.getClass("loadedClass");
+					String name = loaded == null ? "?" : loaded.getName();
+					int dot = name.lastIndexOf('.');
+					return dot > 0 ? name.substring(0, dot) : name;
+				}
+				case "jdk.JavaMonitorEnter" -> {
+					RecordedClass monitor = event.getClass("monitorClass");
+					return monitor == null ? "?" : simple(monitor.getName());
+				}
+				case "jdk.FileRead", "jdk.FileWrite", "jdk.FileForce" -> {
+					return String.valueOf(event.getString("path"));
+				}
+				case "jdk.NativeMethodSample" -> {
+					RecordedStackTrace stack = event.getStackTrace();
+					return stack == null || stack.getFrames().isEmpty() ? "?" : shortName(name(stack.getFrames().getFirst().getMethod()));
+				}
+				default -> {
+					return "";
+				}
+			}
+		} catch (IllegalArgumentException | NullPointerException e) {
+			return "?";
+		}
 	}
 
 	private static long nanos(Instant instant) {

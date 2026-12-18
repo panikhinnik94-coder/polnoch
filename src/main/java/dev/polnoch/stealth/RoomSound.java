@@ -3,14 +3,15 @@ package dev.polnoch.stealth;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.PriorityQueue;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.core.LoadedBlocks;
 import dev.polnoch.data.balance.BalanceDefinition;
+import dev.polnoch.map.PortalHeap;
 import dev.polnoch.map.RoomGraph;
 
 /**
@@ -28,6 +29,12 @@ import dev.polnoch.map.RoomGraph;
  * per noise (the first time someone listens), the line once per listener. So the alarm of the archive, 48 blocks loud,
  * costs a hundred portals and a ray per orderly instead of a flood of tens of thousands of blocks.
  *
+ * <p>v0.6.3 (Issue #24, «займись плотно оптимизацией»): the way over the portals reads what the graph worked out once
+ * (the portals each portal leads to and how far, {@link RoomGraph#next}) and looks at the doors of a portal once per
+ * noise, not at every step — in the big hospital a loud noise went over 30 000 pairs of portals, a door looked up and an
+ * object or two made at each, and took up to 85 ms of a tick. The line through the walls goes no farther than the way
+ * over the rooms already reaches: it only counts where it is cheaper.
+ *
  * <p>Stage 10: the players hear the world the same way. A client carries every sound of the pavilion over the same
  * rooms with the same costs ({@link #over}, {@link #arrival}): it learns not only how far the sound has come but which
  * way it comes in — from the sound itself, or from the last doorway on its way — and how much of the way was walls and
@@ -37,7 +44,8 @@ public final class RoomSound extends SoundField {
 	/** Blocks a line may cross before it gives up (louder noises do not exist: radii are at most 128). */
 	private static final int MAX_RAY = 400;
 
-	private final Level level;
+	/** v0.6.3: the blocks of the doors and the rays, read straight from their chunks. */
+	private final LoadedBlocks blocks;
 	private final RoomGraph.Placed rooms;
 	private final double doorCost;
 	private final double wallCost;
@@ -49,17 +57,20 @@ public final class RoomSound extends SoundField {
 	private double[] shut;
 	/** How many portals the way to each portal goes through, itself included. */
 	private int[] hops;
+	/** v0.6.3: what the doors of each portal add, looked at once (NaN: not yet). */
+	private double[] doorCosts;
+	private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 	private int work;
 	private int taken;
 
 	private RoomSound(Level level, RoomGraph.Placed rooms, Vec3 source, double radius, double doorCost, double wallCost, RoomGraph.Spot spot) {
 		super(source, radius);
-		this.level = level;
+		this.blocks = new LoadedBlocks(level);
 		this.rooms = rooms;
 		this.doorCost = doorCost;
 		this.wallCost = wallCost;
 		this.spot = spot;
-		this.first = passage(level, BlockPos.containing(source)) == Passage.DOOR ? doorCost : 0.0;
+		this.first = passage(this.blocks, BlockPos.containing(source)) == Passage.DOOR ? doorCost : 0.0;
 	}
 
 	/**
@@ -100,7 +111,8 @@ public final class RoomSound extends SoundField {
 			return Double.POSITIVE_INFINITY;
 		}
 
-		return Math.min(throughRooms(at), throughWalls(at));
+		double rooms = throughRooms(at);
+		return Math.min(rooms, throughWalls(at, Math.min(radius(), rooms)));
 	}
 
 	/** How the sound gets to {@code at}: the cheaper of the two ways, with where it comes in from. */
@@ -112,7 +124,7 @@ public final class RoomSound extends SoundField {
 		}
 
 		Arrival rooms = arrivalThroughRooms(at);
-		double walls = throughWalls(at);
+		double walls = throughWalls(at, Math.min(radius(), rooms.cost()));
 
 		if (!rooms.reaches() && Double.isInfinite(walls)) {
 			return none;
@@ -145,27 +157,31 @@ public final class RoomSound extends SoundField {
 		}
 
 		double[] costs = portalCosts();
-		RoomGraph.Portal last = null;
+		int last = -1;
 		double best = Double.POSITIVE_INFINITY;
 
 		for (int area : there) {
-			for (RoomGraph.Portal portal : graph.portalsOf(area)) {
-				double cost = costs[portal.index()];
+			for (int portal : graph.portalNumbersOf(area)) {
+				double cost = costs[portal];
 
-				if (Double.isFinite(cost) && cost + this.rooms.center(portal).distanceTo(at) < best) {
-					best = cost + this.rooms.center(portal).distanceTo(at);
-					last = portal;
+				if (Double.isFinite(cost)) {
+					double whole = cost + this.rooms.distanceToCenter(portal, at);
+
+					if (whole < best) {
+						best = whole;
+						last = portal;
+					}
 				}
 			}
 		}
 
-		if (last == null || best > radius()) {
+		if (last < 0 || best > radius()) {
 			return none;
 		}
 
 		// The doorway is heard at the height of the ears, not at its floor.
-		Vec3 doorway = this.rooms.center(last).add(0.0, 1.2, 0.0);
-		return new Arrival(best, doorway, this.shut[last.index()], this.hops[last.index()]);
+		Vec3 doorway = this.rooms.center(graph.portals().get(last)).add(0.0, 1.2, 0.0);
+		return new Arrival(best, doorway, this.shut[last], this.hops[last]);
 	}
 
 	@Override
@@ -202,11 +218,11 @@ public final class RoomSound extends SoundField {
 		double best = Double.POSITIVE_INFINITY;
 
 		for (int area : there) {
-			for (RoomGraph.Portal portal : graph.portalsOf(area)) {
-				double cost = costs[portal.index()];
+			for (int portal : graph.portalNumbersOf(area)) {
+				double cost = costs[portal];
 
 				if (Double.isFinite(cost)) {
-					best = Math.min(best, cost + this.rooms.center(portal).distanceTo(at));
+					best = Math.min(best, cost + this.rooms.distanceToCenter(portal, at));
 				}
 			}
 		}
@@ -221,59 +237,58 @@ public final class RoomSound extends SoundField {
 		}
 
 		RoomGraph graph = this.rooms.graph();
-		double[] dist = new double[graph.portals().size()];
-		double[] closed = new double[graph.portals().size()];
-		int[] crossed = new int[graph.portals().size()];
+		int count = graph.portals().size();
+		double[] dist = new double[count];
+		double[] closed = new double[count];
+		int[] crossed = new int[count];
 		Arrays.fill(dist, Double.POSITIVE_INFINITY);
-		PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+		this.doorCosts = new double[count];
+		Arrays.fill(this.doorCosts, Double.NaN);
+		PortalHeap open = new PortalHeap(Math.min(count, 64));
 
 		if (this.spot.portal() >= 0) {
-			RoomGraph.Portal portal = graph.portals().get(this.spot.portal());
-			dist[portal.index()] = this.first + doors(portal);
-			closed[portal.index()] = dist[portal.index()];
-			crossed[portal.index()] = 1;
-			open.add(new double[] {dist[portal.index()], portal.index()});
+			int portal = this.spot.portal();
+			dist[portal] = this.first + doors(portal);
+			closed[portal] = dist[portal];
+			crossed[portal] = 1;
+			open.push(dist[portal], portal);
 		} else {
-			for (RoomGraph.Portal portal : graph.portalsOf(this.spot.area())) {
+			for (int portal : graph.portalNumbersOf(this.spot.area())) {
 				double doors = doors(portal);
-				double cost = this.first + source().distanceTo(this.rooms.center(portal)) + doors;
+				double cost = this.first + this.rooms.distanceToCenter(portal, source()) + doors;
 
-				if (cost <= radius() && cost < dist[portal.index()]) {
-					dist[portal.index()] = cost;
-					closed[portal.index()] = this.first + doors;
-					crossed[portal.index()] = 1;
-					open.add(new double[] {cost, portal.index()});
+				if (cost <= radius() && cost < dist[portal]) {
+					dist[portal] = cost;
+					closed[portal] = this.first + doors;
+					crossed[portal] = 1;
+					open.push(cost, portal);
 				}
 			}
 		}
 
 		while (!open.isEmpty()) {
-			double[] entry = open.poll();
-			int index = (int) entry[1];
+			double key = open.topKey();
+			int index = open.topValue();
+			open.pop();
 
-			if (entry[0] > dist[index]) {
+			if (key > dist[index]) {
 				continue;
 			}
 
-			RoomGraph.Portal portal = graph.portals().get(index);
-			Vec3 at = this.rooms.center(portal);
+			int[] next = graph.next(index);
+			double[] gaps = graph.nextDistance(index);
 
-			for (int area : portal.areas()) {
-				for (RoomGraph.Portal next : graph.portalsOf(area)) {
-					if (next.index() == index) {
-						continue;
-					}
+			for (int k = 0; k < next.length; k++) {
+				int to = next[k];
+				this.work++;
+				double doors = doors(to);
+				double cost = dist[index] + gaps[k] + doors;
 
-					this.work++;
-					double doors = doors(next);
-					double cost = dist[index] + at.distanceTo(this.rooms.center(next)) + doors;
-
-					if (cost <= radius() && cost < dist[next.index()]) {
-						dist[next.index()] = cost;
-						closed[next.index()] = closed[index] + doors;
-						crossed[next.index()] = crossed[index] + 1;
-						open.add(new double[] {cost, next.index()});
-					}
+				if (cost <= radius() && cost < dist[to]) {
+					dist[to] = cost;
+					closed[to] = closed[index] + doors;
+					crossed[to] = crossed[index] + 1;
+					open.push(cost, to);
 				}
 			}
 		}
@@ -284,25 +299,38 @@ public final class RoomSound extends SoundField {
 		return dist;
 	}
 
-	/** What the doors of a portal add: nothing when one of them is open, the cost of a closed door otherwise. */
-	private double doors(RoomGraph.Portal portal) {
-		if (portal.doors().isEmpty()) {
-			return 0.0;
+	/**
+	 * What the doors of a portal add: nothing when one of them is open, the cost of a closed door otherwise. Looked at once
+	 * per noise (v0.6.3).
+	 */
+	private double doors(int index) {
+		double known = this.doorCosts[index];
+
+		if (!Double.isNaN(known)) {
+			return known;
 		}
 
-		for (BlockPos door : this.rooms.doors(portal)) {
-			if (passage(this.level, door) != Passage.DOOR) {
-				return 0.0;
+		RoomGraph.Portal portal = this.rooms.graph().portals().get(index);
+		double cost = portal.doors().isEmpty() ? 0.0 : this.doorCost;
+
+		for (int i = 0; i < portal.doors().size(); i++) {
+			if (passage(this.blocks, this.rooms.door(portal, i, this.cursor)) != Passage.DOOR) {
+				cost = 0.0;
+				break;
 			}
 		}
 
-		return this.doorCost;
+		this.doorCosts[index] = cost;
+		return cost;
 	}
 
-	/** The straight line through the blocks between the noise and the listener (a 3D walk over the blocks it crosses). */
-	private double throughWalls(Vec3 at) {
+	/**
+	 * The straight line through the blocks between the noise and the listener (a 3D walk over the blocks it crosses);
+	 * infinite when it costs more than {@code bound} (the radius, or what the way over the rooms costs: v0.6.3).
+	 */
+	private double throughWalls(Vec3 at, double bound) {
 		int[] crossed = new int[1];
-		double cost = ray(this.level, source(), at, radius(), this.first, this.doorCost, this.wallCost, crossed);
+		double cost = ray(this.blocks, source(), at, bound, this.first, this.doorCost, this.wallCost, crossed);
 		this.work += crossed[0];
 		return cost;
 	}
@@ -313,8 +341,9 @@ public final class RoomSound extends SoundField {
 	 * the room graph.
 	 */
 	public static Arrival straight(Level level, Vec3 source, Vec3 at, double radius, double doorCost, double wallCost) {
-		double first = passage(level, BlockPos.containing(source)) == Passage.DOOR ? doorCost : 0.0;
-		double cost = radius <= 0 ? Double.POSITIVE_INFINITY : ray(level, source, at, radius, first, doorCost, wallCost, new int[1]);
+		LoadedBlocks blocks = new LoadedBlocks(level);
+		double first = passage(blocks, BlockPos.containing(source)) == Passage.DOOR ? doorCost : 0.0;
+		double cost = radius <= 0 ? Double.POSITIVE_INFINITY : ray(blocks, source, at, radius, first, doorCost, wallCost, new int[1]);
 		return new Arrival(cost, source, Double.isFinite(cost) ? Math.max(0.0, cost - source.distanceTo(at)) : 0.0, 0);
 	}
 
@@ -323,7 +352,7 @@ public final class RoomSound extends SoundField {
 	 * closed door it crosses costs; infinite when that is more than {@code radius}. {@code crossed[0]} counts the blocks
 	 * looked at.
 	 */
-	private static double ray(Level level, Vec3 from, Vec3 at, double radius, double first, double doorCost, double wallCost, int[] crossed) {
+	private static double ray(LoadedBlocks blocks, Vec3 from, Vec3 at, double radius, double first, double doorCost, double wallCost, int[] crossed) {
 		double cost = first + from.distanceTo(at);
 
 		if (cost > radius) {
@@ -367,7 +396,7 @@ public final class RoomSound extends SoundField {
 			}
 
 			crossed[0]++;
-			cost += switch (passage(level, cursor.set(x, y, z))) {
+			cost += switch (passage(blocks, cursor.set(x, y, z))) {
 				case OPEN -> 0.0;
 				case DOOR -> doorCost;
 				case WALL -> wallCost;

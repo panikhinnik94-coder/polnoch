@@ -383,6 +383,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.record.file();
 	}
 
+	/** v0.6.3: the record of the round is closed and all of it is on disk (it is written off the server thread). */
+	public boolean recordWritten() {
+		return this.record.written();
+	}
+
 	/** Stealth of the round: hiding spots, how noises spread, what enemies see and hear. */
 	public Senses senses() {
 		return this.senses;

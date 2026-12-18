@@ -218,7 +218,7 @@ jobs:
       # thread of the world it plays — and what its code allocates.
       - name: Profile of the client (JFR)
         if: ${{ !cancelled() }}
-        run: java tools/ci/JfrReport.java build/run/prodClientGameTest/polnoch.jfr --thread "Render thread" --thread "Server thread" --top 30
+        run: java tools/ci/JfrReport.java build/run/prodClientGameTest/polnoch.jfr --thread main --thread "Render thread" --thread "Server thread" --top 30
       - name: Download the client mods of the .mrpack
         if: ${{ !cancelled() }}
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods

@@ -235,7 +235,8 @@ public class CoreGameTests {
 					helper.assertValueEqual(replay.tracks().get(replay.self()).stat(ReplayPayload.Track.STAT_SPOTTED), 1, "spotted once");
 					round.finish(RoundOutcome.ABORTED);
 				})
-				.then("closed", () -> round.state() == RoundState.CLOSED, () -> {
+				// v0.6.3: the record is written off the server thread; the test reads it once all of it is on disk.
+				.then("closed and written", () -> round.state() == RoundState.CLOSED && round.recordWritten(), () -> {
 					TestPlayers.leave(server, player);
 					Path file = round.recordFile().orElseThrow(() -> helper.assertionException("no record"));
 					helper.assertTrue(file.startsWith(FabricLoader.getInstance().getGameDir().resolve("polnoch/records")), "under polnoch/records: " + file);

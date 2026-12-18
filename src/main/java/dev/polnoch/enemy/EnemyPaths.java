@@ -18,14 +18,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import dev.polnoch.core.LoadedBlocks;
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
 import dev.polnoch.prop.GurneyBlock;
+import dev.polnoch.map.PortalHeap;
 import dev.polnoch.map.RoomGraph;
 import dev.polnoch.stealth.block.HidingBlock;
 
@@ -75,7 +78,12 @@ public final class EnemyPaths {
 	private static final int[][] DIRECTIONS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 	private static final int SMOOTH_LOOKAHEAD = 8;
 
+	/** v0.6.3: a block of a chunk that is not loaded: solid (it is never loaded for a way, nor walked into). */
+	private static final BlockState UNLOADED = Blocks.BARRIER.defaultBlockState();
+
 	private final Level level;
+	/** v0.6.3 (Issue #24): the blocks read straight from their chunks, not through the chunk source a block. */
+	private final LoadedBlocks blocks;
 	private final Rules rules;
 	private final Long2DoubleOpenHashMap heights = new Long2DoubleOpenHashMap();
 	/** Stage 7: where a body of one block stands, before the rule of a wide body ({@link Rules#wide()}) is applied. */
@@ -85,6 +93,7 @@ public final class EnemyPaths {
 
 	public EnemyPaths(Level level, Rules rules) {
 		this.level = level;
+		this.blocks = new LoadedBlocks(level);
 		this.rules = rules;
 		this.heights.defaultReturnValue(UNKNOWN);
 		this.bases.defaultReturnValue(UNKNOWN);
@@ -516,7 +525,7 @@ public final class EnemyPaths {
 			return Double.NaN;
 		}
 
-		BlockState feet = this.level.getBlockState(pos);
+		BlockState feet = state(pos);
 		Pass feetPass = pass(feet, pos, true);
 
 		if (feetPass == Pass.BLOCKED) {
@@ -525,7 +534,7 @@ public final class EnemyPaths {
 
 		BlockPos headPos = pos.above();
 
-		if (pass(this.level.getBlockState(headPos), headPos, false) == Pass.BLOCKED) {
+		if (pass(state(headPos), headPos, false) == Pass.BLOCKED) {
 			return Double.NaN;
 		}
 
@@ -537,7 +546,7 @@ public final class EnemyPaths {
 				double top = shape.max(Direction.Axis.Y);
 				BlockPos above = pos.above(2);
 
-				if (top > LOW && pass(this.level.getBlockState(above), above, false) == Pass.BLOCKED) {
+				if (top > LOW && pass(state(above), above, false) == Pass.BLOCKED) {
 					return Double.NaN;
 				}
 
@@ -546,13 +555,19 @@ public final class EnemyPaths {
 		}
 
 		BlockPos below = pos.below();
-		VoxelShape floor = this.level.getBlockState(below).getCollisionShape(this.level, below);
+		VoxelShape floor = state(below).getCollisionShape(this.level, below);
 
 		if (floor.isEmpty() || floor.max(Direction.Axis.Y) < 0.9) {
 			return Double.NaN;
 		}
 
 		return pos.getY();
+	}
+
+	/** v0.6.3: the block at a place; a chunk that is not loaded reads as solid. */
+	private BlockState state(BlockPos pos) {
+		BlockState state = this.blocks.get(pos);
+		return state == null ? UNLOADED : state;
 	}
 
 	/** What the block {@code state} at {@code pos} does to an enemy's body (its feet block may hold something low). */
@@ -603,7 +618,7 @@ public final class EnemyPaths {
 	/** Free for the whole body at feet and head, and not a doorway (diagonal moves need both sides clear). */
 	private boolean clear(BlockPos pos) {
 		BlockPos head = pos.above();
-		return pass(this.level.getBlockState(pos), pos, true) == Pass.OPEN && pass(this.level.getBlockState(head), head, false) == Pass.OPEN
+		return pass(state(pos), pos, true) == Pass.OPEN && pass(state(head), head, false) == Pass.OPEN
 				&& !Double.isNaN(height(pos));
 	}
 
@@ -621,28 +636,28 @@ public final class EnemyPaths {
 				return null;
 			}
 
-			if (raised && level < here - 1e-6 && pass(this.level.getBlockState(overNext), overNext, false) == Pass.BLOCKED) {
+			if (raised && level < here - 1e-6 && pass(state(overNext), overNext, false) == Pass.BLOCKED) {
 				return null;
 			}
 
 			// And the other way: stepping up onto something low, the head rises while the body is still in this cell.
 			BlockPos overHere = cell.above(2);
-			return level > here + 1e-6 && level - same.getY() > LOW && pass(this.level.getBlockState(overHere), overHere, false) == Pass.BLOCKED ? null : same;
+			return level > here + 1e-6 && level - same.getY() > LOW && pass(state(overHere), overHere, false) == Pass.BLOCKED ? null : same;
 		}
 
 		BlockPos up = same.above();
 		double upper = height(up);
 		BlockPos overHead = cell.above(2);
 
-		if (!Double.isNaN(upper) && upper - here <= MAX_STEP + 1e-6 && pass(this.level.getBlockState(overHead), overHead, false) == Pass.OPEN) {
+		if (!Double.isNaN(upper) && upper - here <= MAX_STEP + 1e-6 && pass(state(overHead), overHead, false) == Pass.OPEN) {
 			return up;
 		}
 
 		// Walking off an edge: the column ahead must let the body through, then it drops to the first floor.
 		BlockPos head = same.above();
 
-		if (pass(this.level.getBlockState(same), same, false) != Pass.OPEN || pass(this.level.getBlockState(head), head, false) != Pass.OPEN
-				|| raised && pass(this.level.getBlockState(overNext), overNext, false) == Pass.BLOCKED) {
+		if (pass(state(same), same, false) != Pass.OPEN || pass(state(head), head, false) != Pass.OPEN
+				|| raised && pass(state(overNext), overNext, false) == Pass.BLOCKED) {
 			return null;
 		}
 
@@ -653,7 +668,7 @@ public final class EnemyPaths {
 				return down;
 			}
 
-			if (pass(this.level.getBlockState(down), down, false) != Pass.OPEN) {
+			if (pass(state(down), down, false) != Pass.OPEN) {
 				return null;
 			}
 		}
@@ -664,8 +679,8 @@ public final class EnemyPaths {
 	/** Extra cost of entering a cell: a door to open, boards to break. */
 	private double passCost(BlockPos cell) {
 		BlockPos head = cell.above();
-		Pass feet = pass(this.level.getBlockState(cell), cell, true);
-		Pass top = pass(this.level.getBlockState(head), head, false);
+		Pass feet = pass(state(cell), cell, true);
+		Pass top = pass(state(head), head, false);
 
 		if (feet == Pass.BOARDED || top == Pass.BOARDED) {
 			return BOARDED_COST;
@@ -681,8 +696,8 @@ public final class EnemyPaths {
 	/** The lower half of a closed door in the cell, or null. */
 	private BlockPos doorIn(BlockPos cell) {
 		BlockPos head = cell.above();
-		Pass feet = pass(this.level.getBlockState(cell), cell, true);
-		Pass top = pass(this.level.getBlockState(head), head, false);
+		Pass feet = pass(state(cell), cell, true);
+		Pass top = pass(state(head), head, false);
 
 		if (feet == Pass.DOOR || feet == Pass.BOARDED) {
 			return Doors.lowerHalf(this.level, cell).orElse(null);
@@ -873,60 +888,58 @@ public final class EnemyPaths {
 		Arrays.fill(previous, -1);
 		Arrays.fill(via, -1);
 		Arrays.fill(costs, Double.NaN);
-		PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+		// v0.6.3 (Issue #24): over what the graph worked out once (the portals each leads to, how far), no object a step.
+		PortalHeap open = new PortalHeap(Math.min(count, 64));
 		Vec3 from = Vec3.atBottomCenterOf(start);
 		Vec3 to = Vec3.atBottomCenterOf(goal);
 
 		if (startPortal >= 0) {
 			dist[startPortal] = 0.0;
-			open.add(new double[] {0.0, startPortal});
+			open.push(0.0, startPortal);
 		} else {
-			for (RoomGraph.Portal portal : graph.portalsOf(startArea)) {
+			for (int portal : graph.portalNumbersOf(startArea)) {
 				double cost = portalCost(rooms, portal, costs);
 
 				if (Double.isFinite(cost)) {
-					double d = from.distanceTo(rooms.center(portal)) + cost;
+					double d = rooms.distanceToCenter(portal, from) + cost;
 
-					if (d < dist[portal.index()]) {
-						dist[portal.index()] = d;
-						via[portal.index()] = startArea;
-						open.add(new double[] {d, portal.index()});
+					if (d < dist[portal]) {
+						dist[portal] = d;
+						via[portal] = startArea;
+						open.push(d, portal);
 					}
 				}
 			}
 		}
 
 		while (!open.isEmpty()) {
-			double[] entry = open.poll();
-			int index = (int) entry[1];
+			double key = open.topKey();
+			int index = open.topValue();
+			open.pop();
 
-			if (entry[0] > dist[index]) {
+			if (key > dist[index]) {
 				continue;
 			}
 
-			RoomGraph.Portal portal = graph.portals().get(index);
-			Vec3 at = rooms.center(portal);
+			int[] next = graph.next(index);
+			int[] through = graph.nextVia(index);
+			double[] gaps = graph.nextDistance(index);
 
-			for (int area : portal.areas()) {
-				for (RoomGraph.Portal next : graph.portalsOf(area)) {
-					if (next.index() == index) {
-						continue;
-					}
+			for (int k = 0; k < next.length; k++) {
+				int portal = next[k];
+				double cost = portalCost(rooms, portal, costs);
 
-					double cost = portalCost(rooms, next, costs);
+				if (!Double.isFinite(cost)) {
+					continue;
+				}
 
-					if (!Double.isFinite(cost)) {
-						continue;
-					}
+				double d = dist[index] + gaps[k] + cost;
 
-					double d = dist[index] + at.distanceTo(rooms.center(next)) + cost;
-
-					if (d < dist[next.index()]) {
-						dist[next.index()] = d;
-						previous[next.index()] = index;
-						via[next.index()] = area;
-						open.add(new double[] {d, next.index()});
-					}
+				if (d < dist[portal]) {
+					dist[portal] = d;
+					previous[portal] = index;
+					via[portal] = through[k];
+					open.push(d, portal);
 				}
 			}
 		}
@@ -939,11 +952,11 @@ public final class EnemyPaths {
 				best = goalPortal;
 			}
 		} else {
-			for (RoomGraph.Portal portal : graph.portalsOf(goalArea)) {
-				double d = dist[portal.index()] + rooms.center(portal).distanceTo(to);
+			for (int portal : graph.portalNumbersOf(goalArea)) {
+				double d = dist[portal] + rooms.distanceToCenter(portal, to);
 
 				if (d < bestDistance) {
-					best = portal.index();
+					best = portal;
 					bestDistance = d;
 				}
 			}
@@ -969,26 +982,29 @@ public final class EnemyPaths {
 	}
 
 	/** What passing a portal costs now: its doors as they stand (the cheapest of a double door); infinity when closed to this enemy. */
-	private double portalCost(RoomGraph.Placed rooms, RoomGraph.Portal portal, double[] cache) {
-		double cached = cache[portal.index()];
+	private double portalCost(RoomGraph.Placed rooms, int index, double[] cache) {
+		double cached = cache[index];
 
 		if (!Double.isNaN(cached)) {
 			return cached;
 		}
 
+		RoomGraph.Portal portal = rooms.graph().portals().get(index);
 		double cost = 0.0;
 
 		if (this.rules.wide() && narrow(portal)) {
 			// Stage 7: a wide body does not go through a passage one block wide.
-			cache[portal.index()] = Double.POSITIVE_INFINITY;
+			cache[index] = Double.POSITIVE_INFINITY;
 			return Double.POSITIVE_INFINITY;
 		}
 
 		if (!portal.doors().isEmpty()) {
 			cost = Double.POSITIVE_INFINITY;
+			BlockPos.MutableBlockPos door = new BlockPos.MutableBlockPos();
 
-			for (BlockPos door : rooms.doors(portal)) {
-				double through = switch (pass(this.level.getBlockState(door), door, true)) {
+			for (int i = 0; i < portal.doors().size(); i++) {
+				rooms.door(portal, i, door);
+				double through = switch (pass(state(door), door, true)) {
 					case OPEN -> 0.0;
 					case DOOR -> DOOR_COST;
 					case BOARDED -> BOARDED_COST;
@@ -999,7 +1015,7 @@ public final class EnemyPaths {
 			}
 		}
 
-		cache[portal.index()] = cost;
+		cache[index] = cost;
 		return cost;
 	}
 

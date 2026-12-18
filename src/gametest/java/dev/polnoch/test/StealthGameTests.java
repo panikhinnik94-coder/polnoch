@@ -129,6 +129,11 @@ public class StealthGameTests {
 					SoundField slam = SoundField.flood(level, source, 16.0, rules);
 					double inCorridor = slam.strength(corridor);
 					double behindWall = slam.strength(room);
+					// v0.6.3: the way searched to each listener costs what the whole fill of the blocks says.
+					SoundField fill = SoundField.fill(level, source, 16.0, rules);
+					helper.assertTrue(Math.abs(fill.strength(corridor) - inCorridor) < 1.0e-9 && Math.abs(fill.strength(room) - behindWall) < 1.0e-9,
+							"the way to the listener costs what the fill says: " + inCorridor + " / " + behindWall + " against " + fill.strength(corridor)
+									+ " / " + fill.strength(room));
 					helper.assertTrue(Math.abs(inCorridor - (1.0 - 5.0 / 16.0)) < 0.01, "along the corridor a slam loses only the distance: " + inCorridor);
 					helper.assertTrue(behindWall > 0.0 && behindWall < inCorridor / 2, "behind the wall the slam is much weaker: " + behindWall
 							+ " (corridor " + inCorridor + ")");
