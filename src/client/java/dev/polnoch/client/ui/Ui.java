@@ -28,6 +28,9 @@ public final class Ui {
 	public static final FontDescription FONT = new FontDescription.Resource(Polnoch.id("terminal"));
 	public static final Identifier GRAIN = Polnoch.id("textures/gui/crt/grain.png");
 	public static final int GRAIN_SIZE = 128;
+	/** v0.6.3: the lines of a picture tube, one pixel wide, every odd row black ({@code tools/gen_ui.py}). */
+	private static final Identifier SCANLINES = Polnoch.id("textures/gui/crt/scanlines.png");
+	private static final int SCANLINES_HEIGHT = 512;
 	public static final int ICON = 9;
 
 	// --- The palette: phosphor on dark glass, a few signal colours -----------------------------------------------------
@@ -305,16 +308,21 @@ public final class Ui {
 		graphics.fill(right - 1, bottom - arm, right, bottom, color);
 	}
 
-	/** Every other row a little darker: the lines of a picture tube. */
+	/**
+	 * Every other row a little darker: the lines of a picture tube. v0.6.3 (Issue #24): one picture of the lines stretched
+	 * across (a piece of 512 rows at most), not a fill a row — the game's GUI state looks for the elements each new one
+	 * overlaps, and a screen of 270 rows cost 270 squared tests a frame. The rows are the same: every odd one from the top.
+	 */
 	public static void scanlines(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int alpha) {
 		if (alpha <= 0 || width <= 0 || height <= 0 || !UiSettings.scanlines()) {
 			return;
 		}
 
-		int color = alpha << 24;
+		int color = alpha << 24 | 0xFFFFFF;
 
-		for (int row = y + 1; row < y + height; row += 2) {
-			graphics.fill(x, row, x + width, row + 1, color);
+		for (int top = 0; top < height; top += SCANLINES_HEIGHT) {
+			int rows = Math.min(SCANLINES_HEIGHT, height - top);
+			graphics.blit(RenderPipelines.GUI_TEXTURED, SCANLINES, x, y + top, 0.0F, 0.0F, width, rows, 1, rows, 1, SCANLINES_HEIGHT, color);
 		}
 	}
 

@@ -261,6 +261,16 @@ public final class RoomGraph {
 			return this.graph.portalAt(cell.getX() - this.origin.getX(), cell.getY() - this.origin.getY(), cell.getZ() - this.origin.getZ());
 		}
 
+		/** v0.6.3: the area of a world cell by its coordinates, or -1. */
+		public int area(int x, int y, int z) {
+			return this.graph.areaAt(x - this.origin.getX(), y - this.origin.getY(), z - this.origin.getZ());
+		}
+
+		/** v0.6.3: the portal of a world cell by its coordinates, or -1. */
+		public int portal(int x, int y, int z) {
+			return this.graph.portalAt(x - this.origin.getX(), y - this.origin.getY(), z - this.origin.getZ());
+		}
+
 		/** Where a portal is, in the world. */
 		public Vec3 center(Portal portal) {
 			return portal.center().add(this.origin.getX(), this.origin.getY(), this.origin.getZ());

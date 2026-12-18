@@ -3,6 +3,7 @@ package dev.polnoch.enemy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -75,6 +76,8 @@ public final class EnemyPaths {
 	/** Stage 15: a gurney in the way is shoved aside, a little longer than a door is opened. */
 	static final double GURNEY_COST = 4.0;
 	private static final double UNKNOWN = Double.NEGATIVE_INFINITY;
+	/** v0.6.3: no cell (a step that does not go), among packed cells ({@code BlockPos.asLong} never gives it). */
+	private static final long NO_CELL = Long.MIN_VALUE;
 	private static final int[][] DIRECTIONS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 	private static final int SMOOTH_LOOKAHEAD = 8;
 
@@ -84,6 +87,9 @@ public final class EnemyPaths {
 	private final Level level;
 	/** v0.6.3 (Issue #24): the blocks read straight from their chunks, not through the chunk source a block. */
 	private final LoadedBlocks blocks;
+	/** v0.6.3: where the shape of a block is asked ({@link #passAt}), and where the rules are asked, without an object. */
+	private final BlockPos.MutableBlockPos shapeCursor = new BlockPos.MutableBlockPos();
+	private final BlockPos.MutableBlockPos rulesCursor = new BlockPos.MutableBlockPos();
 	private final Rules rules;
 	/** v0.6.3: the maps of a search start big enough for a few hundred cells (they grew from 16, copying, cell by cell). */
 	private static final int CELLS_EXPECTED = 512;
@@ -218,7 +224,6 @@ public final class EnemyPaths {
 		private NodeHeap open;
 		private long best;
 		private double bestH;
-		private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		private int expanded;
 		private boolean done;
 		private Optional<List<Waypoint>> result = Optional.empty();
@@ -315,32 +320,42 @@ public final class EnemyPaths {
 					this.best = nodePos;
 				}
 
-				double here = height(cell);
+				int cellX = cell.getX();
+				int cellY = cell.getY();
+				int cellZ = cell.getZ();
+				double here = heightAt(cellX, cellY, cellZ);
 
+				// v0.6.3 (Issue #24): the neighbours as packed cells, no object for each of them.
 				for (int[] direction : DIRECTIONS) {
 					int dx = direction[0];
 					int dz = direction[1];
 					boolean diagonal = dx != 0 && dz != 0;
 
-					if (diagonal && (!clear(this.cursor.set(cell.getX() + dx, cell.getY(), cell.getZ()))
-							|| !clear(this.cursor.set(cell.getX(), cell.getY(), cell.getZ() + dz)))) {
+					if (diagonal && (!clearAt(cellX + dx, cellY, cellZ) || !clearAt(cellX, cellY, cellZ + dz))) {
 						continue;
 					}
 
 					double stepCost = diagonal ? Math.sqrt(2.0) : 1.0;
-					BlockPos next = EnemyPaths.this.step(cell, here, dx, dz);
+					long key = stepAt(cellX, cellY, cellZ, here, dx, dz);
 
-					if (next == null || this.corridor != null && !this.corridor.allows(next)) {
+					if (key == NO_CELL) {
 						continue;
 					}
 
-					double cost = nodeCost + stepCost + Math.max(0, cell.getY() - next.getY()) * 0.5 + passCost(next);
-					long key = next.asLong();
+					int nextX = BlockPos.getX(key);
+					int nextY = BlockPos.getY(key);
+					int nextZ = BlockPos.getZ(key);
+
+					if (this.corridor != null && !this.corridor.allows(nextX, nextY, nextZ)) {
+						continue;
+					}
+
+					double cost = nodeCost + stepCost + Math.max(0, cellY - nextY) * 0.5 + passCostAt(nextX, nextY, nextZ);
 
 					if (cost < this.costs.get(key)) {
 						this.costs.put(key, cost);
 						this.parents.put(key, nodePos);
-						this.open.push(cost + heuristic(next, this.goal), key, cost);
+						this.open.push(cost + heuristic(nextX, nextY, nextZ, this.goal), key, cost);
 					}
 				}
 			}
@@ -397,25 +412,23 @@ public final class EnemyPaths {
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
 		seen.add(start.asLong());
 		queue.add(start);
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
 		while (!queue.isEmpty() && seen.size() < limit) {
 			BlockPos cell = queue.poll();
-			double here = height(cell);
+			double here = heightAt(cell.getX(), cell.getY(), cell.getZ());
 
 			for (int[] direction : DIRECTIONS) {
 				int dx = direction[0];
 				int dz = direction[1];
 
-				if (dx != 0 && dz != 0 && (!clear(cursor.set(cell.getX() + dx, cell.getY(), cell.getZ())) || !clear(cursor.set(cell.getX(), cell.getY(),
-						cell.getZ() + dz)))) {
+				if (dx != 0 && dz != 0 && (!clearAt(cell.getX() + dx, cell.getY(), cell.getZ()) || !clearAt(cell.getX(), cell.getY(), cell.getZ() + dz))) {
 					continue;
 				}
 
-				BlockPos next = step(cell, here, dx, dz);
+				long next = stepAt(cell.getX(), cell.getY(), cell.getZ(), here, dx, dz);
 
-				if (next != null && seen.add(next.asLong())) {
-					queue.add(next);
+				if (next != NO_CELL && seen.add(next)) {
+					queue.add(BlockPos.of(next));
 				}
 			}
 		}
@@ -425,16 +438,21 @@ public final class EnemyPaths {
 
 	/** Where the feet stand in the cell {@code pos}, or NaN when an enemy cannot stand there. */
 	public double height(BlockPos pos) {
-		long key = pos.asLong();
+		return heightAt(pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	/** v0.6.3: {@link #height} of a cell by its coordinates (no object). */
+	private double heightAt(int x, int y, int z) {
+		long key = BlockPos.asLong(x, y, z);
 		double cached = this.heights.get(key);
 
 		if (cached != UNKNOWN) {
 			return cached;
 		}
 
-		double value = baseHeight(pos);
+		double value = baseHeightAt(x, y, z);
 
-		if (!Double.isNaN(value) && this.rules.wide() && !roomy(pos, value)) {
+		if (!Double.isNaN(value) && this.rules.wide() && !roomy(x, y, z, value)) {
 			value = Double.NaN;
 		}
 
@@ -443,15 +461,15 @@ public final class EnemyPaths {
 	}
 
 	/** Where a body of one block stands in the cell (the rule of a wide body aside). */
-	private double baseHeight(BlockPos pos) {
-		long key = pos.asLong();
+	private double baseHeightAt(int x, int y, int z) {
+		long key = BlockPos.asLong(x, y, z);
 		double cached = this.bases.get(key);
 
 		if (cached != UNKNOWN) {
 			return cached;
 		}
 
-		double value = computeHeight(pos);
+		double value = computeHeightAt(x, y, z);
 		this.bases.put(key, value);
 		return value;
 	}
@@ -460,10 +478,10 @@ public final class EnemyPaths {
 	 * Stage 7, a wide body: the cell (its floor at {@code floor}) is one of a free square of two by two — in a doorway one
 	 * block wide the walls on both sides leave no such square.
 	 */
-	private boolean roomy(BlockPos pos, double floor) {
+	private boolean roomy(int x, int y, int z, double floor) {
 		for (int dx = -1; dx <= 1; dx += 2) {
 			for (int dz = -1; dz <= 1; dz += 2) {
-				if (standsBeside(pos.offset(dx, 0, 0), floor) && standsBeside(pos.offset(0, 0, dz), floor) && standsBeside(pos.offset(dx, 0, dz), floor)) {
+				if (standsBeside(x + dx, y, z, floor) && standsBeside(x, y, z + dz, floor) && standsBeside(x + dx, y, z + dz, floor)) {
 					return true;
 				}
 			}
@@ -473,16 +491,16 @@ public final class EnemyPaths {
 	}
 
 	/** A body of one block stands in the cell beside (or a step above or below it) at about the same height. */
-	private boolean standsBeside(BlockPos pos, double floor) {
+	private boolean standsBeside(int x, int y, int z, double floor) {
 		for (int dy = 0; dy >= -1; dy--) {
-			double other = baseHeight(pos.offset(0, dy, 0));
+			double other = baseHeightAt(x, y + dy, z);
 
 			if (!Double.isNaN(other) && Math.abs(other - floor) <= MAX_STEP + 1e-6) {
 				return true;
 			}
 		}
 
-		double above = baseHeight(pos.above());
+		double above = baseHeightAt(x, y + 1, z);
 		return !Double.isNaN(above) && Math.abs(above - floor) <= MAX_STEP + 1e-6;
 	}
 
@@ -526,54 +544,61 @@ public final class EnemyPaths {
 		return null;
 	}
 
-	private double computeHeight(BlockPos pos) {
-		if (!this.rules.inside(pos) || this.rules.forbidden(pos)) {
+	private double computeHeightAt(int x, int y, int z) {
+		this.rulesCursor.set(x, y, z);
+
+		if (!this.rules.inside(this.rulesCursor) || this.rules.forbidden(this.rulesCursor)) {
 			return Double.NaN;
 		}
 
-		BlockState feet = state(pos);
-		Pass feetPass = pass(feet, pos, true);
+		BlockState feet = stateAt(x, y, z);
+		Pass feetPass = passAt(feet, x, y, z, true);
 
 		if (feetPass == Pass.BLOCKED) {
 			return Double.NaN;
 		}
 
-		BlockPos headPos = pos.above();
-
-		if (pass(state(headPos), headPos, false) == Pass.BLOCKED) {
+		if (passAt(stateAt(x, y + 1, z), x, y + 1, z, false) == Pass.BLOCKED) {
 			return Double.NaN;
 		}
 
 		if (feetPass == Pass.OPEN && !feet.isAir() && !(feet.getBlock() instanceof DoorBlock)) {
-			VoxelShape shape = feet.getCollisionShape(this.level, pos);
+			VoxelShape shape = feet.getCollisionShape(this.level, this.shapeCursor.set(x, y, z));
 
 			if (!shape.isEmpty()) {
 				// Something low to stand on in the feet block (a carpet, a slab): the head needs the room above.
 				double top = shape.max(Direction.Axis.Y);
-				BlockPos above = pos.above(2);
 
-				if (top > LOW && pass(state(above), above, false) == Pass.BLOCKED) {
+				if (top > LOW && passAt(stateAt(x, y + 2, z), x, y + 2, z, false) == Pass.BLOCKED) {
 					return Double.NaN;
 				}
 
-				return pos.getY() + top;
+				return y + top;
 			}
 		}
 
-		BlockPos below = pos.below();
-		VoxelShape floor = state(below).getCollisionShape(this.level, below);
+		VoxelShape floor = stateAt(x, y - 1, z).getCollisionShape(this.level, this.shapeCursor.set(x, y - 1, z));
 
 		if (floor.isEmpty() || floor.max(Direction.Axis.Y) < 0.9) {
 			return Double.NaN;
 		}
 
-		return pos.getY();
+		return y;
 	}
 
 	/** v0.6.3: the block at a place; a chunk that is not loaded reads as solid. */
 	private BlockState state(BlockPos pos) {
-		BlockState state = this.blocks.get(pos);
+		return stateAt(pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	private BlockState stateAt(int x, int y, int z) {
+		BlockState state = this.blocks.get(x, y, z);
 		return state == null ? UNLOADED : state;
+	}
+
+	/** {@link #pass} of the block at a place given by its coordinates (its shape asked at a cursor, no object). */
+	private Pass passAt(BlockState state, int x, int y, int z, boolean feet) {
+		return pass(state, this.shapeCursor.set(x, y, z), feet);
 	}
 
 	/** What the block {@code state} at {@code pos} does to an enemy's body (its feet block may hold something low). */
@@ -622,71 +647,66 @@ public final class EnemyPaths {
 	}
 
 	/** Free for the whole body at feet and head, and not a doorway (diagonal moves need both sides clear). */
-	private boolean clear(BlockPos pos) {
-		BlockPos head = pos.above();
-		return pass(state(pos), pos, true) == Pass.OPEN && pass(state(head), head, false) == Pass.OPEN
-				&& !Double.isNaN(height(pos));
+	private boolean clearAt(int x, int y, int z) {
+		return passAt(stateAt(x, y, z), x, y, z, true) == Pass.OPEN && passAt(stateAt(x, y + 1, z), x, y + 1, z, false) == Pass.OPEN
+				&& !Double.isNaN(heightAt(x, y, z));
 	}
 
-	/** The cell reached by a step from {@code cell} (floor at {@code here}) in direction (dx, dz), or null. */
-	private BlockPos step(BlockPos cell, double here, int dx, int dz) {
-		BlockPos same = cell.offset(dx, 0, dz);
-		double level = height(same);
+	/**
+	 * The cell reached by a step from the cell (floor at {@code here}) in direction (dx, dz), packed ({@link
+	 * BlockPos#asLong}), or {@link #NO_CELL}.
+	 */
+	private long stepAt(int x, int y, int z, double here, int dx, int dz) {
+		int sameX = x + dx;
+		int sameZ = z + dz;
+		double level = heightAt(sameX, y, sameZ);
 		// Standing on something low (a slab), the head is higher than the two blocks of the cell: where the body comes
 		// down from it, the block over the next cell's head must let it through as well (stage 6, stairs of half steps).
-		boolean raised = here - cell.getY() > LOW;
-		BlockPos overNext = same.above(2);
+		boolean raised = here - y > LOW;
 
 		if (!Double.isNaN(level)) {
 			if (level - here > MAX_STEP + 1e-6) {
-				return null;
+				return NO_CELL;
 			}
 
-			if (raised && level < here - 1e-6 && pass(state(overNext), overNext, false) == Pass.BLOCKED) {
-				return null;
+			if (raised && level < here - 1e-6 && passAt(stateAt(sameX, y + 2, sameZ), sameX, y + 2, sameZ, false) == Pass.BLOCKED) {
+				return NO_CELL;
 			}
 
 			// And the other way: stepping up onto something low, the head rises while the body is still in this cell.
-			BlockPos overHere = cell.above(2);
-			return level > here + 1e-6 && level - same.getY() > LOW && pass(state(overHere), overHere, false) == Pass.BLOCKED ? null : same;
+			return level > here + 1e-6 && level - y > LOW && passAt(stateAt(x, y + 2, z), x, y + 2, z, false) == Pass.BLOCKED ? NO_CELL
+					: BlockPos.asLong(sameX, y, sameZ);
 		}
 
-		BlockPos up = same.above();
-		double upper = height(up);
-		BlockPos overHead = cell.above(2);
+		double upper = heightAt(sameX, y + 1, sameZ);
 
-		if (!Double.isNaN(upper) && upper - here <= MAX_STEP + 1e-6 && pass(state(overHead), overHead, false) == Pass.OPEN) {
-			return up;
+		if (!Double.isNaN(upper) && upper - here <= MAX_STEP + 1e-6 && passAt(stateAt(x, y + 2, z), x, y + 2, z, false) == Pass.OPEN) {
+			return BlockPos.asLong(sameX, y + 1, sameZ);
 		}
 
 		// Walking off an edge: the column ahead must let the body through, then it drops to the first floor.
-		BlockPos head = same.above();
-
-		if (pass(state(same), same, false) != Pass.OPEN || pass(state(head), head, false) != Pass.OPEN
-				|| raised && pass(state(overNext), overNext, false) == Pass.BLOCKED) {
-			return null;
+		if (passAt(stateAt(sameX, y, sameZ), sameX, y, sameZ, false) != Pass.OPEN || passAt(stateAt(sameX, y + 1, sameZ), sameX, y + 1, sameZ, false) != Pass.OPEN
+				|| raised && passAt(stateAt(sameX, y + 2, sameZ), sameX, y + 2, sameZ, false) == Pass.BLOCKED) {
+			return NO_CELL;
 		}
 
 		for (int drop = 1; drop <= MAX_DROP; drop++) {
-			BlockPos down = same.below(drop);
-
-			if (!Double.isNaN(height(down))) {
-				return down;
+			if (!Double.isNaN(heightAt(sameX, y - drop, sameZ))) {
+				return BlockPos.asLong(sameX, y - drop, sameZ);
 			}
 
-			if (pass(state(down), down, false) != Pass.OPEN) {
-				return null;
+			if (passAt(stateAt(sameX, y - drop, sameZ), sameX, y - drop, sameZ, false) != Pass.OPEN) {
+				return NO_CELL;
 			}
 		}
 
-		return null;
+		return NO_CELL;
 	}
 
 	/** Extra cost of entering a cell: a door to open, boards to break. */
-	private double passCost(BlockPos cell) {
-		BlockPos head = cell.above();
-		Pass feet = pass(state(cell), cell, true);
-		Pass top = pass(state(head), head, false);
+	private double passCostAt(int x, int y, int z) {
+		Pass feet = passAt(stateAt(x, y, z), x, y, z, true);
+		Pass top = passAt(stateAt(x, y + 1, z), x, y + 1, z, false);
 
 		if (feet == Pass.BOARDED || top == Pass.BOARDED) {
 			return BOARDED_COST;
@@ -736,9 +756,13 @@ public final class EnemyPaths {
 
 	/** Octile distance plus the height difference. */
 	private static double heuristic(BlockPos a, BlockPos b) {
-		int dx = Math.abs(a.getX() - b.getX());
-		int dz = Math.abs(a.getZ() - b.getZ());
-		return Math.max(dx, dz) + (Math.sqrt(2.0) - 1.0) * Math.min(dx, dz) + Math.abs(a.getY() - b.getY());
+		return heuristic(a.getX(), a.getY(), a.getZ(), b);
+	}
+
+	private static double heuristic(int x, int y, int z, BlockPos b) {
+		int dx = Math.abs(x - b.getX());
+		int dz = Math.abs(z - b.getZ());
+		return Math.max(dx, dz) + (Math.sqrt(2.0) - 1.0) * Math.min(dx, dz) + Math.abs(y - b.getY());
 	}
 
 	private List<Waypoint> build(Long2LongOpenHashMap parents, long startKey, long endKey) {
@@ -836,18 +860,34 @@ public final class EnemyPaths {
 	 * The rooms and portals a search may go through: the areas of a way over the room graph and its portals.
 	 * {@link #NONE}: the rooms have no way.
 	 */
-	record Corridor(RoomGraph.Placed rooms, Set<Integer> areas, Set<Integer> portals) {
+	record Corridor(RoomGraph.Placed rooms, Set<Integer> areas, Set<Integer> portals, BitSet areaBits, BitSet portalBits) {
 		static final Corridor NONE = new Corridor(null, Set.of(), Set.of());
 
-		boolean allows(BlockPos cell) {
-			int portal = this.rooms.portal(cell);
+		/** The areas and portals as bits too: a way asks of every cell it looks at (v0.6.3). */
+		Corridor(RoomGraph.Placed rooms, Set<Integer> areas, Set<Integer> portals) {
+			this(rooms, areas, portals, bits(areas), bits(portals));
+		}
 
-			if (portal >= 0 && this.portals.contains(portal)) {
+		private static BitSet bits(Set<Integer> numbers) {
+			BitSet bits = new BitSet();
+			numbers.forEach(bits::set);
+			return bits;
+		}
+
+		boolean allows(BlockPos cell) {
+			return allows(cell.getX(), cell.getY(), cell.getZ());
+		}
+
+		/** v0.6.3: the same for a cell by its coordinates (no object, no boxed number). */
+		boolean allows(int x, int y, int z) {
+			int portal = this.rooms.portal(x, y, z);
+
+			if (portal >= 0 && this.portalBits.get(portal)) {
 				return true;
 			}
 
-			int area = this.rooms.area(cell);
-			return area >= 0 && this.areas.contains(area);
+			int area = this.rooms.area(x, y, z);
+			return area >= 0 && this.areaBits.get(area);
 		}
 	}
 

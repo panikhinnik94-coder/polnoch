@@ -80,17 +80,9 @@ public final class KitHud {
 			graphics.fill(x, top, x + CELL, top + CELL, closed ? 0xC0050605 : 0xD0080D0A);
 
 			if (closed) {
-				// A cell the habits have not opened: hatched.
-				for (int d = 2; d < CELL * 2; d += 4) {
-					for (int i = Math.max(0, d - CELL + 1); i < Math.min(CELL, d + 1); i++) {
-						int px = x + i;
-						int py = top + d - i;
-
-						if (py < top + CELL) {
-							graphics.fill(px, py, px + 1, py + 1, 0x30FFFFFF);
-						}
-					}
-				}
+				// A cell the habits have not opened: hatched. v0.6.3 (Issue #24): one sprite drawn as the fills were
+				// (tools/gen_ui.py), not 81 fills of a pixel — each made the game's GUI state test every element before it.
+				Ui.icon(graphics, "hatch", x, top, CELL, 0xFFFFFFFF);
 			}
 
 			graphics.outline(x, top, CELL, CELL, Ui.withAlpha(edge, closed ? 0.25F : 0.55F));
