@@ -86,9 +86,18 @@ public interface RoundContext {
 	/** Action bar message to one player. */
 	void actionBar(ServerPlayer player, Component message);
 
+	/** A message to one player: over their kit, where what they read comes (v0.6.2; it went to the chat before). */
 	void message(ServerPlayer player, Component message);
 
 	boolean isTaskDone(String task);
 
 	boolean isStageDone(String stage);
+
+	/**
+	 * v0.6.1: the lift whose cabin (or the zone it goes to) is {@code zone}, as a task moves it by hand (the winch of
+	 * «Корпус «Белый»»). Empty when no lift of the trial has the zone.
+	 */
+	default Optional<HandLift> handLift(String zone) {
+		return Optional.empty();
+	}
 }

@@ -12,6 +12,9 @@
 		"kind=samples": {
 			"model": "polnoch:block/task_item_samples"
 		},
+		"kind=handwheel": {
+			"model": "polnoch:block/task_item_handwheel"
+		},
 		"kind=generic": {
 			"model": "polnoch:block/task_item_generic"
 		}

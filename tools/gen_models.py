@@ -643,6 +643,7 @@ TASK_ITEMS = {
     "keycard": "polnoch:block/task_item_keycard",
     "record": "polnoch:block/task_item_record",
     "samples": "polnoch:block/task_item_samples",
+    "handwheel": "polnoch:block/task_item_handwheel",
     "generic": "polnoch:block/supply_box_top",
 }
 
@@ -779,6 +780,128 @@ def camera_panel(fuse: bool) -> Json:
     }
 
 
+# --- v0.6.1: the lift's machine room (Issue #20) -------------------------------------------------------------
+
+# The textures of the turning parts are strips of frames; their .png.mcmeta (written with the models) animates them —
+# a frame a tick: the wheel goes round in 16 ticks (BodyAnimations.CRANK_TURN), the drum and the cable go by.
+ANIMATED = ("winch_wheel_turning", "winch_drum_turning", "winch_cable_moving")
+
+
+def winch_drive(handle: bool, turning: bool) -> Json:
+    """
+    The gearbox of the winch, drawn facing north: a cast foot, the ribbed box, the boss of the worm at the back (towards
+    the drum, south), the square end of the shaft out of the front — and the hand wheel on it, a disc of 14 pixels in
+    front of the block, when it has been put on (handle). Turning, the wheel's texture is the animated one.
+    """
+    h, steel = "#housing", "#steel"
+    elements = [
+        box(1, 0, 1, 15, 2, 15, {"up": (h, [1, 1, 15, 15]), "down": (h, FULL), "north": (h, [1, 14, 15, 16]), "south": (h, [1, 14, 15, 16]),
+                                 "east": (h, [1, 14, 15, 16]), "west": (h, [1, 14, 15, 16])}),
+        box(2, 2, 2, 14, 12, 14, {"up": (h, [2, 2, 14, 14]), "north": (h, [2, 4, 14, 14]), "south": (h, [2, 4, 14, 14]),
+                                  "east": (h, [2, 4, 14, 14]), "west": (h, [2, 4, 14, 14])}),
+        box(5, 4, 14, 11, 10, 16, {"up": (h, [5, 0, 11, 2]), "down": (h, [5, 0, 11, 2]), "south": (h, [5, 6, 11, 12]),
+                                   "east": (h, [0, 6, 2, 12]), "west": (h, [0, 6, 2, 12])}),
+        box(7, 6, -1 if handle else 0, 9, 8, 2, {"north": (steel, [7, 7, 9, 9]), "up": (steel, [0, 0, 2, 3]), "down": (steel, [0, 0, 2, 3]),
+                                                  "east": (steel, [0, 0, 3, 2]), "west": (steel, [0, 0, 3, 2])}),
+    ]
+    textures = {"particle": "polnoch:block/winch_housing", "housing": "polnoch:block/winch_housing", "steel": "polnoch:block/winch_cable"}
+    if handle:
+        textures["wheel"] = "polnoch:block/" + ("winch_wheel_turning" if turning else "winch_wheel")
+        elements.append(box(1, 0, -2, 15, 14, -1.5, {"north": ("#wheel", FULL), "south": ("#wheel", [16, 0, 0, 16])}))
+    return {"textures": textures, "elements": elements}
+
+
+def winch_drum(turning: bool) -> Json:
+    """
+    The drum of the winch, drawn facing north (the gearbox in front of it): two cast cheeks, the drum across between
+    them with the coils of cable, the shaft into the gearbox (north), and the cable off the top of the drum into the
+    wall of the shaft behind (south). Turning, the coils and the cable go by.
+    """
+    h, d, c = "#housing", "#drum", "#cable"
+    cheek = {"up": (h, [0, 0, 2, 10]), "north": (h, [0, 3, 2, 16]), "south": (h, [0, 3, 2, 16]), "east": (h, [3, 3, 13, 16]),
+             "west": (h, [3, 3, 13, 16])}
+    return {
+        "textures": {"particle": "polnoch:block/winch_housing", "housing": "polnoch:block/winch_housing",
+                     "drum": "polnoch:block/" + ("winch_drum_turning" if turning else "winch_drum"),
+                     "cable": "polnoch:block/" + ("winch_cable_moving" if turning else "winch_cable")},
+        "elements": [
+            box(1, 0, 3, 3, 13, 13, cheek),
+            box(13, 0, 3, 15, 13, 13, cheek),
+            box(3, 3, 4, 13, 12, 12, {"up": (d, [3, 0, 13, 16]), "down": (d, [3, 0, 13, 16]), "north": (d, [3, 0, 13, 16]),
+                                      "south": (d, [3, 0, 13, 16]), "east": (h, [4, 4, 12, 13]), "west": (h, [4, 4, 12, 13])}),
+            box(6, 5, 0, 10, 9, 4, {"north": (h, [6, 7, 10, 11]), "up": (h, [6, 0, 10, 4]), "down": (h, [6, 0, 10, 4]),
+                                    "east": (h, [0, 7, 4, 11]), "west": (h, [0, 7, 4, 11])}),
+            box(7, 11.5, 8, 9, 13, 16, {"up": (c, [0, 0, 8, 2], ), "down": (c, [0, 0, 8, 2]), "east": (c, [0, 0, 8, 1.5]),
+                                        "west": (c, [0, 0, 8, 1.5])}),
+        ],
+    }
+
+
+def lift_brake(released: bool) -> Json:
+    """The brake lever, drawn facing north: a cast foot, a pivot, the lever with its red knob — leaning back (the brake
+    on), thrown forward (released)."""
+    t = "#brake"
+    angle = -22.5 if released else 22.5
+    turn = {"origin": [8, 4, 8], "axis": "x", "angle": angle}
+    steel = (t, [0, 0, 2, 11])
+    lever = box(7, 4, 7, 9, 14, 9, {"north": steel, "south": steel, "east": steel, "west": steel})
+    lever["rotation"] = turn
+    knob = box(6.5, 14, 6.5, 9.5, 16, 9.5, {"north": (t, [8, 0, 11, 2]), "south": (t, [8, 0, 11, 2]), "east": (t, [8, 0, 11, 2]),
+                                             "west": (t, [8, 0, 11, 2]), "up": (t, [9, 1, 12, 4])})
+    knob["rotation"] = turn
+    foot = {"up": (t, [8, 8, 16, 15]), "north": (t, [8, 12, 16, 15]), "south": (t, [8, 12, 16, 15]), "east": (t, [8, 12, 16, 15]),
+            "west": (t, [8, 12, 16, 15]), "down": (t, [8, 8, 16, 15])}
+    return {
+        "textures": {"particle": "polnoch:block/lift_brake", "brake": "polnoch:block/lift_brake"},
+        "elements": [
+            box(4, 0, 4, 12, 3, 12, foot),
+            box(4, 0, 11, 12, 0.5, 15, {"up": (t, [0, 15, 16, 16])}),
+            box(6, 3, 6, 10, 5, 10, {"up": (t, [8, 8, 12, 12]), "north": (t, [8, 8, 12, 10]), "south": (t, [8, 8, 12, 10]),
+                                     "east": (t, [8, 8, 12, 10]), "west": (t, [8, 8, 12, 10])}),
+            lever,
+            knob,
+        ],
+    }
+
+
+def lift_dial(pos: int, part: int) -> Json:
+    """One block of the floor dial on a wall, drawn facing north (the wall behind it to the south): the half-round plate
+    12 pixels high; the needle and the stops are in its texture."""
+    t = f"polnoch:block/lift_dial_{pos}_{part}"
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": t, "dial": t},
+        "elements": [box(0, 4, 15, 16, 16, 16, {"north": ("#dial", [0, 4, 16, 16]), "up": ("#dial", [0, 4, 16, 5])})],
+    }
+
+
+def lift_blockstates() -> dict[str, Json]:
+    winch: Json = {}
+    for facing, y in FACING_Y.items():
+        for handle in ("false", "true"):
+            for turning in ("false", "true"):
+                for part in ("drive", "drum"):
+                    if part == "drive":
+                        name = "winch_drive" + ("_handle" if handle == "true" else "") + ("_turning" if handle == "true" and turning == "true" else "")
+                    else:
+                        name = "winch_drum" + ("_turning" if turning == "true" else "")
+                    entry: Json = {"model": f"polnoch:block/{name}"}
+                    if y:
+                        entry["y"] = y
+                    winch[f"facing={facing},handle={handle},part={part},turning={turning}"] = entry
+    dial: Json = {}
+    for facing, y in FACING_Y.items():
+        for part in (0, 1):
+            for pos in range(13):
+                entry = {"model": f"polnoch:block/lift_dial_{pos}_{part}"}
+                if y:
+                    entry["y"] = y
+                dial[f"facing={facing},part={part},pos={pos}"] = entry
+    return {"blockstates/winch.json": {"variants": winch},
+            "blockstates/lift_brake.json": two_state_blockstate("released", "polnoch:block/lift_brake_released", "polnoch:block/lift_brake"),
+            "blockstates/lift_dial.json": {"variants": dial}}
+
+
 def two_state_blockstate(prop: str, model_true: str, model_false: str, facing: bool = True) -> Json:
     variants: Json = {}
     facings = FACING_Y.items() if facing else [(None, 0)]
@@ -913,6 +1036,26 @@ def files() -> dict[str, Json]:
         result[f"models/block/task_item_{kind}.json"] = task_item(kind)
     for lock in ("keycard", "sealed"):
         result[f"models/block/door_stencil_{lock}.json"] = door_stencil(lock)
+
+    # v0.6.1: the lift's machine room.
+    result.update(lift_blockstates())
+    result["models/block/winch_drive.json"] = winch_drive(False, False)
+    result["models/block/winch_drive_handle.json"] = winch_drive(True, False)
+    result["models/block/winch_drive_handle_turning.json"] = winch_drive(True, True)
+    result["models/block/winch_drum.json"] = winch_drum(False)
+    result["models/block/winch_drum_turning.json"] = winch_drum(True)
+    result["models/block/lift_brake.json"] = lift_brake(False)
+    result["models/block/lift_brake_released.json"] = lift_brake(True)
+    for pos in range(13):
+        for part in (0, 1):
+            result[f"models/block/lift_dial_{pos}_{part}.json"] = lift_dial(pos, part)
+    for name in ANIMATED:
+        result[f"textures/block/{name}.png.mcmeta"] = {"animation": {"frametime": 1}}
+    result["items/winch.json"] = item_definition("polnoch:block/winch_drive_handle")
+    result["items/lift_brake.json"] = item_definition("polnoch:block/lift_brake")
+    result["items/lift_dial.json"] = item_definition("polnoch:block/lift_dial_6_0")
+    result["items/handwheel.json"] = item_definition("polnoch:item/handwheel")
+    result["models/item/handwheel.json"] = generated_item("polnoch:item/handwheel")
 
     # Stage 23: the Institute's own blocks (tools/env_models.py).
     result.update(env_models.files())

@@ -40,7 +40,7 @@ import map_white_annex  # noqa: E402
 import map_white_hospital  # noqa: E402
 import mappack  # noqa: E402
 from dress import dress  # noqa: E402
-from maplib import BUILD, MAPS, ROOT, annotate, metrics, norms, package, preview, preview_iso, room_graph, scheme, stats, validate  # noqa: E402
+from maplib import BUILD, MAPS, ROOT, annotate, gallery, metrics, norms, package, preview, preview_iso, room_graph, scheme, stats, validate  # noqa: E402
 from map_menagerie import build_menagerie  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
 from map_white_annex import build_white_annex  # noqa: E402
@@ -54,6 +54,9 @@ PLANS = {"polygon_0": build_polygon_0, "white_wing": build_white_wing, "white_bl
 NAMES = {"white_annex": map_white_annex.room_names, "white_hospital": map_white_hospital.room_names}
 LANG = ROOT / "src" / "main" / "resources" / "assets" / "polnoch" / "lang"
 EDITS = ROOT / "maps"
+# Stage 24, part 3: the cameras of the CI gallery of a map with a catalogue of places (maplib.gallery), read by the client
+# test (PolnochClientGameTest.playGallery) from its own resources.
+GALLERY = ROOT / "src" / "gametest" / "resources" / "polnoch-test" / "gallery"
 
 
 def edits_file(name: str) -> Path:
@@ -98,7 +101,10 @@ def import_edits(folder: Path) -> int:
 
 
 def write_room_names() -> int:
-    """Adds the missing names of the rooms of generated maps (NAMES) to ru_ru and en_us, after the last key of their map."""
+    """
+    Writes the names of the rooms of generated maps (NAMES) into ru_ru and en_us: a missing one after the last key of its
+    map; since v0.6.1 a changed one in its place, and the name of a room the map no longer has taken out.
+    """
     added = 0
     for name, names in NAMES.items():
         namespace, _, path = PLANS[name]().id.partition(":")
@@ -108,8 +114,27 @@ def write_room_names() -> int:
             file = LANG / f"{language}.json"
             lines = file.read_text(encoding="utf-8").split("\n")
             have = json.loads("\n".join(lines))
+            kept = []
+            changed = 0
+            for line in lines:
+                key = line.strip().split('"')[1] if line.strip().startswith('"') else None
+                if key is not None and key.startswith(prefix):
+                    room = key[len(prefix):]
+                    if room not in rooms:
+                        changed += 1
+                        continue
+                    if have[key] != rooms[room][index]:
+                        line = f"\t{json.dumps(key, ensure_ascii=False)}: {json.dumps(rooms[room][index], ensure_ascii=False)}" + ("," if line.rstrip().endswith(",") else "")
+                        changed += 1
+                kept.append(line)
+            lines = kept
+            if changed:
+                print(f"{language}: {changed} room name(s) of {name} changed or taken out")
+                added += changed
             missing = [(prefix + room, both[index]) for room, both in rooms.items() if prefix + room not in have]
             if not missing:
+                file.write_text("\n".join(lines), encoding="utf-8")
+                json.loads(file.read_text(encoding="utf-8"))
                 continue
             # After the last key of this map, or at the end of the file after a blank line.
             at = max((i for i, line in enumerate(lines) if line.strip().startswith(f'"{prefix}')), default=None)
@@ -173,6 +198,25 @@ def main() -> int:
             mappack.write(target, meta, raw)
             print(f"wrote {relative}")
 
+        # Stage 24, part 3: where the gallery films each type of place of the map.
+        if plan.places:
+            spots = {"map": plan.id, "spots": gallery(plan, graph)}
+            text = json.dumps(spots, ensure_ascii=False, indent="\t") + "\n"
+            file = GALLERY / f"{name}.json"
+            missing = sorted(set(plan.places.values()) - {spot["type"] for spot in spots["spots"]})
+            for place in missing:
+                annotate("error", f"map {name}: no camera of the gallery for the places of type {place}", "tools/maplib.py")
+            failures += len(missing)
+            if args.check:
+                if not file.exists() or json.loads(file.read_text(encoding="utf-8")) != json.loads(text):
+                    annotate("error", "the gallery differs from tools/gen_maps.py output; run the generator and commit the result",
+                             str(file.relative_to(ROOT)))
+                    failures += 1
+            elif not args.preview_only:
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text, encoding="utf-8")
+                print(f"wrote {file.relative_to(ROOT)}: {len(spots['spots'])} cameras")
+
         report = metrics(plan, graph)
         if plan.norms:
             report["norms"] = norms(plan, graph)[0]
@@ -200,7 +244,8 @@ def main() -> int:
             summary.append(f"place types {found['place_types']}, loops by department {found['loops_by_department']}, "
                            f"hiding within {found['hiding_reach']['farthest']} steps, open run {found['open_run']['longest']}, "
                            f"lit {found['lit_share_power']:.0%} (dark {found['lit_share_dark']:.0%}), marks in sight "
-                           f"{found['mark_in_sight']['share']:.0%}, trap places {found['trap_places']}")
+                           f"{found['mark_in_sight']['share']:.0%}, trap places {found['trap_places']}, patrols reach "
+                           f"{found['patrol_cover']}, crowd {found['patrol_crowd']['routes']}")
         print(f"  {'; '.join(summary)}")
 
     if failures == 0:

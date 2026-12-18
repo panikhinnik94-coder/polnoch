@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,released=true": {
+			"model": "polnoch:block/lift_brake_released"
+		},
+		"facing=north,released=false": {
+			"model": "polnoch:block/lift_brake"
+		},
+		"facing=east,released=true": {
+			"model": "polnoch:block/lift_brake_released",
+			"y": 90
+		},
+		"facing=east,released=false": {
+			"model": "polnoch:block/lift_brake",
+			"y": 90
+		},
+		"facing=south,released=true": {
+			"model": "polnoch:block/lift_brake_released",
+			"y": 180
+		},
+		"facing=south,released=false": {
+			"model": "polnoch:block/lift_brake",
+			"y": 180
+		},
+		"facing=west,released=true": {
+			"model": "polnoch:block/lift_brake_released",
+			"y": 270
+		},
+		"facing=west,released=false": {
+			"model": "polnoch:block/lift_brake",
+			"y": 270
+		}
+	}
+}

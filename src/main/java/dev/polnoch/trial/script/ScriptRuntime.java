@@ -104,7 +104,7 @@ public final class ScriptRuntime {
 	/** Runs an action; {@code player} is the player of the event that fired the trigger, if any. */
 	public void run(ActionDefinition action, Optional<UUID> player) {
 		switch (action.type()) {
-			case MESSAGE -> message(action);
+			case MESSAGE -> message(action, player);
 			case SOUND -> action.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> sound(sound, action));
 			case SAY -> action.line().ifPresent(this.round.sound()::say);
 			case START_TIMER -> action.timer().ifPresent(this::startTimer);
@@ -198,14 +198,26 @@ public final class ScriptRuntime {
 		}
 	}
 
-	private void message(ActionDefinition action) {
+	private void message(ActionDefinition action, Optional<UUID> player) {
 		Component text = Component.translatable(action.text().orElse(""));
 
 		switch (action.display()) {
 			case CHAT -> this.round.broadcast(text);
+			case READER -> {
+				Optional<ServerPlayer> reader = player.flatMap(id -> this.round.connectedPlayers().stream().filter(online -> online.getUUID().equals(id)).findFirst());
+
+				if (reader.isPresent()) {
+					this.round.read(reader.get(), text);
+				} else if (player.isEmpty()) {
+					// Nobody read it (a timer said it): everyone reads it over the kit (v0.6.2; it was the chat).
+					for (ServerPlayer online : this.round.connectedPlayers()) {
+						this.round.read(online, text);
+					}
+				}
+			}
 			case ACTIONBAR -> {
-				for (ServerPlayer player : this.round.connectedPlayers()) {
-					this.round.actionBar(player, text);
+				for (ServerPlayer online : this.round.connectedPlayers()) {
+					this.round.actionBar(online, text);
 				}
 			}
 			case TITLE -> this.round.showTitle(text, action.subtitle().map(Component::translatable).orElse(null));

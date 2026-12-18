@@ -66,9 +66,12 @@ public class CoreGameTests {
 	/** Sound cells of the worst tick: a run of 14 blocks fills a few thousand blocks in the corridors of the block. */
 	private static final int SOUND_CELLS_WORST = 60_000;
 	private static final int SOUND_CELLS_AVERAGE = 10_000;
-	/** Path cells: the round's way finders keep to 8000 a tick on average, one long search may take 24 000 more. */
-	private static final int PATH_CELLS_AVERAGE = 8_000;
-	private static final int PATH_CELLS_WORST = 8_000 + 24_000;
+	/**
+	 * Path cells: the round's way finders keep to 4000 a tick on average; since v0.6.2 a long search goes on over the next
+	 * ticks, so the worst tick is the tick's allowance and the least steps of the other searches under way (200 each).
+	 */
+	private static final int PATH_CELLS_AVERAGE = 4_000;
+	private static final int PATH_CELLS_WORST = 4_000 + 10 * 200;
 	/** How long the budget is measured. */
 	private static final int BUDGET_TICKS = 600;
 	/** The roadmap's target (stage 12): a tick of the server takes at most 15 ms with 4 players and 10 enemies. */

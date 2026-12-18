@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
+import net.minecraft.util.Mth;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -34,15 +35,28 @@ import dev.polnoch.trial.instance.InstancePool;
 public final class ClientZone {
 	private static final AtmospherePayload DEFAULT = AtmospherePayload.of(Atmosphere.DEFAULT);
 
+	/** v0.6.1: how long the lamps take to turn to the colour of the next department, milliseconds. */
+	static final long BLEND_MILLIS = 1500L;
+
 	private static volatile AtmospherePayload atmosphere = DEFAULT;
 	private static volatile boolean received;
 	private static boolean released;
+	/** v0.6.1: the colour of the lamps the blend starts from (−1: none, the new one shows at once) and when it started. */
+	private static volatile int blendFrom = -1;
+	private static volatile long blendStart;
 
 	private ClientZone() {
 	}
 
 	public static void init() {
 		ClientPlayNetworking.registerGlobalReceiver(AtmospherePayload.TYPE, (payload, context) -> {
+			AtmospherePayload before = atmosphere;
+			// v0.6.1: the same zone with the lamps of another department — the colour goes over smoothly, from where
+			// the blend is now; anything else (a new round, a new zone) shows at once.
+			boolean department = received && before.lightTint() >= 0 && payload.lightTint() >= 0 && payload.lightTint() != before.lightTint()
+					&& payload.withDepartment(before.lightTint(), before.sounds()).equals(before);
+			blendFrom = department ? lightTintNow(before) : -1;
+			blendStart = millis();
 			atmosphere = payload;
 			received = true;
 		});
@@ -94,7 +108,7 @@ public final class ClientZone {
 		state.brightness = 0.0F;
 
 		if (zone.lightTint() >= 0) {
-			state.blockLightTint = color(zone.lightTint());
+			state.blockLightTint = color(lightTintNow(zone));
 		}
 
 		if (zone.ambient() >= 0) {
@@ -133,6 +147,30 @@ public final class ClientZone {
 		}
 
 		sky.skyColor = color(atmosphere.skyColor());
+	}
+
+	/** The colour of the lamps this moment: the zone's, or on its way there from the last department's. */
+	static int lightTintNow(AtmospherePayload zone) {
+		int from = blendFrom;
+
+		if (from < 0 || zone.lightTint() < 0) {
+			return zone.lightTint();
+		}
+
+		float t = Mth.clamp((millis() - blendStart) / (float) BLEND_MILLIS, 0.0F, 1.0F);
+		return t >= 1.0F ? zone.lightTint() : lerp(t, from, zone.lightTint());
+	}
+
+	/** A colour between two, channel by channel. */
+	static int lerp(float t, int from, int to) {
+		int red = Math.round(Mth.lerp(t, from >> 16 & 0xFF, to >> 16 & 0xFF));
+		int green = Math.round(Mth.lerp(t, from >> 8 & 0xFF, to >> 8 & 0xFF));
+		int blue = Math.round(Mth.lerp(t, from & 0xFF, to & 0xFF));
+		return red << 16 | green << 8 | blue;
+	}
+
+	private static long millis() {
+		return System.nanoTime() / 1_000_000L;
 	}
 
 	private static Vector3f color(int rgb) {

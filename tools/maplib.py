@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import functools
 import json
+import math
 import sys
 from collections import deque
 from dataclasses import dataclass, field
@@ -73,6 +74,8 @@ MOD = {
     # Stage 15: a gurney blocks its cell (players vault it, enemies shove it away); an IV stand is only in the way of a
     # careless body (it clatters, nobody stops).
     "gurney": "part", "iv_stand": "none",
+    # v0.6.1: the winch of the lift and its brake lever stand in their cells; a dial hangs on a wall.
+    "winch": "part", "lift_brake": "part", "lift_dial": "none",
     # Stage 7: the traps stand on the floor without stopping anyone; a camera and its fuse panel hang on walls.
     "bear_trap": "none", "gas_valve": "none", "signal_doll": "none", "door_bell": "none", "firecracker": "none",
     "camera": "none", "camera_panel": "none",
@@ -116,6 +119,11 @@ def kind(state: str):
     if state.startswith("zone:"):
         state = resolve("white", state)
     namespace, path, props = split(state)
+    if namespace == "minecraft" and path == "iron_trapdoor":
+        # v0.6.1: the hatch of the lift's service shaft — shut and up in the floor it is floor, open it is a hole.
+        if props.get("open") == "true":
+            return "none"
+        return "full" if props.get("half") == "top" else 3 / 16
     table = VANILLA if namespace == "minecraft" else MOD
     if path not in table:
         raise KeyError(f"block {state} is not in the tables of tools/gen_maps.py")
@@ -1242,6 +1250,39 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
         if len(rooms) < want.get("quiet_rooms", 0):
             problems.append(f"norms: department {dept} has {len(rooms)} quiet room(s), the norm is {int(want['quiet_rooms'])}")
 
+    # Stage 24, part 3, «патрули покрывают отделения и не толпятся в одном месте»: the share of the floor of each
+    # department within reach of a patrol point, and how many routes have points in one square of 6 x 6 blocks.
+    points = [(name, tuple(point)) for name, route in plan.routes.items() for point in route]
+    reach = want.get("patrol_reach", 10)
+    near_points: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+    for _, (px, py, pz) in points:
+        near_points.setdefault((px // 8, pz // 8), []).append((px, py, pz))
+    cover: dict[str, list[int]] = {dept: [0, 0] for dept in departments}
+    span = int(reach) // 8 + 1
+    for cell in in_rooms:
+        dept = area_dept.get(graph.area_of[cell])
+        if dept not in cover:
+            continue
+        x, y, z = cell
+        cover[dept][1] += 1
+        near = any(abs(py - y) <= 2 and (px - x) ** 2 + (pz - z) ** 2 <= reach * reach
+                   for bx in range(x // 8 - span, x // 8 + span + 1) for bz in range(z // 8 - span, z // 8 + span + 1)
+                   for (px, py, pz) in near_points.get((bx, bz), ()))
+        cover[dept][0] += 1 if near else 0
+    report["patrol_cover"] = {dept: round(covered / max(1, total), 2) for dept, (covered, total) in cover.items()}
+    for dept, share in report["patrol_cover"].items():
+        if want.get("patrol_cover") is not None and share < want["patrol_cover"]:
+            problems.append(f"norms: patrols reach {share:.0%} of department {dept} (within {int(reach)} blocks), the norm is "
+                            f"{want['patrol_cover']:.0%}")
+    squares: dict[tuple[int, int, int], set[str]] = {}
+    for name, (px, py, pz) in points:
+        squares.setdefault((px // 6, pz // 6, py), set()).add(name)
+    crowd = max(squares.items(), key=lambda item: (len(item[1]), item[0]), default=((0, 0, 0), set()))
+    report["patrol_crowd"] = {"routes": len(crowd[1]), "at": [crowd[0][0] * 6, crowd[0][2], crowd[0][1] * 6], "names": sorted(crowd[1])}
+    if want.get("patrol_crowd") is not None and len(crowd[1]) > want["patrol_crowd"]:
+        problems.append(f"norms: {len(crowd[1])} patrol routes crowd in the square at {report['patrol_crowd']['at']} "
+                        f"({', '.join(sorted(crowd[1]))}), the norm is {int(want['patrol_crowd'])}")
+
     # Light: the share of the floor of the rooms that is lit once the power is on, and in the dark of the start.
     for power, key in ((True, "lit_share_power"), (False, "lit_share_dark")):
         light = flood_light(plan, power)
@@ -1570,6 +1611,8 @@ def package(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, bytes]
         "portals": [] if graph is None else [{"areas": portal.areas, "kind": portal.kind, "center": list(portal.center),
                                               "cells": [list(cell) for cell in portal.cells], "doors": [list(cell) for cell in portal.doors]}
                                              for portal in graph.portals],
+        # v0.6.1: the department of each room (MapTemplate.departmentAt): its lamps take the department's colour.
+        "departments": {name: plan.departments[name[len("room_"):]] for name in sorted(rooms) if name[len("room_"):] in plan.departments},
     }
     return meta, encode_blocks((plan.sx, plan.sy, plan.sz), plan.get)
 
@@ -1737,3 +1780,91 @@ def preview_iso(plan: MapPlan, base: int, path: Path, cut: int = 2) -> None:
             draw.text((cx - 3 * len(name), cy - 5), name, fill=(255, 255, 255))
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)
+
+
+# --- Stage 24, part 3: the gallery of the places ---------------------------------------------------------------------
+
+GALLERY_EYE = 1.62
+# Cells of a room a camera is tried from, and cells it should see (every k-th, so a big hall costs what a small one does).
+GALLERY_CANDIDATES = 48
+GALLERY_TARGETS = 72
+
+
+def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, float]) -> bool:
+    """Whether nothing whole stands between two points (a full block stops the sight; glass, bars and furniture do not)."""
+    ax, ay, az = a
+    bx, by, bz = b
+    steps = int(max(abs(bx - ax), abs(by - ay), abs(bz - az)) * 3) + 1
+    last = None
+    for i in range(1, steps):
+        t = i / steps
+        cell = (math.floor(ax + (bx - ax) * t), math.floor(ay + (by - ay) * t), math.floor(az + (bz - az) * t))
+        if cell == last:
+            continue
+        last = cell
+        state = plan.get(*cell)
+        if state != AIR and kind(state) == "full":
+            return False
+    return True
+
+
+def _clear(state: str) -> bool:
+    return state == AIR or kind(state) == "none"
+
+
+def gallery(plan: MapPlan, graph: RoomGraph | None = None) -> list[dict]:
+    """
+    Stage 24, part 3, «галерея CI: кадр каждого типа места на свету, в темноте и в ПНВ»: where the camera of the gallery
+    stands for each type of place of the catalogue (`plan.places`). The largest room of the type is filmed; the camera
+    stands on a cell of it a player can stand on — on the floor, with room for the head — from which it sees the most of
+    the room at the height of the eyes (the cells tried and the cells to see are every k-th of the room, so a hall costs
+    what a closet does), the farthest such cell from the middle of the room winning a tie; it looks at the middle of what
+    it sees, a little down (up in a room two floors high). The client test films every one in the dark, in night vision
+    and with the power on (PolnochClientGameTest.playGallery); tools/ci/gallery.py lays the frames out in sheets.
+    """
+    graph = graph if graph is not None else room_graph(plan)
+    if graph is None or not plan.places:
+        return []
+    cells_of: dict[str, list[tuple[int, int, int]]] = {}
+    for cell, index in graph.area_of.items():
+        cells_of.setdefault(bare(graph.areas[index].room), []).append(cell)
+    largest: dict[str, tuple[int, str]] = {}
+    for room, place in sorted(plan.places.items()):
+        count = len(cells_of.get(room, []))
+        if count and (place not in largest or count > largest[place][0]):
+            largest[place] = (count, room)
+    spots: list[dict] = []
+    for place in sorted(largest):
+        room = largest[place][1]
+        # On the floor itself (not on a slab, a bed or a step), with nothing a body bumps into at the feet or the head
+        # (the cladding of the walls, snow, marks on the floor are nothing).
+        cells = sorted(c for c in cells_of[room] if abs(graph.standable.get(c, c[1] + 1.0) - c[1]) < 0.01
+                       and _clear(plan.get(*c)) and _clear(plan.get(c[0], c[1] + 1, c[2])))
+        if not cells:
+            continue
+        targets = cells[::max(1, len(cells) // GALLERY_TARGETS)]
+        candidates = cells[::max(1, len(cells) // GALLERY_CANDIDATES)]
+        middle_x = sum(c[0] for c in cells) / len(cells) + 0.5
+        middle_z = sum(c[2] for c in cells) / len(cells) + 0.5
+        best = None
+        for cx, cy, cz in candidates:
+            eye = (cx + 0.5, cy + GALLERY_EYE, cz + 0.5)
+            seen = [t for t in targets if t != (cx, cy, cz) and _sees(plan, eye, (t[0] + 0.5, t[1] + 1.0, t[2] + 0.5))]
+            if not seen:
+                continue
+            spread = (cx + 0.5 - middle_x) ** 2 + (cz + 0.5 - middle_z) ** 2
+            score = (len(seen), round(spread, 3))
+            if best is None or score > best[0]:
+                best = (score, (cx, cy, cz), seen)
+        if best is None:
+            continue
+        (_, (cx, cy, cz), seen) = best
+        look_x = sum(t[0] for t in seen) / len(seen) + 0.5 - (cx + 0.5)
+        look_y = sum(t[1] for t in seen) / len(seen) + 1.0 - (cy + GALLERY_EYE)
+        look_z = sum(t[2] for t in seen) / len(seen) + 0.5 - (cz + 0.5)
+        yaw = round(math.degrees(math.atan2(-look_x, look_z)), 1)
+        across = max(1.0, (look_x ** 2 + look_z ** 2) ** 0.5)
+        tall = all(plan.get(cx, cy + up, cz) == AIR for up in range(2, 8))
+        pitch = -10.0 if tall else round(min(18.0, max(4.0, math.degrees(math.atan2(-look_y, across)) + 4.0)), 1)
+        spots.append({"type": place, "room": room, "feet": [cx, cy, cz], "yaw": yaw, "pitch": pitch, "sees": round(len(seen) / len(targets), 2)})
+    return spots

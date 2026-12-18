@@ -1,0 +1,394 @@
+{
+	"variants": {
+		"facing=north,part=0,pos=0": {
+			"model": "polnoch:block/lift_dial_0_0"
+		},
+		"facing=north,part=0,pos=1": {
+			"model": "polnoch:block/lift_dial_1_0"
+		},
+		"facing=north,part=0,pos=2": {
+			"model": "polnoch:block/lift_dial_2_0"
+		},
+		"facing=north,part=0,pos=3": {
+			"model": "polnoch:block/lift_dial_3_0"
+		},
+		"facing=north,part=0,pos=4": {
+			"model": "polnoch:block/lift_dial_4_0"
+		},
+		"facing=north,part=0,pos=5": {
+			"model": "polnoch:block/lift_dial_5_0"
+		},
+		"facing=north,part=0,pos=6": {
+			"model": "polnoch:block/lift_dial_6_0"
+		},
+		"facing=north,part=0,pos=7": {
+			"model": "polnoch:block/lift_dial_7_0"
+		},
+		"facing=north,part=0,pos=8": {
+			"model": "polnoch:block/lift_dial_8_0"
+		},
+		"facing=north,part=0,pos=9": {
+			"model": "polnoch:block/lift_dial_9_0"
+		},
+		"facing=north,part=0,pos=10": {
+			"model": "polnoch:block/lift_dial_10_0"
+		},
+		"facing=north,part=0,pos=11": {
+			"model": "polnoch:block/lift_dial_11_0"
+		},
+		"facing=north,part=0,pos=12": {
+			"model": "polnoch:block/lift_dial_12_0"
+		},
+		"facing=north,part=1,pos=0": {
+			"model": "polnoch:block/lift_dial_0_1"
+		},
+		"facing=north,part=1,pos=1": {
+			"model": "polnoch:block/lift_dial_1_1"
+		},
+		"facing=north,part=1,pos=2": {
+			"model": "polnoch:block/lift_dial_2_1"
+		},
+		"facing=north,part=1,pos=3": {
+			"model": "polnoch:block/lift_dial_3_1"
+		},
+		"facing=north,part=1,pos=4": {
+			"model": "polnoch:block/lift_dial_4_1"
+		},
+		"facing=north,part=1,pos=5": {
+			"model": "polnoch:block/lift_dial_5_1"
+		},
+		"facing=north,part=1,pos=6": {
+			"model": "polnoch:block/lift_dial_6_1"
+		},
+		"facing=north,part=1,pos=7": {
+			"model": "polnoch:block/lift_dial_7_1"
+		},
+		"facing=north,part=1,pos=8": {
+			"model": "polnoch:block/lift_dial_8_1"
+		},
+		"facing=north,part=1,pos=9": {
+			"model": "polnoch:block/lift_dial_9_1"
+		},
+		"facing=north,part=1,pos=10": {
+			"model": "polnoch:block/lift_dial_10_1"
+		},
+		"facing=north,part=1,pos=11": {
+			"model": "polnoch:block/lift_dial_11_1"
+		},
+		"facing=north,part=1,pos=12": {
+			"model": "polnoch:block/lift_dial_12_1"
+		},
+		"facing=east,part=0,pos=0": {
+			"model": "polnoch:block/lift_dial_0_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=1": {
+			"model": "polnoch:block/lift_dial_1_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=2": {
+			"model": "polnoch:block/lift_dial_2_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=3": {
+			"model": "polnoch:block/lift_dial_3_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=4": {
+			"model": "polnoch:block/lift_dial_4_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=5": {
+			"model": "polnoch:block/lift_dial_5_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=6": {
+			"model": "polnoch:block/lift_dial_6_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=7": {
+			"model": "polnoch:block/lift_dial_7_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=8": {
+			"model": "polnoch:block/lift_dial_8_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=9": {
+			"model": "polnoch:block/lift_dial_9_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=10": {
+			"model": "polnoch:block/lift_dial_10_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=11": {
+			"model": "polnoch:block/lift_dial_11_0",
+			"y": 90
+		},
+		"facing=east,part=0,pos=12": {
+			"model": "polnoch:block/lift_dial_12_0",
+			"y": 90
+		},
+		"facing=east,part=1,pos=0": {
+			"model": "polnoch:block/lift_dial_0_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=1": {
+			"model": "polnoch:block/lift_dial_1_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=2": {
+			"model": "polnoch:block/lift_dial_2_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=3": {
+			"model": "polnoch:block/lift_dial_3_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=4": {
+			"model": "polnoch:block/lift_dial_4_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=5": {
+			"model": "polnoch:block/lift_dial_5_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=6": {
+			"model": "polnoch:block/lift_dial_6_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=7": {
+			"model": "polnoch:block/lift_dial_7_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=8": {
+			"model": "polnoch:block/lift_dial_8_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=9": {
+			"model": "polnoch:block/lift_dial_9_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=10": {
+			"model": "polnoch:block/lift_dial_10_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=11": {
+			"model": "polnoch:block/lift_dial_11_1",
+			"y": 90
+		},
+		"facing=east,part=1,pos=12": {
+			"model": "polnoch:block/lift_dial_12_1",
+			"y": 90
+		},
+		"facing=south,part=0,pos=0": {
+			"model": "polnoch:block/lift_dial_0_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=1": {
+			"model": "polnoch:block/lift_dial_1_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=2": {
+			"model": "polnoch:block/lift_dial_2_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=3": {
+			"model": "polnoch:block/lift_dial_3_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=4": {
+			"model": "polnoch:block/lift_dial_4_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=5": {
+			"model": "polnoch:block/lift_dial_5_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=6": {
+			"model": "polnoch:block/lift_dial_6_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=7": {
+			"model": "polnoch:block/lift_dial_7_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=8": {
+			"model": "polnoch:block/lift_dial_8_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=9": {
+			"model": "polnoch:block/lift_dial_9_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=10": {
+			"model": "polnoch:block/lift_dial_10_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=11": {
+			"model": "polnoch:block/lift_dial_11_0",
+			"y": 180
+		},
+		"facing=south,part=0,pos=12": {
+			"model": "polnoch:block/lift_dial_12_0",
+			"y": 180
+		},
+		"facing=south,part=1,pos=0": {
+			"model": "polnoch:block/lift_dial_0_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=1": {
+			"model": "polnoch:block/lift_dial_1_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=2": {
+			"model": "polnoch:block/lift_dial_2_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=3": {
+			"model": "polnoch:block/lift_dial_3_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=4": {
+			"model": "polnoch:block/lift_dial_4_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=5": {
+			"model": "polnoch:block/lift_dial_5_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=6": {
+			"model": "polnoch:block/lift_dial_6_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=7": {
+			"model": "polnoch:block/lift_dial_7_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=8": {
+			"model": "polnoch:block/lift_dial_8_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=9": {
+			"model": "polnoch:block/lift_dial_9_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=10": {
+			"model": "polnoch:block/lift_dial_10_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=11": {
+			"model": "polnoch:block/lift_dial_11_1",
+			"y": 180
+		},
+		"facing=south,part=1,pos=12": {
+			"model": "polnoch:block/lift_dial_12_1",
+			"y": 180
+		},
+		"facing=west,part=0,pos=0": {
+			"model": "polnoch:block/lift_dial_0_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=1": {
+			"model": "polnoch:block/lift_dial_1_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=2": {
+			"model": "polnoch:block/lift_dial_2_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=3": {
+			"model": "polnoch:block/lift_dial_3_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=4": {
+			"model": "polnoch:block/lift_dial_4_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=5": {
+			"model": "polnoch:block/lift_dial_5_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=6": {
+			"model": "polnoch:block/lift_dial_6_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=7": {
+			"model": "polnoch:block/lift_dial_7_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=8": {
+			"model": "polnoch:block/lift_dial_8_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=9": {
+			"model": "polnoch:block/lift_dial_9_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=10": {
+			"model": "polnoch:block/lift_dial_10_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=11": {
+			"model": "polnoch:block/lift_dial_11_0",
+			"y": 270
+		},
+		"facing=west,part=0,pos=12": {
+			"model": "polnoch:block/lift_dial_12_0",
+			"y": 270
+		},
+		"facing=west,part=1,pos=0": {
+			"model": "polnoch:block/lift_dial_0_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=1": {
+			"model": "polnoch:block/lift_dial_1_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=2": {
+			"model": "polnoch:block/lift_dial_2_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=3": {
+			"model": "polnoch:block/lift_dial_3_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=4": {
+			"model": "polnoch:block/lift_dial_4_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=5": {
+			"model": "polnoch:block/lift_dial_5_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=6": {
+			"model": "polnoch:block/lift_dial_6_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=7": {
+			"model": "polnoch:block/lift_dial_7_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=8": {
+			"model": "polnoch:block/lift_dial_8_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=9": {
+			"model": "polnoch:block/lift_dial_9_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=10": {
+			"model": "polnoch:block/lift_dial_10_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=11": {
+			"model": "polnoch:block/lift_dial_11_1",
+			"y": 270
+		},
+		"facing=west,part=1,pos=12": {
+			"model": "polnoch:block/lift_dial_12_1",
+			"y": 270
+		}
+	}
+}

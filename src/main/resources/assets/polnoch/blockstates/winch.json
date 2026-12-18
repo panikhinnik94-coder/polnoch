@@ -1,0 +1,124 @@
+{
+	"variants": {
+		"facing=north,handle=false,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive"
+		},
+		"facing=north,handle=false,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum"
+		},
+		"facing=north,handle=false,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive"
+		},
+		"facing=north,handle=false,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning"
+		},
+		"facing=north,handle=true,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive_handle"
+		},
+		"facing=north,handle=true,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum"
+		},
+		"facing=north,handle=true,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive_handle_turning"
+		},
+		"facing=north,handle=true,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning"
+		},
+		"facing=east,handle=false,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive",
+			"y": 90
+		},
+		"facing=east,handle=false,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum",
+			"y": 90
+		},
+		"facing=east,handle=false,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive",
+			"y": 90
+		},
+		"facing=east,handle=false,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning",
+			"y": 90
+		},
+		"facing=east,handle=true,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive_handle",
+			"y": 90
+		},
+		"facing=east,handle=true,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum",
+			"y": 90
+		},
+		"facing=east,handle=true,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive_handle_turning",
+			"y": 90
+		},
+		"facing=east,handle=true,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning",
+			"y": 90
+		},
+		"facing=south,handle=false,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive",
+			"y": 180
+		},
+		"facing=south,handle=false,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum",
+			"y": 180
+		},
+		"facing=south,handle=false,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive",
+			"y": 180
+		},
+		"facing=south,handle=false,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning",
+			"y": 180
+		},
+		"facing=south,handle=true,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive_handle",
+			"y": 180
+		},
+		"facing=south,handle=true,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum",
+			"y": 180
+		},
+		"facing=south,handle=true,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive_handle_turning",
+			"y": 180
+		},
+		"facing=south,handle=true,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning",
+			"y": 180
+		},
+		"facing=west,handle=false,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive",
+			"y": 270
+		},
+		"facing=west,handle=false,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum",
+			"y": 270
+		},
+		"facing=west,handle=false,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive",
+			"y": 270
+		},
+		"facing=west,handle=false,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning",
+			"y": 270
+		},
+		"facing=west,handle=true,part=drive,turning=false": {
+			"model": "polnoch:block/winch_drive_handle",
+			"y": 270
+		},
+		"facing=west,handle=true,part=drum,turning=false": {
+			"model": "polnoch:block/winch_drum",
+			"y": 270
+		},
+		"facing=west,handle=true,part=drive,turning=true": {
+			"model": "polnoch:block/winch_drive_handle_turning",
+			"y": 270
+		},
+		"facing=west,handle=true,part=drum,turning=true": {
+			"model": "polnoch:block/winch_drum_turning",
+			"y": 270
+		}
+	}
+}

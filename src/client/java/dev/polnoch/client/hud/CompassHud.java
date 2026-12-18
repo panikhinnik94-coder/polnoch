@@ -20,7 +20,6 @@ import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.ui.Ui;
 import dev.polnoch.client.ui.UiSettings;
-import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.ping.PingKind;
 
 /**
@@ -33,7 +32,7 @@ public final class CompassHud {
 	public static final Identifier ID = Polnoch.id("compass_hud");
 	/** The strip shows this many degrees to each side of the view. */
 	private static final float HALF_SPAN = 75.0F;
-	private static final int HEIGHT = 14;
+	private static final int HEIGHT = HudLayout.COMPASS_HEIGHT;
 	private static final String[] POINTS = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
 
 	private CompassHud() {
@@ -47,26 +46,10 @@ public final class CompassHud {
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer player = minecraft.player;
 		int width = HudLayout.compassWidth(graphics.guiWidth());
-		HudLayout.setCenterTop(8);
 
+		// v0.6.2: the task and the room the player is in are under the strip, drawn by TrialHud (the way of the middle).
 		if (player == null || !ClientTrialState.inRound() || ResultsHud.results() != null || !VanillaHud.inPlay() && !player.isSpectator()) {
 			return;
-		}
-
-		// The room the player is in, under the strip (the team panel shows the teammates' rooms, not one's own).
-		int placeY = width > 0 ? 4 + HEIGHT + 12 : 6;
-		String place = VanillaHud.inPlay() ? ClientTrialState.hud().team().stream().filter(TrialHudPayload.Mate::self).map(TrialHudPayload.Mate::place)
-				.findFirst().orElse("") : "";
-
-		if (!place.isEmpty()) {
-			Component room = Ui.fit(Component.translatable(place), Math.max(width, 110));
-			int roomWidth = Ui.width(room);
-			int cx = graphics.guiWidth() / 2;
-			graphics.fill(cx - roomWidth / 2 - 3, placeY - 1, cx + roomWidth / 2 + 3, placeY + 9, 0x90000000);
-			Ui.centered(graphics, room, cx, placeY, Ui.DIM);
-			HudLayout.setCenterTop(placeY + 12);
-		} else {
-			HudLayout.setCenterTop(width > 0 ? 4 + HEIGHT + 12 : 8);
 		}
 
 		if (width <= 0 || !UiSettings.compass()) {
@@ -78,7 +61,7 @@ public final class CompassHud {
 		// Minecraft's yaw: 0 is south, 90 west; the compass reads 0 at north, clockwise.
 		float heading = Mth.wrapDegrees(camera.getYRot() + 180.0F);
 		int left = (graphics.guiWidth() - width) / 2;
-		int top = 4;
+		int top = HudLayout.COMPASS_TOP;
 		Ui.panel(graphics, left, top, width, HEIGHT);
 		int middle = left + width / 2;
 		graphics.enableScissor(left + 1, top + 1, left + width - 1, top + HEIGHT - 1);

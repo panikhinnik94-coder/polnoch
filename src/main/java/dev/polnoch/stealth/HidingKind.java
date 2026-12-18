@@ -42,6 +42,15 @@ public enum HidingKind {
 		return this == CRATE || this == UNDER_BED;
 	}
 
+	/**
+	 * A lamp shone on the spot sees who is in it (Доктор Шелест, stage 15; since v0.6.1 — Issue #20): the beam gets
+	 * between the boards of a crate and under a bed, while the steel door of a locker keeps it out — a locker is opened
+	 * or passed by. A dark niche is no spot of its own for the beam: the light of the lamp makes it no longer dark.
+	 */
+	public boolean lampSeesIn() {
+		return this == CRATE || this == UNDER_BED;
+	}
+
 	public static HidingKind byOrdinal(int ordinal) {
 		HidingKind[] values = values();
 		return values[Math.floorMod(ordinal, values.length)];

@@ -394,6 +394,12 @@ public final class TrialManager {
 		}
 	}
 
+	void messaged(Round round, ServerPlayer player, Component message) {
+		for (RoundListener listener : LISTENERS) {
+			listener.message(round, player, message);
+		}
+	}
+
 	private void shutdown() {
 		for (Round round : List.copyOf(this.rounds.values())) {
 			round.shutdown();

@@ -65,6 +65,12 @@ public final class EnemyBrain {
 	static final int INTEREST_TICKS = 100;
 	/** Seeing a player get into a hiding spot counts if they were seen in the open this recently before. */
 	static final int ENTER_MEMORY = 30;
+	/**
+	 * v0.6.2 (Issue #22: «маркер погони … горит, даже когда ты в укрытии и тебя не видно»): this long after its last sight
+	 * of a player it still counts as seeing them — a corner, a doorframe or a lamp post breaks the sight for a moment, not
+	 * the chase — ticks.
+	 */
+	public static final int SIGHT_HOLD = 10;
 	/** ...and no farther than this. */
 	static final double ENTER_RANGE = 16.0;
 	/** Someone inside a locker or a crate is made out only when it looks straight at the louvres: ± this, degrees. */
@@ -281,6 +287,32 @@ public final class EnemyBrain {
 	public boolean sees(UUID player) {
 		Awareness a = this.awareness.get(player);
 		return a != null && a.seenNow;
+	}
+
+	/**
+	 * v0.6.2 (Issue #22): whether it knows where the player is right now, not only where they were: it sees them (or saw
+	 * them under {@value #SIGHT_HOLD} ticks ago), holds them, drops on them from the ceiling, or goes to the very hiding
+	 * spot it saw them get into (or heard them give away) and they are still in it. A chase it keeps up after losing sight
+	 * of them — to where they were, then through the hiding spots around — is not knowing: the «eyes» and the closing
+	 * picture of the hunted say so.
+	 */
+	public boolean knowsWhere(UUID player) {
+		Awareness a = this.awareness.get(player);
+
+		if (a != null && (a.seenNow || this.enemies.now() - a.lastSeenTick <= SIGHT_HOLD)) {
+			return true;
+		}
+
+		if (this.enemies.holder(player).filter(holder -> holder == this).isPresent()) {
+			return true;
+		}
+
+		if (!player.equals(this.target)) {
+			return false;
+		}
+
+		return this.state == EnemyState.AMBUSH
+				|| this.certain != null && this.enemies.host().senses().occupant(this.certain.spot()).filter(player::equals).isPresent();
 	}
 
 	/** The hiding spots it plans to check (a hiding spot search). */
@@ -701,7 +733,7 @@ public final class EnemyBrain {
 			// a spot looked into a moment ago given away by one (only a noise from inside sends an enemy back).
 			boolean byRoll = hidden && concealment.spot() != null
 					&& (concealment.spot().equals(opening) || this.enemies.checkedRecently(concealment.spot()));
-			// Stage 15: a lamp sees into the hiding spot it shines on — a locker in its beam hides nobody.
+			// Stage 15: a lamp sees into the hiding spot it shines on — under a bed, into a crate; not into a locker (v0.6.1).
 			boolean beam = hidden && this.lamp != null && this.lamp.reveals(roundSenses, player, concealment);
 			boolean seen = beam || inView && !byRoll && roundSenses.lineOfSight(eye, player, concealment);
 

@@ -24,7 +24,7 @@ PARTS = ("low", "band", "high")
 LAMP_KINDS = ("tube", "plafond", "panel", "alarm")
 POWERS = ("bright", "normal", "soft", "dim", "faint")
 FIXTURES = ("switch", "socket", "bell", "clock")
-WINDOW_KINDS = ("painted", "boarded")
+WINDOW_KINDS = ("painted", "boarded", "broken")
 RUG_COLORS = ("red", "green", "gray")
 CODE_COLORS = ("red", "green", "blue", "yellow")
 

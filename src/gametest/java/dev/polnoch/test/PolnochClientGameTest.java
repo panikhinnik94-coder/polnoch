@@ -16,6 +16,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -84,6 +86,7 @@ import dev.polnoch.client.gear.LoadoutScreen;
 import dev.polnoch.client.hud.ObjectiveGlowHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.hud.TrialHud;
 import dev.polnoch.client.hud.VanillaHud;
 import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
@@ -223,6 +226,12 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
 			playSampleRooms(context, world.getServer(), world.getConnection(), variant);
+
+			// Stage 24, part 3: the gallery of every type of place — once, in the run of the mod alone.
+			if (variant.equals("prod")) {
+				playGallery(context, world.getServer(), world.getConnection(), variant);
+			}
+
 			playAtmosphere(context, world.getServer(), world.getConnection(), variant);
 			playSound(context, world.getServer(), world.getConnection(), variant);
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
@@ -1334,7 +1343,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		// The first hint comes by itself a few seconds into the play: the objective and the key of the marks.
 		String objective = context.computeOnClient(client -> Component.translatable("hud.polnoch.hint_card.objective",
-				ClientPings.key().getTranslatedKeyMessage()).getString());
+				ClientPings.key().getTranslatedKeyMessage(), client.options.keyPlayerList.getTranslatedKeyMessage()).getString());
 		context.runOnClient(client -> {
 			UiSettings.forgetHints();
 			UiSettings.setHints(true);
@@ -1354,10 +1363,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			// The same card and line in every frame: a hint, and the inventory key's answer above the kit.
 			context.runOnClient(client -> {
 				Notices.dismiss();
-				Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+				Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage(),
+						client.options.keyPlayerList.getTranslatedKeyMessage()));
 			});
 			context.getInput().pressKey(options -> options.keyInventory);
 		});
+		// v0.6.2 (Issue #22): the overview of the round — the key of the player list held — in the three sizes too.
+		context.getInput().holdKey(options -> options.keyPlayerList);
+		shoot(context, variant, "overview", () -> {
+		});
+		context.getInput().releaseKey(options -> options.keyPlayerList);
 
 		// The results open by themselves, the round in two dimensions comes with them.
 		server.runCommand("polnoch trial finish");
@@ -1492,11 +1507,23 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(0.0, 0.0);
 		context.runOnClient(client -> {
 			Notices.dismiss();
-			Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+			Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage(),
+					client.options.keyPlayerList.getTranslatedKeyMessage()));
 		});
 		context.getInput().pressKey(options -> options.keyInventory);
 		context.waitTicks(6);
 		context.takeScreenshot("polnoch-" + variant + "-ui-ru-hud");
+		// v0.6.2 (Issue #22): what is not on the screen in play is in the overview — the key of the player list held.
+		context.getInput().holdKey(options -> options.keyPlayerList);
+		context.waitTicks(4);
+		boolean overview = context.computeOnClient(TrialHud::overviewOpen);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-overview");
+		context.getInput().releaseKey(options -> options.keyPlayerList);
+		context.waitTicks(2);
+
+		if (!overview) {
+			throw new AssertionError("the overview of the round is up while the key of the player list is held");
+		}
 
 		server.runCommand("polnoch trial finish");
 		context.waitFor(client -> client.gui.screen() instanceof ResultsScreen screen && screen.view() != null, TIMEOUT_TICKS);
@@ -1706,13 +1733,16 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.waitFor(s -> StealthClientChecks.round(s).props().knocked() == 1, TIMEOUT_TICKS);
 		look(context, server, dimension, me, variant, "hospital-iv-stand", 60, WhiteHospital.GROUND_Y, 11, 0.0F, 30.0F);
 
-		look(context, server, dimension, me, variant, "hospital-lift", 122, WhiteHospital.TOP_Y, 19, -90.0F, 35.0F);
+		// v0.6.1: the machine room of the lift — the winch with its hand wheel on, turning, the brake let off, the dial over
+		// the drum, the instruction on the wall.
+		server.runOnServer(HospitalClientChecks::machineTurning);
+		look(context, server, dimension, me, variant, "hospital-lift", 129, WhiteHospital.TOP_Y, 19, 75.0F, 24.0F);
 
 		server.runCommand("polnoch trial finish");
 		returnHome(context, server);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
-		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, a gurney, a stand knocked over, the lift", variant);
+		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, a gurney, a stand knocked over, the lift's machine room", variant);
 	}
 
 	/** A room the look of the Institute is judged by (stage 23): where the camera stands on the map and where it looks. */
@@ -1822,6 +1852,83 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		waitForWorld(context, connection, variant);
 		Polnoch.LOGGER.info("Sample rooms ({}): {} rooms of the hospital in the dark, through the night vision device, in a lamp's beam and lit",
 				variant, SAMPLE_ROOMS.size());
+	}
+
+	/** Stage 24, part 3: a camera of the gallery — a type of place of the catalogue, the room filmed, where it stands and looks. */
+	private record GallerySpot(String type, String room, int x, int y, int z, float yaw, float pitch) {
+	}
+
+	/** The cameras of the gallery of a map, as tools/gen_maps.py wrote them (maplib.gallery). */
+	private static List<GallerySpot> gallery(String map) {
+		try (InputStream stream = PolnochClientGameTest.class.getResourceAsStream("/polnoch-test/gallery/" + map + ".json")) {
+			if (stream == null) {
+				throw new AssertionError("no gallery of " + map + ": python tools/gen_maps.py writes it");
+			}
+
+			List<GallerySpot> spots = new ArrayList<>();
+
+			for (JsonElement element : JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("spots")) {
+				JsonObject spot = element.getAsJsonObject();
+				JsonArray feet = spot.getAsJsonArray("feet");
+				spots.add(new GallerySpot(spot.get("type").getAsString(), spot.get("room").getAsString(), feet.get(0).getAsInt(), feet.get(1).getAsInt(),
+						feet.get(2).getAsInt(), spot.get("yaw").getAsFloat(), spot.get("pitch").getAsFloat()));
+			}
+
+			return spots;
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/**
+	 * Stage 24, part 3, «галерея CI: кадр каждого типа места на свету, в темноте и в ПНВ»: every type of place of the
+	 * hospital's catalogue (53: the ward, the corridor of the wards, the padded room, the morgue…), its largest room from
+	 * the spot of it that sees the most (maplib.gallery), in the dark before the power, through the night vision device
+	 * and with the power on, without the HUD, in the window of the test. Not compared with references: CI lays the frames
+	 * out in sheets, one a light, and names the pairs of places that look alike (tools/ci/gallery.py) — «кадры галереи не
+	 * похожи друг на друга» of the roadmap.
+	 */
+	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		List<GallerySpot> spots = gallery("white_hospital");
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start white_hospital @a 2403 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		context.getInput().pressKey(options -> options.keyToggleGui);
+
+		for (GallerySpot spot : spots) {
+			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-dark", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+		}
+
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision() && ScreenEffects.applied()
+				&& ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
+
+		for (GallerySpot spot : spots) {
+			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-nv", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+		}
+
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "lab"), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+
+		for (GallerySpot spot : spots) {
+			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-lit", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+		}
+
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Gallery ({}): {} types of places of the hospital in the dark, through the night vision device and lit", variant, spots.size());
 	}
 
 	/** A frame of a sample room in Full HD (the HUD is hidden by the caller). */
@@ -3399,6 +3506,29 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		static boolean lit(MinecraftServer server, String section) {
 			return StealthClientChecks.round(server).power().lit(section);
+		}
+
+		/**
+		 * v0.6.1: the machine room of the lift as it looks while the cabin goes down: the hand wheel on the winch, the
+		 * winch turning, the brake let off (the blocks only: no task is done, the cabin stays).
+		 */
+		static void machineTurning(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			ServerLevel level = round.level();
+			BlockPos drive = round.object("winch").orElseThrow(() -> new AssertionError("no winch")).pos();
+
+			for (BlockPos pos : List.of(drive, drive.west())) {
+				BlockState state = level.getBlockState(pos);
+
+				if (state.getBlock() instanceof dev.polnoch.prop.WinchBlock) {
+					level.setBlock(pos, state.setValue(dev.polnoch.prop.WinchBlock.HANDLE, true).setValue(dev.polnoch.prop.WinchBlock.TURNING, true),
+							net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+				}
+			}
+
+			BlockPos brake = round.object("lift_brake").orElseThrow(() -> new AssertionError("no brake")).pos();
+			level.setBlock(brake, level.getBlockState(brake).setValue(dev.polnoch.prop.LiftBrakeBlock.RELEASED, true),
+					net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
 		}
 
 		/** v0.5.1: a door with a lit room behind it (a light block there), and where to stand in front of it, facing it. */

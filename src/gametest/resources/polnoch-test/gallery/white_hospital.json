@@ -1,0 +1,641 @@
+{
+	"map": "polnoch:white_hospital",
+	"spots": [
+		{
+			"type": "archive",
+			"room": "archive",
+			"feet": [
+				38,
+				11,
+				18
+			],
+			"yaw": 132.0,
+			"pitch": 14.4,
+			"sees": 0.36
+		},
+		{
+			"type": "atrium",
+			"room": "winter_garden",
+			"feet": [
+				50,
+				6,
+				35
+			],
+			"yaw": 175.3,
+			"pitch": 15.2,
+			"sees": 0.82
+		},
+		{
+			"type": "autopsy",
+			"room": "autopsy",
+			"feet": [
+				116,
+				1,
+				2
+			],
+			"yaw": 50.7,
+			"pitch": 9.5,
+			"sees": 0.99
+		},
+		{
+			"type": "basement_corridor",
+			"room": "corridor_morgue",
+			"feet": [
+				119,
+				1,
+				31
+			],
+			"yaw": -180.0,
+			"pitch": 12.5,
+			"sees": 0.81
+		},
+		{
+			"type": "boiler_room",
+			"room": "boiler_room",
+			"feet": [
+				89,
+				1,
+				41
+			],
+			"yaw": 1.4,
+			"pitch": 17.5,
+			"sees": 0.79
+		},
+		{
+			"type": "bridge",
+			"room": "garden_bridge",
+			"feet": [
+				46,
+				11,
+				32
+			],
+			"yaw": -74.1,
+			"pitch": 13.3,
+			"sees": 0.96
+		},
+		{
+			"type": "canteen",
+			"room": "canteen",
+			"feet": [
+				61,
+				6,
+				54
+			],
+			"yaw": 111.9,
+			"pitch": 8.1,
+			"sees": 1.0
+		},
+		{
+			"type": "chief_office",
+			"room": "head_office",
+			"feet": [
+				42,
+				11,
+				38
+			],
+			"yaw": 24.0,
+			"pitch": 11.1,
+			"sees": 0.99
+		},
+		{
+			"type": "clean_boxes",
+			"room": "lab_boxes",
+			"feet": [
+				124,
+				16,
+				30
+			],
+			"yaw": -144.6,
+			"pitch": 14.2,
+			"sees": 0.89
+		},
+		{
+			"type": "cloister",
+			"room": "arcade_south",
+			"feet": [
+				72,
+				6,
+				43
+			],
+			"yaw": 99.6,
+			"pitch": 18.0,
+			"sees": 0.8
+		},
+		{
+			"type": "cold_store",
+			"room": "cold_store",
+			"feet": [
+				106,
+				16,
+				41
+			],
+			"yaw": -81.4,
+			"pitch": 11.5,
+			"sees": 0.78
+		},
+		{
+			"type": "corridor",
+			"room": "corridor_lab",
+			"feet": [
+				119,
+				16,
+				30
+			],
+			"yaw": -180.0,
+			"pitch": 14.9,
+			"sees": 0.81
+		},
+		{
+			"type": "courtyard",
+			"room": "courtyard",
+			"feet": [
+				64,
+				6,
+				23
+			],
+			"yaw": -32.3,
+			"pitch": -10.0,
+			"sees": 0.96
+		},
+		{
+			"type": "darkroom",
+			"room": "darkroom",
+			"feet": [
+				26,
+				11,
+				55
+			],
+			"yaw": -38.3,
+			"pitch": 9.4,
+			"sees": 0.99
+		},
+		{
+			"type": "dispatch",
+			"room": "dispatch",
+			"feet": [
+				82,
+				11,
+				58
+			],
+			"yaw": -36.4,
+			"pitch": 10.8,
+			"sees": 0.99
+		},
+		{
+			"type": "doctors",
+			"room": "surgeons",
+			"feet": [
+				27,
+				11,
+				48
+			],
+			"yaw": -151.2,
+			"pitch": 9.6,
+			"sees": 0.99
+		},
+		{
+			"type": "dressing",
+			"room": "dressing",
+			"feet": [
+				77,
+				11,
+				47
+			],
+			"yaw": -58.5,
+			"pitch": 8.6,
+			"sees": 0.99
+		},
+		{
+			"type": "fire_stairs",
+			"room": "stairs_morgue_lower",
+			"feet": [
+				122,
+				1,
+				44
+			],
+			"yaw": -146.8,
+			"pitch": 11.8,
+			"sees": 0.73
+		},
+		{
+			"type": "food_block",
+			"room": "kitchen",
+			"feet": [
+				63,
+				6,
+				46
+			],
+			"yaw": -49.9,
+			"pitch": 8.5,
+			"sees": 0.99
+		},
+		{
+			"type": "gate",
+			"room": "freight_gate",
+			"feet": [
+				66,
+				1,
+				46
+			],
+			"yaw": -36.9,
+			"pitch": 17.3,
+			"sees": 0.95
+		},
+		{
+			"type": "glazed_gallery",
+			"room": "gallery_north",
+			"feet": [
+				72,
+				11,
+				19
+			],
+			"yaw": 75.3,
+			"pitch": 18.0,
+			"sees": 0.82
+		},
+		{
+			"type": "icu",
+			"room": "icu",
+			"feet": [
+				51,
+				11,
+				49
+			],
+			"yaw": -50.0,
+			"pitch": 14.7,
+			"sees": 0.91
+		},
+		{
+			"type": "instrument_room",
+			"room": "laboratory",
+			"feet": [
+				63,
+				11,
+				58
+			],
+			"yaw": 14.3,
+			"pitch": 12.5,
+			"sees": 0.98
+		},
+		{
+			"type": "isolation",
+			"room": "isolation",
+			"feet": [
+				90,
+				6,
+				12
+			],
+			"yaw": 62.6,
+			"pitch": 14.6,
+			"sees": 0.91
+		},
+		{
+			"type": "laboratory",
+			"room": "lab",
+			"feet": [
+				106,
+				16,
+				26
+			],
+			"yaw": -144.9,
+			"pitch": 8.0,
+			"sees": 1.0
+		},
+		{
+			"type": "laundry",
+			"room": "laundry",
+			"feet": [
+				89,
+				6,
+				62
+			],
+			"yaw": 87.0,
+			"pitch": 9.5,
+			"sees": 0.52
+		},
+		{
+			"type": "lift",
+			"room": "lift_bottom",
+			"feet": [
+				122,
+				1,
+				18
+			],
+			"yaw": -45.0,
+			"pitch": 18.0,
+			"sees": 0.89
+		},
+		{
+			"type": "lift_pit",
+			"room": "lift_pit",
+			"feet": [
+				126,
+				1,
+				21
+			],
+			"yaw": -132.6,
+			"pitch": 15.9,
+			"sees": 0.96
+		},
+		{
+			"type": "machine_room",
+			"room": "lift_machine",
+			"feet": [
+				126,
+				16,
+				15
+			],
+			"yaw": -33.3,
+			"pitch": 13.2,
+			"sees": 0.97
+		},
+		{
+			"type": "mezzanine",
+			"room": "mezzanine",
+			"feet": [
+				24,
+				11,
+				48
+			],
+			"yaw": 175.2,
+			"pitch": 6.1,
+			"sees": 0.99
+		},
+		{
+			"type": "morgue",
+			"room": "morgue",
+			"feet": [
+				116,
+				1,
+				13
+			],
+			"yaw": 30.5,
+			"pitch": 7.8,
+			"sees": 1.0
+		},
+		{
+			"type": "morgue_receiving",
+			"room": "morgue_receiving",
+			"feet": [
+				130,
+				1,
+				24
+			],
+			"yaw": 53.2,
+			"pitch": 10.8,
+			"sees": 0.99
+		},
+		{
+			"type": "nurses",
+			"room": "nurses",
+			"feet": [
+				87,
+				6,
+				39
+			],
+			"yaw": -168.3,
+			"pitch": 11.6,
+			"sees": 0.97
+		},
+		{
+			"type": "office",
+			"room": "morgue_office",
+			"feet": [
+				106,
+				1,
+				39
+			],
+			"yaw": -123.9,
+			"pitch": 9.7,
+			"sees": 0.99
+		},
+		{
+			"type": "operating",
+			"room": "operating_1",
+			"feet": [
+				64,
+				11,
+				3
+			],
+			"yaw": 39.9,
+			"pitch": 9.1,
+			"sees": 1.0
+		},
+		{
+			"type": "padded_room",
+			"room": "padded",
+			"feet": [
+				90,
+				6,
+				9
+			],
+			"yaw": 129.8,
+			"pitch": 12.6,
+			"sees": 0.97
+		},
+		{
+			"type": "pharmacy_store",
+			"room": "pharmacy",
+			"feet": [
+				69,
+				11,
+				53
+			],
+			"yaw": 167.8,
+			"pitch": 18.0,
+			"sees": 0.43
+		},
+		{
+			"type": "pipe_basement",
+			"room": "freight_tunnel",
+			"feet": [
+				98,
+				1,
+				43
+			],
+			"yaw": -83.5,
+			"pitch": 7.8,
+			"sees": 0.98
+		},
+		{
+			"type": "preop",
+			"room": "preop",
+			"feet": [
+				53,
+				11,
+				1
+			],
+			"yaw": 24.4,
+			"pitch": 8.2,
+			"sees": 0.99
+		},
+		{
+			"type": "procedure",
+			"room": "procedure",
+			"feet": [
+				89,
+				6,
+				28
+			],
+			"yaw": 153.9,
+			"pitch": 16.3,
+			"sees": 0.95
+		},
+		{
+			"type": "quiet_room",
+			"room": "lounge",
+			"feet": [
+				46,
+				6,
+				65
+			],
+			"yaw": -121.2,
+			"pitch": 9.9,
+			"sees": 0.99
+		},
+		{
+			"type": "reception",
+			"room": "reception",
+			"feet": [
+				13,
+				6,
+				33
+			],
+			"yaw": -109.6,
+			"pitch": -10.0,
+			"sees": 0.98
+		},
+		{
+			"type": "service_passage",
+			"room": "service_passage",
+			"feet": [
+				90,
+				6,
+				2
+			],
+			"yaw": 90.0,
+			"pitch": 5.6,
+			"sees": 0.98
+		},
+		{
+			"type": "service_stairs",
+			"room": "stairs_lab_lower",
+			"feet": [
+				122,
+				11,
+				12
+			],
+			"yaw": -146.8,
+			"pitch": 11.8,
+			"sees": 0.73
+		},
+		{
+			"type": "showers",
+			"room": "showers_b",
+			"feet": [
+				85,
+				6,
+				50
+			],
+			"yaw": 52.2,
+			"pitch": 18.0,
+			"sees": 0.99
+		},
+		{
+			"type": "staff_room",
+			"room": "staff_room",
+			"feet": [
+				46,
+				11,
+				65
+			],
+			"yaw": -121.5,
+			"pitch": 9.6,
+			"sees": 0.99
+		},
+		{
+			"type": "sterilization",
+			"room": "sterilization",
+			"feet": [
+				68,
+				11,
+				8
+			],
+			"yaw": -1.0,
+			"pitch": 18.0,
+			"sees": 0.96
+		},
+		{
+			"type": "store",
+			"room": "morgue_store",
+			"feet": [
+				124,
+				1,
+				13
+			],
+			"yaw": -153.4,
+			"pitch": 12.9,
+			"sees": 0.74
+		},
+		{
+			"type": "switch_room",
+			"room": "lab_electrical",
+			"feet": [
+				128,
+				16,
+				35
+			],
+			"yaw": 90.0,
+			"pitch": 18.0,
+			"sees": 0.92
+		},
+		{
+			"type": "ward",
+			"room": "recovery",
+			"feet": [
+				90,
+				11,
+				7
+			],
+			"yaw": 62.8,
+			"pitch": 13.6,
+			"sees": 0.91
+		},
+		{
+			"type": "ward_corridor",
+			"room": "ward_gallery",
+			"feet": [
+				64,
+				6,
+				19
+			],
+			"yaw": -79.4,
+			"pitch": 18.0,
+			"sees": 0.73
+		},
+		{
+			"type": "washroom",
+			"room": "lab_wash",
+			"feet": [
+				112,
+				16,
+				30
+			],
+			"yaw": 25.4,
+			"pitch": 18.0,
+			"sees": 0.98
+		},
+		{
+			"type": "xray",
+			"room": "xray",
+			"feet": [
+				33,
+				6,
+				62
+			],
+			"yaw": 123.1,
+			"pitch": 15.1,
+			"sees": 0.8
+		}
+	]
+}

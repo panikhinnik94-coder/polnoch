@@ -1603,6 +1603,20 @@
 			"peak": -13.51,
 			"kind": "tick"
 		},
+		"lift/pass_1": {
+			"seconds": 1.452,
+			"channels": 1,
+			"lufs": -15.13,
+			"peak": -3.66,
+			"kind": "loud"
+		},
+		"lift/pass_2": {
+			"seconds": 1.4,
+			"channels": 1,
+			"lufs": -15.11,
+			"peak": -3.68,
+			"kind": "loud"
+		},
 		"lift/start_1": {
 			"seconds": 3.107,
 			"channels": 1,
@@ -3359,6 +3373,20 @@
 			"lufs": -26.98,
 			"peak": -11.78,
 			"kind": "soft"
+		},
+		"winch/brake_1": {
+			"seconds": 1.053,
+			"channels": 1,
+			"lufs": -15.08,
+			"peak": -2.76,
+			"kind": "loud"
+		},
+		"winch/mount_1": {
+			"seconds": 0.954,
+			"channels": 1,
+			"lufs": -21.1,
+			"peak": -4.54,
+			"kind": "mid"
 		}
 	}
 }

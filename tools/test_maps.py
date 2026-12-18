@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mappack  # noqa: E402
 from dress import dress  # noqa: E402
-from maplib import AIR, package, room_graph, validate  # noqa: E402
+from maplib import AIR, bare, gallery, norms, package, room_graph, validate  # noqa: E402
 from map_polygon_0 import build_polygon_0  # noqa: E402
 from map_white_annex import SPEC, build_white_annex  # noqa: E402
 from map_white_block import build_white_block  # noqa: E402
@@ -169,6 +169,41 @@ class RoomGraph(unittest.TestCase):
 
     def test_polygon_has_no_rooms(self) -> None:
         self.assertIsNone(room_graph(build_polygon_0()))
+
+
+class Stage24Part3(unittest.TestCase):
+    """Stage 24, part 3: the cameras of the CI gallery and the norms of the patrols."""
+
+    def test_one_camera_a_type_on_a_clear_floor(self) -> None:
+        plan = DRESSED["white_annex"]()
+        graph = room_graph(plan)
+        rooms = sorted({bare(area.room) for area in graph.areas})[:6]
+        plan.places = {room: f"type_{i % 3}" for i, room in enumerate(rooms)}
+        spots = gallery(plan, graph)
+        self.assertEqual(sorted(spot["type"] for spot in spots), ["type_0", "type_1", "type_2"])
+        for spot in spots:
+            x, y, z = spot["feet"]
+            self.assertEqual(plan.places[spot["room"]], spot["type"])
+            self.assertAlmostEqual(graph.standable[(x, y, z)], y, msg=spot)
+            self.assertEqual(bare(graph.areas[graph.area_of[(x, y, z)]].room), spot["room"], spot)
+            self.assertGreater(spot["sees"], 0.0, spot)
+            self.assertTrue(-90.0 <= spot["pitch"] <= 90.0 and -180.0 <= spot["yaw"] <= 180.0, spot)
+        # The same plan, the same cameras: the file the client test reads only changes with the map.
+        self.assertEqual(gallery(plan, graph), spots)
+
+    def test_patrols_cover_and_do_not_crowd(self) -> None:
+        plan = build_white_annex()
+        graph = room_graph(plan)
+        plan.departments = {bare(area.room): "a" for area in graph.areas}
+        plan.norms = {"patrol_reach": 10, "patrol_cover": 0.0, "patrol_crowd": 99}
+        report, problems = norms(plan, graph)
+        self.assertEqual([problem for problem in problems if "patrol" in problem], [])
+        self.assertIn("a", report["patrol_cover"])
+        self.assertGreater(report["patrol_crowd"]["routes"], 0)
+        plan.norms = {"patrol_reach": 1, "patrol_cover": 1.0, "patrol_crowd": 0}
+        report, problems = norms(plan, graph)
+        self.assertTrue(any("patrols reach" in problem for problem in problems), problems)
+        self.assertTrue(any("patrol routes crowd" in problem for problem in problems), problems)
 
 
 class Generator(unittest.TestCase):

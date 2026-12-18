@@ -769,7 +769,7 @@ def iv_stand_crash(rng, variant):
 
 
 add("task.collect", task_collect, "soft", 2, 1.0, 8.0, "Предмет задания взят", "A task item is taken")
-add("task.deliver", task_deliver, "mid", 2, 0.9, 12.0, "Предохранитель вставлен", "A fuse goes in")
+add("task.deliver", task_deliver, "mid", 2, 0.9, 12.0, "Деталь встала на место", "Something clicks into place")
 add("keypad.press", keypad_press, "tick", 4, 1.0, 8.0, "Кнопка", "A button is pressed")
 add("keypad.ok", keypad_ok, "mid", 1, 0.8, 12.0, "Код принят", "The code is accepted")
 add("keypad.fail", keypad_fail, "mid", 1, 0.8, 12.0, "Неверный код", "The code is wrong")
@@ -958,6 +958,28 @@ def lift_stop(rng, variant):
     return hall(sl.mix(motor, (landing, 1.0)), rng, 2.4, 0.3)
 
 
+def lift_pass(rng, variant):
+    """v0.6.1: the cabin goes past a floor: its shoes knock over the sill of the landing, the lock of the landing's doors
+    rattles in its catch, the cable creaks over the drum."""
+    knock = sl.mix(S(f"metal/heavy_{variant + 2}", -7.0, -4.0), weight(-6.0, -6.0), (S(f"metal/lock_{variant + 1}", -5.0, -6.0), 0.06))
+    return hall(sl.mix(knock, (S("metal/chain_2", -8.0, -10.0, length=0.8), 0.12), (creak(variant + 4, -8.0, 0.8, -10.0), 0.2)), rng, 1.6, 0.26)
+
+
+def winch_mount(rng, variant):
+    """v0.6.1: the hand wheel slid onto the square end of the winch's shaft: steel on steel, then home with a clunk and
+    the pin dropped in."""
+    slide = S("metal/sheet_2", -6.0, -8.0, length=0.35, tail=0.1)
+    home = sl.mix(S("metal/medium_1", -7.0, -3.0), weight(-4.0, -8.0), (S("metal/keys_2", -4.0, -12.0, length=0.3), 0.12))
+    return room(sl.mix(slide, (home, 0.22)), rng, 0.4, 0.14)
+
+
+def winch_brake(rng, variant):
+    """v0.6.1: the brake lever of the winch thrown: the long lever, the spring giving, the shoes coming off the drum."""
+    lever = sl.mix(S("hand/switch_a", -10.0), S("metal/heavy_4", -6.0, -4.0), (S("metal/spring_1", -7.0, -6.0), 0.05))
+    shoes = sl.mix(S("metal/brake_3", -4.0, -6.0, length=0.9, tail=0.4), weight(-3.0, -8.0))
+    return hall(sl.mix(lever, (shoes, 0.18)), rng, 1.4, 0.22)
+
+
 def lamp_flicker(rng, variant):
     """A faulty tube: the starter ticks and the gas buzzes."""
     buzz = sl.bandpass(S("em/tower_1", 0.0, -8.0, start=1.0 + variant, length=0.14 + 0.05 * (variant % 2), tail=0.03), 400.0, 7000.0)
@@ -971,6 +993,9 @@ add("power.on", power_on, "stinger", 1, 1.0, 0.0, "Дали свет", "The powe
 add("power.off", power_off, "stinger", 1, 1.0, 0.0, "Свет погас", "The power is out")
 add("lift.start", lift_start, "loud", 1, 1.0, 32.0, "Лифт тронулся", "The lift starts")
 add("lift.stop", lift_stop, "loud", 1, 1.0, 32.0, "Лифт встал", "The lift stops")
+add("lift.pass", lift_pass, "loud", 2, 0.9, 24.0, "Кабина прошла этаж", "The cabin passes a floor")
+add("winch.brake", winch_brake, "loud", 1, 0.9, 20.0, "Лебёдку сняли с тормоза", "The winch's brake is let off")
+add("winch.mount", winch_mount, "mid", 1, 0.9, 12.0, "Штурвал надет на вал", "The hand wheel goes onto the shaft")
 add("lamp.flicker", lamp_flicker, "tick", 4, 1.0, 10.0, "Лампа трещит", "A lamp flickers")
 
 

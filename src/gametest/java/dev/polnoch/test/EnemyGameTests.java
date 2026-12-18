@@ -319,6 +319,12 @@ public class EnemyGameTests {
 				.start();
 	}
 
+	/** The state of one enemy's arc of «глаза» on the player's HUD (−1: it is not there). */
+	private static int watcherState(Round round, ServerPlayer player, EnemyBrain enemy) {
+		return round.watchers(SliceGameTests.participant(round, player)).watchers().stream().filter(watcher -> watcher.entity() == enemy.mob().getId())
+				.mapToInt(WatchersPayload.Watcher::state).findFirst().orElse(-1);
+	}
+
 	/**
 	 * «Проверяет шкаф, в который при нём залезли»: the player gets into a locker in front of an orderly; it marks the
 	 * locker as the one it saw, goes straight to it, opens it, finds the player (+50 %) and pulls them out into its grip.
@@ -358,6 +364,10 @@ public class EnemyGameTests {
 				})
 				.then("seen getting in", () -> enemy.get().state() == EnemyState.HIDING_SEARCH, () -> {
 					helper.assertTrue(concealment(round, player).seenEntering(), "the orderly saw the player get in");
+					// v0.6.2 (Issue #22): it does not see them in there, but it knows the very locker: the «eyes» stay red.
+					helper.assertTrue(enemy.get().knowsWhere(player.getUUID()), "it knows where the player is");
+					helper.assertValueEqual(round.watchers(SliceGameTests.participant(round, player)).watchers(),
+							List.of(new WatchersPayload.Watcher(enemy.get().mob().getId(), 100, WatchersPayload.HUNTS)), "red: it comes for this locker");
 					helper.assertTrue(enemy.get().certainSpot().map(spot -> spot.spot().equals(locker(round))).orElse(false),
 							"it goes to that locker for sure: " + enemy.get().certainSpot());
 					helper.assertTrue(enemy.get().plan().getFirst().spot().equals(locker(round)), "that locker first");
@@ -422,12 +432,26 @@ public class EnemyGameTests {
 				.then("out of sight", () -> round.playTicks() >= gone.get() + 2, () -> {
 					helper.assertTrue(!enemy.get().sees(player.getUUID()), "the player is out of sight");
 					helper.assertTrue(enemy.get().target().isPresent(), "still hunting");
+					// v0.6.2 (Issue #22): a moment out of sight is not a lost chase — a corner breaks the sight, not the chase.
+					helper.assertTrue(enemy.get().knowsWhere(player.getUUID()), "a moment after the last sight it still knows");
+					helper.assertValueEqual(watcherState(round, player, enemy.get()), WatchersPayload.HUNTS, "still red for a moment");
+				})
+				.then("a second out of sight", () -> round.playTicks() >= gone.get() + 20 + 1, () -> {
+					// The chase goes on to where the player vanished, but the orderly no longer knows where they are: the
+					// «eyes» are hollow, the picture closes in as for a search, not a chase.
+					helper.assertValueEqual(enemy.get().state(), EnemyState.CHASE, "still running to where the player vanished");
+					helper.assertTrue(!enemy.get().knowsWhere(player.getUUID()), "it no longer knows where the player is");
+					helper.assertValueEqual(watcherState(round, player, enemy.get()), WatchersPayload.SEARCHES, "the arc is hollow, not red");
+					helper.assertValueEqual(round.hunted(player), StealthState.HUNT_SEARCH, "the picture: a search, not a chase");
 				})
 				.then("still hunting at 9.5 s", () -> round.playTicks() >= gone.get() + 190, () -> {
 					helper.assertTrue(enemy.get().target().isPresent(), "the target is not lost before 10 s: " + enemy.get().state());
 					helper.assertTrue(lostAt.get() >= 0, "the chase became a hunt for the last known place");
 					int after = lostAt.get() - gone.get();
 					helper.assertTrue(after >= 45 && after <= 60, "after 2.5 s out of sight, took " + after + " ticks");
+					helper.assertValueEqual(watcherState(round, player, enemy.get()), WatchersPayload.SEARCHES, "it searches: hollow");
+					WatchersPayload.Watcher watcher = round.watchers(SliceGameTests.participant(round, player)).watchers().getFirst();
+					helper.assertTrue(watcher.awareness() < 100, "what it still remembers of the player, not «spotted»: " + watcher);
 				})
 				.then("target lost", () -> enemy.get().target().isEmpty(), () -> {
 					int took = round.playTicks() - gone.get();

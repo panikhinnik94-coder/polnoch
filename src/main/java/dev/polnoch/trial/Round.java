@@ -70,6 +70,7 @@ import dev.polnoch.net.StealthDebugPayload;
 import dev.polnoch.net.ReplayPayload;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.net.WatchersPayload;
+import dev.polnoch.objective.HandLift;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundContext;
 import dev.polnoch.objective.RoundObject;
@@ -1669,7 +1670,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	/**
 	 * Stage 9: whether one of the round's enemies hunts the player — runs at them (a chase, a drop from the ceiling)
-	 * or, having lost them, looks for them where they were.
+	 * or, having lost them, looks for them where they were. Since v0.6.2 (Issue #22) a chase is a chase only while the
+	 * enemy knows where the player is ({@code EnemyBrain#knowsWhere}): the seconds it keeps running to where they
+	 * vanished are a search already.
 	 */
 	@Override
 	public int hunted(ServerPlayer player) {
@@ -1682,7 +1685,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				continue;
 			}
 
-			if (state == EnemyState.CHASE || state == EnemyState.AMBUSH) {
+			if ((state == EnemyState.CHASE || state == EnemyState.AMBUSH) && brain.knowsWhere(player.getUUID())) {
 				return StealthState.HUNT_CHASE;
 			}
 
@@ -1980,9 +1983,19 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		player.sendOverlayMessage(message);
 	}
 
+	/**
+	 * v0.6.2 (Issue #22: «не бегать глазами по углам экрана в тонне текста»): what a player reads — a poster, a note, a plan
+	 * of evacuation — over their kit, for as long as it takes to read, not into the chat of the corner.
+	 */
+	public void read(ServerPlayer player, Component text) {
+		player.sendOverlayMessage(text);
+		this.manager.messaged(this, player, text);
+	}
+
+	/** v0.6.2: what a task tells one player (the order of a code read, the load lifted or dropped) is read over the kit too. */
 	@Override
 	public void message(ServerPlayer player, Component message) {
-		player.sendSystemMessage(message);
+		read(player, message);
 	}
 
 	@Override
@@ -1993,6 +2006,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public boolean isStageDone(String stage) {
 		return this.objectives.isStageDone(stage);
+	}
+
+	@Override
+	public Optional<HandLift> handLift(String zone) {
+		return this.lifts.hand(zone);
 	}
 
 	// --- Effects used by scripts -------------------------------------------------------------------------

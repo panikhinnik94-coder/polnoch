@@ -121,6 +121,8 @@ public final class PolnochClient implements ClientModInitializer {
 		MapEditorHud.register();
 		ResultsHud.register();
 		BroadcastHud.register();
+		// v0.6.2: the overview of the round (held Tab) over everything else.
+		TrialHud.registerOverview();
 
 		Polnoch.LOGGER.info("Polnoch client initialized");
 	}

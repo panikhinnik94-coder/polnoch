@@ -73,6 +73,8 @@ final class EnemyNavigator {
 	private List<EnemyPaths.Waypoint> path = List.of();
 	private int index;
 	private boolean needPath;
+	/** v0.6.2: the way being found, over as many ticks as it takes (null: none). */
+	private EnemyPaths.Search search;
 	private Status status = Status.IDLE;
 	private Vec3 checkPos;
 	private int checkTicks;
@@ -156,6 +158,7 @@ final class EnemyNavigator {
 		this.path = List.of();
 		this.index = 0;
 		this.needPath = false;
+		this.search = null;
 		this.status = Status.IDLE;
 		this.door = null;
 		this.gurney = null;
@@ -190,6 +193,7 @@ final class EnemyNavigator {
 			this.status = Status.ARRIVED;
 			this.path = List.of();
 			this.needPath = false;
+			this.search = null;
 			return this.status;
 		}
 
@@ -208,21 +212,34 @@ final class EnemyNavigator {
 			this.needPath = true;
 		}
 
-		if (this.needPath && this.brain.enemies().allowPath()) {
+		// v0.6.2 (stage 24, part 3): a way is found over as many ticks as it takes, as far as each tick allows
+		// (Enemies#searchAllowance); the enemy keeps to the way it has meanwhile. A search under way is let finish even when
+		// the goal moves on (a chase across the map would never get a way otherwise); the next one is for the new goal.
+		if (this.needPath && this.search == null && this.brain.enemies().allowPath()) {
 			this.needPath = false;
 			EnemyPaths paths = this.brain.paths(this.hunting);
-			Optional<List<EnemyPaths.Waypoint>> found = paths.find(standing(mob, paths), BlockPos.containing(this.goal), this.tolerance, this.partial);
-			this.brain.enemies().pathSearched(paths.expanded());
+			this.search = paths.begin(standing(mob, paths), BlockPos.containing(this.goal), this.tolerance, this.partial);
+		}
 
-			if (found.isEmpty()) {
-				this.path = List.of();
-				this.status = Status.FAILED;
-				return this.status;
+		if (this.search != null) {
+			this.brain.enemies().pathSearched(this.search.step(this.brain.enemies().searchAllowance()));
+
+			if (this.search.done()) {
+				Optional<List<EnemyPaths.Waypoint>> found = this.search.result();
+				this.search = null;
+
+				if (found.isPresent()) {
+					this.path = found.get();
+					this.index = 0;
+					this.status = Status.MOVING;
+				} else if (!this.needPath) {
+					this.path = List.of();
+					this.status = Status.FAILED;
+					return this.status;
+				}
+
+				// No way to a goal it no longer has (a new one came while it searched): the next search is for that.
 			}
-
-			this.path = found.get();
-			this.index = 0;
-			this.status = Status.MOVING;
 		}
 
 		if (this.path.isEmpty()) {

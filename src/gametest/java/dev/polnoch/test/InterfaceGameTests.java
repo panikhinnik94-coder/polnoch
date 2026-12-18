@@ -94,7 +94,8 @@ public class InterfaceGameTests {
 	@GameTest(maxTicks = 20)
 	public void watchersCodecKeepsEverything(GameTestHelper helper) {
 		WatchersPayload watchers = new WatchersPayload(List.of(new WatchersPayload.Watcher(1042, 100, WatchersPayload.HUNTS),
-				new WatchersPayload.Watcher(77, 35, WatchersPayload.SEES), new WatchersPayload.Watcher(3, 5, WatchersPayload.AWARE)));
+				new WatchersPayload.Watcher(77, 35, WatchersPayload.SEES), new WatchersPayload.Watcher(3, 5, WatchersPayload.AWARE),
+				new WatchersPayload.Watcher(9, 60, WatchersPayload.SEARCHES)));
 		helper.assertValueEqual(roundTrip(helper, WatchersPayload.STREAM_CODEC, watchers), watchers, "the watchers");
 		helper.assertValueEqual(roundTrip(helper, WatchersPayload.STREAM_CODEC, WatchersPayload.NONE).watchers(), List.of(), "nobody watches");
 		helper.succeed();

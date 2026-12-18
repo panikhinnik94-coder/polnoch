@@ -26,6 +26,9 @@ difference, until the stage is accepted, the references are updated and the list
 (prod/turntable-* prints every frame of the turntable of the prod run); a line "*" prints every frame (to look through
 all of them before updating the references).
 
+The frames of the gallery of the places (stage 24, part 3: polnoch-prod-gallery-...) are left out: they are laid out in
+sheets by tools/ci/gallery.py, not compared.
+
 The script never fails the job: it reports. Updating references: extract the printed frames of a green run from its
 log (tools/ci/print_images.py --extract LOG DIR: the pictures are named ...compared__polnoch-<variant>-<name>.jpg), look
 at them, then run --update DIR: each picture gives the reference of its frame (the screenshot is its left part), the
@@ -67,6 +70,11 @@ def frame_key(path: Path) -> str | None:
     return f"{match.group('variant')}/{match.group('name')}" if match else None
 
 
+# Stage 24, part 3: the frames of the gallery of the places (polnoch-prod-gallery-<type>-<light>) are not compared with
+# references; tools/ci/gallery.py lays them out in sheets.
+GALLERY = re.compile(r"^[a-z]+/gallery-")
+
+
 def screenshots(directories: list[Path]) -> dict[str, Path]:
     found: dict[str, Path] = {}
     for directory in directories:
@@ -75,7 +83,7 @@ def screenshots(directories: list[Path]) -> dict[str, Path]:
         for path in sorted(directory.rglob("*")):
             if path.suffix.lower() in SUFFIXES:
                 key = frame_key(path)
-                if key:
+                if key and not GALLERY.match(key):
                     found[key] = path
     return found
 

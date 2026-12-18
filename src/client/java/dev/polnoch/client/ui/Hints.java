@@ -49,7 +49,8 @@ public final class Hints {
 	}
 
 	private static final List<Hint> HINTS = List.of(
-			new Hint("objective", minecraft -> true, minecraft -> new Object[] {ClientPings.key().getTranslatedKeyMessage()}),
+			new Hint("objective", minecraft -> true,
+					minecraft -> new Object[] {ClientPings.key().getTranslatedKeyMessage(), minecraft.options.keyPlayerList.getTranslatedKeyMessage()}),
 			new Hint("seen", minecraft -> ClientWatchers.list().stream().anyMatch(w -> w.awareness() >= 50 || w.state() != WatchersPayload.AWARE),
 					minecraft -> new Object[0]),
 			new Hint("chase", minecraft -> ClientStealth.state(minecraft.player).hunted() == StealthState.HUNT_CHASE, minecraft -> new Object[0]),

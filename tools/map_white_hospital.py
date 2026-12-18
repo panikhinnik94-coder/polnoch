@@ -100,6 +100,9 @@ NORMS = {
     "patrols_in_narrow_ways": 0,    # patrol points in passages one block wide
     "objective_cover": 14,          # steps from a slot to a hiding place, at most
     "quiet_rooms": 1,               # rooms no patrol goes into, in each department
+    "patrol_reach": 10,             # stage 24, part 3: blocks from a patrol point (±2 in height) ...
+    "patrol_cover": 0.7,            # ... to this share of the floor of each department at least
+    "patrol_crowd": 3,              # routes with points in one square of 6 x 6 blocks of a floor, at most
     "lit_share_power_min": 0.3,     # the share of the floor lit once the power is on
     "lit_share_power_max": 0.7,
     "lit_share_dark_max": 0.1,      # ... and in the dark of the start
@@ -113,6 +116,142 @@ NORMS = {
     "trap_spacing": 8,              # blocks between two places of one kind, at least
 }
 
+
+# v0.6.1 (Issue #20: «поработай над неймингом комнат, чтобы было понятно и можно было адекватно ориентироваться»): what the
+# team's panel calls each room (TrialHud.team, the line under a teammate's name). First the department (DEPARTMENT_TAGS:
+# in Russian its letter, as on the plates at its entrances «Б — СТАЦИОНАР»; in English, which cannot read the plates, its
+# word), then the room: what its door plate says (dress.py: «ПАЛАТА № 2», «ЩИТОВАЯ», «КАСТЕЛЯННАЯ»), and a corridor or a
+# gallery by what it leads to or what stands by it — not by points of the compass nobody knows in the dark. The floor
+# only where one department has the same thing on two floors (its stairs, the corridors of the wing). Short: the panel
+# is as wide as its longest line and cuts what is wider (NAME_WIDTH), so what matters comes first.
+DEPARTMENT_TAGS: dict[str, tuple[str, str]] = {
+    "a": ("А", "Admission"), "b": ("Б", "Wards"), "c": ("В", "Surgery"), "d": ("Г", "Lab"), "e": ("Д", "Morgue"),
+    "exit": ("Выход", "Exit"),
+}
+ROOM_NAMES: dict[str, tuple[str, str]] = {
+    # А — admission: the ground floor west of the gate, and the mezzanine of its hall.
+    "reception": ("Приёмный покой", "Hall"),
+    "vestibule": ("Тамбур входа", "Entrance porch"),
+    "cloakroom": ("Гардероб", "Cloakroom"),
+    "exam_1": ("Смотровая № 1", "Exam room 1"),
+    "exam_2": ("Смотровая № 2", "Exam room 2"),
+    "equipment": ("Кладовая", "Storeroom"),
+    "switchboard": ("Щитовая", "Switchboard room"),
+    "registry": ("Регистратура", "Registry"),
+    "duty_office": ("Кабинет дежурного врача", "Duty doctor's office"),
+    "corridor_a_north": ("Коридор у гардероба", "Cloakroom corridor"),
+    "corridor_a_main": ("Коридор к стационару", "Corridor to the wards"),
+    "corridor_a_south": ("Коридор к рентгену", "X-ray corridor"),
+    "decontamination": ("Санпропускник", "Decontamination"),
+    "showers": ("Душевая", "Showers"),
+    "xray": ("Рентген-кабинет", "X-ray room"),
+    "linen": ("Бельевая", "Linen room"),
+    "mezzanine": ("Антресоль, 2 этаж", "Mezzanine, upper floor"),
+    # Б — the wards: the ground floor round the courtyard.
+    "ward_gallery": ("Галерея у палат", "Ward gallery"),
+    "service_passage": ("Ход за палатами", "Back passage"),
+    "doctors": ("Ординаторская", "Doctors' room"),
+    "ward_1": ("Палата № 1", "Ward 1"),
+    "ward": ("Палата № 2", "Ward 2"),
+    "ward_3": ("Палата № 3", "Ward 3"),
+    "padded": ("Палата с мягкими стенами", "Padded room"),
+    "isolation": ("Изолятор", "Isolation ward"),
+    "supplies": ("Материальная", "Supply room"),
+    "store": ("Кладовая", "Storeroom"),
+    "winter_garden": ("Зимний сад", "Winter garden"),
+    "courtyard": ("Двор", "Courtyard"),
+    "arcade_west": ("Галерея у зимнего сада", "Cloister by the garden"),
+    "arcade_east": ("Галерея у сестринской", "Cloister by the nurses"),
+    "arcade_south": ("Галерея у столовой", "Cloister by the canteen"),
+    "procedure": ("Процедурная", "Treatment room"),
+    "nurses": ("Сестринская", "Nurses' room"),
+    "corridor_b_east": ("Коридор у лестницы Б", "Stairwell B corridor"),
+    "lavatory": ("Санузел", "Lavatory"),
+    "canteen": ("Столовая", "Canteen"),
+    "kitchen": ("Кухня", "Kitchen"),
+    "showers_b": ("Душевые", "Showers"),
+    "lounge": ("Комната отдыха", "Day room"),
+    "pantry": ("Кладовая кухни", "Pantry"),
+    "laundry": ("Прачечная", "Laundry"),
+    "utility": ("Хозблок", "Utility room"),
+    # В — surgery: the upper floor, and its stairwell Б from the wards.
+    "stairs_b_lower": ("Лестница Б, 1 этаж", "Stairwell B, ground floor"),
+    "stairs_b_upper": ("Лестница Б, 2 этаж", "Stairwell B, upper floor"),
+    "archive": ("Архив", "Archive"),
+    "preop": ("Предоперационная", "Scrub room"),
+    "operating_1": ("Операционная 1", "Operating room 1"),
+    "operating_2": ("Операционная 2", "Operating room 2"),
+    "sterilization": ("Стерилизационная", "Sterilisation room"),
+    "recovery": ("Послеоперационная палата", "Recovery ward"),
+    "security": ("Комната охраны", "Security room"),
+    "corridor_c_east": ("Коридор у лестницы Б", "Stairwell B corridor"),
+    "closet": ("Подсобка", "Closet"),
+    "gallery_north": ("Галерея у операционных", "Operating gallery"),
+    "gallery_west": ("Галерея над зимним садом", "Garden gallery"),
+    "gallery_east": ("Галерея у сестринской", "Nurses' gallery"),
+    "gallery_south": ("Галерея у реанимации", "ICU gallery"),
+    "garden_bridge": ("Мост над зимним садом", "Garden bridge"),
+    "nurses_upper": ("Сестринская", "Nurses' room"),
+    "corridor_c_main": ("Коридор у архива", "Archive corridor"),
+    "linen_c": ("Бельевая", "Linen room"),
+    "surgeons": ("Ординаторская", "Surgeons' room"),
+    "head_office": ("Кабинет заведующего", "Head's office"),
+    "lavatory_upper": ("Санузел", "Lavatory"),
+    "icu": ("Реанимация", "Intensive care"),
+    "pharmacy": ("Аптека", "Pharmacy"),
+    "dressing": ("Перевязочная", "Dressing room"),
+    "corridor_c_south": ("Коридор к проявочной", "Darkroom corridor"),
+    "darkroom": ("Проявочная", "Darkroom"),
+    "linen_upper": ("Кастелянная", "Linen store"),
+    "staff_room": ("Комната персонала", "Staff room"),
+    "laboratory": ("Инструментальная", "Instrument room"),
+    "drug_store": ("Склад препаратов", "Drug store"),
+    "dispatch": ("Диспетчерская", "Dispatch room"),
+    # Г — the laboratory: the third floor of the wing, and the way up to it from the upper floor.
+    "wing_passage_upper": ("Переход во флигель", "Passage to the wing"),
+    "wing_corridor_upper": ("Коридор флигеля, 2 этаж", "Wing corridor, upper floor"),
+    "stairs_lab_lower": ("Лестница флигеля, 2 этаж", "Wing stairs, upper floor"),
+    "stairs_lab_upper": ("Лестница флигеля, 3 этаж", "Wing stairs, third floor"),
+    "corridor_lab": ("Коридор лаборатории", "Lab corridor"),
+    "lab_office": ("Кабинет завлаба", "Lab head's office"),
+    "lab": ("Лаборатория", "Laboratory"),
+    "lab_wash": ("Моечная", "Washing room"),
+    "cold_store": ("Холодильник образцов", "Sample cold store"),
+    "lab_boxes": ("Стерильные боксы", "Clean boxes"),
+    "lab_electrical": ("Электрощитовая", "Switch room"),
+    "lab_staff": ("Комната лаборантов", "Lab assistants' room"),
+    "lift_machine": ("Машинное отделение", "Lift machine room"),
+    "lift_top": ("Кабина лифта", "Lift cabin"),
+    # Д — the morgue: the basement, and the wing's ground floor that leads down to it.
+    "wing_passage_lower": ("Переход к моргу", "Wing passage"),
+    "wing_corridor_lower": ("Коридор флигеля, 1 этаж", "Wing corridor"),
+    "stairs_morgue_upper": ("Лестница в морг, 1 этаж", "Stairs, ground floor"),
+    "stairs_morgue_lower": ("Лестница в морг, подвал", "Stairs, basement"),
+    "corridor_morgue": ("Коридор морга", "Morgue corridor"),
+    "autopsy": ("Секционная", "Autopsy room"),
+    "morgue": ("Холодильник", "Cold room"),
+    "morgue_office": ("Кабинет патологоанатома", "Pathologist's office"),
+    "morgue_store": ("Склад", "Storeroom"),
+    "morgue_receiving": ("Приёмная морга", "Receiving room"),
+    "lift_bottom": ("Кабина лифта", "Lift cabin"),
+    "lift_pit": ("Приямок лифта", "Lift pit"),
+    "freight_tunnel": ("Грузовой тоннель", "Freight tunnel"),
+    "boiler_room": ("Котельная", "Boiler room"),
+    # The way out.
+    "tunnel_west": ("Тоннель к воротам", "Tunnel to the gate"),
+    "freight_gate": ("Грузовые ворота", "Freight gate"),
+}
+# The widest a name may be, in pixels of the game's font (estimated: NAME_GLYPHS): the column of the team's panel is at
+# most 210 wide (HudLayout.COLUMN_MAX), 188 of it for text; past that the name is cut with «…».
+NAME_WIDTH = 180
+NAME_GLYPHS = {" ": 4, "i": 2, "!": 2, ".": 2, ",": 2, ":": 2, ";": 2, "'": 2, "|": 2, "·": 2, "l": 3, "I": 4, "t": 4,
+               "f": 5, "k": 5, "(": 5, ")": 5, "№": 8, "—": 8}
+NAME_WIDE = set("ЖШЩЫЮжшщыю")
+
+
+def name_width(text: str) -> int:
+    """How wide a line is in the game's font, roughly (6 a letter; NAME_GLYPHS the narrower and wider ones)."""
+    return sum(NAME_GLYPHS.get(char, 7 if char in NAME_WIDE else 6) for char in text)
 
 class WhiteHospital(WhiteBlock):
     """The plan of the hospital. Coordinates are x (west to east) and z (north to south); a level is its base y."""
@@ -1109,8 +1248,9 @@ class WhiteHospital(WhiteBlock):
     def lift(self) -> None:
         """
         The lift: a shaft of walls through the wing (x 121..125, z 17..21), a cabin of three by three at the top and at
-        the bottom (zones lift_top and lift_bottom, the same cells fifteen blocks apart). The winch is in the top cabin;
-        the script moves whoever is in it down when the winch is turned.
+        the bottom (zones lift_top and lift_bottom, the same cells fifteen blocks apart). v0.6.1 (Issue #20): its winch
+        is in the machine room beside the shaft (machine_room); the cabin goes down as far as the winch is turned, and a
+        dial over each of its doors, inside and out, follows it (objects lift_dial_*).
         """
         m = self.m
         for base, name, door in ((G3, "lift_top", "lift_top_door"), (B0, "lift_bottom", "lift_bottom_door")):
@@ -1120,8 +1260,91 @@ class WhiteHospital(WhiteBlock):
             m.zone(name, 122, base + 1, 18, 124, base + H, 20)
             self.door(base, 121, 19, "east", "sealed", "left", door)
             self.night_light(123, base + H, 19, sort="weathered_")
-        m.object("winch", 124, G3 + 1, 19, "minecraft:grindstone[face=floor,facing=west]", "trial.polnoch.white_hospital.object.winch")
-        m.set(124, B0 + 1, 19, "minecraft:grindstone[face=floor,facing=west]")
+            # The dials: over the doors in the cabin (read facing the doors) and on the landing (read facing the shaft).
+            where = "top" if base == G3 else "bottom"
+            self.lift_dial(f"lift_dial_{where}_cabin", 122, base + 3, 20, "east")
+            self.lift_dial(f"lift_dial_{where}", 120, base + 3, 18, "west")
+        self.machine_room()
+
+    def lift_dial(self, name: str, x: int, y: int, z: int, facing: str) -> None:
+        """A floor dial of the lift, two blocks on the wall behind (x, z); (x, y, z) is its left block (the object)."""
+        from dress import COUNTER
+
+        m = self.m
+        right = DIRS[COUNTER[facing]]
+        back = DIRS[OPPOSITE[facing]]
+        for part in (0, 1):
+            pos = (x + right[0] * part, y, z + right[1] * part)
+            wall = (pos[0] + back[0], y, pos[2] + back[1])
+            if m.get(*pos) != AIR or kind(m.get(*wall)) != "full":
+                raise ValueError(f"the dial {name} at {pos}: the cell is {m.get(*pos)}, the wall behind is {m.get(*wall)}")
+            state = f"polnoch:lift_dial[facing={facing},part={part},pos=12]"
+            if part == 0:
+                m.object(name, *pos, state)
+            else:
+                m.set(*pos, state)
+            m.undressed.add(pos)
+
+    def machine_room(self) -> None:
+        """
+        v0.6.1 (Issue #20): the machine room of the lift beside its shaft on the third floor (off the landing of the
+        laboratory stairs), the pit under the shaft in the basement (off the morgue's receiving room), and the service
+        shaft between them: a ladder down a well of one block, an iron hatch in the floor of the machine room over it.
+
+        The machine room holds the winch — the drum the cable winds on and the gearbox, the shaft of the hand drive coming
+        out of it to the east (object winch: the hand wheel goes on it, then it is turned) —, the brake lever (object
+        lift_brake), a dial, and the instruction for moving the cabin by hand on the wall (a poster). The hatch (object
+        shaft_hatch) is shut until the cabin is down: then whoever turned the winch climbs down to the pit and comes out
+        in the morgue. The hand wheel lies in one of three places of the laboratory floor (slots handwheel): the switch
+        room, the lab assistants' room, the head's office.
+        """
+        m = self.m
+        t, b = G3, B0
+        self.room("lift_machine", t, 126, 15, 130, 21, "Машинное отделение лифта", "Lift machine room", "zone:floor_metal")
+        self.catalogue("lift_machine", "machine_room", "d")
+        self.door(t, 128, 14, "south")
+        m.set(126, t + 1, 19, "polnoch:winch[facing=east,handle=false,part=drum,turning=false]")
+        m.object("winch", 127, t + 1, 19, "polnoch:winch[facing=east,handle=false,part=drive,turning=false]",
+                 "trial.polnoch.white_hospital.object.winch")
+        m.object("lift_brake", 126, t + 1, 17, "polnoch:lift_brake[facing=east,released=false]", "trial.polnoch.white_hospital.object.lift_brake")
+        self.lift_dial("lift_dial_machine", 126, t + 3, 20, "east")
+        self.wall_poster(t, 126, 15, "south", "lift_manual")
+        # The mechanic's note by the hatch: read, it says where he left the hand wheel.
+        self.wall_sign(t, 130, 18, "west", "note_lift")
+        self.furnish("lift_machine",
+                     north="130:L",
+                     east="17:S",
+                     points=((128, 16), (129, 20)),
+                     lamps=[(128, 18)])
+        for cell in ((126, t, 18), (126, t, 20), (127, t, 18), (127, t, 20), (128, t, 19), (128, t, 17), (127, t, 17)):
+            # Room to stand at the winch, the brake and the wheel.
+            self.keep_free.add(cell)
+
+        self.room("lift_pit", b, 126, 17, 130, 21, "Приямок лифта", "Lift pit", "zone:floor_concrete")
+        self.catalogue("lift_pit", "lift_pit", "e")
+        self.door(b, 127, 22, "south")
+        self.furnish("lift_pit",
+                     north="126:L",
+                     west="19:~",
+                     points=((128, 19),),
+                     lamps=[])
+        self.guide_lamp(b, 128, 19)
+
+        # The service shaft: a well at (130, 21) from the floor of the machine room down to the pit; the ladder on its
+        # east wall (the outer wall of the wing) stops two blocks over the floor of the pit (one drops off it onto the
+        # floor and walks out; a body stands under it), the hatch is its top. It is a way down only.
+        for y in range(b + 1, t):
+            m.set(130, y, 21, AIR)
+        for y in range(b + 3, t):
+            m.set(130, y, 21, "minecraft:ladder[facing=west,waterlogged=false]")
+        m.object("shaft_hatch", 130, t, 21, "minecraft:iron_trapdoor[facing=west,half=top,open=false,powered=false,waterlogged=false]")
+        m.undressed.update({(130, y, 21) for y in range(b + 1, t + 1)})
+        self.keep_free.update({(130, t, 21), (130, b, 21)})
+
+        # The hand wheel: on the drum in the switch room, on the table of the lab assistants' room, on the desk of the
+        # head's office (the mechanic took it off the shaft «so that nobody rides without him»: note_lift).
+        for x, z in ((126, 37), (125, 42), (110, 5)):
+            m.slot("handwheel", x, t + 2, z)
 
     def wing_ground_and_upper(self) -> None:
         """The two levels of the wing the scenario only passes through: a passage from the block and the stairs."""
@@ -1731,27 +1954,48 @@ class WhiteHospital(WhiteBlock):
         self.wall_sign(t, 118, 10, "east", "dept_d")
         self.wall_sign(g, 104, 43, "west", "dept_e", y=g + 3)
         self.wall_sign(b, 118, 40, "east", "dept_e")
-        # Pointers at the forks.
-        self.way_sign(g, 94, 21, "west", "stairs", (95, 33))
+        # The plate of the autopsy room on the concrete of the morgue corridor, where the dresser finds no bare wall.
+        self.wall_sign(b, 118, 5, "east", "autopsy")
+        # Pointers at the forks (v0.6.1: the one to the stairs over the plate of the storeroom, not in its place).
+        self.way_sign(g, 94, 21, "west", "stairs", (95, 33), y=g + 3)
         self.way_sign(g, 94, 41, "west", "stairs", (95, 33))
         self.way_sign(g, 94, 41, "west", "morgue", (95, 46), y=g + 3)
         self.way_sign(u, 94, 21, "west", "lab", (93, 13))
         self.way_sign(b, 118, 41, "east", "exit", (117, 44), y=b + 3)
-        # The plans of evacuation with their red dot.
-        self.wall_poster(g, 20, 14, "south", "evacuation")
-        self.wall_poster(g, 53, 18, "south", "evacuation")
-        self.wall_poster(u, 55, 18, "south", "evacuation")
-        self.wall_poster(t, 118, 20, "east", "evacuation")
-        self.wall_poster(b, 118, 30, "east", "evacuation")
-        self.wall_poster(u, 28, 29, "north", "evacuation")
+        # The plans of evacuation with their red dot. v0.6.1 (Issue #20): each is an object of the map — read, it says
+        # where one is and where the stairs and the way out are (the trial's script, objects evac_*).
+        for name, base, x, z, facing in (("evac_a", g, 20, 14, "south"), ("evac_b", g, 53, 18, "south"), ("evac_c", u, 55, 18, "south"),
+                                         ("evac_d", t, 118, 20, "east"), ("evac_e", b, 118, 30, "east"), ("evac_archive", u, 28, 29, "north")):
+            self.wall_poster(base, x, z, facing, "evacuation")
+            self.m.object(name, x, base + 2, z, None, "trial.polnoch.white_hospital.object.evacuation")
         # The big clock of the reception hall, over the doors in from the street.
         self.wall_poster(g, 6, 34, "east", "clock", y=g + 6)
         # The red lamps: before the doors of the stairwells, along the way out.
         for base, x, z in ((g, 94, 33), (u, 94, 33), (g, 120, 39), (b, 120, 39), (u, 120, 7), (t, 120, 7), (b, 120, 44), (b, 99, 44),
                            (b, 90, 47), (b, 78, 48), (b, 72, 48)):
             self.guide_lamp(base, x, z)
+        # v0.6.1 (stage 24, part 2): the landmark of the laboratory — at the end of its long corridor a window with its
+        # glass gone, the polar night behind the bars, snow blown in on the floor. Seen down the whole corridor.
+        self.broken_window(t, 119, 47)
         self.m.landmarks = [("clock", (6, g + 6, 33)), ("winter_garden", (50, g + 1, 31)), ("courtyard", (69, g + 1, 31)),
+                            ("broken_window", (119, t + 2, 46)),
                             ("boiler", (89, b + 1, 44)), ("fridges", (111, b + 1, 20)), ("freight_gate", (67, b + 1, 48))]
+
+    def broken_window(self, base: int, x: int, z: int) -> None:
+        """A broken window in the outer wall at (x, z) — the wall block itself, two high — and the snow blown in under it:
+        deeper at the wall, a layer further in."""
+        m = self.m
+        for y, part in ((base + 2, "lower"), (base + 3, "upper")):
+            if kind(m.get(x, y, z)) != "full":
+                raise ValueError(f"the broken window at {(x, y, z)}: no wall there but {m.get(x, y, z)}")
+            m.set(x, y, z, f"polnoch:window[kind=broken,part={part}]")
+            m.undressed.add((x, y, z))
+        inward = -1 if m.get(x, base + 1, z - 1) == AIR else 1
+        for dx, dz, snow in ((0, 1, SNOW_DEEP), (-1, 1, SNOW), (1, 1, SNOW), (0, 2, SNOW)):
+            cell = (x + dx, base + 1, z + inward * dz)
+            if m.get(*cell) == AIR:
+                m.set(*cell, snow)
+                m.undressed.add(cell)
 
     def finishing(self) -> None:
         """What the plan says of itself for tools/dress.py and maplib: departments, finishes, the norms of stage 24."""
@@ -1789,7 +2033,35 @@ class WhiteHospital(WhiteBlock):
         self.wayfinding()
         self.renumber_lamps()
         self.finishing()
+        self.name_rooms()
         return self.m
+
+    def name_rooms(self) -> None:
+        """
+        v0.6.1: every room gets its name of ROOM_NAMES after the tag of its department; no room goes nameless, no two
+        rooms are called the same, and no name is wider than the team's panel shows whole.
+        """
+        missing = sorted(room for room in self.m.rooms if room not in ROOM_NAMES)
+        stale = sorted(room for room in ROOM_NAMES if room not in self.m.rooms)
+        if missing or stale:
+            raise ValueError(f"ROOM_NAMES: rooms without a name {missing}, names of no room {stale}")
+        names = {}
+        for room in self.m.rooms:
+            ru, en = DEPARTMENT_TAGS[self.m.departments[room]]
+            body_ru, body_en = ROOM_NAMES[room]
+            names[room] = (f"{ru} · {body_ru}", f"{en} · {body_en}")
+        problems = []
+        for index in (0, 1):
+            seen: dict[str, str] = {}
+            for room, both in names.items():
+                if both[index] in seen:
+                    problems.append(f"{room} and {seen[both[index]]} are both called «{both[index]}»")
+                seen[both[index]] = room
+                if name_width(both[index]) > NAME_WIDTH:
+                    problems.append(f"«{both[index]}» is {name_width(both[index])} px wide, more than {NAME_WIDTH}")
+        if problems:
+            raise ValueError("room names: " + "; ".join(problems))
+        self.names = names
 
     def renumber_lamps(self) -> None:
         """The lamps of each power section numbered again in the order of their places (the wiping left gaps)."""
@@ -1883,7 +2155,8 @@ def check_zones(plan: MapPlan) -> list[str]:
     * before the power only zone A; with the gate open, A and B; with the key card, C as well — but not the head's
       office (its code lock) and not the wing (its passage opens for the samples);
     * the fuses, the switchboard and its breaker in A; the key card in B; the records in C; the record of the office
-      behind its door; the sample case in C; the analyzer and the winch in D; the way out only behind the lift;
+      behind its door; the sample case in C; the analyzer, the hand wheel, the winch and its brake in D; the way out
+      only behind the lift; the ladder of the service shaft from the machine room down to the pit (v0.6.1);
     * nothing on the way is reached only with a lock pick; every route stays in its zone.
     """
     problems: list[str] = []
@@ -1950,14 +2223,28 @@ def check_zones(plan: MapPlan) -> list[str]:
             problems.append(f"{name} is not reached when it should be")
         if reaches_block(without, tuple(plan.objects[name]["pos"]), 4.5):
             problems.append(f"{name} is reached too early")
+    # v0.6.1: the winch and its brake are in the machine room off the landing of the laboratory stairs, the hand wheel
+    # lies on the laboratory floor: all of them are reached once the passage to the laboratory is open, none before.
+    for name in ("winch", "lift_brake"):
+        pos = tuple(plan.objects[name]["pos"])
+        if not reaches_block(upstairs, pos, 3.2) or reaches_block(carded, pos, 3.2):
+            problems.append(f"{name} is not reached with the laboratory, or is reached before it")
+    slots("handwheel", upstairs, carded, "with the passage to the laboratory open")
     in_lift = walk(gate | office | wing | lift, picks | {"keycard"})
-    if not reaches_block(in_lift, tuple(plan.objects["winch"]["pos"]), 3.2) or reaches_block(upstairs, tuple(plan.objects["winch"]["pos"]), 3.2):
-        problems.append("the winch is not in the cabin the scenario opens")
     if any(zone_of(cell) in ("e", "exit") for cell in in_lift):
         problems.append("the morgue is reached before the lift goes down")
     everything = walk(gate | office | wing | lift | down, picks | {"keycard"})
     if not any(zone_of(cell) == "exit" for cell in everything):
         problems.append("the way out is not reached when the lift is down")
+    # The service shaft: under the hatch a ladder all the way down, two blocks of air at its foot over the floor of the
+    # pit, and the pit is reached from the morgue (whoever climbs down walks out).
+    hx, hy, hz = plan.objects["shaft_hatch"]["pos"]
+    rungs = [y for y in range(hy - 1, 0, -1) if split(plan.get(hx, y, hz))[1] == "ladder"]
+    foot = (hx, rungs[-1] - 2, hz) if rungs else None
+    if not rungs or rungs[0] != hy - 1 or rungs != list(range(hy - 1, rungs[-1] - 1, -1)):
+        problems.append(f"the ladder under the hatch at {[hx, hy, hz]} does not go down unbroken")
+    elif plan.get(*foot) != AIR or plan.get(hx, foot[1] + 1, hz) != AIR or kind(plan.get(hx, foot[1] - 1, hz)) != "full" or foot not in everything:
+        problems.append(f"the foot of the ladder {list(foot)} is no place to step off and walk out")
     no_picks = Walker(plan, {"none", "boarded", "keycard"}, opened=gate | office | wing | lift | down).reach(start)
     missed = sorted(cell for cell in everything if cell not in no_picks and kind(plan.get(*cell)) != "door")
     if missed:

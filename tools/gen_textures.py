@@ -1464,6 +1464,239 @@ def draw_camera_panel_empty() -> np.ndarray:
     return image
 
 
+# --- v0.6.1: the lift's machine room (Issue #20: the winch made anew) ------------------------------------------------
+
+# cos and sin of k * 22.5 degrees, times 1024 (k = 0..15): the wheel turns in sixteen steps, integer math only.
+TURN_COS = (1024, 946, 724, 392, 0, -392, -724, -946, -1024, -946, -724, -392, 0, 392, 724, 946)
+TURN_SIN = (0, 392, 724, 946, 1024, 946, 724, 392, 0, -392, -724, -946, -1024, -946, -724, -392)
+# The frames of a turn of the wheel (BodyAnimations.CRANK_TURN: one turn in 16 ticks, a frame a tick).
+WHEEL_FRAMES = 16
+# The frames of the drum and the cable going by (2 pixels a frame along a pattern 16 pixels long).
+CABLE_FRAMES = 8
+WHEEL_RED = "#9c2a22"
+WHEEL_LIGHT = "#c2483a"
+WHEEL_DARK = "#6a1a14"
+CAST_IRON = "#3f4a44"
+CAST_LIGHT = "#56635b"
+CAST_DARK = "#2b332e"
+
+
+def wheel(image: np.ndarray, step: int, ox: int = 0, oy: int = 0) -> None:
+    """
+    The hand wheel of the winch seen face on, centred in a 16 x 16 tile at (ox, oy), turned by `step` sixteenths of a
+    turn: a red cast-iron rim, four spokes, a steel hub, a black handle on the rim (it shows the wheel going round).
+    Coordinates are doubled (the centre is between pixels): integer math only.
+    """
+    c, s_ = TURN_COS[step % 16], TURN_SIN[step % 16]
+    for y in range(16):
+        for x in range(16):
+            dx, dy = 2 * x + 1 - 16, 2 * y + 1 - 16
+            r2 = dx * dx + dy * dy
+            if 121 <= r2 <= 196:
+                shade = WHEEL_LIGHT if dx * -1 + dy * -1 > 8 else WHEEL_DARK if dx + dy > 10 else WHEEL_RED
+                put(image, ox + x, oy + y, hex_color(shade))
+                continue
+            if r2 > 121:
+                continue
+            if r2 <= 16:
+                put(image, ox + x, oy + y, hex_color("#8d9295" if r2 > 4 else "#5b6064"))
+                continue
+            # A spoke: near one of the two lines through the centre at the angle of the wheel (and a quarter turn on).
+            along = (dx * c + dy * s_)
+            across = (-dx * s_ + dy * c)
+            if abs(across) <= 1400 or abs(along) <= 1400:
+                put(image, ox + x, oy + y, hex_color(WHEEL_RED if (x + y) % 3 else WHEEL_DARK))
+    # The handle: a black knob on the rim at the angle of the wheel.
+    hx = 8 * 1024 + (c * 25) // 4
+    hy = 8 * 1024 + (s_ * 25) // 4
+    cx, cy = hx // 1024, hy // 1024
+    for x in range(cx - 1, cx + 1):
+        for y in range(cy - 1, cy + 1):
+            if 0 <= x < 16 and 0 <= y < 16:
+                put(image, ox + x, oy + y, hex_color("#1b1b1d" if (x, y) != (cx - 1, cy - 1) else "#4a4a50"))
+
+
+def draw_winch_wheel() -> np.ndarray:
+    """The hand wheel on the shaft of the winch, standing (the face of the wheel in the model)."""
+    image = canvas(16, 16)
+    wheel(image, 0)
+    return image
+
+
+def draw_winch_wheel_turning() -> np.ndarray:
+    """The hand wheel turning: a strip of 16 frames, a sixteenth of a turn each (animated: textures/.../.png.mcmeta)."""
+    image = canvas(16, 16 * WHEEL_FRAMES)
+    for frame in range(WHEEL_FRAMES):
+        wheel(image, frame, 0, frame * 16)
+    return image
+
+
+def draw_handwheel() -> np.ndarray:
+    """«Штурвал»: the hand wheel taken off the winch (the item and its picture on the floor), a little tilted."""
+    image = canvas(16, 16)
+    wheel(image, 3)
+    outline_shape(image, "#2a0f0c")
+    return image
+
+
+def cast_iron(image: np.ndarray, x0: int, y0: int, x1: int, y1: int, seed: int) -> None:
+    """Cast iron painted green-grey long ago: hammered paint, chipped to the dark iron here and there."""
+    rect(image, x0, y0, x1, y1, CAST_IRON)
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            wear = noise_at(x, y, seed)
+            if wear in (0, 7):
+                put(image, x, y, hex_color(CAST_LIGHT))
+            elif wear in (1, 2):
+                put(image, x, y, hex_color(CAST_DARK))
+            elif wear == 3 and (x + y) % 5 == 0:
+                put(image, x, y, hex_color("#5a3a26"))
+
+
+def draw_winch_housing() -> np.ndarray:
+    """The gearbox of the winch: ribbed cast iron, a brass plate with the maker's number, an oil cup."""
+    image = canvas(16, 16)
+    cast_iron(image, 0, 0, 16, 16, 91)
+    for x in (2, 6, 10, 14):
+        rect(image, x, 1, x + 1, 15, CAST_DARK)
+        rect(image, x + 1, 1, x + 2, 15, CAST_LIGHT)
+    rect(image, 4, 5, 12, 9, "#9a7a3a")
+    rect(image, 5, 6, 11, 8, "#7a5e2a")
+    for x in (6, 8, 10):
+        put(image, x, 7, hex_color("#c8a860"))
+    rect(image, 12, 11, 15, 14, "#8d9295")
+    put(image, 13, 12, hex_color("#2a2a2a"))
+    return image
+
+
+def drum(image: np.ndarray, shift: int, ox: int = 0, oy: int = 0) -> None:
+    """The coils of steel cable on the drum, greasy, going by `shift` pixels (the drum turning)."""
+    for y in range(16):
+        for x in range(16):
+            v = (y + shift) % 16
+            # A coil every 3 pixels across, the strands slanting.
+            strand = (x + 2 * v) % 3
+            color = ("#6f7375", "#4b4f51", "#2e3133")[strand]
+            if noise_at(x, v, 57) == 0:
+                color = "#1e1f20"
+            put(image, ox + x, oy + y, hex_color(color))
+    for y in range(16):
+        put(image, ox + 0, oy + y, hex_color("#2b332e"))
+        put(image, ox + 15, oy + y, hex_color("#2b332e"))
+
+
+def draw_winch_drum() -> np.ndarray:
+    image = canvas(16, 16)
+    drum(image, 0)
+    return image
+
+
+def draw_winch_drum_turning() -> np.ndarray:
+    """The drum turning: 8 frames, the coils going by 2 pixels a frame."""
+    image = canvas(16, 16 * CABLE_FRAMES)
+    for frame in range(CABLE_FRAMES):
+        drum(image, frame * 2, 0, frame * 16)
+    return image
+
+
+def cable(image: np.ndarray, shift: int, ox: int = 0, oy: int = 0) -> None:
+    """The steel cable: twisted strands, a pattern 16 pixels long that runs along x."""
+    for y in range(16):
+        for x in range(16):
+            v = (x + shift) % 16
+            strand = (v + y) % 4
+            put(image, ox + x, oy + y, hex_color(("#7d8285", "#5d6265", "#3e4244", "#5d6265")[strand]))
+
+
+def draw_winch_cable() -> np.ndarray:
+    image = canvas(16, 16)
+    cable(image, 0)
+    return image
+
+
+def draw_winch_cable_moving() -> np.ndarray:
+    """The cable running: 8 frames, 2 pixels a frame."""
+    image = canvas(16, 16 * CABLE_FRAMES)
+    for frame in range(CABLE_FRAMES):
+        cable(image, frame * 2, 0, frame * 16)
+    return image
+
+
+def draw_lift_brake() -> np.ndarray:
+    """
+    The sheet of the brake lever: the steel of the lever (left half), its red knob (top right), the cast foot (bottom
+    right), a strip of yellow-and-black warning paint (row 15).
+    """
+    image = canvas(16, 16, hex_color("#2b2b2b"))
+    for y in range(16):
+        for x in range(8):
+            put(image, x, y, hex_color(("#8d9295", "#a4a9ac", "#7a7f82", "#5d6265")[x % 4]))
+    rect(image, 8, 0, 16, 8, "#b3261e")
+    rect(image, 9, 1, 12, 3, "#d94a3a")
+    rect(image, 13, 5, 16, 8, "#7c1a14")
+    cast_iron(image, 8, 8, 16, 15, 92)
+    for x in range(16):
+        put(image, x, 15, hex_color("#d8b02a" if (x // 2) % 2 == 0 else "#1b1b1b"))
+    return image
+
+
+# The dial over the doors of the lift: a half-round face across two blocks (32 x 16), «П 1 2 3» round its top, a needle
+# from the hub at the bottom. Its 13 positions (LiftDialBlock.STEPS + 1: quarters of a floor) sweep from П at the left
+# (165 degrees) to 3 at the right (15 degrees). cos and sin of those angles times 1024:
+DIAL_COS = (-989, -908, -784, -623, -433, -222, 0, 222, 433, 623, 784, 908, 989)
+DIAL_SIN = (265, 473, 658, 812, 928, 1000, 1024, 1000, 928, 812, 658, 473, 265)
+# The stops: the glyph and where its middle is on the face (the needle never reaches them).
+DIAL_STOPS = (("П", 6, 11), ("1", 11, 8), ("2", 21, 8), ("3", 26, 11))
+# The glyphs of the stops, 3 x 5 (the face is too small for the font of the signs).
+DIAL_GLYPHS = {
+    "П": ("###", "#.#", "#.#", "#.#", "#.#"),
+    "1": (".#.", "##.", ".#.", ".#.", "###"),
+    "2": ("##.", "..#", ".#.", "#..", "###"),
+    "3": ("##.", "..#", ".#.", "..#", "##."),
+}
+
+
+def dial_point(step: int, rx: int, ry: int) -> tuple[int, int]:
+    """A point of the dial at the angle of `step`, `rx` and `ry` tenths of a pixel out from the hub (16, 15.5)."""
+    x = (16 * 10240 + DIAL_COS[step] * rx) // 10240
+    y = (158720 - DIAL_SIN[step] * ry) // 10240
+    return x, y
+
+
+def draw_lift_dial_sheet(pos: int) -> np.ndarray:
+    """
+    The whole dial with the needle at `pos` (0 — the basement, 12 — the third floor): 32 x 16, a half ellipse on its
+    straight lower edge (rows 4..15). The stops round the rim («П» in red), the needle short of them so that it never
+    hides the one it points at. Integer math only.
+    """
+    image = canvas(32, 16)
+    for y in range(4, 16):
+        for x in range(32):
+            dx, dy = 2 * x + 1 - 32, 2 * y + 1 - 31
+            if dx * dx * 22 * 22 + dy * dy * 30 * 30 > (30 * 22) ** 2:
+                continue
+            rim = dx * dx * 19 * 19 + dy * dy * 27 * 27 > (27 * 19) ** 2 or y == 15
+            put(image, x, y, hex_color("#9a7a3a" if rim else "#d6ccb0"))
+            if not rim and noise_at(x, y, 93) == 0:
+                put(image, x, y, hex_color("#c4b894"))
+    for glyph, gx, gy in DIAL_STOPS:
+        for row, line in enumerate(DIAL_GLYPHS[glyph]):
+            for column, mark in enumerate(line):
+                if mark == "#":
+                    put(image, gx - 1 + column, gy - 2 + row, hex_color("#8a2a20" if glyph == "П" else "#2a2622"))
+    # The needle: 6 pixels from the hub, the last two red.
+    for length in range(5, 61, 5):
+        nx, ny = dial_point(pos, length, length)
+        put(image, nx, ny, hex_color("#b3261e" if length > 40 else "#151515"))
+    rect(image, 15, 14, 17, 16, "#5b6064")
+    return image
+
+
+def draw_lift_dial_part(pos: int, part: int) -> np.ndarray:
+    sheet = draw_lift_dial_sheet(pos)
+    return np.ascontiguousarray(sheet[:, part * 16:(part + 1) * 16])
+
+
 def draw_fx_params() -> np.ndarray:
     """Stage 9: the placeholder of the post effects' numbers (16x2, all zero: every effect "off"). The client registers
     its own texture at this path and writes the numbers into it every frame; this one only shows if it could not."""
@@ -1552,6 +1785,20 @@ TEXTURES = [
     Texture("textures/block/task_item_keycard.png", draw_keycard, preview_scale=8),
     Texture("textures/block/task_item_record.png", draw_medical_record, preview_scale=8),
     Texture("textures/block/task_item_samples.png", draw_sample_case, preview_scale=8),
+    Texture("textures/block/task_item_handwheel.png", draw_handwheel, preview_scale=8),
+    # v0.6.1: the lift's machine room. The turning parts are strips of frames, animated by their .png.mcmeta
+    # (tools/gen_models.py writes them).
+    Texture("textures/item/handwheel.png", draw_handwheel, preview_scale=8),
+    Texture("textures/block/winch_wheel.png", draw_winch_wheel, preview_scale=8),
+    Texture("textures/block/winch_wheel_turning.png", draw_winch_wheel_turning, preview_scale=4),
+    Texture("textures/block/winch_housing.png", draw_winch_housing, preview_scale=8),
+    Texture("textures/block/winch_drum.png", draw_winch_drum, preview_scale=8),
+    Texture("textures/block/winch_drum_turning.png", draw_winch_drum_turning, preview_scale=4),
+    Texture("textures/block/winch_cable.png", draw_winch_cable, preview_scale=8),
+    Texture("textures/block/winch_cable_moving.png", draw_winch_cable_moving, preview_scale=4),
+    Texture("textures/block/lift_brake.png", draw_lift_brake, preview_scale=8),
+    *[Texture(f"textures/block/lift_dial_{pos}_{part}.png", lambda p=pos, q=part: draw_lift_dial_part(p, q), preview_scale=8)
+      for pos in range(13) for part in range(2)],
     Texture("textures/block/door_stencil_keycard.png", draw_door_stencil_keycard, preview_scale=8),
     Texture("textures/block/door_stencil_sealed.png", draw_door_stencil_sealed, preview_scale=8),
     Texture("textures/effect/fx_params.png", draw_fx_params, preview_scale=8),

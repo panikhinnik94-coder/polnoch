@@ -112,7 +112,7 @@ jobs:
       # workflow (nightly.yml) plays every map on many seeds. The summary goes into the report of the job.
       - name: Sum up the night run of the build
         if: ${{ !cancelled() }}
-        run: python tools/nightly_report.py build/nightly/results.jsonl --expect 3
+        run: python tools/nightly_report.py build/nightly/results.jsonl --expect 3 --heat build/nightly/heat
       - name: Draw the maps of recorded rounds (the bot run in the block, the tick budget test)
         if: ${{ !cancelled() }}
         run: |
@@ -180,7 +180,8 @@ jobs:
           key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
           restore-keys: loom-${{ runner.os }}-
       - name: Client gametests (production client, polnoch + Fabric API)
-        timeout-minutes: 15
+        # About 9 minutes, and 3 more for the gallery of the places (stage 24, part 3).
+        timeout-minutes: 20
         env:
           ALSOFT_DRIVERS: 'null'  # OpenAL Soft "null" output: the sound engine starts without an audio device
         run: tools/ci/client-test.sh runProductionClientGameTest build/run/prodClientGameTest
@@ -222,6 +223,13 @@ jobs:
           python tools/ci/compare_screenshots.py
           build/run/prodClientGameTest/screenshots build/run/packClientGameTest/screenshots
           --print --report build/reports/screenshots.txt
+      # Stage 24, part 3: the gallery of the places — every type of place of the hospital in the dark, in night vision and
+      # lit, laid out in a sheet a light and printed into the log; the places that look alike are named.
+      - name: Lay out the gallery of the places
+        if: ${{ !cancelled() }}
+        run: |
+          python tools/ci/gallery.py build/run/prodClientGameTest/screenshots --out build/reports/gallery
+          python tools/ci/print_images.py build/reports/gallery
       - name: Print the diagnostics of a hung client into the log
         if: ${{ !cancelled() }}
         run: python tools/ci/print_images.py build/run/prodClientGameTest/diagnostics build/run/packClientGameTest/diagnostics
@@ -234,6 +242,7 @@ jobs:
             build/run/prodClientGameTest/screenshots/
             build/run/packClientGameTest/screenshots/
             build/reports/screenshots.txt
+            build/reports/gallery/
           if-no-files-found: warn
       - name: Upload client logs
         if: ${{ !cancelled() }}
@@ -278,7 +287,7 @@ jobs:
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 \(0 errors\)"
-          --require "network protocol 21"
+          --require "network protocol 23"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

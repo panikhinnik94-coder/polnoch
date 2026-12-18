@@ -68,9 +68,9 @@ import dev.polnoch.trial.script.TrialEvent;
  *     <li><b>Grabs.</b> A grabbed player is held in front of the enemy; each press of the jump key frees a share
  *     ({@code attacks.struggle_per_press}). Free, they leave the enemy stunned; not free in {@code attacks.grab_seconds},
  *     they are thrown and hurt.</li>
- *     <li><b>Budget.</b> At most {@value #PATHS_PER_TICK} paths a tick for the whole round, and about
- *     {@value #NODES_PER_TICK} cells expanded by them: a long search (across a big map) is paid off over the next
- *     ticks, the other enemies keep to the paths they have meanwhile.</li>
+ *     <li><b>Budget.</b> At most {@value #PATHS_PER_TICK} paths begun a tick for the whole round, and about
+ *     {@value #NODES_PER_TICK} cells expanded by them: since v0.6.2 a long search (across a big map) goes on over the
+ *     next ticks ({@link EnemyPaths.Search}), the enemy keeps to the path it has meanwhile.</li>
  *     <li><b>Places they keep out of</b> (v0.5.1): the cabins of the lifts and their doorways ({@link Host#keepOut}) are
  *     out of every way, and an enemy found in one is put back outside ({@link #putOut}); a player shut in a riding cabin
  *     is out of their reach ({@link Host#exposed}).</li>
@@ -87,9 +87,14 @@ public final class Enemies {
 	static final int PATHS_PER_TICK = 4;
 	/**
 	 * Cells the way finders of a round expand in a tick, on average: a search that takes more leaves a debt, and no new
-	 * search starts until it is paid (the large map of «Корпус «Белый»» has paths of thousands of cells).
+	 * search starts until it is paid (the large map of «Корпус «Белый»» has paths of thousands of cells). Since v0.6.2 a
+	 * search goes on over the next ticks instead of taking the cells of one ({@link EnemyPaths.Search}): 4000 cells are
+	 * about 12 ms of a tick at worst (the night runs of v0.6.1: one search of 9800 cells, 30-37 ms).
 	 */
-	static final int NODES_PER_TICK = 8000;
+	static final int NODES_PER_TICK = 4000;
+	/** v0.6.2: a way being found moves on by this many cells a tick at least, and at most by this many. */
+	static final int SEARCH_STEP_MIN = 200;
+	static final int SEARCH_STEP_MAX = 4000;
 	/** A claimed search point or hiding spot is kept for its enemy this long. */
 	static final int CLAIM_TICKS = 600;
 	/** A hiding spot checked this recently is worth less to the next searcher. */
@@ -809,6 +814,15 @@ public final class Enemies {
 	void pathSearched(int expanded) {
 		this.nodesLeft -= expanded;
 		this.host.budget().add(TickBudget.Work.PATH_CELLS, expanded);
+	}
+
+	/**
+	 * v0.6.2: how many cells a way being found may expand now — what is left of this tick's allowance, never less than
+	 * {@value #SEARCH_STEP_MIN} (a search always moves on), never more than {@value #SEARCH_STEP_MAX} (one search never
+	 * takes a tick alone: about 3 µs a cell, so a tick stays well under 15 ms).
+	 */
+	int searchAllowance() {
+		return Math.clamp(this.nodesLeft, SEARCH_STEP_MIN, SEARCH_STEP_MAX);
 	}
 
 	/** Cells the way finders may still expand this tick (negative: a debt); for tests. */

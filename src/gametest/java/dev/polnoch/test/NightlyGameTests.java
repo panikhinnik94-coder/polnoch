@@ -8,14 +8,19 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,9 +33,13 @@ import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundOptions;
+import dev.polnoch.trial.RoundListener;
 import dev.polnoch.trial.RoundOutcome;
 import dev.polnoch.trial.RoundState;
+import dev.polnoch.trial.TrialManager;
 import dev.polnoch.trial.TrialResults;
+import dev.polnoch.trial.script.EventKind;
+import dev.polnoch.trial.script.TrialEvent;
 
 /**
  * Stage 12, «боты-испытуемые и ночная симуляция»: pairs of {@link Bot}s of each manner — quiet, runner, noisy — play
@@ -58,6 +67,12 @@ public class NightlyGameTests {
 	/** Two minutes in which every bot left in play waits for what does not come (a task of a caught teammate): the round is cut. */
 	private static final int STUCK_TICKS = 2400;
 	private static final AtomicBoolean FRESH = new AtomicBoolean(true);
+	/**
+	 * Stage 24, part 3, «тепловая карта обнаружений»: where the bots of each round were spotted, in the cells of the map
+	 * (its package's coordinates), written with the round for the heat map of the report (tools/nightly_report.py).
+	 */
+	private static final Map<Round, List<int[]>> SPOTTED = Collections.synchronizedMap(new IdentityHashMap<>());
+	private static final AtomicBoolean LISTENING = new AtomicBoolean();
 
 	@GameTest(environment = ENVIRONMENT, maxTicks = 2_000_000)
 	public void nightWing(GameTestHelper helper) {
@@ -87,7 +102,29 @@ public class NightlyGameTests {
 			return;
 		}
 
+		listen();
 		new Night(helper, course, seeds()).start();
+	}
+
+	/** Once a run of the game: every detection of a round with its place is kept for the line of the round. */
+	private static void listen() {
+		if (LISTENING.getAndSet(true)) {
+			return;
+		}
+
+		TrialManager.addListener(new RoundListener() {
+			@Override
+			public void event(Round round, TrialEvent event) {
+				if (event.kind() != EventKind.DETECTED || event.pos().isEmpty()) {
+					return;
+				}
+
+				round.instance().ifPresent(instance -> {
+					BlockPos at = BlockPos.containing(event.pos().get()).subtract(instance.origin());
+					SPOTTED.computeIfAbsent(round, key -> Collections.synchronizedList(new ArrayList<>())).add(new int[] {at.getX(), at.getY(), at.getZ()});
+				});
+			}
+		});
 	}
 
 	static int seeds() {
@@ -316,6 +353,22 @@ public class NightlyGameTests {
 				line.addProperty("held_ticks", this.bots.stream().mapToInt(Bot::heldTicks).sum());
 				line.addProperty("ways", this.bots.stream().mapToInt(Bot::ways).sum());
 				line.addProperty("ways_over_rooms", this.bots.stream().mapToInt(Bot::waysOverRooms).sum());
+				JsonArray spotted = new JsonArray();
+				List<int[]> places = SPOTTED.remove(this.round);
+
+				if (places != null) {
+					synchronized (places) {
+						for (int[] at : places) {
+							JsonArray cell = new JsonArray();
+							cell.add(at[0]);
+							cell.add(at[1]);
+							cell.add(at[2]);
+							spotted.add(cell);
+						}
+					}
+				}
+
+				line.add("spotted_at", spotted);
 				line.addProperty("tick_ms", rounded(budget.averageMillis()));
 				line.addProperty("tick_ms_p95", rounded(budget.percentileMillis(0.95)));
 				line.addProperty("tick_ms_worst", rounded(budget.worstMillis()));

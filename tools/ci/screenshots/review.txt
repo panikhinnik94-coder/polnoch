@@ -11,3 +11,10 @@ prod/atmo-*
 pack/atmo-*
 prod/sound-*
 pack/sound-*
+# v0.6.1 (Issue #20): the lamps of each department in their own colour (atmo-*, rooms-*, hospital-*), the lift frame
+# taken in the machine room, the new room names in the team panel and under the compass (every frame of a round).
+# v0.6.2 (Issue #22): the HUD in the middle — no corner panels; the task and the room under the compass, the clock beside
+# it, visibility, noise and breath at the crosshair, the body and the gear over the kit, the subtitles over the action
+# line; the overview of the round on Tab (ui-overview-*, ui-ru-overview). Every frame of a round changes.
+prod/ui-*
+pack/ui-*

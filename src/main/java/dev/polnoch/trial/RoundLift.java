@@ -1,7 +1,9 @@
 package dev.polnoch.trial;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,7 +19,9 @@ import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.interaction.InteractionManager;
+import dev.polnoch.objective.HandLift;
 import dev.polnoch.objective.RoundObject;
+import dev.polnoch.prop.LiftDialBlock;
 import dev.polnoch.sound.Sfx;
 import dev.polnoch.trial.script.EventKind;
 import dev.polnoch.trial.script.TrialEvent;
@@ -25,8 +29,10 @@ import dev.polnoch.trial.script.TrialEvent;
 /**
  * The lifts of a trial (v0.5.1, the playtest of v0.5.0: an orderly walked into the cabin of «Корпус «Белый»», and the
  * lift could not be turned or ridden). A lift ({@link TrialDefinition.Lift}) is a cabin — a zone with a door — and the
- * zone of the same size it goes to; the script sends it ({@code {"type": "lift", "zone": "lift_top"}}). The rules no
- * mechanism of a trial may break (docs/CONVENTIONS.md, «Ни одна цель не становится невыполнимой»):
+ * zone of the same size it goes to. It goes in one of two ways: the script sends it on a ride of {@code ride_seconds}
+ * ({@code {"type": "lift", "zone": "lift_top"}}), or — v0.6.1, Issue #20 — a task moves it by hand ({@link #hand}: the
+ * winch of the hospital), and it goes as far as it is turned. The rules no mechanism of a trial may break
+ * (docs/CONVENTIONS.md, «Ни одна цель не становится невыполнимой»):
  * <ul>
  *     <li><b>Nobody else rides.</b> Enemies never go into a cabin or its doorway — they are out of their ways
  *     ({@link Round#keepOut()}) and put back outside if they are found there — and are put out once more as the doors
@@ -39,8 +45,10 @@ import dev.polnoch.trial.script.TrialEvent;
  *     <li><b>There is somewhere to go.</b> Before the doors open at the other end, enemies are put out of the cabin and of
  *     the landing in front of its door ({@value #LANDING_DEPTH} blocks out, {@value #LANDING_SIDE} to each side).</li>
  * </ul>
- * The events: {@link EventKind#LIFT_DEPARTED} (the id is the cabin it left) and {@link EventKind#LIFT_ARRIVED} (the cabin
- * it reached); the trial's triggers open the rest of the way on the second.
+ * v0.6.1: the dials of a lift ({@code dials}, {@link LiftDialBlock}) follow its cabin quarter of a floor by quarter, and
+ * a floor it passes is heard — in the cabin and on that floor. The events: {@link EventKind#LIFT_DEPARTED} (the id is
+ * the cabin it left) and {@link EventKind#LIFT_ARRIVED} (the cabin it reached); the trial's triggers open the rest of the
+ * way on the second.
  */
 public final class RoundLift {
 	/** The doors open this long after the cabin stops, ticks. */
@@ -53,9 +61,13 @@ public final class RoundLift {
 	static final int LANDING_SIDE = 2;
 	/** A body holds the doors when it is this far into the doorway, blocks. */
 	static final double IN_DOORWAY = 0.2;
+	/** The dials show quarters of a floor: a floor is passed every this many steps of the needle. */
+	static final int FLOOR_STEPS = 4;
 
 	private final Round round;
 	private Ride ride;
+	/** Where the cabin of each lift stands between rides (the zone), once it has gone somewhere. */
+	private final Map<String, String> at = new HashMap<>();
 
 	RoundLift(Round round) {
 		this.round = round;
@@ -78,22 +90,29 @@ public final class RoundLift {
 		final String to;
 		final String fromDoor;
 		final String toDoor;
+		/** v0.6.1: moved by hand — it goes as far as it is moved, not by the clock. */
+		final boolean driven;
 		Phase phase = Phase.CLOSING;
 		int ticks;
 		int held;
+		/** How far it has gone, 0–1. */
+		double progress;
+		/** The needle the dials show now; -1 before the first. */
+		int shown = -1;
 
-		Ride(TrialDefinition.Lift lift, String from, String to, String fromDoor, String toDoor) {
+		Ride(TrialDefinition.Lift lift, String from, String to, String fromDoor, String toDoor, boolean driven) {
 			this.lift = lift;
 			this.from = from;
 			this.to = to;
 			this.fromDoor = fromDoor;
 			this.toDoor = toDoor;
+			this.driven = driven;
 		}
 	}
 
 	/**
-	 * Sends the lift whose cabin (or the zone it goes to) is {@code zone} to its other end. Nothing while a lift is on
-	 * its way, or if the zone is no lift's. Whether it is sent.
+	 * Sends the lift whose cabin (or the zone it goes to) is {@code zone} to its other end, on a ride of its
+	 * {@code ride_seconds}. Nothing while a lift is on its way, or if the zone is no lift's. Whether it is sent.
 	 */
 	public boolean send(String zone) {
 		if (this.ride != null) {
@@ -102,16 +121,8 @@ public final class RoundLift {
 		}
 
 		for (TrialDefinition.Lift lift : this.round.definition().lifts()) {
-			if (lift.cabin().equals(zone)) {
-				this.ride = new Ride(lift, lift.cabin(), lift.to(), lift.door(), lift.arrivalDoor());
-			} else if (lift.to().equals(zone)) {
-				this.ride = new Ride(lift, lift.to(), lift.cabin(), lift.arrivalDoor(), lift.door());
-			}
-
-			if (this.ride != null) {
-				Polnoch.LOGGER.info("Round #{}: the lift goes from {} to {}", this.round.id(), this.ride.from, this.ride.to);
-				tick();
-				return true;
+			if (lift.cabin().equals(zone) || lift.to().equals(zone)) {
+				return start(lift, zone, false);
 			}
 		}
 
@@ -119,9 +130,42 @@ public final class RoundLift {
 		return false;
 	}
 
+	/** Sets a lift off from {@code from} (its cabin or the zone it goes to). */
+	private boolean start(TrialDefinition.Lift lift, String from, boolean driven) {
+		this.ride = lift.cabin().equals(from) ? new Ride(lift, lift.cabin(), lift.to(), lift.door(), lift.arrivalDoor(), driven)
+				: new Ride(lift, lift.to(), lift.cabin(), lift.arrivalDoor(), lift.door(), driven);
+		Polnoch.LOGGER.info("Round #{}: the lift goes from {} to {}{}", this.round.id(), this.ride.from, this.ride.to, driven ? ", turned by hand" : "");
+		tick();
+		return true;
+	}
+
+	/**
+	 * v0.6.1: the lift of a zone (its cabin or the zone it goes to) as a task moves it by hand. Empty when no lift of the
+	 * trial has the zone.
+	 */
+	public Optional<HandLift> hand(String zone) {
+		for (TrialDefinition.Lift lift : this.round.definition().lifts()) {
+			if (lift.cabin().equals(zone) || lift.to().equals(zone)) {
+				return Optional.of(new Hand(lift));
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/** Where the cabin of the lift stands now (the zone), when it is not on its way. */
+	private String standing(TrialDefinition.Lift lift) {
+		return this.at.getOrDefault(lift.cabin(), lift.cabin());
+	}
+
 	/** The phase of the lift on its way; empty when none is. */
 	public Optional<Phase> phase() {
 		return Optional.ofNullable(this.ride).map(ride -> ride.phase);
+	}
+
+	/** v0.6.1: how far the lift on its way has gone, 0–1; empty when none is. */
+	public Optional<Double> progress() {
+		return Optional.ofNullable(this.ride).map(ride -> ride.progress);
 	}
 
 	/** A player shut in a cabin on its way (or stopped, its doors still shut): out of every enemy's reach. */
@@ -163,8 +207,13 @@ public final class RoundLift {
 		switch (ride.phase) {
 			case CLOSING -> close(ride);
 			case RIDING -> {
-				if (++ride.ticks >= ride.lift.rideTicks()) {
-					stop(ride);
+				if (!ride.driven) {
+					ride.progress = Math.min(1.0, (double) ++ride.ticks / ride.lift.rideTicks());
+					follow(ride);
+
+					if (ride.progress >= 1.0) {
+						stop(ride);
+					}
 				}
 			}
 			case ARRIVING -> {
@@ -233,16 +282,67 @@ public final class RoundLift {
 		this.round.object(ride.fromDoor).ifPresent(door -> Sfx.play(this.round.level(), door.pos(), Sfx.LIFT_START, SoundSource.BLOCKS));
 		ride.phase = Phase.RIDING;
 		ride.ticks = 0;
+		follow(ride);
 		this.round.post(TrialEvent.of(EventKind.LIFT_DEPARTED, ride.from));
+	}
+
+	/** v0.6.1: moves a ride turned by hand on; at the end of the way it stops. */
+	private void move(Ride ride, double share) {
+		if (ride.phase != Phase.RIDING || share <= 0.0) {
+			return;
+		}
+
+		ride.progress = Math.min(1.0, ride.progress + share);
+		follow(ride);
+
+		if (ride.progress >= 1.0) {
+			stop(ride);
+		}
+	}
+
+	/**
+	 * v0.6.1: the dials follow the cabin, and a floor it passes is heard — in the cabin (its riders) and on that floor, at
+	 * the shaft.
+	 */
+	private void follow(Ride ride) {
+		AABB from = this.round.zoneBox(ride.from);
+		AABB to = this.round.zoneBox(ride.to);
+		boolean down = from.minY > to.minY;
+		double height = down ? 1.0 - ride.progress : ride.progress;
+		int needle = (int) Math.round(height * LiftDialBlock.STEPS);
+
+		if (needle == ride.shown) {
+			return;
+		}
+
+		int before = ride.shown;
+		ride.shown = needle;
+
+		for (String dial : ride.lift.dials()) {
+			this.round.object(dial).ifPresent(object -> LiftDialBlock.show(this.round.level(), object.pos(), needle));
+		}
+
+		// A floor passed between the two ends (not the end the cabin leaves or the one it reaches).
+		if (before >= 0 && needle % FLOOR_STEPS == 0 && needle > 0 && needle < LiftDialBlock.STEPS) {
+			AABB bottom = down ? to : from;
+			AABB top = down ? from : to;
+			double y = bottom.minY + (top.minY - bottom.minY) * needle / LiftDialBlock.STEPS;
+			Vec3 shaft = new Vec3(from.getCenter().x, y + 1.0, from.getCenter().z);
+			Sfx.play(this.round.level(), BlockPos.containing(shaft), Sfx.LIFT_PASS, SoundSource.BLOCKS);
+			Sfx.play(this.round.level(), BlockPos.containing(from.getCenter()), Sfx.LIFT_PASS, SoundSource.BLOCKS);
+		}
 	}
 
 	/** At the other end: the players are there, the doors open in a moment. */
 	private void stop(Ride ride) {
+		ride.progress = 1.0;
+		follow(ride);
 		this.round.enemies().putOut(clearing(ride));
 		int moved = this.round.movePlayers(ride.from, ride.to);
 		this.round.object(ride.toDoor).ifPresent(door -> Sfx.play(this.round.level(), door.pos(), Sfx.LIFT_STOP, SoundSource.BLOCKS));
 		ride.phase = Phase.ARRIVING;
 		ride.ticks = 0;
+		this.at.put(ride.lift.cabin(), ride.to);
 		Polnoch.LOGGER.info("Round #{}: the lift is down at {} with {} player(s)", this.round.id(), ride.to, moved);
 	}
 
@@ -310,5 +410,85 @@ public final class RoundLift {
 	/** The round is over: no lift is on its way. */
 	void clear() {
 		this.ride = null;
+		this.at.clear();
+	}
+
+	/** v0.6.1: one lift of the trial, as a task moves it by hand. */
+	private final class Hand implements HandLift {
+		private final TrialDefinition.Lift lift;
+
+		Hand(TrialDefinition.Lift lift) {
+			this.lift = lift;
+		}
+
+		private Optional<Ride> mine() {
+			return RoundLift.this.ride != null && RoundLift.this.ride.lift == this.lift ? Optional.of(RoundLift.this.ride) : Optional.empty();
+		}
+
+		@Override
+		public HandLift.Phase phase() {
+			Optional<Ride> ride = mine();
+
+			if (ride.isPresent()) {
+				return switch (ride.get().phase) {
+					case CLOSING -> HandLift.Phase.CLOSING;
+					case RIDING -> HandLift.Phase.MOVING;
+					case ARRIVING -> HandLift.Phase.ARRIVED;
+				};
+			}
+
+			return standing(this.lift).equals(this.lift.cabin()) ? HandLift.Phase.WAITING : HandLift.Phase.ARRIVED;
+		}
+
+		@Override
+		public boolean setOff() {
+			if (RoundLift.this.ride != null || phase() != HandLift.Phase.WAITING) {
+				return false;
+			}
+
+			return start(this.lift, standing(this.lift), true);
+		}
+
+		@Override
+		public double progress() {
+			return mine().map(ride -> ride.progress).orElse(phase() == HandLift.Phase.ARRIVED ? 1.0 : 0.0);
+		}
+
+		@Override
+		public void move(double share) {
+			mine().ifPresent(ride -> RoundLift.this.move(ride, share));
+		}
+
+		@Override
+		public List<ServerPlayer> riders() {
+			Optional<Ride> ride = mine();
+
+			if (ride.isEmpty() || ride.get().phase == RoundLift.Phase.ARRIVING) {
+				return List.of();
+			}
+
+			return RoundLift.this.round.playersInPlayIn(ride.get().from);
+		}
+
+		@Override
+		public void finish() {
+			if (phase() == HandLift.Phase.WAITING && RoundLift.this.ride == null) {
+				// Nobody turned it: it goes the way the script sends a lift.
+				start(this.lift, standing(this.lift), false);
+				return;
+			}
+
+			mine().ifPresent(ride -> {
+				if (ride.phase == RoundLift.Phase.CLOSING) {
+					// The doors shut at once (whoever is in them is pulled in), and it goes.
+					ride.held = ride.lift.jamTicks();
+					close(ride);
+				}
+
+				if (ride.phase == RoundLift.Phase.RIDING) {
+					RoundLift.this.move(ride, 1.0);
+				}
+			});
+		}
 	}
 }

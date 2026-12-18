@@ -125,7 +125,9 @@ public final class InstituteEnums {
 	/** A window: its glass painted over, or boarded up. */
 	public enum WindowKind implements StringRepresentable {
 		PAINTED,
-		BOARDED;
+		BOARDED,
+		/** v0.6.1 (stage 24, a landmark of the laboratory): the glass gone, the polar night and its snow behind the bars. */
+		BROKEN;
 
 		@Override
 		public String getSerializedName() {
@@ -203,6 +205,8 @@ public final class InstituteEnums {
 		NOTE_QUIET,
 		/** «ОНИ ВИДЯТ СВЕТ». */
 		NOTE_LIGHT,
+		/** v0.6.1: the note of the lift mechanic in the machine room, «ШТУРВАЛ У МЕНЯ». */
+		NOTE_LIFT,
 		/** Stage 24: the plates of the departments, «А — ПРИЁМНОЕ»… */
 		DEPT_A,
 		DEPT_B,
@@ -237,7 +241,27 @@ public final class InstituteEnums {
 		OPERATING_2,
 		/** Stage 24: the X-ray room and the warning over its door. */
 		XRAY,
-		XRAY_WARN;
+		XRAY_WARN,
+		/**
+		 * v0.6.1 (Issue #20): the plates that say what a room is for instead of «СЛУЖЕБНЫЙ ВХОД» and «ВХОД ЗАПРЕЩЁН», as the
+		 * room is named: the switch rooms (fuse boxes, breakers), the stores (supplies), the linen rooms, the utility room,
+		 * the closets, the lift's machine room.
+		 */
+		SWITCH_ROOM,
+		ELECTRICAL,
+		STORE,
+		LINEN,
+		UTILITY,
+		CLOSET,
+		MACHINE_ROOM,
+		/**
+		 * v0.6.1 (Issue #20, the names of the rooms): the plate says what the team's panel calls the room, and no two doors
+		 * near each other read the same: the supply room, the linen store, the dressing room, the autopsy room.
+		 */
+		SUPPLIES,
+		LINEN_STORE,
+		DRESSING,
+		AUTOPSY;
 
 		@Override
 		public String getSerializedName() {
@@ -254,7 +278,9 @@ public final class InstituteEnums {
 		/** Stage 24: the plan of the floor with «ВЫ ЗДЕСЬ». */
 		EVACUATION,
 		/** Stage 24: the big clock of the reception hall, stopped at midnight. */
-		CLOCK;
+		CLOCK,
+		/** v0.6.1: the instruction in the lift's machine room — the hand wheel, the brake, turn. */
+		LIFT_MANUAL;
 
 		@Override
 		public String getSerializedName() {

@@ -154,10 +154,17 @@ public final class Sfx {
 
 	public static final SoundEvent LAMP_FLICKER = PolnochSounds.require("lamp.flicker");
 
+	/** v0.6.1: the cabin passes a floor (its shoes over the sill of a landing, the lock of the landing's doors). */
+	public static final SoundEvent LIFT_PASS = PolnochSounds.require("lift.pass");
 	public static final SoundEvent LIFT_START = PolnochSounds.require("lift.start");
 	public static final SoundEvent LIFT_STOP = PolnochSounds.require("lift.stop");
 
 	public static final SoundEvent LISTENER_CLICK = PolnochSounds.require("listener.click");
+
+	/** v0.6.1: the brake of the lift's winch let off (the script of the hospital plays it at the lever). */
+	public static final SoundEvent WINCH_BRAKE = PolnochSounds.require("winch.brake");
+	/** v0.6.1: the hand wheel goes onto the shaft of the lift's winch. */
+	public static final SoundEvent WINCH_MOUNT = PolnochSounds.require("winch.mount");
 
 	public static final SoundEvent LOCKER_BURST = PolnochSounds.require("locker.burst");
 	public static final SoundEvent LOCKER_CLOSE = PolnochSounds.require("locker.close");

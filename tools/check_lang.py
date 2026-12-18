@@ -110,13 +110,11 @@ for _kind in ("door", "stairs", "open", "alcove"):
 # The level buttons of the loadout screen (LoadoutScreen builds "screen.polnoch.loadout.level.<n>" for n 0..3).
 for _level in range(4):
     FIXED[f"screen.polnoch.loadout.level.{_level}"] = "src/client/java/dev/polnoch/client/gear/LoadoutScreen.java (levels 0-3)"
-# Stage 11: the compass names eight directions (CompassHud.POINTS), the panel «ЗАМЕТНОСТЬ» three kinds of light
-# (StealthHud), the hints have a card each (Hints.HINTS), the lobby explains the three difficulties, the loadout screen
-# describes every consumable of the store and every upgrade of the Bible's modules.
+# Stage 11: the compass names eight directions (CompassHud.POINTS), the hints have a card each (Hints.HINTS), the lobby
+# explains the three difficulties, the loadout screen describes every consumable of the store and every upgrade of the
+# Bible's modules. (The words of light of the panel «ЗАМЕТНОСТЬ» went with the panel in v0.6.2.)
 for _point in ("n", "ne", "e", "se", "s", "sw", "w", "nw"):
     FIXED[f"hud.polnoch.compass.{_point}"] = "src/client/java/dev/polnoch/client/hud/CompassHud.java (POINTS)"
-for _light in ("dark", "dim", "lit"):
-    FIXED[f"hud.polnoch.visibility.light.{_light}"] = "src/client/java/dev/polnoch/client/hud/StealthHud.java (light)"
 _hints = (ROOT / "src/client/java/dev/polnoch/client/ui/Hints.java").read_text(encoding="utf-8")
 for _hint in re.findall(r'new Hint\("([a-z_]+)"', _hints):
     FIXED[f"hud.polnoch.hint_card.{_hint}"] = "src/client/java/dev/polnoch/client/ui/Hints.java (HINTS)"

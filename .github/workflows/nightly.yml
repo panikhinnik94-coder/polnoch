@@ -62,9 +62,14 @@ jobs:
           ./gradlew runGameTest --stacktrace
           -Ppolnoch.nightly.seeds=${{ inputs.seeds || '8' }}
           -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex,white_hospital' }}
+      # Stage 24, part 3: the share of rounds won against the target of each manner, the hot spots of the detections and a
+      # heat map of each map (printed into the log, readable through the GitHub API).
       - name: Sum up the nights
         if: ${{ !cancelled() }}
-        run: python tools/nightly_report.py build/nightly/results.jsonl --out build/nightly/report.md
+        run: |
+          pip install -r tools/requirements.txt
+          python tools/nightly_report.py build/nightly/results.jsonl --out build/nightly/report.md --heat build/nightly/heat
+          python tools/ci/print_images.py build/nightly/heat
       - name: Check the server log
         if: ${{ !cancelled() }}
         run: >

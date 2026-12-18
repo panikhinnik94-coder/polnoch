@@ -2,12 +2,16 @@ package dev.polnoch.trial;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
+import dev.polnoch.Polnoch;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
 
@@ -29,9 +33,18 @@ import dev.polnoch.data.PolnochCodecs;
  * @param flicker    share of the lit lamps (0–0.5) that are faulty and flicker now and then
  * @param emergency  the emergency lights of a dark section
  * @param sight      v0.5.1: what the eyes still make out in the dark ({@link Sight})
+ * @param departmentLight v0.6.1 (stage 24, «у отделения свой оттенок»): the colour of the lamps of each department of
+ *                   the map (its id, {@code MapTemplate.departmentAt}) in place of {@code lightTint} while a player is in
+ *                   it: warm bulbs over the wards, the cold tubes of surgery; the client blends one colour into the next
+ *                   as the player goes through the door
+ * @param departmentSounds v0.6.1 (stage 24, «звуковой фон» of a department): which sounds of the building are heard in
+ *                   each department, and how often (the name of an {@code amb.*} event → its weight): the wind at the
+ *                   doors of admission, the creak of the wooden floors of the wards, the buzz of the laboratory's
+ *                   switch room, the drips and the boiler of the morgue; out of every department, all of them
  */
 public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<Integer> skyColor, Optional<Integer> lightTint, Optional<Integer> ambient,
-		double darkness, int tint, double saturation, double flicker, Emergency emergency, Sight sight) {
+		double darkness, int tint, double saturation, double flicker, Emergency emergency, Sight sight, Map<String, Integer> departmentLight,
+		Map<String, Map<String, Integer>> departmentSounds) {
 	/** A colour as {@code "#rrggbb"}. */
 	public static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(Atmosphere::parseColor, Atmosphere::formatColor);
 
@@ -43,7 +56,7 @@ public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<
 	 * 48 blocks, half the darkness of a real zone, a little grey, a few faulty lamps, no emergency lights.
 	 */
 	public static final Atmosphere DEFAULT = new Atmosphere(0x07080B, 10.0, 48.0, Optional.empty(), Optional.empty(), Optional.empty(), 0.5, 0xFFFFFF,
-			0.9, 0.04, NO_EMERGENCY, Sight.DEFAULT);
+			0.9, 0.04, NO_EMERGENCY, Sight.DEFAULT, Map.of(), Map.of());
 
 	public static final Codec<Atmosphere> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Atmosphere>mapCodec(instance -> instance.group(
 			PolnochCodecs.optional("fog_color", COLOR, DEFAULT.fogColor()).forGetter(Atmosphere::fogColor),
@@ -57,8 +70,24 @@ public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<
 			PolnochCodecs.optional("saturation", Codec.DOUBLE, DEFAULT.saturation()).forGetter(Atmosphere::saturation),
 			PolnochCodecs.optional("flicker", Codec.DOUBLE, DEFAULT.flicker()).forGetter(Atmosphere::flicker),
 			PolnochCodecs.optional("emergency", Emergency.CODEC, NO_EMERGENCY).forGetter(Atmosphere::emergency),
-			PolnochCodecs.optional("sight", Sight.CODEC, Sight.DEFAULT).forGetter(Atmosphere::sight)
+			PolnochCodecs.optional("sight", Sight.CODEC, Sight.DEFAULT).forGetter(Atmosphere::sight),
+			PolnochCodecs.optional("department_light", Codec.unboundedMap(Codec.STRING, COLOR), Map.of()).forGetter(Atmosphere::departmentLight),
+			PolnochCodecs.optional("department_sounds", Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.INT)), Map.of())
+					.forGetter(Atmosphere::departmentSounds)
 	).apply(instance, Atmosphere::new)));
+
+	/** The prefix of the sounds of the building a department names ({@code tools/sound_music.py}). */
+	public static final String BUILDING_SOUND = "amb.";
+
+	/** v0.6.1: the sounds of the building of a department, by weight; empty — all of them, as the client weighs them. */
+	public Map<String, Integer> soundsIn(Optional<String> department) {
+		return department.map(this.departmentSounds::get).orElse(Map.of());
+	}
+
+	/** v0.6.1: the colour of the lamps where a player is: their department's, or the zone's (−1 — the game's). */
+	public int lightTintIn(Optional<String> department) {
+		return department.map(this.departmentLight::get).orElse(this.lightTint.orElse(-1));
+	}
 
 	/**
 	 * What the eyes still make out in the dark (v0.5.1, the playtest of v0.5.0: without the night vision device the
@@ -128,6 +157,11 @@ public record Atmosphere(int fogColor, double fogStart, double fogEnd, Optional<
 		checks.require(this.fogStart < this.fogEnd, "fog_end", "must be more than fog_start (" + this.fogStart + ")");
 		checks.nested("emergency", this.emergency.validate());
 		checks.nested("sight", this.sight.validate());
+		this.departmentSounds.forEach((department, sounds) -> sounds.forEach((sound, weight) -> {
+			String path = "department_sounds." + department + "." + sound;
+			checks.require(BuiltInRegistries.SOUND_EVENT.containsKey(Polnoch.id(BUILDING_SOUND + sound)), path, "no sound polnoch:" + BUILDING_SOUND + sound);
+			checks.range(path, weight, 1, 100);
+		}));
 		return checks.problems();
 	}
 

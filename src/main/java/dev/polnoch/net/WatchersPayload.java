@@ -26,8 +26,16 @@ public record WatchersPayload(List<Watcher> watchers) implements CustomPacketPay
 	public static final int AWARE = 0;
 	/** It sees the player now. */
 	public static final int SEES = 1;
-	/** It hunts the player: a chase, a search where they were last seen. */
+	/**
+	 * It hunts the player and knows where they are: sees them, holds them, goes to the very spot they are hidden in
+	 * (v0.6.2: only then — {@code EnemyBrain#knowsWhere}).
+	 */
 	public static final int HUNTS = 2;
+	/**
+	 * v0.6.2 (Issue #22): it hunts the player but has lost them — goes to where they were, checks the hiding spots around;
+	 * the mark around the crosshair is hollow then, not red: they are not seen.
+	 */
+	public static final int SEARCHES = 3;
 
 	public static final StreamCodec<ByteBuf, WatchersPayload> STREAM_CODEC = StreamCodec.of(WatchersPayload::write, WatchersPayload::read);
 
@@ -36,7 +44,7 @@ public record WatchersPayload(List<Watcher> watchers) implements CustomPacketPay
 	 *
 	 * @param entity    its entity id (the client finds where it is)
 	 * @param awareness how aware it is of the player, percent (100: spotted)
-	 * @param state     {@link #AWARE}, {@link #SEES} or {@link #HUNTS}
+	 * @param state     {@link #AWARE}, {@link #SEES}, {@link #HUNTS} or {@link #SEARCHES}
 	 */
 	public record Watcher(int entity, int awareness, int state) {
 	}

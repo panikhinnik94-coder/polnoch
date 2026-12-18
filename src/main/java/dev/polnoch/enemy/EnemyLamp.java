@@ -20,7 +20,8 @@ import dev.polnoch.stealth.Senses;
  * <ul>
  * <li>a cone source of the round's field of light ({@link LightField}), from the lamp head where the enemy looks, tilted
  *     a little down: the players in it are lit, so seen from afar;</li>
- * <li>a hiding spot it shines into hides nobody ({@link #reveals}): «в луче шкаф не спасает»;</li>
+ * <li>a crate or a bed it shines under hides nobody ({@link #reveals}); a locker does — its steel door keeps the
+ *     beam out (v0.6.1, Issue #20: before, «в луче шкаф не спасает»);</li>
  * <li>the light of the blocks round the lamp head ({@code minecraft:light}, moved as it goes): what the players see
  *     coming down a dark corridor.</li>
  * </ul>
@@ -97,17 +98,21 @@ final class EnemyLamp {
 	}
 
 	/**
-	 * Whether the beam shines into the hiding spot of a hidden player: the front of the locker or crate (under a bed, in
-	 * a niche — the player) within its reach and its cone, nothing solid between.
+	 * Whether the beam shines into the hiding spot of a hidden player: between the boards of a crate (its front) or under
+	 * a bed (the player), within its reach and its cone, nothing solid between. Never into a locker
+	 * ({@link HidingKind#lampSeesIn}).
 	 */
 	boolean reveals(Senses senses, ServerPlayer player, Concealment concealment) {
+		if (!concealment.hiding().lampSeesIn()) {
+			return false;
+		}
+
 		BlockPos spot = concealment.spot();
 		Direction front = concealment.front();
 		Vec3 target;
 
 		if (concealment.hiding().enclosed() && spot != null && front != null) {
-			double height = concealment.hiding() == HidingKind.LOCKER ? 1.5 : 0.5;
-			target = new Vec3(spot.getX() + 0.5 + front.getStepX() * 0.55, spot.getY() + height, spot.getZ() + 0.5 + front.getStepZ() * 0.55);
+			target = new Vec3(spot.getX() + 0.5 + front.getStepX() * 0.55, spot.getY() + 0.5, spot.getZ() + 0.5 + front.getStepZ() * 0.55);
 		} else {
 			target = player.getBoundingBox().getCenter();
 		}

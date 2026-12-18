@@ -867,7 +867,29 @@ def draw_window(kind: str, part: str) -> np.ndarray:
     tint_mask(image, (xs == 7) | (xs == 8), (122, 118, 106), 256)
     if part == "lower":
         tint_mask(image, (ys >= 14) & (xs >= 1) & (xs <= 14), (128, 124, 112), 256)  # the sill
-    if kind == "boarded":
+    if kind == "broken":
+        # v0.6.1, the landmark of the laboratory: the paint and the glass are gone but for shards in the frame — the
+        # polar night shows through, snow flies in, a drift of it lies on the sill; the bars outside hold.
+        hole = glass & ~((ys == glass_top) | (ys == glass_bottom) | (xs == 2) | (xs == 13))
+        jag = value_noise(S, S, 3, seed + 7, None, None)
+        shards = glass & ~hole | (glass & (jag > 205))
+        night = hole & ~shards
+        tint_mask(image, night, (12, 16, 26), 256)
+        sky = value_noise(S, S, 4, seed + 9, None, None)
+        tint_mask(image, night & (sky > 168), (22, 28, 44), 256)
+        tint_mask(image, shards, (150, 160, 162), 256)
+        shade_mask(image, shards & (jag > 230), 280)
+        for _ in range(9 if part == "upper" else 6):
+            x, y = rand.between(3, 12), rand.between(glass_top + 1, glass_bottom - 1)
+            if night[y, x]:
+                put(image, x, y, (214, 222, 228))
+        if part == "lower":
+            drift = (ys >= 11) & (ys <= 14) & (xs >= 2) & (xs <= 13) & (ys >= 11 + (np.abs(xs - 7.5) / 3).astype(int))
+            tint_mask(image, drift, (226, 232, 236), 256)
+            shade_mask(image, drift & (ys == 14), 220)
+        bars = ((xs == 3) | (xs == 12) | (xs == 7)) & ~((ys == 15) & (part == "lower"))
+        tint_mask(image, bars & ~shards, (34, 34, 36), 256)
+    elif kind == "boarded":
         for y0 in ((2, 8) if part == "upper" else (3, 9)):
             board = (ys >= y0) & (ys <= y0 + 3) & (xs >= 0)
             tint_mask(image, board, (104, 84, 60), 256)
@@ -900,7 +922,7 @@ add("pipe", "details", draw_pipe)
 add("vent_grille", "details", draw_vent_grille)
 for _kind in ("switch", "socket", "bell", "clock"):
     add(f"fixture_{_kind}", "details", lambda k=_kind: draw_fixture(k))
-for _kind in ("painted", "boarded"):
+for _kind in ("painted", "boarded", "broken"):
     for _part in ("lower", "upper"):
         add(f"window_{_kind}_{_part}", "details", lambda k=_kind, p=_part: draw_window(k, p))
 for _color in ("red", "green", "blue", "yellow"):
@@ -1148,12 +1170,28 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
     # The X-ray room: its plate and the warning over its heavy door.
     "xray": ("РЕНТГЕН", (40, 52, 70), (188, 186, 170)),
     "xray_warn": ("НЕ ВХОДИТЬ", (120, 116, 104), (110, 30, 26)),
+    # v0.6.1: what a service room is for (the breakers, the supplies, the closets, the lift's machine).
+    "switch_room": ("ЩИТОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "electrical": ("ЭЛЕКТРОЩИТОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "store": ("КЛАДОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "linen": ("БЕЛЬЕВАЯ", (40, 52, 70), (188, 186, 170)),
+    "utility": ("ХОЗБЛОК", (40, 52, 70), (188, 186, 170)),
+    "closet": ("ПОДСОБКА", (40, 52, 70), (188, 186, 170)),
+    "machine_room": ("МАШИННОЕ ОТД.", (120, 116, 104), (40, 38, 34)),
+    # v0.6.1 (Issue #20, the names of the rooms): every plate says what the room is called in the team's panel, and
+    # no two doors near each other read the same — the supply room by the storeroom, the linen store by the linen room.
+    "supplies": ("МАТЕРИАЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "linen_store": ("КАСТЕЛЯННАЯ", (40, 52, 70), (188, 186, 170)),
+    "dressing": ("ПЕРЕВЯЗОЧНАЯ", (40, 52, 70), (188, 186, 170)),
+    "autopsy": ("СЕКЦИОННАЯ", (40, 52, 70), (188, 186, 170)),
     # Paper notes of the subjects before (the staged stories of the hospital): a strip of paper, pencil, tape.
     "note_quiet": ("НЕ ШУМИ", (176, 168, 146), (52, 50, 58)),
     "note_light": ("ОНИ ВИДЯТ СВЕТ", (176, 168, 146), (52, 50, 58)),
+    # v0.6.1: the lift mechanic's note on the wall of the machine room (read, it says where the hand wheel is).
+    "note_lift": ("ШТУРВАЛ У МЕНЯ", (176, 168, 146), (52, 50, 58)),
 }
 # The signs drawn as paper, not enamel.
-PAPER_SIGNS = frozenset({"note_quiet", "note_light"})
+PAPER_SIGNS = frozenset({"note_quiet", "note_light", "note_lift"})
 
 
 # The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).
@@ -1224,7 +1262,7 @@ def draw_sign_part(name: str, part: int) -> np.ndarray:
     return finish(strip[:, part * S:(part + 1) * S])
 
 
-POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock")
+POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual")
 # The posters dress.py hangs by chance (stage 23); the plan, not the dice, hangs the evacuation plans and the clock.
 DRESS_POSTERS = ("quiet", "rules", "rounds", "safe")
 
@@ -1298,6 +1336,15 @@ def draw_poster_sheet(name: str) -> np.ndarray:
         legend = ((xs - 5) ** 2 + (ys - 28) ** 2) <= 3
         tint_mask(image, legend, red, 256)
         draw_text(image, "ЗДЕСЬ", 9, 26, ink)
+    elif name == "lift_manual":
+        # v0.6.1: the instruction on the wall of the lift's machine room — how to move the cabin by hand, three steps
+        # in the order they are done: the hand wheel onto the shaft, the brake off, turn. A red arrow between them.
+        draw_text(image, "ЛИФТ", 8, 2, red)
+        for row, word in enumerate(("ШТУРВАЛ", "ТОРМОЗ", "КРУТИТЬ")):
+            y = 9 + row * 7
+            draw_text(image, word, (size - text_width(word)) // 2, y, ink)
+            if row < 2:
+                put(image, 16, y + 6, red)
     elif name == "clock":
         # Stage 24: the big clock of the reception hall, stopped at midnight: a white dial, the hours as strokes, both
         # hands up; a crack across the glass.

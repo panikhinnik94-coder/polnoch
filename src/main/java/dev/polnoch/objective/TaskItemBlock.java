@@ -46,6 +46,8 @@ public final class TaskItemBlock extends Block {
 		RECORD("medical_record"),
 		/** The sample case ({@code polnoch:sample_case}). */
 		SAMPLES("sample_case"),
+		/** v0.6.1: the hand wheel of the lift's winch ({@code polnoch:handwheel}). */
+		HANDWHEEL("handwheel"),
 		/** Anything else: a cardboard box with the tag. */
 		GENERIC("");
 
