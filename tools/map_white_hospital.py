@@ -100,6 +100,9 @@ NORMS = {
     "patrols_in_narrow_ways": 0,    # patrol points in passages one block wide
     "objective_cover": 14,          # steps from a slot to a hiding place, at most
     "quiet_rooms": 1,               # rooms no patrol goes into, in each department
+    "patrol_reach": 10,             # stage 24, part 3: blocks from a patrol point (±2 in height) ...
+    "patrol_cover": 0.7,            # ... to this share of the floor of each department at least
+    "patrol_crowd": 3,              # routes with points in one square of 6 x 6 blocks of a floor, at most
     "lit_share_power_min": 0.3,     # the share of the floor lit once the power is on
     "lit_share_power_max": 0.7,
     "lit_share_dark_max": 0.1,      # ... and in the dark of the start

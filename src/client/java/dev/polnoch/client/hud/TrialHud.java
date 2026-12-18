@@ -51,6 +51,8 @@ public final class TrialHud {
 	/** The overview: its widest, and the most lines a task's text takes in it. */
 	private static final int OVERVIEW_WIDTH = 300;
 	private static final int OVERVIEW_TASK_LINES = 2;
+	/** The clock stands this far right of the compass's strip: past the arrow of a mark behind it (2 + 6 + a gap). */
+	private static final int CLOCK_GAP = 11;
 
 	private TrialHud() {
 	}
@@ -185,7 +187,8 @@ public final class TrialHud {
 		int compass = HudLayout.compassWidth(graphics.guiWidth());
 
 		if (compass > 0) {
-			Ui.text(graphics, timer, (graphics.guiWidth() + compass) / 2 + 5, HudLayout.COMPASS_TOP + 3, color);
+			// Past the arrow the compass puts at its right edge for a mark behind the strip (CompassHud.mark).
+			Ui.text(graphics, timer, (graphics.guiWidth() + compass) / 2 + CLOCK_GAP, HudLayout.COMPASS_TOP + 3, color);
 		} else {
 			Ui.centered(graphics, timer, graphics.guiWidth() / 2, HudLayout.COMPASS_TOP, color);
 		}

@@ -162,51 +162,15 @@ public final class EnemyPaths {
 	/**
 	 * A path from the cell nearest to {@code from} to the cell nearest to {@code to}. With a {@code tolerance}, any cell
 	 * within that horizontal distance of the goal ends the path. With {@code partial}, an unreachable goal gives the path
-	 * to the reachable cell closest to it.
+	 * to the reachable cell closest to it. Found at once, however many cells it takes (the bots, the tests, the validator);
+	 * an enemy finds its ways over several ticks when they are long ({@link #begin}).
 	 */
 	public Optional<List<Waypoint>> find(BlockPos from, BlockPos to, double tolerance, boolean partial) {
-		this.expanded = 0;
-		this.corridorUsed = false;
-		BlockPos start = nearestStandable(from, 1);
-
-		if (start == null) {
-			return Optional.empty();
-		}
-
-		BlockPos goal = nearestStandable(to, 2);
-		boolean standable = goal != null;
-
-		if (goal == null) {
-			if (!partial) {
-				return Optional.empty();
-			}
-
-			goal = to;
-		}
-
-		RoomGraph.Placed rooms = this.rules.rooms();
-
-		if (standable && rooms != null && !rooms.graph().isEmpty()) {
-			Corridor corridor = corridor(rooms, start, goal);
-
-			if (corridor == Corridor.NONE) {
-				// The rooms have no way: none over the blocks either, unless the caller takes a way to near the goal.
-				if (!partial && tolerance <= 0) {
-					return Optional.empty();
-				}
-			} else if (corridor != null) {
-				this.corridorUsed = true;
-				Optional<List<Waypoint>> found = search(start, goal, tolerance, false, corridor);
-
-				if (found.isPresent()) {
-					return found;
-				}
-
-				this.corridorUsed = false;
-			}
-		}
-
-		return search(start, goal, tolerance, partial, null);
+		Search search = begin(from, to, tolerance, partial);
+		search.step(Integer.MAX_VALUE);
+		this.expanded = search.expanded();
+		this.corridorUsed = search.corridorUsed();
+		return search.result();
 	}
 
 	/** Whether the last search went through the rooms of a way found over the room graph (for tests). */
@@ -214,73 +178,193 @@ public final class EnemyPaths {
 		return this.corridorUsed;
 	}
 
-	private Optional<List<Waypoint>> search(BlockPos start, BlockPos goal, double tolerance, boolean partial, Corridor corridor) {
-		long startKey = start.asLong();
-		Long2DoubleOpenHashMap costs = new Long2DoubleOpenHashMap();
-		costs.defaultReturnValue(Double.POSITIVE_INFINITY);
-		Long2LongOpenHashMap parents = new Long2LongOpenHashMap();
-		PriorityQueue<Node> open = new PriorityQueue<>();
-		costs.put(startKey, 0.0);
-		open.add(new Node(startKey, 0.0, heuristic(start, goal)));
-		long best = startKey;
-		double bestH = heuristic(start, goal);
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+	/**
+	 * v0.6.2 (stage 24, part 3, «тик сервера не больше 15 мс»): a search for the way that {@link Search#step} goes on with
+	 * tick after tick, as far as each tick allows — a way across the hospital that needs twenty thousand cells no longer
+	 * costs one tick 30 ms. Its result is the same as {@link #find} would give.
+	 */
+	public Search begin(BlockPos from, BlockPos to, double tolerance, boolean partial) {
+		return new Search(from, to, tolerance, partial);
+	}
 
-		while (!open.isEmpty() && this.expanded < MAX_NODES) {
-			Node node = open.poll();
+	/**
+	 * A way being found: first through the rooms of the way the room graph gives (the corridor), and when there is none
+	 * through them, over every block, up to {@value #MAX_NODES} cells in all.
+	 */
+	public final class Search {
+		private final double tolerance;
+		private final boolean partial;
+		private BlockPos start;
+		private BlockPos goal;
+		private Corridor corridor;
+		private boolean corridorUsed;
+		private boolean searchPartial;
+		private long startKey;
+		private Long2DoubleOpenHashMap costs;
+		private Long2LongOpenHashMap parents;
+		private PriorityQueue<Node> open;
+		private long best;
+		private double bestH;
+		private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		private int expanded;
+		private boolean done;
+		private Optional<List<Waypoint>> result = Optional.empty();
 
-			if (node.cost() > costs.get(node.pos())) {
-				continue;
+		private Search(BlockPos from, BlockPos to, double tolerance, boolean partial) {
+			this.tolerance = tolerance;
+			this.partial = partial;
+			this.start = nearestStandable(from, 1);
+
+			if (this.start == null) {
+				this.done = true;
+				return;
 			}
 
-			this.expanded++;
-			BlockPos cell = BlockPos.of(node.pos());
+			this.goal = nearestStandable(to, 2);
+			boolean standable = this.goal != null;
 
-			if (reached(cell, goal, tolerance)) {
-				return Optional.of(build(parents, startKey, node.pos()));
+			if (this.goal == null) {
+				if (!partial) {
+					this.done = true;
+					return;
+				}
+
+				this.goal = to;
 			}
 
-			double h = heuristic(cell, goal);
+			RoomGraph.Placed rooms = EnemyPaths.this.rules.rooms();
 
-			if (h < bestH) {
-				bestH = h;
-				best = node.pos();
+			if (standable && rooms != null && !rooms.graph().isEmpty()) {
+				Corridor found = EnemyPaths.this.corridor(rooms, this.start, this.goal);
+
+				if (found == Corridor.NONE) {
+					// The rooms have no way: none over the blocks either, unless the caller takes a way to near the goal.
+					if (!partial && tolerance <= 0) {
+						this.done = true;
+						return;
+					}
+				} else if (found != null) {
+					this.corridorUsed = true;
+					open(found, false);
+					return;
+				}
 			}
 
-			double here = height(cell);
+			open(null, partial);
+		}
 
-			for (int[] direction : DIRECTIONS) {
-				int dx = direction[0];
-				int dz = direction[1];
-				boolean diagonal = dx != 0 && dz != 0;
+		/** Starts the A* over again: through the corridor, or over every block. */
+		private void open(Corridor through, boolean takePartial) {
+			this.corridor = through;
+			this.searchPartial = takePartial;
+			this.startKey = this.start.asLong();
+			this.costs = new Long2DoubleOpenHashMap();
+			this.costs.defaultReturnValue(Double.POSITIVE_INFINITY);
+			this.parents = new Long2LongOpenHashMap();
+			this.open = new PriorityQueue<>();
+			this.costs.put(this.startKey, 0.0);
+			this.open.add(new Node(this.startKey, 0.0, heuristic(this.start, this.goal)));
+			this.best = this.startKey;
+			this.bestH = heuristic(this.start, this.goal);
+		}
 
-				if (diagonal && (!clear(cursor.set(cell.getX() + dx, cell.getY(), cell.getZ())) || !clear(cursor.set(cell.getX(), cell.getY(), cell.getZ() + dz)))) {
+		/** Expands at most {@code budget} cells more; returns how many it expanded. */
+		public int step(int budget) {
+			int before = this.expanded;
+
+			while (!this.done && this.expanded - before < budget) {
+				if (this.open.isEmpty() || this.expanded >= MAX_NODES) {
+					finishSearch();
 					continue;
 				}
 
-				double step = diagonal ? Math.sqrt(2.0) : 1.0;
-				BlockPos next = step(cell, here, dx, dz);
+				Node node = this.open.poll();
 
-				if (next == null || corridor != null && !corridor.allows(next)) {
+				if (node.cost() > this.costs.get(node.pos())) {
 					continue;
 				}
 
-				double cost = node.cost() + step + Math.max(0, cell.getY() - next.getY()) * 0.5 + passCost(next);
-				long key = next.asLong();
+				this.expanded++;
+				BlockPos cell = BlockPos.of(node.pos());
 
-				if (cost < costs.get(key)) {
-					costs.put(key, cost);
-					parents.put(key, node.pos());
-					open.add(new Node(key, cost, cost + heuristic(next, goal)));
+				if (reached(cell, this.goal, this.tolerance)) {
+					this.result = Optional.of(build(this.parents, this.startKey, node.pos()));
+					this.done = true;
+					break;
+				}
+
+				double h = heuristic(cell, this.goal);
+
+				if (h < this.bestH) {
+					this.bestH = h;
+					this.best = node.pos();
+				}
+
+				double here = height(cell);
+
+				for (int[] direction : DIRECTIONS) {
+					int dx = direction[0];
+					int dz = direction[1];
+					boolean diagonal = dx != 0 && dz != 0;
+
+					if (diagonal && (!clear(this.cursor.set(cell.getX() + dx, cell.getY(), cell.getZ()))
+							|| !clear(this.cursor.set(cell.getX(), cell.getY(), cell.getZ() + dz)))) {
+						continue;
+					}
+
+					double stepCost = diagonal ? Math.sqrt(2.0) : 1.0;
+					BlockPos next = EnemyPaths.this.step(cell, here, dx, dz);
+
+					if (next == null || this.corridor != null && !this.corridor.allows(next)) {
+						continue;
+					}
+
+					double cost = node.cost() + stepCost + Math.max(0, cell.getY() - next.getY()) * 0.5 + passCost(next);
+					long key = next.asLong();
+
+					if (cost < this.costs.get(key)) {
+						this.costs.put(key, cost);
+						this.parents.put(key, node.pos());
+						this.open.add(new Node(key, cost, cost + heuristic(next, this.goal)));
+					}
 				}
 			}
+
+			return this.expanded - before;
 		}
 
-		if (partial && best != startKey) {
-			return Optional.of(build(parents, startKey, best));
+		/** The search ran out of cells to try (or of its allowance): through the corridor, try every block; else the end. */
+		private void finishSearch() {
+			if (this.corridor != null) {
+				this.corridorUsed = false;
+				open(null, this.partial);
+				return;
+			}
+
+			if (this.searchPartial && this.best != this.startKey) {
+				this.result = Optional.of(build(this.parents, this.startKey, this.best));
+			}
+
+			this.done = true;
 		}
 
-		return Optional.empty();
+		/** Whether it is over: {@link #result} is the way, or empty when there is none. */
+		public boolean done() {
+			return this.done;
+		}
+
+		public Optional<List<Waypoint>> result() {
+			return this.result;
+		}
+
+		/** Cells expanded so far. */
+		public int expanded() {
+			return this.expanded;
+		}
+
+		public boolean corridorUsed() {
+			return this.corridorUsed;
+		}
 	}
 
 	/**

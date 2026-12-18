@@ -16,6 +16,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -84,6 +86,7 @@ import dev.polnoch.client.gear.LoadoutScreen;
 import dev.polnoch.client.hud.ObjectiveGlowHud;
 import dev.polnoch.client.hud.PingHud;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.hud.TrialHud;
 import dev.polnoch.client.hud.VanillaHud;
 import dev.polnoch.client.light.ClientLights;
 import dev.polnoch.client.lobby.ClientLobby;
@@ -223,6 +226,12 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
 			playSampleRooms(context, world.getServer(), world.getConnection(), variant);
+
+			// Stage 24, part 3: the gallery of every type of place — once, in the run of the mod alone.
+			if (variant.equals("prod")) {
+				playGallery(context, world.getServer(), world.getConnection(), variant);
+			}
+
 			playAtmosphere(context, world.getServer(), world.getConnection(), variant);
 			playSound(context, world.getServer(), world.getConnection(), variant);
 			playMenagerie(context, world.getServer(), world.getConnection(), variant);
@@ -1359,6 +1368,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			});
 			context.getInput().pressKey(options -> options.keyInventory);
 		});
+		// v0.6.2 (Issue #22): the overview of the round — the key of the player list held — in the three sizes too.
+		context.getInput().holdKey(options -> options.keyPlayerList);
+		shoot(context, variant, "overview", () -> {
+		});
+		context.getInput().releaseKey(options -> options.keyPlayerList);
 
 		// The results open by themselves, the round in two dimensions comes with them.
 		server.runCommand("polnoch trial finish");
@@ -1499,6 +1513,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyInventory);
 		context.waitTicks(6);
 		context.takeScreenshot("polnoch-" + variant + "-ui-ru-hud");
+		// v0.6.2 (Issue #22): what is not on the screen in play is in the overview — the key of the player list held.
+		context.getInput().holdKey(options -> options.keyPlayerList);
+		context.waitTicks(4);
+		boolean overview = context.computeOnClient(TrialHud::overviewOpen);
+		context.takeScreenshot("polnoch-" + variant + "-ui-ru-overview");
+		context.getInput().releaseKey(options -> options.keyPlayerList);
+		context.waitTicks(2);
+
+		if (!overview) {
+			throw new AssertionError("the overview of the round is up while the key of the player list is held");
+		}
 
 		server.runCommand("polnoch trial finish");
 		context.waitFor(client -> client.gui.screen() instanceof ResultsScreen screen && screen.view() != null, TIMEOUT_TICKS);
@@ -1827,6 +1852,83 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		waitForWorld(context, connection, variant);
 		Polnoch.LOGGER.info("Sample rooms ({}): {} rooms of the hospital in the dark, through the night vision device, in a lamp's beam and lit",
 				variant, SAMPLE_ROOMS.size());
+	}
+
+	/** Stage 24, part 3: a camera of the gallery — a type of place of the catalogue, the room filmed, where it stands and looks. */
+	private record GallerySpot(String type, String room, int x, int y, int z, float yaw, float pitch) {
+	}
+
+	/** The cameras of the gallery of a map, as tools/gen_maps.py wrote them (maplib.gallery). */
+	private static List<GallerySpot> gallery(String map) {
+		try (InputStream stream = PolnochClientGameTest.class.getResourceAsStream("/polnoch-test/gallery/" + map + ".json")) {
+			if (stream == null) {
+				throw new AssertionError("no gallery of " + map + ": python tools/gen_maps.py writes it");
+			}
+
+			List<GallerySpot> spots = new ArrayList<>();
+
+			for (JsonElement element : JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("spots")) {
+				JsonObject spot = element.getAsJsonObject();
+				JsonArray feet = spot.getAsJsonArray("feet");
+				spots.add(new GallerySpot(spot.get("type").getAsString(), spot.get("room").getAsString(), feet.get(0).getAsInt(), feet.get(1).getAsInt(),
+						feet.get(2).getAsInt(), spot.get("yaw").getAsFloat(), spot.get("pitch").getAsFloat()));
+			}
+
+			return spots;
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/**
+	 * Stage 24, part 3, «галерея CI: кадр каждого типа места на свету, в темноте и в ПНВ»: every type of place of the
+	 * hospital's catalogue (53: the ward, the corridor of the wards, the padded room, the morgue…), its largest room from
+	 * the spot of it that sees the most (maplib.gallery), in the dark before the power, through the night vision device
+	 * and with the power on, without the HUD, in the window of the test. Not compared with references: CI lays the frames
+	 * out in sheets, one a light, and names the pairs of places that look alike (tools/ci/gallery.py) — «кадры галереи не
+	 * похожи друг на друга» of the roadmap.
+	 */
+	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		List<GallerySpot> spots = gallery("white_hospital");
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start white_hospital @a 2403 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		context.getInput().pressKey(options -> options.keyToggleGui);
+
+		for (GallerySpot spot : spots) {
+			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-dark", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+		}
+
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> ClientGear.state(client.player).nightVision() && ScreenEffects.applied()
+				&& ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
+
+		for (GallerySpot spot : spots) {
+			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-nv", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+		}
+
+		context.getInput().pressKey(ClientGear.nightVisionKey());
+		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "lab"), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+
+		for (GallerySpot spot : spots) {
+			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-lit", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+		}
+
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Gallery ({}): {} types of places of the hospital in the dark, through the night vision device and lit", variant, spots.size());
 	}
 
 	/** A frame of a sample room in Full HD (the HUD is hidden by the caller). */
