@@ -94,8 +94,10 @@ jobs:
           path: ~/.gradle/caches/fabric-loom
           key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
           restore-keys: loom-${{ runner.os }}-
+      # v0.6.3 (Issue #24): the GameTest server runs under a Java Flight Recording (methods sampled every millisecond);
+      # its report is printed further down.
       - name: Build and run server GameTests
-        run: ./gradlew build --stacktrace
+        run: ./gradlew build --stacktrace -Ppolnoch.profile=max
       - name: Check server GameTest log
         if: ${{ !cancelled() }}
         run: >
@@ -108,6 +110,11 @@ jobs:
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_hospital"
           --require "Bot run of polnoch:white_hospital: seed 15101, 1 bot"
           --require "The night of polnoch:white_annex: 3 rounds"
+      # v0.6.3 (Issue #24, «займись плотно оптимизацией»): where the server thread spends the mod's time, what it did in the
+      # slow ticks of the rounds (10 ms or more, marked by the mod), what the mod's code allocates, the collector's pauses.
+      - name: Profile of the server GameTests (JFR)
+        if: ${{ !cancelled() }}
+        run: java tools/ci/JfrReport.java build/run/gameTest/polnoch.jfr --thread "Server thread" --top 30
       # Stage 12: the night runs of the bots, as the build plays them (one seed of the annex in each manner); the night
       # workflow (nightly.yml) plays every map on many seeds. The summary goes into the report of the job.
       - name: Sum up the night run of the build
@@ -133,6 +140,14 @@ jobs:
           name: polnoch-jars
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Upload the flight recording of the server GameTests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: profile-server
+          path: build/run/gameTest/polnoch.jfr
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Upload server GameTest logs and reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -184,7 +199,9 @@ jobs:
         timeout-minutes: 20
         env:
           ALSOFT_DRIVERS: 'null'  # OpenAL Soft "null" output: the sound engine starts without an audio device
-        run: tools/ci/client-test.sh runProductionClientGameTest build/run/prodClientGameTest
+          HANG_AFTER_SECONDS: '960'
+        # v0.6.3 (Issue #24): under a Java Flight Recording (methods sampled every 10 ms); its report is printed below.
+        run: tools/ci/client-test.sh runProductionClientGameTest build/run/prodClientGameTest -Ppolnoch.profile=high
       - name: Check client log
         if: ${{ !cancelled() }}
         run: >
@@ -197,6 +214,11 @@ jobs:
           --require "Polnoch post effects applied"
           --require "Polnoch acoustics ready"
           --require "Sound \(prod\): calm, the power, tension"
+      # v0.6.3 (Issue #24): what the mod costs the client — the render thread (frames, the client's ticks) and the server
+      # thread of the world it plays — and what its code allocates.
+      - name: Profile of the client (JFR)
+        if: ${{ !cancelled() }}
+        run: java tools/ci/JfrReport.java build/run/prodClientGameTest/polnoch.jfr --thread "Render thread" --thread "Server thread" --top 30
       - name: Download the client mods of the .mrpack
         if: ${{ !cancelled() }}
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
@@ -244,6 +266,14 @@ jobs:
             build/reports/screenshots.txt
             build/reports/gallery/
           if-no-files-found: warn
+      - name: Upload the flight recording of the client
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: profile-client
+          path: build/run/prodClientGameTest/polnoch.jfr
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Upload client logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

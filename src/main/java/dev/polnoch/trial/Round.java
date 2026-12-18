@@ -186,6 +186,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.server = server;
 		this.manager = manager;
 		this.events = new EventBus("Round #" + id);
+		this.budget.name("Round #" + id + " (" + trialId + ")");
 		this.objects = new RoundObjects(this);
 		this.objectives = new ObjectiveTracker(this, definition);
 		this.script = new ScriptRuntime(this, definition);
@@ -886,6 +887,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	private void tickPlaying() {
 		long started = System.nanoTime();
+		this.budget.beginTick();
 		this.playTicks++;
 
 		for (RoundSystem system : this.systems) {

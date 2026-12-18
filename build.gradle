@@ -44,6 +44,16 @@ dependencies {
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// v0.6.3 (Issue #24, «займись плотно оптимизацией»): -Ppolnoch.profile=<normal|high|max> records a Java Flight Recording
+// (polnoch.jfr in the run's directory) of the server GameTests (and of the night runs) and of the production client test,
+// sampling the methods every 20, 10 or 1 ms. tools/ci/JfrReport.java sums it up in CI: where the mod's time goes, the slow
+// ticks of the rounds (the mod marks them in the recording: what the server thread did in them), what the mod's code
+// allocates, the pauses of the collector.
+def profiling = project.findProperty("polnoch.profile")
+def flightRecording = { File recording ->
+	"-XX:StartFlightRecording=filename=${recording.absolutePath},settings=profile,method-profiling=${profiling},dumponexit=true".toString()
+}
+
 // Server GameTests run as part of `check` (and so of `build`); they also write a JUnit report.
 loom {
 	runs {
@@ -58,6 +68,10 @@ loom {
 			// Stage 7: the GameTests play more than the 100 rounds a game keeps records of (RoundRecorder.KEEP), and CI
 			// draws the maps of the bot run and the tick budget test, which come among the first: keep them all.
 			systemProperties.put("polnoch.records.keep", "1000")
+
+			if (profiling) {
+				jvmArguments.add(flightRecording(file("build/run/gameTest/polnoch.jfr")))
+			}
 		}
 	}
 }
@@ -170,6 +184,11 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
 	mods.from(gametestJar)
 	jvmArgs.addAll(clientTestJvmArgs)
 	jvmArgs.add("-Dpolnoch.test.variant=prod")
+
+	if (profiling) {
+		jvmArgs.add(flightRecording(file("build/run/prodClientGameTest/polnoch.jfr")))
+	}
+
 	programArgs.addAll(clientTestProgramArgs)
 	useXVFB = false
 	runDir.set(layout.buildDirectory.dir("run/prodClientGameTest"))

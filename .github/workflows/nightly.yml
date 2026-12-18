@@ -57,11 +57,13 @@ jobs:
           path: ~/.gradle/caches/fabric-loom
           key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
           restore-keys: loom-${{ runner.os }}-
+      # v0.6.3 (Issue #24): under a Java Flight Recording (methods sampled every 20 ms); its report is printed below.
       - name: Play the nights
         run: >
           ./gradlew runGameTest --stacktrace
           -Ppolnoch.nightly.seeds=${{ inputs.seeds || '8' }}
           -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex,white_hospital' }}
+          -Ppolnoch.profile=normal
       # Stage 24, part 3: the share of rounds won against the target of each manner, the hot spots of the detections and a
       # heat map of each map (printed into the log, readable through the GitHub API).
       - name: Sum up the nights
@@ -70,6 +72,11 @@ jobs:
           pip install -r tools/requirements.txt
           python tools/nightly_report.py build/nightly/results.jsonl --out build/nightly/report.md --heat build/nightly/heat
           python tools/ci/print_images.py build/nightly/heat
+      # v0.6.3 (Issue #24): where the server thread spends the mod's time over the nights, and what it did in the slow
+      # ticks of the rounds (10 ms or more).
+      - name: Profile of the nights (JFR)
+        if: ${{ !cancelled() }}
+        run: java tools/ci/JfrReport.java build/run/gameTest/polnoch.jfr --thread "Server thread" --top 30
       - name: Check the server log
         if: ${{ !cancelled() }}
         run: >
@@ -87,3 +94,11 @@ jobs:
             build/run/gameTest/logs/
             build/run/gameTest/crash-reports/
           if-no-files-found: warn
+      - name: Upload the flight recording of the nights
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: profile-nights
+          path: build/run/gameTest/polnoch.jfr
+          retention-days: 7
+          if-no-files-found: ignore

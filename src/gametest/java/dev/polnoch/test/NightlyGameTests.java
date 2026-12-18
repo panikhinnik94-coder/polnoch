@@ -379,6 +379,24 @@ public class NightlyGameTests {
 					line.addProperty(key + "_worst", budget.worst(work));
 				}
 
+				// v0.6.3 (Issue #24): the slowest ticks of the round with the parts that took them and their work.
+				JsonArray slowest = new JsonArray();
+
+				for (TickBudget.SlowTick slow : budget.slowest()) {
+					JsonObject tick = new JsonObject();
+					tick.addProperty("tick", slow.tick());
+					tick.addProperty("ms", rounded(slow.millis()));
+					JsonObject parts = new JsonObject();
+					slow.parts().forEach(parts::addProperty);
+					tick.add("parts", parts);
+					JsonObject work = new JsonObject();
+					slow.work().forEach(work::addProperty);
+					tick.add("work", work);
+					slowest.add(tick);
+				}
+
+				line.add("slow_ticks", slowest);
+
 				append(line.toString());
 				Night.this.played++;
 				Night.this.won += results.outcome().success() ? 1 : 0;

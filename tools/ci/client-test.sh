@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs a client gametest Gradle task on a virtual display (used by CI).
 #
-#   tools/ci/client-test.sh <gradle task> <run dir>
+#   tools/ci/client-test.sh <gradle task> <run dir> [gradle arguments...]
 #
 # Xvfb gets a 24-bit screen with GLX, so Mesa (llvmpipe) gives the game OpenGL like a real desktop;
 # Vulkan on the CPU (lavapipe) stays available as the game's fallback. If the game is still running
@@ -34,7 +34,7 @@ watchdog() {
 watchdog &
 watchdog_pid=$!
 
-xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX +render -noreset" ./gradlew "$task" --stacktrace
+xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX +render -noreset" ./gradlew "$task" --stacktrace "${@:3}"
 status=$?
 
 kill "$watchdog_pid" 2> /dev/null

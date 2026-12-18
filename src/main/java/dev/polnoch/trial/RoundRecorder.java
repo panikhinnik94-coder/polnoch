@@ -319,6 +319,23 @@ final class RoundRecorder {
 			json.add(work.name().toLowerCase(Locale.ROOT), values);
 		}
 
+		// v0.6.3: the slowest ticks with what took them.
+		JsonArray slowest = new JsonArray();
+
+		for (TickBudget.SlowTick slow : budget.slowest()) {
+			JsonObject tick = new JsonObject();
+			tick.addProperty("tick", slow.tick());
+			tick.addProperty("ms", Math.round(slow.millis() * 1000.0) / 1000.0);
+			JsonObject parts = new JsonObject();
+			slow.parts().forEach(parts::addProperty);
+			tick.add("parts", parts);
+			JsonObject work = new JsonObject();
+			slow.work().forEach(work::addProperty);
+			tick.add("work", work);
+			slowest.add(tick);
+		}
+
+		json.add("slowest", slowest);
 		return json;
 	}
 
