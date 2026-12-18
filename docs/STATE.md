@@ -794,7 +794,7 @@ menagerie`); расстановка по зонам — этапы 16–19. Те
 
 ## Следующий шаг
 
-1. Владелец: слить PR ветки `stage-24-part3` (PR_PLACEHOLDER; он включает PR #21 — v0.6.1: либо сначала слить #21 и,
+1. Владелец: слить PR ветки `stage-24-part3` ([PR #23](https://github.com/panikhinnik94-coder/polnoch/pull/23); он включает PR #21 — v0.6.1: либо сначала слить #21 и,
    если хочется, выпустить 0.6.1, либо слить только этот и закрыть #21) и после зелёного CI на `main` выпустить
    v0.6.2 — [Actions → Release](https://github.com/panikhinnik94-coder/polnoch/actions/workflows/release.yml) →
    «Run workflow» → `0.6.2`. У релиза будут `.mrpack`, архив сервера и `polnoch-client-0.6.2.zip`; если 0.6.1 отдельно
