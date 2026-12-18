@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -208,9 +207,12 @@ public final class ScriptRuntime {
 				Optional<ServerPlayer> reader = player.flatMap(id -> this.round.connectedPlayers().stream().filter(online -> online.getUUID().equals(id)).findFirst());
 
 				if (reader.isPresent()) {
-					this.round.message(reader.get(), text.copy().withStyle(ChatFormatting.GRAY));
+					this.round.read(reader.get(), text);
 				} else if (player.isEmpty()) {
-					this.round.broadcast(text);
+					// Nobody read it (a timer said it): everyone reads it over the kit (v0.6.2; it was the chat).
+					for (ServerPlayer online : this.round.connectedPlayers()) {
+						this.round.read(online, text);
+					}
 				}
 			}
 			case ACTIONBAR -> {

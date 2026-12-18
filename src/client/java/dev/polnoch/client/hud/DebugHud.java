@@ -14,7 +14,7 @@ import dev.polnoch.net.PolnochNetwork;
 
 /**
  * Top-left label shown while debug mode is on: mod version and network protocol (a strip of the control room since
- * stage 11; the left column of the HUD moves under it, {@link HudLayout#leftTop()}).
+ * stage 11; the panels of the left edge come under it, {@link HudLayout#leftTop()}).
  */
 public final class DebugHud {
 	public static final Identifier ID = Polnoch.id("debug_hud");

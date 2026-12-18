@@ -13,6 +13,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,6 +25,8 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.hud.HudLayout;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.hud.VanillaHud;
+import dev.polnoch.client.sound.SoundSettings;
 import dev.polnoch.net.TrialHudPayload;
 import dev.polnoch.player.PlayerRole;
 import dev.polnoch.trial.RoundState;
@@ -37,7 +40,8 @@ import dev.polnoch.trial.RoundState;
  *     through the exit (the client sees these in the trial panel the server sends and compares it with the last one), and
  *     the tutorial hints ({@link Hints}); three at most, the newest on top, each for a few seconds;</li>
  * <li><b>the line above the kit</b>: the action bar of the round («Заперто с той стороны», «Найдено: бинт ×1») —
- *     captured from the game's own action bar while the player is in a round;</li>
+ *     captured from the game's own action bar while the player is in a round; since v0.6.2 what a poster, a note or a plan
+ *     says too (up to six lines, for as long as it takes to read);</li>
  * <li><b>the title card</b> at the top of the middle, over the cards: the titles of the round (the briefing, the
  *     finale), captured the same way, as large as the middle has room for.</li>
  * </ul>
@@ -50,11 +54,12 @@ public final class Notices {
 	private static final long CARD_MILLIS = 5000L;
 	private static final long HINT_MILLIS = 9000L;
 	private static final long ACTION_MILLIS = 2600L;
+	private static final long ACTION_LONGEST = 14000L;
 	private static final long TITLE_MILLIS = 4500L;
 	/** Lines of a card's text, and of a hint's; of the line above the kit. */
 	private static final int CARD_LINES = 3;
 	private static final int HINT_LINES = 6;
-	private static final int ACTION_LINES = 3;
+	private static final int ACTION_LINES = 6;
 
 	/** A card: an icon in a colour, a title, a text, since when and for how long. */
 	public record Card(String icon, int color, Component title, Component text, long shownAt, long millis) {
@@ -63,6 +68,7 @@ public final class Notices {
 	private static final Deque<Card> CARDS = new ArrayDeque<>();
 	private static Component action = Component.empty();
 	private static long actionAt;
+	private static long actionMillis = ACTION_MILLIS;
 	private static Component title;
 	private static Component subtitle;
 	private static Component pendingSubtitle;
@@ -77,6 +83,13 @@ public final class Notices {
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
 			if (overlay && capturing()) {
 				actionBar(message);
+				return false;
+			}
+
+			// v0.6.2 (Issue #22): what the middle of the screen already says is not written into the chat of the corner a
+			// second time in play — the broadcast's lines are in the subtitles (with the subtitles off, they come to the chat
+			// as before), a mate who got out is a card.
+			if (!overlay && capturing() && VanillaHud.inPlay() && shownElsewhere(message)) {
 				return false;
 			}
 
@@ -107,6 +120,22 @@ public final class Notices {
 	/** The cards, the line and the title on the screen: after the panels of the edges, which say where they end. */
 	public static void register() {
 		HudElementRegistry.addLast(ID, HudLayout.shown(Notices::extract));
+	}
+
+	/**
+	 * Whether a message of the chat says what the HUD shows in play anyway: a line said aloud — «Ведущий: …»
+	 * ({@code RoundSound.chat}) — while the subtitles are on, or a mate who got out (the card «ТОВАРИЩ ВЫБРАЛСЯ»).
+	 */
+	static boolean shownElsewhere(Component message) {
+		if (!(message.getContents() instanceof TranslatableContents contents)) {
+			return false;
+		}
+
+		return switch (contents.getKey()) {
+			case "message.polnoch.said" -> SoundSettings.subtitles();
+			case "message.polnoch.trial.escaped" -> true;
+			default -> false;
+		};
 	}
 
 	/** In a round, the action bar and the titles are the control room's. */
@@ -165,6 +194,16 @@ public final class Notices {
 	public static void actionBar(Component message) {
 		action = message;
 		actionAt = System.currentTimeMillis();
+		actionMillis = actionMillis(message.getString().length());
+	}
+
+	/**
+	 * v0.6.2: how long a line of the action bar stays: 2.6 s for a short one («Заперто с той стороны»), as long as it takes
+	 * to read for a long one — what a poster, a note or a plan says comes here since v0.6.2, not into the chat: 1.2 s and
+	 * a second for every 17 letters, at most 14 s (the pace of the broadcast's lines).
+	 */
+	static long actionMillis(int letters) {
+		return Math.clamp(1200L + 1000L * letters / 17L, ACTION_MILLIS, ACTION_LONGEST);
 	}
 
 	private static void showTitle(Component text, Component under) {
@@ -326,19 +365,21 @@ public final class Notices {
 
 	private static void actionLine(GuiGraphicsExtractor graphics, long now) {
 		long age = now - actionAt;
+		HudLayout.setActionTop(Integer.MAX_VALUE);
 
-		if (age >= ACTION_MILLIS || action.getString().isEmpty()) {
+		if (age >= actionMillis || action.getString().isEmpty()) {
 			return;
 		}
 
-		float alpha = Math.clamp((ACTION_MILLIS - age) / 500.0F, 0.0F, 1.0F);
-		// Between the panels of the bottom corners, in up to three lines when it is long; the last line stays where one
-		// line would be.
-		int bottom = graphics.guiHeight() - HudLayout.KIT_HEIGHT - 21;
+		float alpha = Math.clamp((actionMillis - age) / 500.0F, 0.0F, 1.0F);
+		// Over the line of the body and the gear (v0.6.2), in up to six lines when it is long (what a poster says); the
+		// last line stays where one line would be. The subtitles go over it.
+		int bottom = HudLayout.stackBottom(graphics.guiHeight());
 		int width = Math.min(320, Math.max(100, HudLayout.centerRoom(graphics.guiWidth(), bottom - ACTION_LINES * Ui.LINE, bottom)));
 		int lines = Ui.hintLines(action, width, ACTION_LINES);
 		int y = bottom - 9 - (lines - 1) * Ui.LINE;
 		Ui.hint(graphics, action, graphics.guiWidth() / 2, y, Ui.withAlpha(Ui.INK, alpha), width, ACTION_LINES);
+		HudLayout.setActionTop(y - 3);
 	}
 
 	/**

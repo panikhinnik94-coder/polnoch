@@ -111,7 +111,7 @@ public final class StealthDebugHud {
 		int height = (font.lineHeight + 1) * lines.size() + 6;
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
-		pose.translate(graphics.guiWidth() - 4 - width * SCALE, HudLayout.rightBottom() + 4);
+		pose.translate(graphics.guiWidth() - 4 - width * SCALE, HudLayout.rightTop());
 		pose.scale(SCALE, SCALE);
 		graphics.fill(0, 0, width, height, BACKGROUND);
 		graphics.fill(width - 2, 0, width, height, ACCENT);

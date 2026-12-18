@@ -42,7 +42,9 @@ final class RoundHud {
 			return;
 		}
 
-		boolean watchers = this.round.playTicks() % WATCHERS_EVERY == 0;
+		// v0.6.2 (Issue #22): out of the play (the finale, the results) the clock of the play stands still — the empty list
+		// goes at once then, or the last arcs (red, in a chase) stayed on the screen until the round closed.
+		boolean watchers = this.round.state() != RoundState.PLAYING || this.round.playTicks() % WATCHERS_EVERY == 0;
 
 		for (Participant participant : this.round.participants()) {
 			if (participant.left()) {
@@ -71,7 +73,9 @@ final class RoundHud {
 
 	/**
 	 * Stage 11, «глаза»: the enemies that are noticing a player in play — how aware each is (in steps of 5 %), whether it
-	 * sees them now or hunts them — the most aware first. Nobody, outside the play or for a player out of it.
+	 * sees them now or hunts them — the most aware first. Nobody, outside the play or for a player out of it. Since v0.6.2
+	 * (Issue #22) a hunt is red only while the enemy knows where the player is ({@code EnemyBrain#knowsWhere}); one that
+	 * has lost them searches, at what it still remembers of them.
 	 */
 	WatchersPayload watchers(Participant participant) {
 		if (this.round.state() != RoundState.PLAYING || !participant.role().inPlay() || !participant.inside()) {
@@ -88,8 +92,10 @@ final class RoundHud {
 				continue;
 			}
 
-			int percent = hunts ? 100 : (int) Math.clamp(Math.round(awareness * 20.0) * 5L, 5L, 100L);
-			int state = hunts ? WatchersPayload.HUNTS : brain.sees(participant.id()) ? WatchersPayload.SEES : WatchersPayload.AWARE;
+			boolean knows = brain.knowsWhere(participant.id());
+			int percent = hunts && knows ? 100 : (int) Math.clamp(Math.round(awareness * 20.0) * 5L, 5L, 100L);
+			int state = hunts ? (knows ? WatchersPayload.HUNTS : WatchersPayload.SEARCHES)
+					: brain.sees(participant.id()) ? WatchersPayload.SEES : WatchersPayload.AWARE;
 			list.add(new WatchersPayload.Watcher(brain.mob().getId(), percent, state));
 		}
 

@@ -25,9 +25,9 @@ import dev.polnoch.net.OperatorPayload;
  * Stage 7 on the screen:
  *
  * <ul>
- *     <li><b>«ЭФИР»</b>: a plate in the top right corner — a red dot that blinks while the show is on, the live rating
- *     of the broadcast (an arrow up or down as it moves; it flashes when it changes) and the reward multiplier the risk
- *     has earned;</li>
+ *     <li><b>«ЭФИР»</b>: the live rating of the broadcast and the reward multiplier the risk has earned — since v0.6.2
+ *     (Issue #22: nothing in the corners in play) a line of the overview ({@link TrialHud}, held Tab), no plate in the
+ *     top right corner;</li>
  *     <li><b>the operator's view</b>: a player who dropped out and watches a camera sees the picture framed like a
  *     monitor — corner marks, «REC», the camera's number and name, and the keys to switch. The corner marks are drawn
  *     under the rest of the HUD (the trial's panel and «ЭФИР» cover the top ones), the words over it.</li>
@@ -40,12 +40,7 @@ public final class BroadcastHud {
 	private static final int TEXT = Ui.INK;
 	private static final int MUTED = Ui.DIM;
 	private static final int RED = Ui.RED;
-	private static final int UP = Ui.GREEN;
-	private static final int DOWN = Ui.ORANGE;
-	private static final int FLASH = Ui.GOLD;
 	private static final int FRAME = 0xC0D2EBD6;
-	/** The plate keeps this far from the right edge. */
-	private static final int HEDGE = 6;
 	/** The operator's monitor: how far its corner marks are from the edges, and how long their arms are. */
 	private static final int MARGIN = 12;
 	private static final int ARM = 18;
@@ -93,67 +88,17 @@ public final class BroadcastHud {
 		if (operating(minecraft)) {
 			operator(graphics, minecraft.font, ClientBroadcast.operator());
 		}
-
-		BroadcastPayload broadcast = ClientBroadcast.broadcast();
-
-		if (broadcast.active()) {
-			plate(graphics, minecraft.font, broadcast);
-		}
 	}
 
-	/** Whether the plate «ЭФИР» is on the screen now (the top of the right column, over the team: {@link HudLayout}). */
-	public static boolean plateShown() {
-		return Minecraft.getInstance().player != null && ClientTrialState.inRound() && ResultsHud.results() == null
-				&& ClientBroadcast.broadcast().active();
+	/** The rating of the broadcast and where it goes: «54 ▲» (a line of the overview since v0.6.2). */
+	static String rating(BroadcastPayload broadcast) {
+		String trend = broadcast.trend() > 0 ? " ▲" : broadcast.trend() < 0 ? " ▼" : "";
+		return broadcast.rating() + trend;
 	}
 
-	/** How wide the plate «ЭФИР» is now. */
-	public static int plateWidth() {
-		BroadcastPayload broadcast = ClientBroadcast.broadcast();
-		return 12 + Ui.width(Component.translatable("hud.polnoch.broadcast.on_air")) + 6 + Ui.width(rating(broadcast) + trend(broadcast)) + 6
-				+ Ui.width(multiplier(broadcast)) + 6;
-	}
-
-	private static String rating(BroadcastPayload broadcast) {
-		return Integer.toString(broadcast.rating());
-	}
-
-	private static String trend(BroadcastPayload broadcast) {
-		return broadcast.trend() > 0 ? " ▲" : broadcast.trend() < 0 ? " ▼" : "";
-	}
-
-	private static String multiplier(BroadcastPayload broadcast) {
+	/** The multiplier of the rewards the risk has earned: «×1.4». */
+	static String multiplier(BroadcastPayload broadcast) {
 		return String.format(Locale.ROOT, "×%.1f", broadcast.multiplier());
-	}
-
-	/** «● ЭФИР 63 ▲ ×1.4» in the top right corner: a lamp of the studio, the rating, its trend, the reward multiplier. */
-	private static void plate(GuiGraphicsExtractor graphics, Font font, BroadcastPayload broadcast) {
-		boolean blink = Ui.blink(600);
-		Component label = Component.translatable("hud.polnoch.broadcast.on_air");
-		String rating = rating(broadcast);
-		String trend = trend(broadcast);
-		String multiplier = multiplier(broadcast);
-		int width = plateWidth();
-		int height = 15;
-		int x = graphics.guiWidth() - width - HEDGE;
-		int y = 4;
-		Ui.panel(graphics, x, y, width, height, Ui.GLASS, RED);
-		graphics.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, Ui.withAlpha(RED, 0.6F));
-		// The lamp of «on air».
-		graphics.fill(x + 4, y + 5, x + 9, y + 10, blink ? RED : Ui.RED_DIM);
-		int textX = x + 12;
-		int textY = y + 4;
-		Ui.text(graphics, label, textX, textY, blink ? Ui.INK : Ui.DIM);
-		textX += Ui.width(label) + 6;
-		int ratingColor = ClientBroadcast.sinceChange() < 400L ? FLASH : broadcast.trend() > 0 ? UP : broadcast.trend() < 0 ? DOWN : TEXT;
-		Ui.text(graphics, rating + trend, textX, textY, ratingColor);
-		textX += Ui.width(rating + trend) + 6;
-		Ui.text(graphics, multiplier, textX, textY, MUTED);
-	}
-
-	/** The bottom of the plate «ЭФИР» (the team and the subtitles come under it); 4 when there is none. */
-	public static int plateBottom() {
-		return plateShown() ? 19 : 4;
 	}
 
 	/** The words of the operator's monitor. */

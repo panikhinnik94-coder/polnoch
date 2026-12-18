@@ -86,6 +86,7 @@ public interface RoundContext {
 	/** Action bar message to one player. */
 	void actionBar(ServerPlayer player, Component message);
 
+	/** A message to one player: over their kit, where what they read comes (v0.6.2; it went to the chat before). */
 	void message(ServerPlayer player, Component message);
 
 	boolean isTaskDone(String task);

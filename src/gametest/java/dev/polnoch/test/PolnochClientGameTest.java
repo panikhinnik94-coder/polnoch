@@ -1334,7 +1334,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 
 		// The first hint comes by itself a few seconds into the play: the objective and the key of the marks.
 		String objective = context.computeOnClient(client -> Component.translatable("hud.polnoch.hint_card.objective",
-				ClientPings.key().getTranslatedKeyMessage()).getString());
+				ClientPings.key().getTranslatedKeyMessage(), client.options.keyPlayerList.getTranslatedKeyMessage()).getString());
 		context.runOnClient(client -> {
 			UiSettings.forgetHints();
 			UiSettings.setHints(true);
@@ -1354,7 +1354,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			// The same card and line in every frame: a hint, and the inventory key's answer above the kit.
 			context.runOnClient(client -> {
 				Notices.dismiss();
-				Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+				Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage(),
+						client.options.keyPlayerList.getTranslatedKeyMessage()));
 			});
 			context.getInput().pressKey(options -> options.keyInventory);
 		});
@@ -1492,7 +1493,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(0.0, 0.0);
 		context.runOnClient(client -> {
 			Notices.dismiss();
-			Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage()));
+			Notices.hint(Component.translatable("hud.polnoch.hint_card.objective", ClientPings.key().getTranslatedKeyMessage(),
+					client.options.keyPlayerList.getTranslatedKeyMessage()));
 		});
 		context.getInput().pressKey(options -> options.keyInventory);
 		context.waitTicks(6);

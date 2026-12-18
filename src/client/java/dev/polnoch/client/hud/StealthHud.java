@@ -19,9 +19,6 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.fx.ScreenEffects;
-import dev.polnoch.client.sound.MicInput;
-import dev.polnoch.client.sound.SoundHud;
-import dev.polnoch.client.sound.SoundSettings;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.client.stealth.ClientWatchers;
 import dev.polnoch.client.ui.Ui;
@@ -33,10 +30,10 @@ import dev.polnoch.stealth.StealthState;
  * Stealth on the screen (stage 3; the control room's look since stage 11):
  *
  * <ul>
- *     <li><b>«ЗАМЕТНОСТЬ»</b>, the bottom right corner: an eye that opens with visibility and a bar of it in percent,
- *     grey when hard to see, amber in between, red when easy; the light where the player stands; for a moment after each
- *     of their noises, how far it carried; in a hiding spot — where, the breath left and whether it is held; the
- *     microphone's meter when it is on;</li>
+ *     <li><b>visibility</b> (since v0.6.2, Issue #22, at the crosshair in place of the panel «ЗАМЕТНОСТЬ» of the bottom
+ *     right corner): five dots under it, lit by how easy the player is to see — grey, amber, red; a noise of theirs is a
+ *     ring going out from the crosshair as far as it carried; in a hiding spot the breath left is a bar there instead
+ *     (the microphone's meter is on the line over the kit);</li>
  *     <li><b>«глаза»</b> around the crosshair: an arc on the side of every enemy that is noticing the player, filling as
  *     it becomes sure, red when it sees or hunts them (stage 11, {@link ClientWatchers});</li>
  *     <li><b>the view from a hiding spot</b>: in a locker the world shows only through its louvres, in a crate between
@@ -51,8 +48,6 @@ public final class StealthHud {
 	public static final Identifier EYES_ID = Polnoch.id("eyes");
 
 	private static final int DARK = 0xFF050505;
-	private static final int PAD = 5;
-	private static final int ROW = 11;
 	/** The arcs of «глаза»: their radius around the crosshair, how many dots each has, how wide it is. */
 	private static final float EYES_RADIUS = 30.0F;
 	private static final int EYES_DOTS = 7;
@@ -72,75 +67,61 @@ public final class StealthHud {
 		LocalPlayer player = minecraft.player;
 
 		if (player == null || !ClientTrialState.inRound() || ClientBody.state(player).isEmpty() || player.isSpectator() || ResultsHud.results() != null) {
-			HudLayout.setRightCornerTop(Integer.MAX_VALUE);
 			return;
 		}
 
 		float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
 		StealthState state = ClientStealth.state(player);
 		HidingKind hiding = ClientStealth.hiding(player);
-		boolean microphone = SoundSettings.microphone();
-		int rows = 2 + (hiding.hidden() ? 2 : 0) + (microphone ? 1 : 0);
-		int width = HudLayout.cornerWidth(graphics.guiWidth());
-		int height = PAD * 2 + rows * ROW;
-		int x = graphics.guiWidth() - HudLayout.EDGE - width;
-		int y = HudLayout.cornerBottom(graphics.guiWidth(), graphics.guiHeight()) - height;
-		HudLayout.setRightCornerTop(y - 6);
+		int cx = graphics.guiWidth() / 2;
+		int cy = graphics.guiHeight() / 2;
 		int value = Math.clamp(state.visibility(), 0, 100);
-		int color = visibilityColor(value);
-		Ui.panel(graphics, x, y, width, height, Ui.GLASS, value >= 60 ? Ui.RED : Ui.CORNER);
-		Ui.label(graphics, Component.translatable("hud.polnoch.visibility.label"), x + 6, y - 4, Ui.DIM);
-		int left = x + PAD;
-		int right = x + width - PAD;
-		int row = y + PAD + 1;
 
-		// The eye and the bar.
-		Ui.icon(graphics, value < 8 ? "eye_closed" : "eye", left, row - 1, color);
-		Component percent = Component.literal(value + "%");
-		Ui.right(graphics, percent, right, row, color);
-		Ui.bar(graphics, left + Ui.ICON + 4, row + 2, right - left - Ui.ICON - 4 - Ui.width(percent) - 4, 4, value / 100.0F, color);
-		row += ROW;
-
-		// The light, and the last noise for a second.
+		// The noise just made: a ring going out from the crosshair as far as the noise carried, fading.
 		float since = ClientStealth.sinceNoise(partialTick);
-		boolean noise = since < 24.0F && state.noiseRadius() > 0;
-		String light = state.light() <= 4 ? "dark" : state.light() <= 9 ? "dim" : "lit";
-		Component lightText = Component.translatable("hud.polnoch.visibility.light." + light);
-		Component radius = Component.translatable("hud.polnoch.visibility.noise", Math.round(state.noiseRadius() / 10.0F));
-		int noiseWidth = noise ? Ui.width(radius) + Ui.ICON + 6 : 0;
 
-		// The noise is a moment, the light stays: when both do not fit, the noise has the line for its second.
-		if (!noise || Ui.width(lightText) <= right - left - noiseWidth) {
-			Ui.text(graphics, Ui.fit(lightText, right - left), left, row, state.light() <= 4 ? Ui.DIM : state.light() <= 9 ? Ui.INK : Ui.AMBER);
+		if (since < NOISE_TICKS && state.noiseRadius() > 0) {
+			float t = since / NOISE_TICKS;
+			float blocks = Math.clamp(state.noiseRadius() / 10.0F, 0.0F, NOISE_BLOCKS);
+			float radius = 6.0F + t * (6.0F + 14.0F * blocks / NOISE_BLOCKS);
+			circle(graphics, cx, cy, radius, Ui.withAlpha(Ui.ORANGE, 0.85F * (1.0F - t)));
 		}
 
-		if (noise) {
-			int alpha = Math.round(255 * Math.clamp(1.0F - since / 24.0F, 0.15F, 1.0F));
-			int waves = Ui.withAlpha(Ui.ORANGE, alpha / 255.0F);
-			Ui.right(graphics, radius, right, row, waves);
-			Ui.icon(graphics, "noise", right - Ui.width(radius) - Ui.ICON - 2, row - 1, waves);
-		}
-
-		row += ROW;
+		int y = cy + VISIBILITY_Y;
 
 		if (hiding.hidden()) {
-			// The icon says «hidden»: the line names where (or that the breath is held).
-			Component where = state.holding() ? Component.translatable("hud.polnoch.stealth.holding_breath") : Component.translatable(hiding.langKey());
+			// In a hiding spot the view says where one is: under the crosshair, the breath left.
 			int breathColor = state.breathless() ? Ui.RED : state.holding() ? 0xFFBFE3FF : Ui.CYAN;
-			Ui.icon(graphics, "hidden", left, row - 1, Ui.CYAN);
-			int key = Ui.keyWidth(ClientStealth.breathKey().getTranslatedKeyMessage());
-			Ui.key(graphics, ClientStealth.breathKey().getTranslatedKeyMessage(), right - key, row, Ui.DIM);
-			Ui.text(graphics, Ui.fit(where, right - left - Ui.ICON - 3 - key - 4), left + Ui.ICON + 3, row, state.holding() ? 0xFFBFE3FF : Ui.INK);
-			row += ROW;
-			Ui.icon(graphics, "breath", left, row - 1, breathColor);
-			Ui.bar(graphics, left + Ui.ICON + 4, row + 2, right - left - Ui.ICON - 4, 4, Math.clamp(state.breath(), 0, 100) / 100.0F, breathColor);
-			row += ROW;
-		}
+			Ui.bar(graphics, cx - BREATH / 2, y, BREATH, 2, Math.clamp(state.breath(), 0, 100) / 100.0F, breathColor);
+		} else {
+			// The visibility: five dots under the crosshair, lit by how easy the player is to see — grey, amber, red.
+			int color = visibilityColor(value);
+			int lit = Math.round(value / 20.0F);
 
-		if (microphone) {
-			boolean heard = MicInput.heard();
-			Ui.icon(graphics, "mic", left, row - 1, heard ? Ui.ORANGE : Ui.DIM);
-			SoundHud.meter(graphics, left + Ui.ICON + 4, row + 2, right - left - Ui.ICON - 4, 4, MicInput.level(), SoundSettings.threshold(), heard);
+			for (int i = 0; i < 5; i++) {
+				int x = cx - 7 + i * 3;
+				graphics.fill(x, y, x + 2, y + 2, i < lit ? color : Ui.withAlpha(color, 0.22F));
+			}
+		}
+	}
+
+	/** v0.6.2: how far under the crosshair the dots of visibility (or the breath in a hiding spot) are. */
+	static final int VISIBILITY_Y = 9;
+	/** v0.6.2: the bar of the breath under the crosshair. */
+	private static final int BREATH = 24;
+	/** v0.6.2: the ring of a noise goes out for this long, ticks, and is widest for a noise carrying this far, blocks. */
+	private static final float NOISE_TICKS = 24.0F;
+	private static final float NOISE_BLOCKS = 24.0F;
+
+	/** A dotted circle around a point. */
+	private static void circle(GuiGraphicsExtractor graphics, int cx, int cy, float radius, int color) {
+		int dots = Math.max(12, Math.round(radius * 1.6F));
+
+		for (int i = 0; i < dots; i++) {
+			double angle = 2.0 * Math.PI * i / dots;
+			int x = cx + (int) Math.round(Math.sin(angle) * radius);
+			int y = cy - (int) Math.round(Math.cos(angle) * radius);
+			graphics.fill(x, y, x + 1, y + 1, color);
 		}
 	}
 
@@ -155,8 +136,10 @@ public final class StealthHud {
 
 	/**
 	 * «Глаза»: an arc around the crosshair on the side of each enemy that is noticing the player — ahead at the top,
-	 * behind at the bottom — its dots lit from the middle as the enemy grows sure; red when it sees or hunts them. An arc
-	 * that has just appeared blinks for half a second.
+	 * behind at the bottom — its dots lit from the middle as the enemy grows sure; red when it sees them or hunts them
+	 * knowing where they are. Since v0.6.2 (Issue #22: «маркер погони … горит, даже когда ты в укрытии и тебя не видно»)
+	 * an enemy that hunts them but has lost them — runs to where they vanished, checks the hiding spots around — is a
+	 * hollow orange arc with a magnifier: it looks, it does not see. An arc that has just appeared blinks for half a second.
 	 */
 	private static void eyes(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft minecraft = Minecraft.getInstance();
@@ -184,15 +167,15 @@ public final class StealthHud {
 			// The bearing of the enemy against where the player looks: 0 ahead, 90 to the right.
 			float bearing = (float) Math.toDegrees(Math.atan2(-(at.x - eye.x), at.z - eye.z));
 			float relative = Mth.wrapDegrees(bearing - yaw);
-			boolean sure = watcher.state() != WatchersPayload.AWARE || watcher.awareness() >= 100;
-			int color = sure ? Ui.RED : watcher.awareness() >= 50 ? Ui.ORANGE : Ui.AMBER;
+			Eyes look = eyes(watcher);
+			int color = look.color();
 			boolean fresh = ClientWatchers.since(watcher.entity()) < 500L;
 
 			if (fresh && !Ui.blink(90)) {
 				continue;
 			}
 
-			int lit = sure ? EYES_DOTS : Math.max(1, Math.round(EYES_DOTS * watcher.awareness() / 100.0F));
+			int lit = look.lit();
 
 			for (int i = 0; i < EYES_DOTS; i++) {
 				// Dots from the middle outwards: 3, 2, 4, 1, 5…
@@ -203,17 +186,42 @@ public final class StealthHud {
 				pose.translate(cx, cy);
 				pose.rotate((float) Math.toRadians(angle));
 				int top = Math.round(-EYES_RADIUS);
-				graphics.fill(-1, top - 1, 1, top + 2, on ? color : Ui.withAlpha(color, 0.25F));
+				graphics.fill(-1, top - 1, 1, top + 2, on ? color : Ui.withAlpha(color, look.off()));
 				pose.popMatrix();
 			}
 
-			if (sure || watcher.awareness() >= 50) {
+			if (look.icon() != null) {
 				float radians = (float) Math.toRadians(relative);
 				int ix = cx + Math.round(Mth.sin(radians) * (EYES_RADIUS + 9)) - 4;
 				int iy = cy - Math.round(Mth.cos(radians) * (EYES_RADIUS + 9)) - 4;
-				Ui.icon(graphics, "eye", ix, iy, color);
+				Ui.icon(graphics, look.icon(), ix, iy, color);
 			}
 		}
+	}
+
+	/**
+	 * How the arc of one enemy looks: its colour, how many of its dots are lit, how bright the others are, and the icon
+	 * beside it (none).
+	 */
+	record Eyes(int color, int lit, float off, String icon) {
+	}
+
+	/**
+	 * The look of an enemy's arc (v0.6.2): red and full while it hunts the player knowing where they are; red, lit by its
+	 * awareness, while it sees them; hollow orange with a magnifier while it hunts them without knowing where they are;
+	 * amber, orange from 50 %, lit by its awareness while it only begins to notice them. The eye from 50 % on, or seen.
+	 */
+	static Eyes eyes(WatchersPayload.Watcher watcher) {
+		int awareness = Math.clamp(watcher.awareness(), 0, 100);
+		int byAwareness = Math.max(1, Math.round(EYES_DOTS * awareness / 100.0F));
+
+		return switch (watcher.state()) {
+			case WatchersPayload.HUNTS -> new Eyes(Ui.RED, EYES_DOTS, 0.25F, "eye");
+			case WatchersPayload.SEES -> new Eyes(Ui.RED, awareness >= 100 ? EYES_DOTS : byAwareness, 0.25F, "eye");
+			case WatchersPayload.SEARCHES -> new Eyes(Ui.ORANGE, 0, 0.5F, "search");
+			default -> awareness >= 100 ? new Eyes(Ui.RED, EYES_DOTS, 0.25F, "eye")
+					: new Eyes(awareness >= 50 ? Ui.ORANGE : Ui.AMBER, byAwareness, 0.25F, awareness >= 50 ? "eye" : null);
+		};
 	}
 
 	// --- The view from a hiding spot ---------------------------------------------------------------------
@@ -257,7 +265,7 @@ public final class StealthHud {
 
 		if (hiding.enclosed()) {
 			Component hint = Component.translatable("hud.polnoch.stealth.inside_hint", ClientStealth.breathKey().getTranslatedKeyMessage());
-			Ui.centered(graphics, hint, graphics.guiWidth() / 2, graphics.guiHeight() - HudLayout.KIT_HEIGHT - 44, Ui.DIM);
+			Ui.centered(graphics, hint, graphics.guiWidth() / 2, HudLayout.actionTop(graphics.guiHeight()) - Ui.LINE - 2, Ui.DIM);
 		}
 	}
 

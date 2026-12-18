@@ -2,7 +2,6 @@ package dev.polnoch.trial;
 
 import java.util.Optional;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -187,7 +186,7 @@ final class RoundInteractions implements InteractionProvider {
 		}
 
 		return Interaction.instant("read:" + pos.asLong(), Component.translatable("hud.polnoch.hint.read_wall"), reader -> {
-			round.message(reader, Component.translatable(text.get()).withStyle(ChatFormatting.GRAY));
+			round.read(reader, Component.translatable(text.get()));
 			return UseResult.CONSUME;
 		}).optional();
 	}

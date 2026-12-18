@@ -22,7 +22,6 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientDebugState;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.hud.HudLayout;
-import dev.polnoch.client.ui.Notices;
 import dev.polnoch.client.ui.Ui;
 import dev.polnoch.sound.Mood;
 import dev.polnoch.sound.SoundCue;
@@ -32,11 +31,12 @@ import dev.polnoch.sound.SoundCue;
  *
  * <ul>
  * <li><b>subtitles</b> of the voices ({@link ClientVoice}): «Санитар: Кто здесь?» for a voice with words, «[Громила
- *     ворчит]» for one without — a dark plate in the top right corner, under the plate «ЭФИР»: the transcript of the
- *     broadcast. Nothing of the HUD is there, so the hints under the crosshair and over the hotbar stay readable, and
- *     the game's own subtitles keep their corner at the bottom; the last second of a line fades;</li>
- * <li><b>the microphone</b>, while it is on in a round: a short meter right of the hotbar with a notch at the threshold
- *     — it turns orange while the enemies are being told of the player's voice;</li>
+ *     ворчит]» for one without — since v0.6.2 (Issue #22: nothing in the corners) at the bottom of the middle like the
+ *     subtitles of a film, over the line of the action bar and the line of the body and the gear; the last second of a
+ *     line fades;</li>
+ * <li><b>the microphone</b>, while it is on in a round: a short meter with a notch at the threshold ({@link #meter}) —
+ *     it turns orange while the enemies are being told of the player's voice; since v0.6.2 it is on the line of the body
+ *     and the gear over the kit ({@code StatusHud});</li>
  * <li><b>«звуковая картина»</b>, the overlay of the sound (the debug mode, or its switch in the sound settings), in
  *     small print at the left edge: the mood and the tension the round sent, the layers of the music as bars, the last
  *     accent, the room and its reverberation, how the last sound of the world reached the ears, the last line, the
@@ -55,11 +55,9 @@ public final class SoundHud {
 	private static final int BAR = 0xFF7FD67F;
 	private static final int BAR_HOT = 0xFFE08A5A;
 	private static final int NOTCH = 0xFFFFFFFF;
-	/** The top of the subtitles: under the plate «ЭФИР» of the top right corner. */
-	private static final int SUBTITLES_TOP = 8;
 	/** The lines of the subtitles are no narrower and no wider than this. */
-	private static final int SUBTITLES_MIN = 100;
-	private static final int SUBTITLES_MAX = 200;
+	private static final int SUBTITLES_MIN = 120;
+	private static final int SUBTITLES_MAX = 300;
 	/** The overlay is drawn in small print. */
 	private static final float PANEL_SCALE = 0.5F;
 	/** The bottom of the overlay, from the bottom of the screen: over the lines of the gear. */
@@ -101,7 +99,7 @@ public final class SoundHud {
 			return;
 		}
 
-		// Stage 11: the microphone's meter is on the panel «ЗАМЕТНОСТЬ» in play (StealthHud); a player who watches has none.
+		// The microphone's meter is on the line over the kit in play (StatusHud, v0.6.2); a player who watches has none.
 		if (overlay || ClientDebugState.isEnabled()) {
 			panel(graphics, minecraft.font);
 		}
@@ -120,10 +118,9 @@ public final class SoundHud {
 		return name.append(Component.literal(": ").withStyle(ChatFormatting.GRAY)).append(subtitle.text().copy().withStyle(ChatFormatting.WHITE));
 	}
 
-	/** How wide a line of the subtitles may be on a screen this wide: the right half, clear of the crosshair's column. */
+	/** How wide a line of the subtitles may be on a screen this wide: the middle, as wide as a line is read at a glance. */
 	public static int subtitlesWidth(int guiWidth) {
-		// Stage 11: clear of the notices under the compass too (dev.polnoch.client.ui.Notices).
-		return Math.clamp(guiWidth / 2 - Notices.width(guiWidth) / 2 - 22, SUBTITLES_MIN, SUBTITLES_MAX);
+		return Math.clamp(guiWidth - 2 * HudLayout.EDGE - 24, SUBTITLES_MIN, SUBTITLES_MAX);
 	}
 
 	private static void subtitles(GuiGraphicsExtractor graphics, Minecraft minecraft) {
@@ -158,11 +155,12 @@ public final class SoundHud {
 			widest = Math.max(widest, minecraft.font.width(line));
 		}
 
-		// Stage 11: at the right edge under the top right column («ЭФИР», the team).
-		int top = Math.max(SUBTITLES_TOP, HudLayout.rightBottom() + 6);
-		int right = graphics.guiWidth() - 6;
-		int left = right - widest - 12;
-		Ui.panel(graphics, left, top, right - left, lines.size() * step + 6, Ui.GLASS, Ui.CORNER);
+		// v0.6.2: at the bottom of the middle, over the line of the action bar (or of the body and the gear).
+		int height = lines.size() * step + 6;
+		int top = HudLayout.actionTop(graphics.guiHeight()) - 3 - height;
+		int left = graphics.guiWidth() / 2 - (widest + 12) / 2;
+		int right = left + widest + 12;
+		Ui.panel(graphics, left, top, right - left, height, Ui.GLASS, Ui.CORNER);
 
 		for (int i = 0; i < lines.size(); i++) {
 			int y = top + 4 + i * step;
@@ -259,9 +257,9 @@ public final class SoundHud {
 		int height = 6 + (2 + layerRows + lines.size()) * step + 2;
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
-		// Stage 11: under the left column of the HUD; on a screen too low for it there, in the right column.
+		// At the top of the left edge (under the debug plate); on a screen too low for it there, at the right edge.
 		float shown = height * PANEL_SCALE;
-		float top = HudLayout.leftBottom() + 6;
+		float top = HudLayout.leftTop();
 		float limit = graphics.guiHeight() - PANEL_BOTTOM - 26;
 		float panelX = 6;
 
