@@ -189,8 +189,9 @@ public class NightlyGameTests {
 		}
 
 		void start() {
-			this.helper.onEachTick(this::tick);
-			this.helper.runBeforeTestEnd(() -> {
+			// v0.6.3 (Issue #24): not onEachTick — two million timed callbacks (maxTicks) walked every tick took nine
+			// tenths of the night's server thread.
+			TestTicks.run(this.helper, this::tick, () -> {
 				if (!this.over && !this.failed) {
 					this.lanes.forEach(Lane::cleanUp);
 					throw this.helper.assertionException("the night of " + this.course.trial() + " did not end: " + describe());

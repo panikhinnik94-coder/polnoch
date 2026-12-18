@@ -13,9 +13,9 @@ import dev.polnoch.Polnoch;
  * A GameTest that runs over many ticks: each step waits for its condition, then runs its action.
  * The test succeeds after the last step. If it times out, the message names the step it was waiting for.
  *
- * <p>At most one step runs per tick, and nothing runs after a failed step. The GameTest framework may call
- * {@link GameTestHelper#onEachTick} callbacks of several ticks in one go (it counts ticks by game time), and a
- * step that ran again after a failure would replace the real error with a confusing one.
+ * <p>At most one step runs per tick, and nothing runs after a failed step: a step that ran again after a failure would
+ * replace the real error with a confusing one. The ticks come from {@link TestTicks} (v0.6.3: the framework's own
+ * {@link GameTestHelper#onEachTick} schedules a callback for every tick until the timeout and walks them all every tick).
  */
 final class Scenario {
 	private final GameTestHelper helper;
@@ -46,8 +46,8 @@ final class Scenario {
 	}
 
 	/**
-	 * Runs once every tick before the step (holding a button, moving a test player). The GameTest framework keeps one
-	 * per-tick callback per test, so per-tick work goes here rather than into another {@link GameTestHelper#onEachTick}.
+	 * Runs once every tick before the step (holding a button, moving a test player): the per-tick work of the test goes
+	 * here rather than into a callback of its own.
 	 */
 	Scenario everyTick(Runnable action) {
 		this.everyTick = action;
@@ -61,8 +61,7 @@ final class Scenario {
 	}
 
 	void start() {
-		this.helper.onEachTick(this::tick);
-		this.helper.runBeforeTestEnd(() -> {
+		TestTicks.run(this.helper, this::tick, () -> {
 			cleanUp();
 
 			if (!this.failed && this.index < this.steps.size()) {
