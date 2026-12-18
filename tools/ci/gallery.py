@@ -14,10 +14,13 @@ frames are not compared with references (tools/ci/compare_screenshots.py leaves 
   alike.txt            the pairs of places whose lit frames look the most alike, and every pair closer than D — the
                        roadmap asks that «кадры галереи не похожи друг на друга».
 
-How alike two frames are: both shrunk to 64x36 (the average of each area), the mean over the pixels of the largest
-difference of their three colours, 0-255. Two rooms of one kind filmed from their best spots differ by 40 and more; under
-D (default 18) the two places look alike at a glance — the same paint, the same light, the same furniture where the
-camera looks. The script never fails the job: it reports (an annotation for each pair under D).
+How alike two frames are: both shrunk to 64x36 in grey (the average of each area), each brought to its own mean and
+contrast (a contrast of 6 of 255 at least: the faint grain of a dark frame is no picture), then the mean difference of
+the two. The lit frames of the hospital are dim — a plain difference of the colours called nearly every pair alike in the
+first run (1351 of 1378 pairs under 18 of 255) —, so the shapes are compared, not the light: two different places differ
+by 0.7 on average (the first run: 0.31 for the closest twentieth of the pairs); under D (default 0.15) the two places
+look alike at a glance — the same stair, the same tiles from the same corner. The script never fails the job: it reports
+(an annotation for each pair under D).
 """
 
 from __future__ import annotations
@@ -71,12 +74,18 @@ def sheet(shots: dict[str, Path], light: str, out: Path) -> Path:
     return target
 
 
+# The least contrast a frame is brought to (see the description): grey levels of 0-255.
+CONTRAST = 6.0
+
+
 def small(path: Path):
+    """The frame as it is compared: grey, 64x36, its mean taken away and its contrast brought to one."""
     import numpy as np
     from PIL import Image
 
     with Image.open(path) as image:
-        return np.asarray(image.convert("RGB").resize(SMALL, Image.Resampling.BOX), dtype=np.float32)
+        grey = np.asarray(image.convert("L").resize(SMALL, Image.Resampling.BOX), dtype=np.float32)
+    return (grey - grey.mean()) / max(float(grey.std()), CONTRAST)
 
 
 def alike(shots: dict[str, Path], pairs: int, threshold: float) -> tuple[list[tuple[float, str, str]], list[str]]:
@@ -86,11 +95,12 @@ def alike(shots: dict[str, Path], pairs: int, threshold: float) -> tuple[list[tu
     pictures = {place: small(path) for place, path in sorted(shots.items())}
     found = []
     for (a, first), (b, second) in itertools.combinations(pictures.items(), 2):
-        found.append((float(np.abs(first - second).max(axis=2).mean()), a, b))
+        found.append((float(np.abs(first - second).mean()), a, b))
     found.sort()
-    lines = [f"{len(pictures)} places lit, {len(found)} pairs; the {min(pairs, len(found))} most alike (0: the same frame, "
-             f"{threshold:g} and under: alike at a glance):"]
-    lines += [f"  {distance:6.1f}  {a} — {b}" + ("  ← alike" if distance < threshold else "") for distance, a, b in found[:pairs]]
+    middle = found[len(found) // 2][0] if found else 0.0
+    lines = [f"{len(pictures)} places lit, {len(found)} pairs (median {middle:.2f}); the {min(pairs, len(found))} most alike "
+             f"(0: the same frame, under {threshold:g}: alike at a glance):"]
+    lines += [f"  {distance:6.3f}  {a} — {b}" + ("  ← alike" if distance < threshold else "") for distance, a, b in found[:pairs]]
     close = [pair for pair in found if pair[0] < threshold]
     lines.append(f"pairs under {threshold:g}: {len(close)}")
     return close, lines
@@ -101,7 +111,7 @@ def main() -> int:
     parser.add_argument("directories", nargs="+", type=Path)
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "reports" / "gallery")
     parser.add_argument("--pairs", type=int, default=12, help="how many of the most alike pairs to list")
-    parser.add_argument("--alike", type=float, default=18.0, help="two places closer than this look alike")
+    parser.add_argument("--alike", type=float, default=0.15, help="two places closer than this look alike")
     args = parser.parse_args()
 
     found = frames(args.directories)
@@ -123,7 +133,7 @@ def main() -> int:
         (args.out / "alike.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))
         for distance, a, b in close:
-            annotate("warning", f"the gallery: {a} and {b} look alike lit ({distance:.1f})", "tools/ci/gallery.py")
+            annotate("warning", f"the gallery: {a} and {b} look alike lit ({distance:.3f})", "tools/ci/gallery.py")
     return 0
 
 

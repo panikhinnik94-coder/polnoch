@@ -25,6 +25,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.hud.HudLayout;
 import dev.polnoch.client.hud.ResultsHud;
+import dev.polnoch.client.hud.TrialHud;
 import dev.polnoch.client.hud.VanillaHud;
 import dev.polnoch.client.sound.SoundSettings;
 import dev.polnoch.net.TrialHudPayload;
@@ -315,8 +316,14 @@ public final class Notices {
 		}
 
 		long now = System.currentTimeMillis();
-		int y = titleCard(graphics, now, HudLayout.centerTop());
-		cards(graphics, now, y);
+
+		// v0.6.2: while the overview of the round is up (Tab), the cards and the title wait under it — only the line over
+		// the kit stays.
+		if (!TrialHud.overviewOpen(minecraft)) {
+			int y = titleCard(graphics, now, HudLayout.centerTop());
+			cards(graphics, now, y);
+		}
+
 		actionLine(graphics, now);
 	}
 
