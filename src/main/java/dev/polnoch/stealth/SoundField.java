@@ -80,11 +80,16 @@ public abstract class SoundField {
 
 	/**
 	 * How the noise gets through the blocks to each listener, up to {@code radius} blocks of way: the way to a listener is
-	 * searched when it listens (v0.6.3), with the costs of {@link #fill}.
+	 * searched when it listens (v0.6.3), with the costs of {@link #fill}. Once the ways to its listeners have cost more
+	 * than {@value #FILL_AFTER} blocks (a loud noise many listen to through walls), the noise fills its blocks once and
+	 * answers the rest from the fill.
 	 */
 	public static SoundField flood(Level level, Vec3 source, double radius, BalanceDefinition.Stealth rules) {
 		return new Flood(level, source, radius, rules);
 	}
+
+	/** v0.6.3: the blocks the ways to the listeners of a noise may cost before it fills them all once instead. */
+	static final int FILL_AFTER = 12_000;
 
 	/**
 	 * Fills the blocks around {@code source} up to {@code radius} blocks of way, all at once (Dijkstra over the blocks): what
@@ -221,6 +226,10 @@ public abstract class SoundField {
 	 * does to the sound.
 	 */
 	private static final class Flood extends SoundField {
+		private final Level level;
+		private final BalanceDefinition.Stealth rules;
+		/** The fill of the blocks, once the searches cost more than it would ({@link #FILL_AFTER}). */
+		private Fill fill;
 		private final LoadedBlocks blocks;
 		private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		/** What each block met does to the sound (the ordinal of its {@link Passage}). */
@@ -236,6 +245,8 @@ public abstract class SoundField {
 
 		Flood(Level level, Vec3 source, double radius, BalanceDefinition.Stealth rules) {
 			super(source, radius);
+			this.level = level;
+			this.rules = rules;
 			this.blocks = new LoadedBlocks(level);
 			this.passages.defaultReturnValue((byte) -1);
 			this.extras = new double[] {0.0, rules.doorCost(), rules.wallCost()};
@@ -246,10 +257,21 @@ public abstract class SoundField {
 
 		@Override
 		public double cost(Vec3 at) {
+			if (this.fill != null) {
+				return this.fill.cost(at);
+			}
+
 			long goal = BlockPos.containing(at).asLong();
 
 			if (this.known.containsKey(goal)) {
 				return this.known.get(goal);
+			}
+
+			if (this.work > FILL_AFTER) {
+				// Many listeners, far through walls: one fill costs less than more ways.
+				this.fill = (Fill) fill(this.level, source(), radius(), this.rules);
+				this.work += this.fill.size();
+				return this.fill.cost(at);
 			}
 
 			double cost = search(goal);

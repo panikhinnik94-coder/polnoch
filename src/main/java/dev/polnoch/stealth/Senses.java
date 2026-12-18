@@ -93,6 +93,11 @@ public final class Senses {
 		/** The latest noises of the round, oldest first. */
 		List<Noise> noises();
 
+		/** v0.6.3: the noises since the round had made {@code count} of them, oldest first. */
+		default List<Noise> noisesSince(long count) {
+			return noises().stream().filter(noise -> noise.serial() >= count).toList();
+		}
+
 		void noise(ServerPlayer player, NoiseKind kind, double radius, Vec3 pos);
 
 		/** Whether something no eye sees through stands between two points (stage 5: the smoke of «Туман»). */
@@ -139,8 +144,11 @@ public final class Senses {
 			}
 		}
 
-		this.fields.keySet().removeIf(serial -> this.host.noises().stream().noneMatch(noise -> noise.serial() == serial
-				&& now - noise.tick() <= FIELD_TICKS));
+		if (!this.fields.isEmpty()) {
+			// v0.6.3: the log once a tick, not once for each field kept.
+			List<Noise> noises = this.host.noises();
+			this.fields.keySet().removeIf(serial -> noises.stream().noneMatch(noise -> noise.serial() == serial && now - noise.tick() <= FIELD_TICKS));
+		}
 		this.occupied.entrySet().removeIf(entry -> this.host.concealment(entry.getValue())
 				.map(concealment -> !concealment.hiding().enclosed() || !entry.getKey().equals(concealment.spot())).orElse(true));
 	}
@@ -430,8 +438,8 @@ public final class Senses {
 	public List<Hearing> audibleAt(Vec3 ear, long sinceSerial) {
 		List<Hearing> heard = new ArrayList<>();
 
-		for (Noise noise : this.host.noises()) {
-			if (noise.serial() < sinceSerial || noise.pos().distanceTo(ear) > noise.radius()) {
+		for (Noise noise : this.host.noisesSince(sinceSerial)) {
+			if (noise.pos().distanceTo(ear) > noise.radius()) {
 				continue;
 			}
 

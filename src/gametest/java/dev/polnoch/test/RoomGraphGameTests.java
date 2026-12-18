@@ -139,7 +139,8 @@ public class RoomGraphGameTests {
 					SoundField toTheEar = SoundField.flood(level, bell, 48.0, round.balance().stealth());
 					helper.assertTrue(Math.abs(toTheEar.strength(ear) - overBlocks) < 1.0e-9, "the way to the listener costs what the fill says: "
 							+ toTheEar.strength(ear) + " against " + overBlocks);
-					helper.assertTrue(toTheEar.size() < flood.size(), "for less work: " + toTheEar.size() + " against " + flood.size());
+					int earWork = toTheEar.size();
+					helper.assertTrue(earWork < flood.size(), "for less work: " + earWork + " against " + flood.size());
 					// And anywhere around the bell, through floors and walls: the same costs as the fill, place by place.
 					java.util.Random random = new java.util.Random(4801L);
 
@@ -166,7 +167,7 @@ public class RoomGraphGameTests {
 					double open = RoomSound.spread(level, round.rooms().orElseThrow(), slam, 16.0, round.balance().stealth()).orElseThrow().strength(outside);
 					helper.assertTrue(open > shut && shut > 0.0, "a closed door muffles: " + shut + " shut, " + open + " open");
 					Polnoch.LOGGER.info("The alarm over the rooms of {}: strength {} in the corridor ({} by the flood), {} cells of work against {} "
-							+ "({} for the way to the listener alone)", BlockGameTests.BLOCK, overRooms, overBlocks, field.size(), flood.size(), toTheEar.size());
+							+ "({} for the way to the listener alone)", BlockGameTests.BLOCK, overRooms, overBlocks, field.size(), flood.size(), earWork);
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
