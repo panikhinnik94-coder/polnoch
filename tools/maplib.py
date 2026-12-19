@@ -1233,6 +1233,82 @@ def is_wall_place(plan: MapPlan, cell: tuple[int, int, int]) -> bool:
     return len(walls) == 1 and plan.get(x - walls[0][0], y, z - walls[0][1]) == AIR
 
 
+# v0.6.4 (stage 24, «боты в обход ловушек»): what a creeping body keeps out of round a trap — its reach for a crouching
+# player (the gas's for anyone) and a margin of half the diagonal of a cell, so that whatever point of a cell outside it a
+# body is on, it is out of the reach (trial.Traps#avoided, CAREFUL_MARGIN). A motion sensor's zone is its cone, widened
+# by what a cell takes up at the distance, down from its eye; every other kind's a circle on its floor.
+TRAP_ZONE_MARGIN = 0.75
+CELL_HALF_DIAGONAL = 0.71
+TRAP_CREEP = {"gas": 1.5, "doll": 1.25, "phone": 1.5, "motion_sensor": 1.5}
+SENSOR_HALF_ANGLE = 60.0
+SENSOR_DEPTH = 6.0
+
+
+def wall_facing(plan: MapPlan, cell: tuple[int, int, int]) -> tuple[int, int] | None:
+    """Which way a thing on a wall looks (trial.Traps#place): away from the first whole side, north, east, south, west."""
+    x, y, z = cell
+    for name in ("north", "east", "south", "west"):
+        dx, dz = DIRS[name]
+        if kind(plan.get(x + dx, y, z + dz)) == "full":
+            return -dx, -dz
+    return None
+
+
+def in_trap_zone(kind_name: str, place: tuple[int, int, int], cell: tuple[int, int, int], facing: tuple[int, int] | None = None) -> bool:
+    """Whether a creeping body standing in `cell` (its feet) keeps out of the trap of `kind_name` at `place`."""
+    ax, ay, az = place
+    cx, cy, cz = cell
+    if kind_name == "motion_sensor":
+        if facing is None:
+            return False
+        ex, ey, ez = ax + 0.5 + facing[0] * 0.4, ay + 0.7, az + 0.5 + facing[1] * 0.4
+        dx, dz = cx + 0.5 - ex, cz + 0.5 - ez
+        flat = math.hypot(dx, dz)
+        below = ey - cy
+        if flat > TRAP_CREEP["motion_sensor"] + TRAP_ZONE_MARGIN or below < 0.0 or below > SENSOR_DEPTH:
+            return False
+        if flat < CELL_HALF_DIAGONAL:
+            return True
+        half = SENSOR_HALF_ANGLE + math.degrees(math.asin(min(1.0, CELL_HALF_DIAGONAL / flat)))
+        return (dx * facing[0] + dz * facing[1]) / flat >= math.cos(math.radians(min(180.0, half)))
+    reach = TRAP_CREEP.get(kind_name)
+    if reach is None or abs(ay - cy) > 3:
+        return False
+    return math.hypot(cx - ax, cz - az) <= reach + TRAP_ZONE_MARGIN
+
+
+def trap_zone(plan: MapPlan, kind_name: str, place: tuple[int, int, int], cells) -> set[tuple[int, int, int]]:
+    """The walk cells (of `cells`) a creeping body keeps out of round a trap at `place` (a bear trap: its own cell)."""
+    if kind_name == "bear_trap":
+        return {place} if place in cells else set()
+    facing = wall_facing(plan, place) if kind_name == "motion_sensor" else None
+    ax, ay, az = place
+    return {c for c in cells if abs(c[0] - ax) <= 3 and abs(c[2] - az) <= 3 and -7 <= c[1] - ay <= 3 and in_trap_zone(kind_name, place, c, facing)}
+
+
+def zone_way_round(edges: dict, zone: set, center: tuple[int, int, int], box: int = 10, blocked: set | None = None) -> bool:
+    """
+    Whether the cells round a zone stay joined without it, within `box` blocks of its middle: a way round it. `blocked`
+    cells are no way (the doors of the seed: a round may shut any of them).
+    """
+    if not zone:
+        return True
+    blocked = blocked or set()
+    border = sorted({n for c in zone for n in edges.get(c, ()) if n not in zone and n not in blocked})
+    if len(border) <= 1:
+        return True
+    reached = {border[0]}
+    queue = deque([border[0]])
+    while queue:
+        cell = queue.popleft()
+        for nxt in edges[cell]:
+            if nxt in zone or nxt in blocked or nxt in reached or abs(nxt[0] - center[0]) > box or abs(nxt[2] - center[2]) > box:
+                continue
+            reached.add(nxt)
+            queue.append(nxt)
+    return all(cell in reached for cell in border)
+
+
 def trap_place_kind(name: str) -> str | None:
     """The kind of trap an object of the map is a place for (trap_<kind>_<n>), or None."""
     match = re.fullmatch(r"trap_([a-z_]+?)_(\d+)", name)
@@ -1555,6 +1631,8 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
             places.setdefault(kind_name, []).append(tuple(entry["pos"]))
     report["trap_places"] = {k: len(v) for k, v in places.items()}
     spacing = want.get("trap_spacing", 0)
+    # v0.6.4: a way round a trap does not go through a door the seed may shut.
+    seed_doors = {tuple(entry["pos"]) for name, entry in plan.objects.items() if name.startswith("door_variant_")}
     for kind_name, cells in places.items():
         if len(cells) < want.get("trap_places", 0):
             problems.append(f"norms: {len(cells)} place(s) for traps of kind {kind_name}, the norm is {int(want['trap_places'])}")
@@ -1584,6 +1662,8 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
             if kind_name in ("motion_sensor", "phone"):
                 if not is_wall_place(plan, a):
                     problems.append(f"norms: the {kind_name}'s place {list(a)} is not on a wall")
+                elif not zone_way_round(edges, trap_zone(plan, kind_name, a, edges), a, blocked=seed_doors):
+                    problems.append(f"norms: the {kind_name}'s place {list(a)} has no way round it for a creeping body")
                 continue
             if plan.get(*a) != AIR or a not in edges:
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is not air on a floor")
@@ -1592,6 +1672,9 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is by a slot")
             if a in fronts_of_doors:
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is in front of a door")
+            if kind_name in ("gas", "doll") and not zone_way_round(edges, trap_zone(plan, kind_name, a, edges), a, blocked=seed_doors):
+                # v0.6.4: round the reach a creeping body keeps out of, not only round its block.
+                problems.append(f"norms: the {kind_name} trap's place {list(a)} has no way round it for a creeping body")
             if kind_name in ("bear_trap", "gas", "doll"):
                 # A way round it: its neighbours stay joined within 6 blocks without it.
                 near = [n for n in edges[a]]

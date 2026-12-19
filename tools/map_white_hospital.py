@@ -1889,6 +1889,14 @@ class WhiteHospital(WhiteBlock):
             x, y, z = pos
             return any(split(m.get(x + dx, y, z + dz))[1] == what for dx, dz in DIRS.values())
 
+        import maplib
+
+        edges = self.dressed_edges()
+
+        def creep_round(trap: str, pos: tuple[int, int, int]) -> bool:
+            """v0.6.4: a creeping body has a way round the trap's reach (maplib, the zones of the traps)."""
+            return trap not in maplib.TRAP_CREEP or maplib.zone_way_round(edges, maplib.trap_zone(m, trap, pos, edges), pos)
+
         def pick(trap: str, rooms: tuple[str, ...], fits, per_room: int = 1, spacing: int = 8) -> None:
             chosen: list[tuple[int, int, int]] = []
             for room in rooms:
@@ -1906,6 +1914,8 @@ class WhiteHospital(WhiteBlock):
                     if any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < spacing and abs(pos[1] - c[1]) < 4 for c in chosen):
                         continue
                     if trap != "firecracker" and not way_round(pos):
+                        continue
+                    if not creep_round(trap, pos):
                         continue
                     chosen.append(pos)
                     taken.append(pos)
@@ -1968,10 +1978,16 @@ class WhiteHospital(WhiteBlock):
         wayfinding(), so that none of them comes to hang where a sensor or a phone was meant to be.
         """
         import dress
+        import maplib
 
         m = self.m
         ctx = dress.context(m)
         slots = [tuple(slot) for group in m.slots.values() for slot in group]
+        edges = self.dressed_edges()
+
+        def creep_round(trap: str, pos) -> bool:
+            """A creeping body has a way round the trap's reach (maplib, the zones of the traps)."""
+            return maplib.zone_way_round(edges, maplib.trap_zone(m, trap, pos, edges), pos)
 
         def spaced(pos, chosen: list, spacing: int = 8) -> bool:
             return not any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < spacing and abs(pos[1] - c[1]) < 4 for c in chosen)
@@ -2036,7 +2052,8 @@ class WhiteHospital(WhiteBlock):
                 pos = (x, base + 2, z)
                 below = (x, base + 1, z)
                 if (wall_spot(pos, 2) and (m.get(*below) == AIR or split(m.get(*below))[1] in ("desk", "table", "counter"))
-                        and below not in ctx.keep and spaced(pos, phones) and not by_slot(pos) and self.room_at(below) == room):
+                        and below not in ctx.keep and spaced(pos, phones) and not by_slot(pos) and self.room_at(below) == room
+                        and creep_round("phone", pos)):
                     phones.append(pos)
                     break
         name("phone", phones)
@@ -2047,7 +2064,8 @@ class WhiteHospital(WhiteBlock):
         for room, base, cells in in_rooms(self.SENSOR_ROOMS):
             for x, z in cells:
                 pos = (x, base + 2, z)
-                if wall_spot(pos, 2) and spaced(pos, sensors, 10) and not by_slot(pos) and self.room_at((x, base + 1, z)) == room:
+                if (wall_spot(pos, 2) and spaced(pos, sensors, 10) and not by_slot(pos) and self.room_at((x, base + 1, z)) == room
+                        and creep_round("motion_sensor", pos)):
                     sensors.append(pos)
                     break
         name("motion_sensor", sensors)
@@ -2189,6 +2207,20 @@ class WhiteHospital(WhiteBlock):
         # Taken in turns from the zones, so that every zone gets doors of its own before the cap.
         candidates = [candidate for row in zip_longest(*(by_zone[zone] for zone in sorted(by_zone))) for candidate in row if candidate is not None]
 
+        # v0.6.4: the ways round the traps' zones (maplib.zone_way_round) must not go through a door of the seed — on the
+        # floor as the dressing leaves it.
+        walks = self.dressed_edges()
+        trap_zones = []
+        for name, entry in sorted(m.objects.items()):
+            trap_kind = maplib.trap_place_kind(name)
+            if trap_kind in maplib.TRAP_CREEP:
+                place = tuple(entry["pos"])
+                trap_zones.append((place, maplib.trap_zone(m, trap_kind, place, walks)))
+
+        def traps_kept(doors: set) -> bool:
+            return all(maplib.zone_way_round(walks, zone, place, blocked=doors) for place, zone in trap_zones
+                       if any(abs(place[0] - d[0]) <= 11 and abs(place[2] - d[2]) <= 11 and abs(place[1] - d[1]) <= 4 for d in doors))
+
         everything = list(area_zone)
         pieces_before = joined(everything, set())[0]
         zone_pieces = {zone: joined([i for i, z in area_zone.items() if z == zone], set())[0] for zone in set(area_zone.values())}
@@ -2211,10 +2243,30 @@ class WhiteHospital(WhiteBlock):
                 continue
             if not dead_ends(trial) <= dead_before or hiding_reach(trial) > reach_limit:
                 continue
+            if not traps_kept(set(chosen) | {pos}):
+                continue
             chosen.append(pos)
             closed = trial
         for index, pos in enumerate(chosen, start=1):
             m.objects[f"door_variant_{index}"] = {"id": f"door_variant_{index}", "pos": list(pos)}
+
+    def dressed_edges(self) -> dict:
+        """
+        v0.6.4: the walk graph of the plan as the dressing will leave it (furniture stands where the dresser puts it) —
+        for the ways round the traps' zones, chosen before the dressing.
+        """
+        import copy
+
+        import dress
+        import maplib
+
+        shadow = copy.copy(self.m)
+        shadow.cells = dict(self.m.cells)
+        shadow.objects = dict(self.m.objects)
+        shadow.dressed = False
+        dress.dress(shadow)
+        graph = maplib.room_graph(shadow)
+        return graph.edges if graph is not None else {}
 
     def patrolled_doors(self) -> set[tuple[int, int, int]]:
         """

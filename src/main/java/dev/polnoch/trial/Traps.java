@@ -161,8 +161,13 @@ public final class Traps {
 	static final int RING_EVERY = 40;
 	/** v0.6.4: how many enemies a phone calls. */
 	static final int PHONE_CALLS = 1;
-	/** v0.6.4: the margin round a trap's reach a careful bot keeps (it walks the middles of cells). */
-	static final double CAREFUL_MARGIN = 0.5;
+	/**
+	 * v0.6.4: the margin round a trap's reach a careful walker keeps — half the diagonal of a cell and a little: whatever
+	 * point of a cell outside the margin a body is on, it is out of the reach (tools/maplib.py, {@code TRAP_ZONE_MARGIN}).
+	 */
+	static final double CAREFUL_MARGIN = 0.75;
+	/** v0.6.4: half the diagonal of a cell, a hair over (for the zones a careful walker keeps out of). */
+	static final double CELL_HALF_DIAGONAL = 0.71;
 	/** The gas clouds whoever is in it every so many ticks. */
 	static final int GAS_EVERY = 10;
 	/**
@@ -1637,8 +1642,7 @@ public final class Traps {
 				case BEAR_TRAP -> cell.equals(trap.pos) ? Double.POSITIVE_INFINITY : -1.0;
 				case GAS -> trap.definition.range().orElse(1.5) + CAREFUL_MARGIN;
 				case DOLL, PHONE -> noisy ? -1.0 : trap.definition.crouchRange().orElse(1.25) + CAREFUL_MARGIN;
-				case MOTION_SENSOR -> noisy || !sees(trap, sensorEye(trap), feet, trap.definition.crouchRange().orElse(1.5) + CAREFUL_MARGIN) ? -1.0
-						: Double.POSITIVE_INFINITY;
+				case MOTION_SENSOR -> noisy || !inSensorZone(trap, feet) ? -1.0 : Double.POSITIVE_INFINITY;
 				default -> -1.0;
 			};
 
@@ -1648,6 +1652,30 @@ public final class Traps {
 		}
 
 		return false;
+	}
+
+	/**
+	 * v0.6.4: the cells a creeping body keeps out of round a motion sensor: within its creeping reach and the margin, in
+	 * its cone widened by what a cell takes up at that distance, under it down to its depth — the blind spot right under
+	 * it too (a point of a cell there may already be out of it). The map's checks keep a way round it (maplib, «zones»).
+	 */
+	private static boolean inSensorZone(Trap trap, Vec3 feet) {
+		Vec3 eye = sensorEye(trap);
+		double dx = feet.x - eye.x;
+		double dz = feet.z - eye.z;
+		double flat = Math.sqrt(dx * dx + dz * dz);
+		double below = eye.y - feet.y;
+
+		if (flat > trap.definition.crouchRange().orElse(1.5) + CAREFUL_MARGIN || below < 0.0 || below > SENSOR_DEPTH) {
+			return false;
+		}
+
+		if (flat < CELL_HALF_DIAGONAL) {
+			return true;
+		}
+
+		double half = SENSOR_HALF_ANGLE + Math.toDegrees(Math.asin(Math.min(1.0, CELL_HALF_DIAGONAL / flat)));
+		return (dx * trap.facing.getStepX() + dz * trap.facing.getStepZ()) / flat >= Math.cos(Math.toRadians(Math.min(180.0, half)));
 	}
 
 	/**

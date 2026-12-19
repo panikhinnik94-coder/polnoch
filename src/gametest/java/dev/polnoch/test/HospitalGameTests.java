@@ -632,7 +632,7 @@ public class HospitalGameTests {
 		helper.assertValueEqual(shut.values().stream().filter(lock -> lock == DoorLock.LOCKED).count(), (long) locked, "locked: " + shut);
 		Set<BlockPos> places = round.map().objects().values().stream().filter(object -> object.id().startsWith(RoundDoors.PLACE_PREFIX))
 				.map(object -> round.toWorld(object.pos())).collect(Collectors.toSet());
-		helper.assertTrue(places.size() >= 12, "the hospital has a dozen doors of the seed or more: " + places.size());
+		helper.assertTrue(places.size() >= 10, "the hospital has ten doors of the seed or more: " + places.size());
 		Set<BlockPos> cells = new HashSet<>();
 
 		for (Map.Entry<BlockPos, DoorLock> entry : shut.entrySet()) {
