@@ -25,7 +25,20 @@ import dev.polnoch.data.PolnochCodecs;
  *     {@code cooldown_seconds} (between screams), {@code hold_seconds} (silencing it);</li>
  * <li>{@code bell}: {@code noise} (the ring), {@code hold_seconds} (taking it down);</li>
  * <li>{@code firecracker}: {@code noise} (the bang), {@code stun_seconds} (the one who set it off), {@code hold_seconds}
- *     (cutting the wire).</li>
+ *     (cutting the wire);</li>
+ * <li>v0.6.4, the hospital's own — {@code tray}: {@code noise} (the clatter), {@code hands_seconds} (the tray taken off
+ *     the gurney by hand, the hands key);</li>
+ * <li>{@code spring_door}: {@code noise} (the slam), {@code seconds} (how long the door stands open before it slams),
+ *     {@code hold_seconds} (unhooking the spring);</li>
+ * <li>{@code motion_sensor}: {@code range} (moving in front of it), {@code crouch_range} (creeping), {@code seconds} (the
+ *     lamp burns this long after the last movement it saw), {@code radius} (how far the lamp lights), {@code hold_seconds}
+ *     (cutting its wire);</li>
+ * <li>{@code phone}: {@code noise} (each ring), {@code range} (walking up), {@code crouch_range} (creeping up),
+ *     {@code seconds} (how long it rings), {@code radius} (how far away an orderly still hears the call and comes),
+ *     {@code cooldown_seconds} (before it can ring again), {@code hold_seconds} (the receiver taken off the hook: it rings
+ *     no more);</li>
+ * <li>{@code doll_locker}: {@code noise} (the scream), {@code cooldown_seconds} (between screams), {@code hands_seconds}
+ *     (the doll taken out of the locker by hand, the hands key).</li>
  * </ul>
  * A field the kind does not use is an error, as is a missing one it needs.
  */
@@ -60,11 +73,17 @@ public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Dou
 			case DOLL -> List.of("noise", "range", "crouch_range", "cooldown_seconds", "hold_seconds");
 			case BELL -> List.of("noise", "hold_seconds");
 			case FIRECRACKER -> List.of("noise", "stun_seconds", "hold_seconds");
+			case TRAY -> List.of("noise", "hands_seconds");
+			case SPRING_DOOR -> List.of("noise", "seconds", "hold_seconds");
+			case MOTION_SENSOR -> List.of("range", "crouch_range", "seconds", "radius", "hold_seconds");
+			case PHONE -> List.of("noise", "range", "crouch_range", "seconds", "radius", "cooldown_seconds", "hold_seconds");
+			case DOLL_LOCKER -> List.of("noise", "cooldown_seconds", "hands_seconds");
 		};
 		field(checks, needed, "noise", this.noise, 0, 128);
 		field(checks, needed, "range", this.range, 0.5, 16);
 		field(checks, needed, "crouch_range", this.crouchRange, 0, 16);
-		field(checks, needed, "radius", this.radius, 0.5, 16);
+		// The phone's radius is how far away its call reaches an orderly, not a cloud: it may be the size of a floor.
+		field(checks, needed, "radius", this.radius, 0.5, this.kind == TrapKind.PHONE ? 128 : 16);
 		field(checks, needed, "damage_percent", this.damagePercent, 0, 100);
 		field(checks, needed, "hold_seconds", this.holdSeconds, 0.1, 30);
 		field(checks, needed, "lockpick_seconds", this.lockpickSeconds, 0.1, 30);
@@ -126,6 +145,11 @@ public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Dou
 
 	public int cloudTicks() {
 		return ticks(this.seconds.orElse(10.0));
+	}
+
+	/** v0.6.4: {@code seconds} of a spring door, a motion sensor or a phone (what it means — in the kind's line above). */
+	public int durationTicks() {
+		return ticks(this.seconds.orElse(3.0));
 	}
 
 	private static int ticks(double seconds) {

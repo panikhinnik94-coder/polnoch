@@ -1390,6 +1390,97 @@ def draw_door_bell() -> np.ndarray:
     return image
 
 
+# --- v0.6.4 (stage 24): the hospital's own traps -------------------------------------------------------------
+
+def draw_gurney_tray() -> np.ndarray:
+    """The tray on the edge of a gurney («поднос с инструментами»): an enamelled kidney dish seen from above with a
+    scalpel, forceps and scissors in it, a brown smear of iodine; the bottom rows are its steel rim seen from the side."""
+    image = canvas(16, 16, hex_color("#2f3133"))
+    rect(image, 0, 0, 16, 14, "#aeb4b6")
+    for y in range(14):
+        for x in range(16):
+            if x in (0, 15) or y in (0, 13):
+                put(image, x, y, hex_color("#8d9396"))
+            elif (x + 2 * y) % 11 == 0:
+                put(image, x, y, hex_color("#bfc5c7"))
+    for i in range(9):  # the scalpel: its blade bright, the handle darker
+        put(image, 3 + i, 3 + i // 4, hex_color("#e6eaec" if i < 3 else "#6f777b"))
+    for i in range(7):  # the forceps: two legs that meet at the tip
+        put(image, 4 + i, 8 - i // 3, hex_color("#d2d8da"))
+        put(image, 4 + i, 9 - i // 3, hex_color("#9aa1a5"))
+    for x, y in ((11, 8), (12, 9), (13, 10), (11, 10), (12, 11)):  # the scissors' rings
+        put(image, x, y, hex_color("#5a6064"))
+    for x, y in ((2, 10), (3, 11), (2, 11), (4, 11)):  # iodine
+        put(image, x, y, hex_color("#7a4a22"))
+    for x in range(16):
+        put(image, x, 14, hex_color("#c3c9cc" if x % 3 else "#9aa1a5"))
+        put(image, x, 15, hex_color("#6f777b"))
+    return image
+
+
+def draw_door_spring() -> np.ndarray:
+    """The sheet of the door spring: the steel coil (its turns as bright and dark stripes), the iron brackets, the hook."""
+    image = canvas(16, 16, hex_color("#2a2c2e"))
+    for y in range(4):
+        for x in range(16):
+            turn = (x + y) % 3
+            put(image, x, y, hex_color(("#c3c9cc", "#8d9396", "#4f5558")[turn]))
+    for y in range(4, 8):
+        for x in range(16):
+            put(image, x, y, hex_color("#3c3f42" if (x + y) % 4 else "#55595c"))
+    rect(image, 0, 8, 4, 12, "#6f777b")  # the hook
+    put(image, 1, 9, hex_color("#9aa1a5"))
+    for x in range(16):
+        put(image, x, 14, hex_color("#4a3a2a" if x % 5 else "#6d4d2d"))  # rust on the bracket
+        put(image, x, 15, hex_color("#2f3133"))
+    return image
+
+
+def draw_motion_sensor() -> np.ndarray:
+    """The sheet of the motion sensor: its yellowed plastic box (top left), the ribbed lens, the lamp's wire cage, the
+    bulb cold (left) and burning (right), the little red lamp of the sensor off and on."""
+    image = canvas(16, 16, hex_color("#1e1f20"))
+    worn(image, 0, 0, 8, 8, "#d9d2bd", "#bdb39a", 91)  # the plastic
+    rect(image, 8, 0, 16, 6, "#3a3d40")  # the lens
+    for x in range(8, 16):
+        for y in range(6):
+            if (x + y) % 2 == 0:
+                put(image, x, y, hex_color("#575b5f"))
+    for x in range(0, 16):  # the wire cage
+        put(image, x, 8, hex_color("#2c2e30" if x % 2 else "#7a7f82"))
+    rect(image, 0, 9, 6, 15, "#8a8a80")  # the bulb, cold
+    put(image, 2, 11, hex_color("#b5b5aa"))
+    rect(image, 8, 9, 14, 15, "#fff4c8")  # the bulb, burning
+    rect(image, 9, 10, 13, 14, "#fffdf0")
+    put(image, 15, 9, hex_color("#5a1a14"))  # the red lamp, off
+    put(image, 15, 11, hex_color("#ff3b24"))  # ... and on
+    return image
+
+
+def draw_wall_phone() -> np.ndarray:
+    """The sheet of the wall telephone: black bakelite with a dull shine, the white dial with its holes, the receiver,
+    the coiled cord, the steel hook."""
+    image = canvas(16, 16, hex_color("#151515"))
+    worn(image, 0, 0, 8, 8, "#2a2a2a", "#101010", 92)  # bakelite
+    for y in range(8):
+        for x in range(8, 16):
+            dx, dy = x - 11.5, y - 3.5
+            r2 = dx * dx + dy * dy
+            if r2 <= 16:
+                put(image, x, y, hex_color("#d8d4c8"))
+            if 4 <= r2 <= 10 and (x + y) % 2 == 0:
+                put(image, x, y, hex_color("#1a1a1a"))  # the finger holes
+    put(image, 11, 3, hex_color("#8a8478"))
+    rect(image, 0, 8, 16, 11, "#1c1c1c")  # the receiver
+    for x in range(16):
+        put(image, x, 8, hex_color("#3a3a3a" if x % 4 else "#4a4a4a"))
+    for x in range(16):  # the coiled cord
+        put(image, x, 12, hex_color("#0d0d0d" if x % 2 else "#2a2a2a"))
+        put(image, x, 13, hex_color("#2a2a2a" if x % 2 else "#0d0d0d"))
+    rect(image, 0, 14, 16, 16, "#8d9396")  # the hook
+    return image
+
+
 def draw_firecracker() -> np.ndarray:
     """The sheet of the firecracker: the wire, a red paper tube with a label band, its end caps, the fuse, the pegs."""
     image = canvas(16, 16, hex_color("#1b1b1b"))
@@ -1773,6 +1864,10 @@ TEXTURES = [
     Texture("textures/block/signal_doll.png", draw_signal_doll, preview_scale=8),
     Texture("textures/block/door_bell.png", draw_door_bell, preview_scale=8),
     Texture("textures/block/firecracker.png", draw_firecracker, preview_scale=8),
+    Texture("textures/block/gurney_tray.png", draw_gurney_tray, preview_scale=8),
+    Texture("textures/block/door_spring.png", draw_door_spring, preview_scale=8),
+    Texture("textures/block/motion_sensor.png", draw_motion_sensor, preview_scale=8),
+    Texture("textures/block/wall_phone.png", draw_wall_phone, preview_scale=8),
     Texture("textures/block/camera.png", draw_camera, preview_scale=8),
     Texture("textures/block/camera_panel.png", draw_camera_panel, preview_scale=8),
     Texture("textures/block/camera_panel_empty.png", draw_camera_panel_empty, preview_scale=8),

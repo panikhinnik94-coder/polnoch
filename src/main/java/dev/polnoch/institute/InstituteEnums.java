@@ -156,7 +156,12 @@ public final class InstituteEnums {
 		STRIPE_OCHRE,
 		STRIPE_BLUE,
 		STRIPE_GRAY,
-		STRIPE_RED;
+		STRIPE_RED,
+		/**
+		 * v0.6.4 (the hospital's own traps): a rag doll's leg out from under the door of a locker — the doll inside screams
+		 * when someone hides there («шкаф с сигнальной куклой внутри»). Set by the round, not by the plan.
+		 */
+		DOLL;
 
 		@Override
 		public String getSerializedName() {

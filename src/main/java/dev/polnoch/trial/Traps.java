@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,6 +25,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -32,9 +34,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.Body;
@@ -43,21 +50,33 @@ import dev.polnoch.body.Motion;
 import dev.polnoch.data.ContentManager;
 import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
+import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.institute.FloorMarkBlock;
+import dev.polnoch.institute.InstituteEnums;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.map.MapObject;
 import dev.polnoch.map.MapTemplate;
 import dev.polnoch.objective.UseResult;
+import dev.polnoch.prop.GurneyBlock;
+import dev.polnoch.prop.Gurneys;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.sound.Sfx;
+import dev.polnoch.stealth.Concealment;
+import dev.polnoch.stealth.Exposure;
+import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.block.LockerBlock;
 import dev.polnoch.trap.BearTrapBlock;
 import dev.polnoch.trap.DoorBellBlock;
+import dev.polnoch.trap.DoorSpringBlock;
+import dev.polnoch.trap.MotionSensorBlock;
 import dev.polnoch.trap.SignalDollBlock;
 import dev.polnoch.trap.TrapDefinition;
 import dev.polnoch.trap.TrapKind;
 import dev.polnoch.trap.TripwireBlock;
+import dev.polnoch.trap.WallPhoneBlock;
 import dev.polnoch.trial.script.EventKind;
 import dev.polnoch.trial.script.TrialEvent;
 
@@ -92,9 +111,32 @@ import dev.polnoch.trial.script.TrialEvent;
  * <li>Bell: rings over its door every time the door opens (the noise is that of the nearest player). A hold takes it
  *     down.</li>
  * </ul>
+ * v0.6.4 (stage 24, «свои ловушки больницы») — the hospital's own, on places of its map only:
+ * <ul>
+ * <li>Tray («поднос с инструментами на краю каталки»): a gurney with a tray of instruments on its edge. Brushed by a player
+ *     upright, vaulted over, pushed — or shoved out of an enemy's way, or tipped over —, it clatters to the floor
+ *     ({@code noise}; the noise of the player who did it, or of nobody). Taken off by hand, the hands key, it is quiet
+ *     ({@code hands_seconds}).</li>
+ * <li>Spring door («дверь на пружине»): a spring over a door. Opened, the door creaks as the spring stretches, and once
+ *     nobody stands in it any more — {@code seconds} after it was opened — it slams shut by itself ({@code noise}, the
+ *     noise of whoever opened it). Closed by hand in time, it stays quiet; unhooked with a hold, it is a door again.</li>
+ * <li>Motion sensor («датчик движения»): under the ceiling, looking out of its wall. Whoever moves in front of it within
+ *     {@code range} ({@code crouch_range} creeping; right under it nothing) gets its lamp lit over them — a source of
+ *     {@link LightField#FULL} light reaching {@code radius} in the round's light field, so the enemies see them — until it
+ *     has seen nothing move for {@code seconds}. Its wire cut with a hold, it is dark for good.</li>
+ * <li>Phone («телефон на посту»): a wall phone of a post rings when a player walks up within {@code range}
+ *     ({@code crouch_range} creeping): {@code noise} every two seconds for {@code seconds}, and the nearest calm enemy
+ *     within {@code radius} comes running to it; then it is quiet for {@code cooldown_seconds}. The receiver taken off its
+ *     hook (a hold) stops it ringing for good.</li>
+ * <li>Doll locker («шкаф с сигнальной куклой внутри»): a locker of the map with a rag doll in it — its leg shows from under
+ *     the door. Whoever hides there sets it screaming ({@code noise}): the hiding place gives them away (as if an enemy had
+ *     seen them get in); quiet for {@code cooldown_seconds} after. Taken out by hand from outside, the hands key, it is
+ *     a locker again ({@code hands_seconds}).</li>
+ * </ul>
  * «Эхо» of the second level shows traps as it shows snares ({@link #isTrap}). Every trap set off and disarmed counts in
  * the results («Ловушки») and goes onto the round's bus ({@link EventKind#TRAP}, {@link EventKind#TRAP_DISARMED}) —
- * the threat director feels it.
+ * the threat director feels it. v0.6.4: the test bots ask what a careful player keeps out of ({@link #avoided}), where
+ * they go low ({@link #wary}) and what hangs over a door they open ({@link #overDoor}).
  */
 public final class Traps {
 	/** Feet this far above the floor of the trap's block are over it (a jump). */
@@ -105,9 +147,28 @@ public final class Traps {
 	static final double HOLD_SLACK = 0.3;
 	/** The player this close to a door when it opens is the one its bell rings for. */
 	static final double BELL_REACH = 3.5;
+	/** v0.6.4: a player's middle this near (along x and z) to the middle of a gurney brushes it: the tray goes. */
+	static final double TRAY_TOUCH = 0.9;
+	/** v0.6.4: who is this near a tray that fell (the gurney moved) set it off. */
+	static final double TRAY_REACH = 2.5;
+	/** v0.6.4: right under a motion sensor, nearer than this along the floor, it sees nothing. */
+	static final double SENSOR_BLIND = 1.0;
+	/** v0.6.4: a motion sensor looks this many degrees to either side of where its wall faces... */
+	static final double SENSOR_HALF_ANGLE = 60.0;
+	/** ...and this many blocks down. */
+	static final double SENSOR_DEPTH = 6.0;
+	/** v0.6.4: a phone rings every so many ticks while it rings. */
+	static final int RING_EVERY = 40;
+	/** v0.6.4: how many enemies a phone calls. */
+	static final int PHONE_CALLS = 1;
+	/** v0.6.4: the margin round a trap's reach a careful bot keeps (it walks the middles of cells). */
+	static final double CAREFUL_MARGIN = 0.5;
 	/** The gas clouds whoever is in it every so many ticks. */
 	static final int GAS_EVERY = 10;
-	/** Map objects named {@code trap_<kind>_<anything>} are places for traps of that kind. */
+	/**
+	 * Map objects named {@code trap_<kind>_<n>} are places for traps of that kind (v0.6.4: {@code <n>} a number — so
+	 * {@code trap_doll_locker_1} is no place of a doll).
+	 */
 	public static final String PLACE_PREFIX = "trap_";
 	private static final long SEED_SALT = 0x5452495057495245L;
 	/** The modifiers that keep a caught player's feet in the jaws. */
@@ -130,6 +191,8 @@ public final class Traps {
 	/** The traps of stage 7 that stand in one block, by their block in the world. */
 	private final Map<BlockPos, Trap> traps = new LinkedHashMap<>();
 	private final Map<TrapKind, Integer> placed = new EnumMap<>(TrapKind.class);
+	/** v0.6.4: the doors a bell or a spring hangs over (a door carries one of them, not both). */
+	private final Set<BlockPos> trappedDoors = new HashSet<>();
 	private int hung;
 	private int triggered;
 	private int disarmed;
@@ -206,7 +269,7 @@ public final class Traps {
 		String prefix = PLACE_PREFIX + kind.id() + "_";
 
 		for (MapObject object : map.objects().values()) {
-			if (object.id().startsWith(prefix)) {
+			if (object.id().startsWith(prefix) && isNumber(object.id().substring(prefix.length()))) {
 				place(kind, map, object.pos()).ifPresent(places::add);
 			}
 		}
@@ -236,14 +299,43 @@ public final class Traps {
 					bellOver(map, door).ifPresent(places::add);
 				}
 			}
+			// v0.6.4: the hospital's own traps stand only where a map names places for them.
+			default -> {
+			}
 		}
 
 		return places;
 	}
 
-	/** A place at one cell of the map: a bell takes the wall it hangs on, a doll faces away from the nearest wall. */
+	private static boolean isNumber(String text) {
+		return !text.isEmpty() && text.chars().allMatch(Character::isDigit);
+	}
+
+	/**
+	 * A place at one cell of the map: a bell (v0.6.4: and a door spring) takes the wall it hangs on over its door, a doll
+	 * faces away from the nearest wall (so do the wall's motion sensor and phone); v0.6.4: a tray takes a gurney of the map,
+	 * a doll locker a locker (its lower half), facing as they face.
+	 */
 	private static Optional<Place> place(TrapKind kind, MapTemplate map, BlockPos cell) {
-		if (kind == TrapKind.BELL) {
+		if (kind == TrapKind.TRAY || kind == TrapKind.DOLL_LOCKER) {
+			if (!inside(map, cell)) {
+				return Optional.empty();
+			}
+
+			BlockState state = map.getState(cell.getX(), cell.getY(), cell.getZ());
+
+			if (kind == TrapKind.TRAY && state.getBlock() instanceof GurneyBlock) {
+				return Optional.of(new Place(List.of(cell), state.getValue(GurneyBlock.FACING), Direction.Axis.X, Optional.empty()));
+			}
+
+			if (kind == TrapKind.DOLL_LOCKER && state.getBlock() instanceof LockerBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
+				return Optional.of(new Place(List.of(cell), state.getValue(DoorBlock.FACING), Direction.Axis.X, Optional.empty()));
+			}
+
+			return Optional.empty();
+		}
+
+		if (kind == TrapKind.BELL || kind == TrapKind.SPRING_DOOR) {
 			for (Direction toWall : Direction.Plane.HORIZONTAL) {
 				BlockPos door = cell.relative(toWall).below(2);
 
@@ -314,18 +406,43 @@ public final class Traps {
 		ServerLevel level = this.round.level();
 
 		for (BlockPos pos : cells) {
-			if (!level.getBlockState(pos).isAir() || this.wires.containsKey(pos) || this.traps.containsKey(pos)) {
+			if (!fits(kind, level, pos, place.facing()) || this.wires.containsKey(pos) || this.traps.containsKey(pos)) {
 				return false;
 			}
+		}
+
+		Optional<BlockPos> door = place.door().map(this.round::toWorld);
+
+		if (door.isPresent() && (this.trappedDoors.contains(door.get()) || Doors.lock(level, door.get()).orElse(DoorLock.NONE) != DoorLock.NONE)) {
+			// v0.6.4: a door carries one bell or one spring, and a door the round locked or boarded (by its seed) none.
+			return false;
 		}
 
 		if (kind == TrapKind.FIRECRACKER) {
 			hang(cells, place.axis(), Optional.of(definition));
 		} else {
-			set(kind, definition, cells.getFirst(), place.facing(), place.door().map(this.round::toWorld));
+			set(kind, definition, cells.getFirst(), place.facing(), door);
 		}
 
 		return true;
+	}
+
+	/**
+	 * v0.6.4: whether the world has room for a trap of {@code kind} at {@code pos}: air for most; a gurney without a tray
+	 * for a tray; for a doll locker, the lower half of a locker with a free floor (or only a mark on it) in front.
+	 */
+	private boolean fits(TrapKind kind, ServerLevel level, BlockPos pos, Direction facing) {
+		BlockState state = level.getBlockState(pos);
+		return switch (kind) {
+			case TRAY -> state.getBlock() instanceof GurneyBlock && !state.getValue(GurneyBlock.TRAY);
+			case DOLL_LOCKER -> {
+				BlockPos front = pos.relative(facing);
+				BlockState there = level.getBlockState(front);
+				yield state.getBlock() instanceof LockerBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+						&& (there.isAir() || there.getBlock() instanceof FloorMarkBlock) && !this.traps.containsKey(front);
+			}
+			default -> state.isAir();
+		};
 	}
 
 	/** Hangs a wire (a tripwire, or a firecracker's when {@code firecracker} is given) on blocks of the world. */
@@ -343,20 +460,43 @@ public final class Traps {
 		firecracker.ifPresent(definition -> this.placed.merge(TrapKind.FIRECRACKER, 1, Integer::sum));
 	}
 
-	/** Sets a trap that stands in one block of the world. */
+	/**
+	 * Sets a trap that stands in one block of the world. v0.6.4: a tray goes onto the gurney there; a doll locker keeps the
+	 * locker as it is and lays the doll's leg on the floor in front of it.
+	 */
 	private Trap set(TrapKind kind, TrapDefinition definition, BlockPos pos, Direction facing, Optional<BlockPos> door) {
+		ServerLevel level = this.round.level();
 		BlockState state = switch (kind) {
 			case BEAR_TRAP -> PolnochBlocks.BEAR_TRAP.defaultBlockState();
 			case GAS -> PolnochBlocks.GAS_VALVE.defaultBlockState();
 			case DOLL -> PolnochBlocks.SIGNAL_DOLL.defaultBlockState().setValue(SignalDollBlock.FACING, facing);
 			case BELL -> PolnochBlocks.DOOR_BELL.defaultBlockState().setValue(DoorBellBlock.FACING, facing);
+			case TRAY -> level.getBlockState(pos).getBlock() instanceof GurneyBlock ? level.getBlockState(pos).setValue(GurneyBlock.TRAY, true) : null;
+			case SPRING_DOOR -> PolnochBlocks.DOOR_SPRING.defaultBlockState().setValue(DoorSpringBlock.FACING, facing);
+			case MOTION_SENSOR -> PolnochBlocks.MOTION_SENSOR.defaultBlockState().setValue(MotionSensorBlock.FACING, facing);
+			case PHONE -> PolnochBlocks.WALL_PHONE.defaultBlockState().setValue(WallPhoneBlock.FACING, facing);
+			case DOLL_LOCKER -> null;
 			case FIRECRACKER -> throw new IllegalArgumentException("a firecracker hangs on a wire");
 		};
-		this.round.level().setBlock(pos, state, Block.UPDATE_CLIENTS);
-		Trap trap = new Trap(kind, definition, pos, door.orElse(null));
+
+		if (state != null) {
+			level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+		}
+
+		BlockPos mark = null;
+
+		if (kind == TrapKind.DOLL_LOCKER) {
+			// The doll's leg out from under the locker's door: the top of its mark is the locker's side.
+			mark = pos.relative(facing);
+			level.setBlock(mark, PolnochBlocks.FLOOR_MARK.defaultBlockState().setValue(FloorMarkBlock.MARK, InstituteEnums.FloorMark.DOLL)
+					.setValue(FloorMarkBlock.FACING, facing.getOpposite()), Block.UPDATE_CLIENTS);
+		}
+
+		Trap trap = new Trap(kind, definition, pos, door.orElse(null), facing, mark);
 
 		if (trap.door != null) {
 			trap.doorShut = doorShut(trap.door);
+			this.trappedDoors.add(trap.door);
 		}
 
 		this.traps.put(pos, trap);
@@ -367,7 +507,9 @@ public final class Traps {
 
 	/**
 	 * Sets a trap of {@code kind} at a block of the world, whatever the trial says (the menagerie's gallery, tests): a
-	 * firecracker hangs across the block, a bell needs the lower half of its door. Empty when the kind has no file.
+	 * firecracker hangs across the block, a bell (v0.6.4: a door spring) needs the lower half of its door; v0.6.4: a tray
+	 * needs the gurney at {@code pos}, a doll locker the lower half of the locker there (facing as it faces). Empty when the
+	 * kind has no file.
 	 */
 	public Optional<Trap> setAt(TrapKind kind, BlockPos pos, Direction facing, Optional<BlockPos> door) {
 		Optional<TrapDefinition> definition = ContentManager.TRAP.get(Polnoch.id(kind.id()));
@@ -438,6 +580,11 @@ public final class Traps {
 				case GAS -> tickGas(trap, now);
 				case DOLL -> tickDoll(trap, now);
 				case BELL -> tickBell(trap);
+				case TRAY -> tickTray(trap);
+				case SPRING_DOOR -> tickSpring(trap, now);
+				case MOTION_SENSOR -> tickSensor(trap, now);
+				case PHONE -> tickPhone(trap, now);
+				case DOLL_LOCKER -> tickDollLocker(trap, now);
 				case FIRECRACKER -> {
 				}
 			}
@@ -511,9 +658,31 @@ public final class Traps {
 
 	/** A trap went off: the event for the bus (the director, the record), the log. */
 	private void setOff(TrapKind kind, ServerPlayer player, Vec3 where) {
-		this.round.post(new TrialEvent(EventKind.TRAP, kind.id(), Optional.of(player.getUUID()), Optional.of(where), -1));
-		Polnoch.LOGGER.info("Round #{}: {} set off a {} at {}", this.round.id(), player.getName().getString(), kind.id(),
+		setOff(kind, Optional.of(player), where);
+	}
+
+	/** v0.6.4: a trap went off, maybe with nobody to blame (an enemy shoved a gurney, opened a spring door). */
+	private void setOff(TrapKind kind, Optional<ServerPlayer> player, Vec3 where) {
+		this.round.post(new TrialEvent(EventKind.TRAP, kind.id(), player.map(ServerPlayer::getUUID), Optional.of(where), -1));
+		Polnoch.LOGGER.info("Round #{}: {} set off a {} at {}", this.round.id(), player.map(who -> who.getName().getString()).orElse("nobody"), kind.id(),
 				BlockPos.containing(where).toShortString());
+	}
+
+	/** v0.6.4: a trap's noise, the player's when there is one, otherwise nobody's (the enemies still hear it). */
+	private void noise(Optional<ServerPlayer> player, double radius, Vec3 where) {
+		if (radius <= 0) {
+			return;
+		}
+
+		this.round.noise(where, NoiseKind.TRAP, radius, player.map(ServerPlayer::getUUID));
+	}
+
+	/** v0.6.4: counted once in the results however often it goes off (a spring door, a sensor, a phone, a doll in a locker). */
+	private void countOnce(Trap trap) {
+		if (!trap.setOff) {
+			trap.setOff = true;
+			this.triggered++;
+		}
 	}
 
 	// --- The bear trap ----------------------------------------------------------------------------------------
@@ -787,6 +956,286 @@ public final class Traps {
 		return Optional.ofNullable(nearest);
 	}
 
+	// --- v0.6.4: the tray on a gurney ---------------------------------------------------------------------------
+
+	private void tickTray(Trap trap) {
+		if (!trap.armed) {
+			return;
+		}
+
+		ServerLevel level = this.round.level();
+		BlockState state = level.getBlockState(trap.pos);
+
+		if (!(state.getBlock() instanceof GurneyBlock) || !state.getValue(GurneyBlock.TRAY)) {
+			// The gurney went (pushed, shoved out of an enemy's way, tipped over): the tray fell where it stood.
+			clatter(trap, nearestTo(Vec3.atCenterOf(trap.pos), TRAY_REACH));
+			return;
+		}
+
+		Vec3 middle = Vec3.atBottomCenterOf(trap.pos);
+
+		for (ServerPlayer player : this.round.playersInReach()) {
+			double above = player.getY() - trap.pos.getY();
+
+			if (Math.abs(player.getX() - middle.x) > TRAY_TOUCH || Math.abs(player.getZ() - middle.z) > TRAY_TOUCH || above < -0.5 || above > 1.2
+					|| careful(player) || !this.round.onFeet(player.getUUID())) {
+				continue;
+			}
+
+			// Brushed upright, or vaulted over: the tray slides off the sheet on the far side.
+			level.setBlock(trap.pos, state.setValue(GurneyBlock.TRAY, false), Block.UPDATE_CLIENTS);
+			Direction away = Gurneys.away(trap.pos, player.position());
+			BlockPos fall = trap.pos.relative(away);
+
+			if (level.getBlockState(fall).isAir() && level.getBlockState(fall.below()).isFaceSturdy(level, fall.below(), Direction.UP)) {
+				level.setBlock(fall, Gurneys.spilled(fall), Block.UPDATE_CLIENTS);
+			}
+
+			clatter(trap, Optional.of(player));
+			return;
+		}
+	}
+
+	private void clatter(Trap trap, Optional<ServerPlayer> player) {
+		trap.armed = false;
+		this.traps.remove(trap.pos);
+		this.triggered++;
+		Vec3 where = Vec3.atCenterOf(trap.pos);
+		Sfx.play(this.round.level(), trap.pos, Sfx.TRAY_CLATTER, SoundSource.BLOCKS);
+		noise(player, trap.definition.noiseRadius(), where);
+		player.ifPresent(who -> this.round.actionBar(who, Component.translatable("message.polnoch.trap.tray.triggered")));
+		setOff(TrapKind.TRAY, player, where);
+	}
+
+	// --- v0.6.4: the spring over a door ---------------------------------------------------------------------------
+
+	private void tickSpring(Trap trap, int now) {
+		if (!trap.armed || trap.door == null || !(this.round.level().getBlockState(trap.door).getBlock() instanceof InstituteDoorBlock)) {
+			return;
+		}
+
+		boolean shut = doorShut(trap.door);
+
+		if (trap.doorShut && !shut) {
+			// Opened: the spring stretches with a creak — the warning — and will pull the door back.
+			trap.openedAt = now;
+			trap.by = nearestTo(Doors.centre(trap.door), BELL_REACH).map(ServerPlayer::getUUID).orElse(null);
+			Sfx.play(this.round.level(), trap.pos, Sfx.SPRING_CREAK, SoundSource.BLOCKS);
+		}
+
+		trap.doorShut = shut;
+
+		if (shut || now - trap.openedAt < trap.definition.durationTicks() || inDoorway(trap.door)) {
+			return;
+		}
+
+		ServerLevel level = this.round.level();
+		Doors.set(level, trap.door, DoorOpening.CLOSED);
+		trap.doorShut = true;
+		Vec3 where = Doors.centre(trap.door);
+		Sfx.play(level, where, Sfx.DOOR_SLAM, SoundSource.BLOCKS);
+		Optional<ServerPlayer> player = Optional.ofNullable(trap.by).flatMap(this.round::player).or(() -> nearestTo(where, BELL_REACH * 2));
+		noise(player, trap.definition.noiseRadius(), where);
+		countOnce(trap);
+		player.ifPresent(who -> this.round.actionBar(who, Component.translatable("message.polnoch.trap.spring_door.triggered")));
+		setOff(TrapKind.SPRING_DOOR, player, where);
+	}
+
+	/** Somebody — a player or an enemy — stands in the doorway: the spring waits. */
+	private boolean inDoorway(BlockPos door) {
+		AABB doorway = new AABB(door).expandTowards(0.0, 1.0, 0.0);
+		return !this.round.level().getEntitiesOfClass(LivingEntity.class, doorway, LivingEntity::isAlive).isEmpty();
+	}
+
+	// --- v0.6.4: the motion sensor --------------------------------------------------------------------------------
+
+	private void tickSensor(Trap trap, int now) {
+		if (!trap.armed) {
+			return;
+		}
+
+		if (trap.lightId >= 0 && now >= trap.cloudUntil) {
+			lightOff(trap);
+		}
+
+		Vec3 eye = sensorEye(trap);
+		double range = trap.definition.range().orElse(6.0);
+		double creep = trap.definition.crouchRange().orElse(1.5);
+
+		for (ServerPlayer player : this.round.playersInReach()) {
+			if (!this.round.onFeet(player.getUUID()) || !moving(player) || !sees(trap, eye, player.position(), careful(player) ? creep : range)) {
+				continue;
+			}
+
+			if (!clear(eye, player.getEyePosition()) && !clear(eye, player.position().add(0.0, 0.3, 0.0))) {
+				continue;
+			}
+
+			trap.cloudUntil = now + trap.definition.durationTicks();
+
+			if (trap.lightId < 0) {
+				lightOn(trap, player);
+			}
+
+			return;
+		}
+	}
+
+	/** Where the sensor looks from: a little out of its box. */
+	private static Vec3 sensorEye(Trap trap) {
+		return Vec3.atCenterOf(trap.pos).add(trap.facing.getStepX() * 0.4, 0.2, trap.facing.getStepZ() * 0.4);
+	}
+
+	/** Whether a place is within {@code reach} of the sensor along the floor, in front of it, below it and not right under it. */
+	private static boolean sees(Trap trap, Vec3 eye, Vec3 at, double reach) {
+		double dx = at.x - eye.x;
+		double dz = at.z - eye.z;
+		double flat = Math.sqrt(dx * dx + dz * dz);
+		double below = eye.y - at.y;
+
+		if (flat < SENSOR_BLIND || flat > reach || below < 0.0 || below > SENSOR_DEPTH) {
+			return false;
+		}
+
+		return (dx * trap.facing.getStepX() + dz * trap.facing.getStepZ()) / flat >= Math.cos(Math.toRadians(SENSOR_HALF_ANGLE));
+	}
+
+	/** A player who walks or runs (still for half a second — standing — is not motion). */
+	private boolean moving(ServerPlayer player) {
+		return this.round.concealment(player.getUUID()).map(concealment -> concealment.exposure().motion() != Exposure.Motion.STILL).orElse(true);
+	}
+
+	private boolean clear(Vec3 from, Vec3 to) {
+		BlockHitResult hit = this.round.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+		return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(from) >= from.distanceTo(to) - 0.05;
+	}
+
+	private void lightOn(Trap trap, ServerPlayer player) {
+		ServerLevel level = this.round.level();
+		// The caged lamp under the box, a little out from the wall: the light of a bright lamp over whoever moved.
+		Vec3 lamp = Vec3.atCenterOf(trap.pos).add(trap.facing.getStepX() * 0.3, -0.3, trap.facing.getStepZ() * 0.3);
+		trap.lightId = this.round.light().addPoint(lamp, LightField.FULL, trap.definition.radius().orElse(8.0)).id();
+		BlockState state = level.getBlockState(trap.pos);
+
+		if (state.getBlock() instanceof MotionSensorBlock) {
+			level.setBlock(trap.pos, state.setValue(MotionSensorBlock.LIT, true), Block.UPDATE_CLIENTS);
+		}
+
+		Sfx.play(level, trap.pos, Sfx.SENSOR_CLICK, SoundSource.BLOCKS);
+		countOnce(trap);
+		this.round.actionBar(player, Component.translatable("message.polnoch.trap.motion_sensor.triggered"));
+		setOff(TrapKind.MOTION_SENSOR, player, Vec3.atCenterOf(trap.pos));
+	}
+
+	private void lightOff(Trap trap) {
+		if (trap.lightId < 0) {
+			return;
+		}
+
+		this.round.light().remove(trap.lightId);
+		trap.lightId = -1;
+		ServerLevel level = this.round.level();
+		BlockState state = level.getBlockState(trap.pos);
+
+		if (state.getBlock() instanceof MotionSensorBlock && state.getValue(MotionSensorBlock.LIT)) {
+			level.setBlock(trap.pos, state.setValue(MotionSensorBlock.LIT, false), Block.UPDATE_CLIENTS);
+			Sfx.play(level, trap.pos, Sfx.SENSOR_CLICK, SoundSource.BLOCKS);
+		}
+	}
+
+	// --- v0.6.4: the phone of a post ----------------------------------------------------------------------------
+
+	private void tickPhone(Trap trap, int now) {
+		if (!trap.armed) {
+			return;
+		}
+
+		if (trap.ringing) {
+			if (now >= trap.cloudUntil) {
+				ringing(trap, false);
+				trap.quietUntil = now + trap.definition.cooldownTicks();
+				return;
+			}
+
+			if (now >= trap.nextRing) {
+				trap.nextRing = now + RING_EVERY;
+				Sfx.play(this.round.level(), trap.pos, Sfx.PHONE_RING, SoundSource.BLOCKS);
+				noise(Optional.ofNullable(trap.by).flatMap(this.round::player), trap.definition.noiseRadius(), Vec3.atCenterOf(trap.pos));
+			}
+
+			return;
+		}
+
+		if (now < trap.quietUntil) {
+			return;
+		}
+
+		Vec3 phone = Vec3.atBottomCenterOf(trap.pos);
+		double walk = trap.definition.range().orElse(4.0);
+		double crouch = trap.definition.crouchRange().orElse(1.5);
+
+		for (ServerPlayer player : this.round.playersInReach()) {
+			double dx = player.getX() - phone.x;
+			double dz = player.getZ() - phone.z;
+			double reach = careful(player) ? crouch : walk;
+
+			if (Math.abs(player.getY() + 1.0 - phone.y) < 2.5 && dx * dx + dz * dz <= reach * reach && this.round.onFeet(player.getUUID())) {
+				call(trap, player, now);
+				return;
+			}
+		}
+	}
+
+	private void call(Trap trap, ServerPlayer player, int now) {
+		trap.by = player.getUUID();
+		trap.cloudUntil = now + trap.definition.durationTicks();
+		trap.nextRing = now;
+		ringing(trap, true);
+		Vec3 where = Vec3.atBottomCenterOf(trap.pos);
+		int called = this.round.enemies().summon(where, trap.definition.radius().orElse(48.0), PHONE_CALLS);
+		countOnce(trap);
+		this.round.actionBar(player, Component.translatable("message.polnoch.trap.phone.triggered"));
+		setOff(TrapKind.PHONE, player, where);
+		Polnoch.LOGGER.info("Round #{}: the phone at {} rings; {} enemy(ies) called", this.round.id(), trap.pos.toShortString(), called);
+	}
+
+	private void ringing(Trap trap, boolean on) {
+		trap.ringing = on;
+		ServerLevel level = this.round.level();
+		BlockState state = level.getBlockState(trap.pos);
+
+		if (state.getBlock() instanceof WallPhoneBlock) {
+			level.setBlock(trap.pos, state.setValue(WallPhoneBlock.RINGING, on), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	// --- v0.6.4: the doll in a locker -----------------------------------------------------------------------------
+
+	private void tickDollLocker(Trap trap, int now) {
+		if (!trap.armed || now < trap.quietUntil) {
+			return;
+		}
+
+		for (ServerPlayer player : this.round.playersInPlay()) {
+			Optional<Concealment> concealment = this.round.concealment(player.getUUID());
+
+			if (concealment.isEmpty() || !concealment.get().hiding().enclosed() || !trap.pos.equals(concealment.get().spot())) {
+				continue;
+			}
+
+			trap.quietUntil = now + trap.definition.cooldownTicks();
+			countOnce(trap);
+			Vec3 where = Vec3.atCenterOf(trap.pos).add(0.0, 0.5, 0.0);
+			Sfx.play(this.round.level(), trap.pos, Sfx.DOLL_SCREAM, SoundSource.BLOCKS);
+			this.round.noise(player, NoiseKind.TRAP, trap.definition.noiseRadius(), where);
+			// The hiding place gives its player away: a search of it is as likely to find them as if someone saw them get in.
+			concealment.get().setSeenEntering(true);
+			this.round.actionBar(player, Component.translatable("message.polnoch.trap.doll_locker.triggered"));
+			setOff(TrapKind.DOLL_LOCKER, player, where);
+			return;
+		}
+	}
+
 	// --- Using traps --------------------------------------------------------------------------------------------
 
 	/**
@@ -811,8 +1260,19 @@ public final class Traps {
 			return freeing(player, trap);
 		}
 
-		if (!trap.armed) {
+		if (!trap.armed || trap.kind == TrapKind.TRAY || trap.kind == TrapKind.DOLL_LOCKER) {
+			// v0.6.4: the gurney of a tray is still pushed with the use key, the locker of a doll still hidden in: their traps
+			// are dealt with by hand (the hands key, hands()).
 			return Optional.empty();
+		}
+
+		if (trap.kind == TrapKind.PHONE) {
+			// v0.6.4: the receiver off its hook — it stops ringing, and rings no more.
+			String hint = trap.ringing ? "hud.polnoch.hint.trap.phone.ringing" : "hud.polnoch.hint.trap.phone";
+			return Interaction.hold("trap:" + pos.asLong(), Component.translatable(hint), Component.translatable("hud.polnoch.action.trap.phone"),
+							trap.definition.holdTicks(), holder -> disarm(holder, trap))
+					.valid(holder -> this.traps.get(pos) == trap && trap.armed)
+					.optional();
 		}
 
 		if (trap.kind == TrapKind.BEAR_TRAP) {
@@ -900,14 +1360,31 @@ public final class Traps {
 	Optional<Interaction> hands(ServerPlayer player, BlockPos pos) {
 		Trap trap = this.traps.get(pos);
 
-		if (trap == null || trap.kind != TrapKind.BEAR_TRAP || !trap.armed || trap.caught != null) {
+		if (trap == null && this.round.level().getBlockState(pos).getBlock() instanceof LockerBlock) {
+			// v0.6.4: a locker is two blocks high; its doll's trap is at the lower half.
+			trap = this.traps.get(pos.below());
+		}
+
+		if (trap == null || !trap.armed || trap.caught != null) {
 			return Optional.empty();
 		}
 
-		return Interaction.hold("trap_hands:" + pos.asLong(), handsHint(),
-						Component.translatable("hud.polnoch.action.trap.bear_trap"), trap.definition.handsTicks(), holder -> disarm(holder, trap))
-				.valid(holder -> this.traps.get(pos) == trap && trap.armed)
-				.optional();
+		Trap held = trap;
+		BlockPos at = trap.pos;
+
+		return switch (trap.kind) {
+			case BEAR_TRAP -> Interaction.hold("trap_hands:" + at.asLong(), handsHint(),
+							Component.translatable("hud.polnoch.action.trap.bear_trap"), trap.definition.handsTicks(), holder -> disarm(holder, held))
+					.valid(holder -> this.traps.get(at) == held && held.armed)
+					.optional();
+			// v0.6.4: the tray lifted off the gurney, the doll pulled out of the locker — slowly, quietly.
+			case TRAY, DOLL_LOCKER -> Interaction.hold("trap_hands:" + at.asLong(),
+							Component.translatable("hud.polnoch.hint.trap." + trap.kind.id(), Component.keybind(HANDS_KEY)),
+							Component.translatable("hud.polnoch.action.trap." + trap.kind.id()), trap.definition.handsTicks(), holder -> disarm(holder, held))
+					.valid(holder -> this.traps.get(at) == held && held.armed)
+					.optional();
+			default -> Optional.empty();
+		};
 	}
 
 	/**
@@ -975,7 +1452,20 @@ public final class Traps {
 				Optional.of(Vec3.atCenterOf(wire.line().getFirst())), -1));
 	}
 
-	/** An armed trap made harmless by a hold: the jaws sprung, the valve shut, the doll and the bell taken. */
+	/** v0.6.4: the doll's leg goes from the floor in front of its locker (the doll taken out). */
+	private void removeDoll(Trap trap) {
+		ServerLevel level = this.round.level();
+
+		if (trap.mark != null && level.getBlockState(trap.mark).getBlock() instanceof FloorMarkBlock
+				&& level.getBlockState(trap.mark).getValue(FloorMarkBlock.MARK) == InstituteEnums.FloorMark.DOLL) {
+			level.setBlock(trap.mark, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * An armed trap made harmless by a hold: the jaws sprung, the valve shut, the doll and the bell taken; v0.6.4: the tray
+	 * lifted off, the spring unhooked, the sensor's wire cut, the receiver off its hook, the doll out of the locker.
+	 */
 	private void disarm(ServerPlayer player, Trap trap) {
 		if (this.traps.get(trap.pos) != trap || !trap.armed) {
 			return;
@@ -992,8 +1482,36 @@ public final class Traps {
 				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			}
 			case GAS -> Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
-			case DOLL, BELL -> {
+			case DOLL, BELL, SPRING_DOOR -> {
 				level.setBlock(trap.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
+			}
+			case TRAY -> {
+				BlockState gurney = level.getBlockState(trap.pos);
+
+				if (gurney.getBlock() instanceof GurneyBlock) {
+					level.setBlock(trap.pos, gurney.setValue(GurneyBlock.TRAY, false), Block.UPDATE_CLIENTS);
+				}
+
+				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
+			}
+			case MOTION_SENSOR -> {
+				// Its wire cut: dark for good (the box stays on the wall).
+				lightOff(trap);
+				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
+			}
+			case PHONE -> {
+				BlockState phone = level.getBlockState(trap.pos);
+
+				if (phone.getBlock() instanceof WallPhoneBlock) {
+					level.setBlock(trap.pos, phone.setValue(WallPhoneBlock.RINGING, false).setValue(WallPhoneBlock.OFF_HOOK, true), Block.UPDATE_CLIENTS);
+				}
+
+				trap.ringing = false;
+				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
+			}
+			case DOLL_LOCKER -> {
+				removeDoll(trap);
 				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			}
 			case FIRECRACKER -> {
@@ -1006,16 +1524,22 @@ public final class Traps {
 
 	// --- The end of the round -----------------------------------------------------------------------------------
 
-	/** Forgets the traps (the instance is wiped with the map) and gives caught feet back. */
+	/** Forgets the traps (the instance is wiped with the map), gives caught feet back and puts the sensors' lamps out. */
 	void clear() {
 		for (Trap trap : this.traps.values()) {
 			if (trap.caught != null) {
 				this.round.player(trap.caught).ifPresent(player -> feet(player, false));
 			}
+
+			if (trap.lightId >= 0) {
+				this.round.light().remove(trap.lightId);
+				trap.lightId = -1;
+			}
 		}
 
 		this.wires.clear();
 		this.traps.clear();
+		this.trappedDoors.clear();
 	}
 
 	/** A player who leaves the round takes their feet with them. */
@@ -1066,13 +1590,106 @@ public final class Traps {
 			this.round.player(trap.caught).ifPresent(player -> feet(player, false));
 		}
 
-		this.round.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		ServerLevel level = this.round.level();
+
+		switch (trap.kind) {
+			// v0.6.4: the gurney and the locker stay — only the tray and the doll go.
+			case TRAY -> {
+				BlockState gurney = level.getBlockState(pos);
+
+				if (gurney.getBlock() instanceof GurneyBlock) {
+					level.setBlock(pos, gurney.setValue(GurneyBlock.TRAY, false), Block.UPDATE_CLIENTS);
+				}
+			}
+			case DOLL_LOCKER -> removeDoll(trap);
+			default -> {
+				lightOff(trap);
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+		}
+
+		if (trap.door != null) {
+			this.trappedDoors.remove(trap.door);
+		}
+
 		return true;
 	}
 
 	/** The trap in this block of the world, if one of this round stands there. */
 	public Optional<Trap> trapAt(BlockPos pos) {
 		return Optional.ofNullable(this.traps.get(pos));
+	}
+
+	/**
+	 * v0.6.4 (stage 24, «боты в обход ловушек»): whether a careful player keeps their feet out of this cell of the world —
+	 * an armed bear trap's own, within the reach of a gas valve, and (with {@code noisy} false) within the creeping reach
+	 * of a doll or a phone or in the creeping sight of a motion sensor. A noisy player minds only what catches or clouds.
+	 */
+	public boolean avoided(BlockPos cell, boolean noisy) {
+		Vec3 feet = Vec3.atBottomCenterOf(cell);
+
+		for (Trap trap : this.traps.values()) {
+			if (!trap.armed || Math.abs(trap.pos.getY() - cell.getY()) > 3) {
+				continue;
+			}
+
+			double reach = switch (trap.kind) {
+				case BEAR_TRAP -> cell.equals(trap.pos) ? Double.POSITIVE_INFINITY : -1.0;
+				case GAS -> trap.definition.range().orElse(1.5) + CAREFUL_MARGIN;
+				case DOLL, PHONE -> noisy ? -1.0 : trap.definition.crouchRange().orElse(1.25) + CAREFUL_MARGIN;
+				case MOTION_SENSOR -> noisy || !sees(trap, sensorEye(trap), feet, trap.definition.crouchRange().orElse(1.5) + CAREFUL_MARGIN) ? -1.0
+						: Double.POSITIVE_INFINITY;
+				default -> -1.0;
+			};
+
+			if (reach == Double.POSITIVE_INFINITY || reach > 0 && flat(trap.pos, feet) <= reach) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * v0.6.4: whether a careful player goes low here: within a doll's or a phone's walking reach, in a motion sensor's
+	 * sight, by a gurney with a tray (crouched past, it is not brushed).
+	 */
+	public boolean wary(Vec3 at) {
+		for (Trap trap : this.traps.values()) {
+			if (!trap.armed || Math.abs(trap.pos.getY() + 0.5 - at.y) > 3.0) {
+				continue;
+			}
+
+			boolean near = switch (trap.kind) {
+				case DOLL, PHONE -> flat(trap.pos, at) <= trap.definition.range().orElse(3.0) + CAREFUL_MARGIN + 0.1;
+				case MOTION_SENSOR -> sees(trap, sensorEye(trap), at, trap.definition.range().orElse(6.0) + CAREFUL_MARGIN + 0.1);
+				case TRAY -> Math.abs(at.x - (trap.pos.getX() + 0.5)) <= TRAY_TOUCH + 0.7 && Math.abs(at.z - (trap.pos.getZ() + 0.5)) <= TRAY_TOUCH + 0.7;
+				default -> false;
+			};
+
+			if (near) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** v0.6.4: the armed bell or door spring over the door whose lower half is {@code door}. */
+	public Optional<Trap> overDoor(BlockPos door) {
+		for (Trap trap : this.traps.values()) {
+			if (trap.armed && door.equals(trap.door)) {
+				return Optional.of(trap);
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	private static double flat(BlockPos trap, Vec3 at) {
+		double dx = at.x - (trap.getX() + 0.5);
+		double dz = at.z - (trap.getZ() + 0.5);
+		return Math.sqrt(dx * dx + dz * dz);
 	}
 
 	/** The bear trap that holds this player now. */
@@ -1110,30 +1727,45 @@ public final class Traps {
 	private record Wire(List<BlockPos> line, Optional<TrapDefinition> firecracker) {
 	}
 
-	/** A trap of stage 7 that stands in one block of the world. */
+	/** A trap of stage 7 (v0.6.4: or one of the hospital's own) that stands in one block of the world. */
 	public static final class Trap {
 		private final TrapKind kind;
 		private final TrapDefinition definition;
 		private final BlockPos pos;
-		/** A bell: the lower half of its door. */
+		/** A bell, a door spring: the lower half of its door. */
 		private final BlockPos door;
+		/** v0.6.4: which way it faces (away from its wall: a sensor looks this way). */
+		private final Direction facing;
+		/** v0.6.4: a doll locker — the cell in front of it where the doll's leg lies. */
+		private final BlockPos mark;
 		private boolean armed = true;
 		/** Went off at least once (a doll and a bell go off again). */
 		private boolean setOff;
 		/** A bear trap: the player in its jaws. */
 		private UUID caught;
-		/** A doll: no scream before this playing tick. */
+		/** A doll (v0.6.4: a phone, a doll locker): no scream, no ring before this playing tick. */
 		private int quietUntil;
-		/** A bell: the door was shut at the last tick. */
+		/** A bell, a door spring: the door was shut at the last tick. */
 		private boolean doorShut = true;
-		/** Gas: the cloud hangs until this playing tick. */
+		/** Gas: the cloud hangs until this playing tick (v0.6.4: a sensor's lamp burns, a phone rings until then). */
 		private int cloudUntil = -1;
+		/** v0.6.4: a door spring — when its door was opened. */
+		private int openedAt;
+		/** v0.6.4: who opened the door of a spring, who walked up to a phone. */
+		private UUID by;
+		/** v0.6.4: a motion sensor's lamp — its source in the light field, or -1. */
+		private int lightId = -1;
+		/** v0.6.4: a phone rings now, and rings again at this tick. */
+		private boolean ringing;
+		private int nextRing;
 
-		private Trap(TrapKind kind, TrapDefinition definition, BlockPos pos, BlockPos door) {
+		private Trap(TrapKind kind, TrapDefinition definition, BlockPos pos, BlockPos door, Direction facing, BlockPos mark) {
 			this.kind = kind;
 			this.definition = definition;
 			this.pos = pos;
 			this.door = door;
+			this.facing = facing;
+			this.mark = mark;
 		}
 
 		public TrapKind kind() {
@@ -1160,6 +1792,30 @@ public final class Traps {
 		/** Gas whose cloud hangs now. */
 		public boolean gassing(int now) {
 			return this.cloudUntil >= now;
+		}
+
+		/** A bell, a door spring: the lower half of its door. */
+		public Optional<BlockPos> door() {
+			return Optional.ofNullable(this.door);
+		}
+
+		/** v0.6.4: a doll locker — where its doll's leg lies. */
+		public Optional<BlockPos> mark() {
+			return Optional.ofNullable(this.mark);
+		}
+
+		public Direction facing() {
+			return this.facing;
+		}
+
+		/** v0.6.4: a motion sensor whose lamp burns. */
+		public boolean lit() {
+			return this.lightId >= 0;
+		}
+
+		/** v0.6.4: a phone that rings now. */
+		public boolean ringing() {
+			return this.ringing;
 		}
 
 		@Override

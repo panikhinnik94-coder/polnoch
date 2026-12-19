@@ -204,10 +204,19 @@ public final class Sfx {
 
 	public static final SoundEvent PA_CHIME = PolnochSounds.require("pa.chime");
 
+	/** v0.6.4: the telephone of a post (a trap of the hospital) rings — near and hard. */
+	public static final SoundEvent PHONE_RING = PolnochSounds.require("phone.ring");
+
 	public static final SoundEvent POWER_OFF = PolnochSounds.require("power.off");
 	public static final SoundEvent POWER_ON = PolnochSounds.require("power.on");
 
+	/** v0.6.4: the relay of a motion sensor, its lamp coming on or going out. */
+	public static final SoundEvent SENSOR_CLICK = PolnochSounds.require("sensor.click");
+
 	public static final SoundEvent SHOCKER_ZAP = PolnochSounds.require("shocker.zap");
+
+	/** v0.6.4: a door spring stretched as its door opens — it will slam it. */
+	public static final SoundEvent SPRING_CREAK = PolnochSounds.require("spring.creak");
 
 	public static final SoundEvent STEP_CARPET = PolnochSounds.require("step.carpet");
 	public static final SoundEvent STEP_GLASS = PolnochSounds.require("step.glass");
@@ -238,6 +247,9 @@ public final class Sfx {
 	public static final SoundEvent THROW_SWING = PolnochSounds.require("throw.swing");
 
 	public static final SoundEvent TRAP_DISARM = PolnochSounds.require("trap.disarm");
+
+	/** v0.6.4: a tray of instruments off the edge of a gurney. */
+	public static final SoundEvent TRAY_CLATTER = PolnochSounds.require("tray.clatter");
 
 	public static final SoundEvent TRIPWIRE_CLATTER = PolnochSounds.require("tripwire.clatter");
 	public static final SoundEvent TRIPWIRE_CUT = PolnochSounds.require("tripwire.cut");

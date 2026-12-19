@@ -532,6 +532,10 @@
 			"reach": 0.0,
 			"ticks": 38
 		},
+		"phone.ring": {
+			"reach": 32.0,
+			"ticks": 26
+		},
 		"power.off": {
 			"reach": 0.0,
 			"ticks": 73
@@ -540,9 +544,17 @@
 			"reach": 0.0,
 			"ticks": 74
 		},
+		"sensor.click": {
+			"reach": 10.0,
+			"ticks": 14
+		},
 		"shocker.zap": {
 			"reach": 20.0,
 			"ticks": 13
+		},
+		"spring.creak": {
+			"reach": 10.0,
+			"ticks": 34
 		},
 		"step.carpet": {
 			"reach": 16.0,
@@ -735,6 +747,10 @@
 		"trap.disarm": {
 			"reach": 6.0,
 			"ticks": 31
+		},
+		"tray.clatter": {
+			"reach": 24.0,
+			"ticks": 42
 		},
 		"tripwire.clatter": {
 			"reach": 28.0,

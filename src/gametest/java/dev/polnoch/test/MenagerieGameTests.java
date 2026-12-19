@@ -101,7 +101,14 @@ public class MenagerieGameTests {
 						helper.assertValueEqual(round.traps().placed(kind), 1, "one trap of kind " + kind.id());
 					}
 
-					helper.assertValueEqual(round.traps().hung(), 5, "five traps in all");
+					// v0.6.4: and the hospital's own, in the room south of the gallery.
+					helper.assertValueEqual(round.traps().hung(), TrapKind.values().length, "one trap of every kind in all");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.TRAY).pos()).getValue(dev.polnoch.prop.GurneyBlock.TRAY), "a tray on a gurney");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.SPRING_DOOR).pos()).is(PolnochBlocks.DOOR_SPRING), "a spring over a door");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.MOTION_SENSOR).pos()).is(PolnochBlocks.MOTION_SENSOR), "a sensor on a wall");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.PHONE).pos()).is(PolnochBlocks.WALL_PHONE), "a phone on a wall");
+					helper.assertTrue(trap(round, TrapKind.DOLL_LOCKER).mark().map(front -> round.level().getBlockState(front).is(PolnochBlocks.FLOOR_MARK)).orElse(false),
+							"a doll's leg out from under a locker");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.BEAR_TRAP).pos()).is(PolnochBlocks.BEAR_TRAP), "the jaws lie open");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.GAS).pos()).is(PolnochBlocks.GAS_VALVE), "the valve stands");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.DOLL).pos()).is(PolnochBlocks.SIGNAL_DOLL), "the doll sits");

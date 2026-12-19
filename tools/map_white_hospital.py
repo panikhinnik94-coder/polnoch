@@ -1904,6 +1904,135 @@ class WhiteHospital(WhiteBlock):
                 break
         for number, pos in enumerate(bells, start=1):
             m.object(f"trap_bell_{number}", *pos)
+        self.hospital_trap_places(ctx, free_floor, taken)
+
+    # v0.6.4 (stage 24, «свои ловушки больницы»): the rooms where each of the hospital's own traps belongs.
+    TRAY_ROOMS = ("ward_gallery", "arcade_south", "corridor_b_east", "corridor_c_east", "wing_passage_lower", "wing_passage_upper", "corridor_lab",
+                  "corridor_morgue", "morgue", "morgue_receiving", "freight_tunnel")
+    DOLL_LOCKER_ROOMS = ("ward_1", "ward", "ward_3", "lounge", "cloakroom", "decontamination", "doctors", "staff_room", "lab_staff", "nurses",
+                         "morgue_office")
+    PHONE_ROOMS = ("nurses", "nurses_upper", "registry", "duty_office", "dispatch", "security", "lab_staff", "morgue_office", "doctors", "surgeons")
+    SENSOR_ROOMS = ("corridor_a_north", "corridor_a_main", "corridor_a_south", "corridor_b_east", "corridor_c_east", "corridor_c_main",
+                    "corridor_c_south", "corridor_lab", "corridor_morgue", "freight_tunnel", "wing_passage_lower", "wing_passage_upper",
+                    "ward_gallery", "arcade_south", "gallery_south", "reception")
+    # Doors with a spring: between two ways (the fire doors across a corridor, the doors of the stairs), and swing doors of
+    # the rooms that had them: the canteen, the kitchen, the laundry, the showers, the autopsy room.
+    SPRING_ROOMS = ("canteen", "kitchen", "laundry", "showers_b", "showers", "decontamination", "autopsy", "morgue", "lab_wash")
+
+    def hospital_trap_places(self, ctx, free_floor, taken: list) -> None:
+        """
+        v0.6.4: places for the hospital's own traps (objects trap_<kind>_<n>), by the meaning of the place, 8 blocks apart:
+        a tray on a gurney of the corridors and the morgue, a doll in a locker where people left their things, a phone on
+        the wall of a post, a motion sensor under the ceiling of a long way, a spring over a door between two ways or the
+        swing door of a canteen, a kitchen, a laundry, showers, the autopsy room.
+        """
+        m = self.m
+        slots = [tuple(slot) for group in m.slots.values() for slot in group]
+
+        def spaced(pos, chosen: list, spacing: int = 8) -> bool:
+            return not any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < spacing and abs(pos[1] - c[1]) < 4 for c in chosen)
+
+        def by_slot(pos) -> bool:
+            return any(abs(pos[0] - s[0]) + abs(pos[2] - s[2]) <= 2 and abs(pos[1] - s[1]) <= 3 for s in slots)
+
+        def name(kind_name: str, chosen: list) -> None:
+            for number, pos in enumerate(chosen, start=1):
+                m.object(f"trap_{kind_name}_{number}", *pos)
+
+        def in_rooms(rooms: tuple[str, ...]):
+            for room in rooms:
+                base, x1, z1, x2, z2 = m.rooms[room]
+                cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+                yield room, base, sorted(((x, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)),
+                                         key=lambda c: ((c[0] - cx) ** 2 + (c[1] - cz) ** 2, c))
+
+        # A tray: on a gurney the plan put there (not by a slot, not before a door).
+        trays: list = []
+        for room, base, cells in in_rooms(self.TRAY_ROOMS):
+            for x, z in cells:
+                pos = (x, base + 1, z)
+                if split(m.get(*pos))[1] == "gurney" and spaced(pos, trays) and not by_slot(pos) and self.room_at(pos) == room:
+                    trays.append(pos)
+                    break
+        name("tray", trays)
+
+        # A doll in a locker: the lower half of a locker with the floor in front of it free.
+        lockers: list = []
+        for room, base, cells in in_rooms(self.DOLL_LOCKER_ROOMS):
+            for x, z in cells:
+                pos = (x, base + 1, z)
+                namespace, path, props = split(m.get(*pos))
+                if path != "locker" or props.get("half") != "lower" or self.room_at(pos) != room:
+                    continue
+                dx, dz = DIRS[props["facing"]]
+                front = (x + dx, base + 1, z + dz)
+                if m.get(*front) == AIR and self.walkable(*front) and spaced(pos, lockers) and not by_slot(pos):
+                    lockers.append(pos)
+                    break
+        name("doll_locker", lockers)
+
+        def wall_spot(pos, height: int) -> bool:
+            """Air on a whole wall on one side (whole from the floor up past the spot: no door, no window under it)."""
+            x, y, z = pos
+            if m.get(*pos) != AIR or pos in ctx.keep:
+                return False
+            walls = [(dx, dz) for dx, dz in DIRS.values() if kind(m.get(x + dx, y, z + dz)) == "full"]
+            if len(walls) != 1:
+                return False
+            dx, dz = walls[0]
+            base = y - height
+            if any(kind(m.get(x + dx, h, z + dz)) != "full" for h in range(base + 1, base + 4)):
+                return False
+            return m.get(x - dx, y, z - dz) == AIR and self.walkable(x - dx, base + 1, z - dz)
+
+        # A phone on the wall of a post, at the height of the eyes, over a free floor or a desk.
+        phones: list = []
+        for room, base, cells in in_rooms(self.PHONE_ROOMS):
+            for x, z in reversed(cells):
+                pos = (x, base + 2, z)
+                below = (x, base + 1, z)
+                if (wall_spot(pos, 2) and (m.get(*below) == AIR or split(m.get(*below))[1] in ("desk", "table", "counter"))
+                        and below not in ctx.keep and spaced(pos, phones) and not by_slot(pos) and self.room_at(below) == room):
+                    phones.append(pos)
+                    break
+        name("phone", phones)
+
+        # A motion sensor under the ceiling of a long way, looking along its floor (never over a door: that is a bell's).
+        sensors: list = []
+        for room, base, cells in in_rooms(self.SENSOR_ROOMS):
+            for x, z in cells:
+                pos = (x, base + 3, z)
+                if wall_spot(pos, 3) and spaced(pos, sensors, 10) and not by_slot(pos) and self.room_at((x, base + 1, z)) == room:
+                    sensors.append(pos)
+                    break
+        name("motion_sensor", sensors)
+
+        # A spring over a door: a door between two ways (or a way and stairs), or the swing door of a room that had one; on
+        # the side of the way, where no bell hangs.
+        bells = {tuple(entry["pos"]) for key, entry in m.objects.items() if key.startswith("trap_bell_")}
+        springs: list = []
+        for (x, y, z), state in sorted(m.cells.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2])):
+            namespace, path, props = split(state)
+            if path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none":
+                continue
+            if any(tuple(entry["pos"]) == (x, y, z) for entry in m.objects.values()):
+                continue
+            fx, fz = DIRS[props["facing"]]
+            sides = [((x + fx * sign, y, z + fz * sign), self.room_at((x + fx * sign, y, z + fz * sign))) for sign in (1, -1)]
+            if any(room is None for _, room in sides):
+                continue
+            rooms = [room for _, room in sides]
+            ways_or_stairs = [room.startswith(("corridor", "gallery", "arcade", "passage", "ward_gallery", "wing_", "stairs", "freight", "tunnel"))
+                              for room in rooms]
+            if not (all(ways_or_stairs) or any(ways_or_stairs) and any(room in self.SPRING_ROOMS for room in rooms)):
+                continue
+            for cell, room in sides:
+                spot = (cell[0], y + 2, cell[2])
+                if (m.get(*spot) == AIR and spot not in ctx.keep and spot not in bells and kind(m.get(x, y + 2, z)) == "full"
+                        and spaced(spot, springs) and not by_slot(spot)):
+                    springs.append(spot)
+                    break
+        name("spring_door", springs)
 
     def room_at(self, pos: tuple[int, int, int]) -> str | None:
         x, y, z = pos

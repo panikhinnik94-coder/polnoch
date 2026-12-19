@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import math
 import sys
 from collections import deque
@@ -1054,6 +1055,8 @@ def metrics(plan: MapPlan, graph: RoomGraph | None = None) -> dict:
 WAYS = ("corridor", "gallery", "arcade", "passage", "tunnel", "mezzanine", "bridge")
 # The kinds of the traps of stage 7 (trial.TrapKind) and how far apart two places of one kind stand at least.
 TRAP_KINDS = ("bear_trap", "gas", "doll", "bell", "firecracker")
+# v0.6.4 (stage 24): the hospital's own traps — a map that names places for one of them is held to the norms for it.
+HOSPITAL_TRAP_KINDS = ("tray", "spring_door", "motion_sensor", "phone", "doll_locker")
 # What a player finds his way by: signs, posters, the stripes on the floor (and MapPlan.landmarks).
 MARKS = {"sign", "poster"}
 
@@ -1092,6 +1095,21 @@ def is_bell_place(plan: MapPlan, cell: tuple[int, int, int]) -> bool:
         if kind(plan.get(*wall)) == "full" and path == "door" and props.get("half") == "lower":
             return True
     return False
+
+
+def is_wall_place(plan: MapPlan, cell: tuple[int, int, int]) -> bool:
+    """v0.6.4: a place on a wall (a motion sensor, a phone): air with a whole wall on exactly one side and air opposite it."""
+    x, y, z = cell
+    if plan.get(*cell) != AIR:
+        return False
+    walls = [(dx, dz) for dx, dz in DIRS.values() if kind(plan.get(x + dx, y, z + dz)) == "full"]
+    return len(walls) == 1 and plan.get(x - walls[0][0], y, z - walls[0][1]) == AIR
+
+
+def trap_place_kind(name: str) -> str | None:
+    """The kind of trap an object of the map is a place for (trap_<kind>_<n>), or None."""
+    match = re.fullmatch(r"trap_([a-z_]+?)_(\d+)", name)
+    return match.group(1) if match and match.group(1) in TRAP_KINDS + HOSPITAL_TRAP_KINDS else None
 
 
 def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str]]:
@@ -1393,10 +1411,9 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
             fronts_of_doors.add((pos[0] - fx, pos[1], pos[2] - fz))
     places: dict[str, list[tuple[int, int, int]]] = {kind_name: [] for kind_name in TRAP_KINDS}
     for name, entry in plan.objects.items():
-        if name.startswith("trap_"):
-            for kind_name in TRAP_KINDS:
-                if name.startswith(f"trap_{kind_name}_"):
-                    places[kind_name].append(tuple(entry["pos"]))
+        kind_name = trap_place_kind(name)
+        if kind_name is not None:
+            places.setdefault(kind_name, []).append(tuple(entry["pos"]))
     report["trap_places"] = {k: len(v) for k, v in places.items()}
     spacing = want.get("trap_spacing", 0)
     for kind_name, cells in places.items():
@@ -1406,9 +1423,26 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
             for b in cells[i + 1:]:
                 if a[1] // 5 == b[1] // 5 and abs(a[0] - b[0]) + abs(a[2] - b[2]) < spacing:
                     problems.append(f"norms: two places of {kind_name} traps too close: {list(a)} and {list(b)}")
-            if kind_name == "bell":
+            if kind_name in ("bell", "spring_door"):
                 if not is_bell_place(plan, a):
-                    problems.append(f"norms: the bell's place {list(a)} is not over a door on its wall")
+                    problems.append(f"norms: the {kind_name}'s place {list(a)} is not over a door on its wall")
+                continue
+            # v0.6.4: the hospital's own — a tray on a gurney, a doll in a locker (its front free), a sensor and a phone on
+            # a wall.
+            if kind_name == "tray":
+                if split(plan.get(*a))[1] != "gurney":
+                    problems.append(f"norms: the tray's place {list(a)} is no gurney")
+                continue
+            if kind_name == "doll_locker":
+                namespace, path, props = split(plan.get(*a))
+                facing = props.get("facing", "north")
+                front = (a[0] + DIRS[facing][0], a[1], a[2] + DIRS[facing][1])
+                if path != "locker" or props.get("half") != "lower" or plan.get(*front) != AIR or front not in edges:
+                    problems.append(f"norms: the doll locker's place {list(a)} is no locker with a free floor in front")
+                continue
+            if kind_name in ("motion_sensor", "phone"):
+                if not is_wall_place(plan, a):
+                    problems.append(f"norms: the {kind_name}'s place {list(a)} is not on a wall")
                 continue
             if plan.get(*a) != AIR or a not in edges:
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is not air on a floor")

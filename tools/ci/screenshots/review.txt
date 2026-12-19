@@ -18,3 +18,13 @@ pack/sound-*
 # line; the overview of the round on Tab (ui-overview-*, ui-ru-overview). Every frame of a round changes.
 prod/ui-*
 pack/ui-*
+# v0.6.4 (stage 24, the rest of parts 2–3): the hospital's own traps on «Зверинец» (a new frame), the fire stairs and the
+# service stairs told apart (gallery-*), the room numbers by the doors (hospital-*, rooms-*), the doors of the seed.
+prod/menagerie-hospital-traps
+pack/menagerie-hospital-traps
+prod/menagerie-traps
+pack/menagerie-traps
+prod/gallery-fire_stairs-*
+pack/gallery-fire_stairs-*
+prod/gallery-service_stairs-*
+pack/gallery-service_stairs-*

@@ -2644,6 +2644,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		watch(context, server, dimension, variant, "menagerie-crawler", 43, 10, 180.0F, -40.0F, PolnochEntities.CRAWLER);
 		watch(context, server, dimension, variant, "menagerie-whisperer", 57, 10, 180.0F, 8.0F, PolnochEntities.WHISPERER);
 		watch(context, server, dimension, variant, "menagerie-traps", 30, 23, -90.0F, 25.0F, null);
+		// v0.6.4 (stage 24): the hospital's own traps in the room south of the gallery — a tray on a gurney, the phones on the
+		// far wall, the sensors high on the right, the lockers with a doll's leg out from under one on the left.
+		watch(context, server, dimension, variant, "menagerie-hospital-traps", 42, 36, 90.0F, 12.0F, null);
 
 		// Out of play, the module key: the first camera of the map, framed like a monitor. The camera sweeps from side to
 		// side, so the frame is taken at one end of its turn, where it hardly moves (taken at any moment, it showed

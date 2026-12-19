@@ -1,18 +1,33 @@
 {
 	"variants": {
-		"facing=north": {
+		"facing=north,tray=false": {
 			"model": "polnoch:block/gurney"
 		},
-		"facing=east": {
+		"facing=north,tray=true": {
+			"model": "polnoch:block/gurney_tray"
+		},
+		"facing=east,tray=false": {
 			"model": "polnoch:block/gurney",
 			"y": 90
 		},
-		"facing=south": {
+		"facing=east,tray=true": {
+			"model": "polnoch:block/gurney_tray",
+			"y": 90
+		},
+		"facing=south,tray=false": {
 			"model": "polnoch:block/gurney",
 			"y": 180
 		},
-		"facing=west": {
+		"facing=south,tray=true": {
+			"model": "polnoch:block/gurney_tray",
+			"y": 180
+		},
+		"facing=west,tray=false": {
 			"model": "polnoch:block/gurney",
+			"y": 270
+		},
+		"facing=west,tray=true": {
+			"model": "polnoch:block/gurney_tray",
 			"y": 270
 		}
 	}

@@ -120,6 +120,10 @@ public final class PolnochItems {
 	public static final Item SIGNAL_DOLL = registerBlock(PolnochBlocks.SIGNAL_DOLL, BlockItem::new);
 	public static final Item DOOR_BELL = registerBlock(PolnochBlocks.DOOR_BELL, BlockItem::new);
 	public static final Item FIRECRACKER = registerBlock(PolnochBlocks.FIRECRACKER, BlockItem::new);
+	/** v0.6.4 (stage 24): the hospital's own traps, for building maps (the tray is a gurney's, the doll in a locker a mark's). */
+	public static final Item DOOR_SPRING = registerBlock(PolnochBlocks.DOOR_SPRING, BlockItem::new);
+	public static final Item MOTION_SENSOR = registerBlock(PolnochBlocks.MOTION_SENSOR, BlockItem::new);
+	public static final Item WALL_PHONE = registerBlock(PolnochBlocks.WALL_PHONE, BlockItem::new);
 	public static final Item CAMERA = registerBlock(PolnochBlocks.CAMERA, BlockItem::new);
 	public static final Item CAMERA_PANEL = registerBlock(PolnochBlocks.CAMERA_PANEL, BlockItem::new);
 

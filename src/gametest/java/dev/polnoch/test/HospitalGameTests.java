@@ -114,7 +114,7 @@ public class HospitalGameTests {
 	private static final List<BlockPos> EXITS = List.of(new BlockPos(67, B, 48), new BlockPos(68, B, 48), new BlockPos(67, B, 47), new BlockPos(68, B, 49));
 	/** The hospital as the night runs play it. */
 	static final BotGameTests.Course COURSE = new BotGameTests.Course(HOSPITAL, ROOM, "door_stairs", List.of("lamp_g_1", "lamp_u_1", "lamp_t_1"), 4,
-			count -> 13 + 4 * count, bot -> EXITS.get(bot % EXITS.size()), HospitalGameTests::plan);
+			count -> 20 + 6 * count, bot -> EXITS.get(bot % EXITS.size()), HospitalGameTests::plan);
 	private static final float SOUTH = 0.0F;
 	private static final float WEST = 90.0F;
 	private static final float NORTH = 180.0F;

@@ -1026,6 +1026,33 @@ def draw_floor_mark(mark: str, variant: int) -> np.ndarray:
             x, y = rand.between(6, 9), rand.between(0, 15)
             image[y, x, 3] = rand.pick([0, 90, 140])
         shade_mask(image, band & ((xs == 6) | (xs == 9)), 226)
+    elif mark == "doll":
+        # v0.6.4 (the hospital's own traps, «шкаф с сигнальной куклой внутри»): a rag doll's leg and a limp arm out from
+        # under the door of a locker — the top of the texture is the locker's side (the round turns the mark to it). The
+        # cloth is pale and grubby, the shoe black with a strap; the hem of the dress shows at the edge.
+        cloth, hem, shoe = (196, 182, 160), (120, 46, 40), (26, 24, 26)
+        lx = 5 + variant * 4
+        leg = (xs >= lx) & (xs <= lx + 2) & (ys >= 0) & (ys <= 8)
+        tint_mask(image, leg, cloth, 256)
+        image[leg, 3] = 250
+        shade_mask(image, leg & (xs == lx + 2), 200)
+        rect(image, lx - 1, 0, lx + 4, 2, hem, 250)
+        for x in range(lx - 1, lx + 4):
+            if (x + variant) % 2 == 0:
+                put(image, x, 2, scale(hem, 180), 250)
+        rect(image, lx - 1, 9, lx + 3, 12, shoe, 255)
+        put(image, lx + 3, 11, shoe, 255)
+        rect(image, lx - 1, 10, lx + 3, 11, (70, 66, 70), 255)
+        # The arm: thinner, lying out the other side, the stitched mitten of a hand at its end.
+        ax = 11 - variant * 8
+        for y in range(0, 6):
+            put(image, ax + (1 if y > 3 else 0), y, cloth, 245)
+            put(image, ax + 1 + (1 if y > 3 else 0), y, scale(cloth, 210), 245)
+        rect(image, ax + 1, 6, ax + 4, 8, scale(cloth, 230), 250)
+        put(image, ax + 2, 7, (88, 70, 62), 250)
+        # Grime on the cloth: it has lain on hospital floors.
+        speckle_mask = leg & (value_noise(S, S, 2, seed + 3) > 190)
+        shade_mask(image, speckle_mask, 170)
     elif mark == "footprints":
         # Shoe prints along z (the block state turns them): somebody went this way in a hurry, on wet soles.
         for x0, y0 in ((4, 1), (9, 9)):
@@ -1101,7 +1128,7 @@ def draw_wall_mark(mark: str, variant: int) -> np.ndarray:
 
 
 FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers", "linen", "pills", "tray", "footprints",
-               "stripe_green", "stripe_ochre", "stripe_blue", "stripe_gray", "stripe_red")
+               "stripe_green", "stripe_ochre", "stripe_blue", "stripe_gray", "stripe_red", "doll")
 # Stage 24: the coloured stripes on the floor that lead to the departments (as in a real hospital), each the colour of
 # its department's paint, brighter, so it reads on the floor in the dark; red leads to the way out.
 STRIPES: dict[str, RGB] = {"green": (92, 150, 104), "ochre": (184, 150, 70), "blue": (88, 128, 176), "gray": (150, 152, 148),

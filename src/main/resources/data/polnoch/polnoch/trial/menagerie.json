@@ -68,7 +68,12 @@
 			"gas": {"base": 1, "per_player": 0},
 			"doll": {"base": 1, "per_player": 0},
 			"bell": {"base": 1, "per_player": 0},
-			"firecracker": {"base": 1, "per_player": 0}
+			"firecracker": {"base": 1, "per_player": 0},
+			"tray": {"base": 1, "per_player": 0},
+			"spring_door": {"base": 1, "per_player": 0},
+			"motion_sensor": {"base": 1, "per_player": 0},
+			"phone": {"base": 1, "per_player": 0},
+			"doll_locker": {"base": 1, "per_player": 0}
 		},
 		"director": {
 			"enemies": [{"type": "polnoch:orderly", "route": "director", "look": "rust"}],
