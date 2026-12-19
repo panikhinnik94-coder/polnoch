@@ -33,10 +33,11 @@ jobs:
   night:
     name: Bots against the orderlies
     runs-on: ubuntu-24.04
-    # The four nights take from 2 h 40 min to about 3 h 30 min, by the speed of the runner (the night of the wing
-    # alone from 1 h 36 min to 2 h 23 min): at three hours two runs of the first five were cut off with a night or
-    # two still being played and nothing wrong in them.
-    timeout-minutes: 270
+    # Since v0.6.3 (Issue #24) the four nights of 8 seeds play in about 5 minutes: the tests tick through TestTicks.
+    # Before, the test framework's onEachTick walked two million timed callbacks a tick (maxTicks of a night), and the
+    # nights took from 2 h 40 min to 3 h 30 min. A night that never ends fails by its own timeout (2 000 000 ticks: about
+    # 75 minutes at the speed of a runner, with a message naming what each lane waits for), so the job waits longer.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
