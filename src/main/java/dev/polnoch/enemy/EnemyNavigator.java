@@ -246,7 +246,7 @@ final class EnemyNavigator {
 			return this.status;
 		}
 
-		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), reach(this.index))) {
+		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), reach(this.index)) && cuts(mob, pos, this.index)) {
 			this.index++;
 		}
 
@@ -512,6 +512,41 @@ final class EnemyNavigator {
 	 * on flat floor a corner is cut wide; where the path steps up or down (stairs, a drop) it is hardly cut at all, so the
 	 * body is on the step, not beside it, when it turns (stage 6).
 	 */
+	/**
+	 * v0.6.4: whether the body, within the reach of a point of its path, may leave it behind: right at it, or cutting the
+	 * corner ({@link #CORNER}) only when the way on to the next point is straight from where it stands. A turn round a
+	 * screen or a bed end, cut early, walked the body into the screen, and it stood there (the doors of the seed sent
+	 * patrols round such turns: the recovery room, ward № 1).
+	 */
+	private boolean cuts(EnemyEntity mob, Vec3 pos, int point) {
+		return passed(pos, this.path.get(point).pos(), ARRIVE) || point + 1 >= this.path.size()
+				|| straightTo(mob, pos, this.path.get(point + 1).pos());
+	}
+
+	/** Whether the body walks straight from {@code pos} to {@code to} with nothing in its way (blocks only, a hair off the floor). */
+	private static boolean straightTo(EnemyEntity mob, Vec3 pos, Vec3 to) {
+		double dx = to.x - pos.x;
+		double dz = to.z - pos.z;
+		double length = Math.hypot(dx, dz);
+
+		if (length < 1.0e-6) {
+			return true;
+		}
+
+		AABB box = mob.getBoundingBox().deflate(0.02, 0.0, 0.02).move(0.0, 0.1, 0.0);
+		int samples = (int) Math.ceil(length / 0.25);
+
+		for (int i = 1; i <= samples; i++) {
+			double t = i / (double) samples;
+
+			if (mob.level().getBlockCollisions(mob, box.move(dx * t, 0.0, dz * t)).iterator().hasNext()) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	private double reach(int point) {
 		if (point == this.path.size() - 1) {
 			return ARRIVE;

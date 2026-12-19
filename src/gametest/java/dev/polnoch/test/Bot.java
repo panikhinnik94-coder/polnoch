@@ -23,6 +23,7 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
+import dev.polnoch.prop.IvStandBlock;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.Traps;
 
@@ -373,8 +374,8 @@ final class Bot {
 		this.target = null;
 		this.jobTicks = 0;
 		this.waitingTicks = 0;
-		// Whoever stands in a wire stays down until they are out of it.
-		this.player.setShiftKeyDown(this.style.mindsWires && inWire(this.player.position()));
+		// Whoever stands in a wire stays down until they are out of it; v0.6.4: so does a quiet one by a trap that sees.
+		this.player.setShiftKeyDown(stayLow(this.player.position()));
 		this.player.setSprinting(false);
 		this.done.add(job.name());
 		this.jobs.poll();
@@ -398,7 +399,14 @@ final class Bot {
 		BlockPos from = this.player.blockPosition();
 		List<BlockPos> goals = job.use() ? besides(this.target) : List.of(this.target);
 		Set<BlockPos> shunned = new HashSet<>();
-		Way best = shortest(from, goals, true, shunned);
+		// Round the IV stands too, if there is a way; round the traps at least.
+		boolean stands = true;
+		Way best = shortest(from, goals, Care.STANDS, shunned);
+
+		if (best == null) {
+			stands = false;
+			best = shortest(from, goals, Care.TRAPS, shunned);
+		}
 
 		for (int tries = 0; best != null && this.style == Style.QUIET && tries < BLIND_TRIES; tries++) {
 			Optional<BlockPos> door = blindDoor(best.path());
@@ -408,7 +416,7 @@ final class Bot {
 			}
 
 			shunned.add(door.get());
-			Way other = shortest(from, goals, true, shunned);
+			Way other = shortest(from, goals, stands ? Care.STANDS : Care.TRAPS, shunned);
 
 			if (other == null) {
 				break;
@@ -418,7 +426,7 @@ final class Bot {
 		}
 
 		if (best == null) {
-			best = shortest(from, goals, false, Set.of());
+			best = shortest(from, goals, Care.NONE, Set.of());
 			this.waysThroughTraps += best != null ? 1 : 0;
 		}
 
@@ -434,11 +442,22 @@ final class Bot {
 		return best == null ? null : best.path();
 	}
 
-	/** The shortest way to one of the goals: round the traps ({@code careful}) and out of the shunned doors. */
-	private Way shortest(BlockPos from, List<BlockPos> goals, boolean careful, Set<BlockPos> shunned) {
+	/** What a way keeps out of: the traps and the IV stands, the traps only, nothing. */
+	private enum Care {
+		STANDS,
+		TRAPS,
+		NONE
+	}
+
+	/** The shortest way to one of the goals: round what {@code care} says and out of the shunned doors. */
+	private Way shortest(BlockPos from, List<BlockPos> goals, Care care, Set<BlockPos> shunned) {
 		Traps traps = this.round.traps();
+		ServerLevel level = this.round.level();
 		boolean noisy = this.style != Style.QUIET;
-		Predicate<BlockPos> avoid = careful ? cell -> shunned.contains(cell) || traps.avoided(cell, noisy) : cell -> false;
+		// A quiet bot walks round a standing IV stand too, when it can (upright through it, it would knock it over).
+		boolean stands = care == Care.STANDS && !noisy;
+		Predicate<BlockPos> avoid = care == Care.NONE ? cell -> false : cell -> shunned.contains(cell) || traps.avoided(cell, noisy)
+				|| stands && IvStandBlock.standing(level.getBlockState(cell));
 		Way best = null;
 		double bestLength = Double.POSITIVE_INFINITY;
 
@@ -563,7 +582,7 @@ final class Bot {
 		if (to.door() != null && Doors.opening(level, to.door()).orElse(DoorOpening.OPEN) != DoorOpening.OPEN
 				&& Math.hypot(delta.x, delta.z) <= DOOR_REACH) {
 			this.door = to.door();
-			this.player.setShiftKeyDown(this.style.mindsWires && inWire(pos));
+			this.player.setShiftKeyDown(stayLow(pos));
 			this.player.setSprinting(false);
 			return;
 		}
@@ -629,6 +648,14 @@ final class Bot {
 		this.player.setOnGround(y <= column.y + 1.0e-6);
 		this.player.resetFallDistance();
 		this.walked += pos.y - y;
+	}
+
+	/**
+	 * v0.6.4: whether the bot keeps low where it stops (a door to open, a job done): in a wire, or — a quiet one — by a doll,
+	 * a phone, in a motion sensor's sight. Standing up there for a tick, still counted as moving, a sensor saw it.
+	 */
+	private boolean stayLow(Vec3 pos) {
+		return this.style.mindsWires && inWire(pos) || this.style == Style.QUIET && this.round.traps().wary(pos);
 	}
 
 	/** Held by an orderly or lying downed. */

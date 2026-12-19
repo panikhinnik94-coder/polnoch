@@ -761,7 +761,10 @@ def switches_and_signs(ctx: Context) -> None:
             for spot in spots:
                 cells = [(cell[0] + right[0] * k, h, cell[2] + right[1] * k) for k, h in spot]
                 walls = [(x + right[0] * k, h, z + right[1] * k) for k, h in spot]
-                if all(ctx.free(c) for c in cells) and all(ctx.wall_at(w) for w in walls) and not any(c in ctx.no_solid for c in cells):
+                # v0.6.4: a plate takes the place of plain cladding on the wall behind it (the concrete of the service
+                # stairs, the tiles of a corridor) — the plate of the machine room had none once its landing was clad.
+                if (all(ctx.free(c) or plain_cladding(ctx, c, OPPOSITE[side]) for c in cells) and all(ctx.wall_at(w) for w in walls)
+                        and not any(c in ctx.no_solid for c in cells)):
                     for part, c in enumerate(cells):
                         plan.cells[c] = state("sign", text=text, part=part, facing=side)
                     break
