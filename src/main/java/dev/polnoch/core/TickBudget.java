@@ -64,18 +64,30 @@ public final class TickBudget {
 	private long ticks;
 	private long totalNanos;
 	private long worstNanos;
+	/** v0.6.3: the garbage collector's pauses so far when the tick began ({@link GcPauses}; -1: no tick begun). */
+	private long pausesAtStart = -1L;
+	/** v0.6.3: the worst tick without the pause of the garbage collector that fell into it; the pauses in the ticks. */
+	private long worstOwnNanos;
+	private long pauseNanos;
+	private long pausedTicks;
 	/** Ticks by their time: step {@value #STEP_NANOS} ns, the last step holds everything longer. */
 	private final long[] histogram = new long[STEPS];
 	private static final long STEP_NANOS = 250_000L;
 	private static final int STEPS = 401;
 
 	/**
-	 * One of the slowest ticks of a round (v0.6.3): its number among the playing ticks, how long it took, the parts that took
-	 * the most of it (ms, the slowest first) and the work counted in it (by {@link Work#label()}, what there was).
+	 * One of the slowest ticks of a round (v0.6.3): its number among the playing ticks, how long it took, how much of it the
+	 * garbage collector stopped the server ({@link GcPauses}), the parts that took the most of it (ms, the slowest first;
+	 * a pause is inside the part it fell into) and the work counted in it (by {@link Work#label()}, what there was).
 	 */
-	public record SlowTick(long tick, long nanos, Map<String, Double> parts, Map<String, Long> work) {
+	public record SlowTick(long tick, long nanos, long pauseNanos, Map<String, Double> parts, Map<String, Long> work) {
 		public double millis() {
 			return this.nanos / 1.0e6;
+		}
+
+		/** The pause of the garbage collector in the tick, ms (0: none). */
+		public double pauseMillis() {
+			return this.pauseNanos / 1.0e6;
 		}
 
 		/** {@code enemies 37.72, sound 0.41} */
@@ -92,10 +104,11 @@ public final class TickBudget {
 			return text.toString();
 		}
 
-		/** {@code #3401 85.54 ms (enemies 85.02, sound 0.31; sound cells 13478, path cells 4200)} */
+		/** {@code #3401 85.54 ms (enemies 85.02, sound 0.31; sound cells 13478, path cells 4200; GC pause 19 ms)} */
 		public String describe() {
 			String work = workText();
-			return String.format(Locale.ROOT, "#%d %.2f ms (%s%s)", this.tick, millis(), partsText(), work.isEmpty() ? "" : "; " + work);
+			return String.format(Locale.ROOT, "#%d %.2f ms (%s%s%s)", this.tick, millis(), partsText(), work.isEmpty() ? "" : "; " + work,
+					this.pauseNanos > 0L ? String.format(Locale.ROOT, "; GC pause %.0f ms", pauseMillis()) : "");
 		}
 	}
 
@@ -104,9 +117,13 @@ public final class TickBudget {
 		this.name = name;
 	}
 
-	/** v0.6.3: a playing tick begins (a slow one is marked in a flight recording, when one runs). */
+	/**
+	 * v0.6.3: a playing tick begins (a slow one is marked in a flight recording, when one runs; the pauses of the garbage
+	 * collector are read, to tell the one that falls into the tick).
+	 */
 	public void beginTick() {
 		this.flight = FlightEvents.beginTick();
+		this.pausesAtStart = GcPauses.millis();
 	}
 
 	/** Counts {@code amount} of work in the current tick. */
@@ -124,9 +141,20 @@ public final class TickBudget {
 
 	/** The playing tick is over: it took {@code nanos} in all. */
 	public void endTick(long nanos) {
+		// A pause stops this thread too: one counted between the start and the end of the tick fell into it (the counters
+		// are whole milliseconds; never more than the tick).
+		long pause = this.pausesAtStart < 0L ? 0L : Math.min(nanos, Math.max(0L, GcPauses.millis() - this.pausesAtStart) * 1_000_000L);
+		this.pausesAtStart = -1L;
 		this.ticks++;
 		this.totalNanos += nanos;
 		this.worstNanos = Math.max(this.worstNanos, nanos);
+		this.worstOwnNanos = Math.max(this.worstOwnNanos, nanos - pause);
+
+		if (pause > 0L) {
+			this.pausedTicks++;
+			this.pauseNanos += pause;
+		}
+
 		this.histogram[(int) Math.min(STEPS - 1, Math.max(0, nanos / STEP_NANOS))]++;
 
 		for (Work work : Work.values()) {
@@ -139,7 +167,7 @@ public final class TickBudget {
 		boolean marked = this.flight != null && nanos >= SLOW_EVENT_MILLIS * 1_000_000L;
 
 		if (kept || marked) {
-			SlowTick slow = slowTick(nanos);
+			SlowTick slow = slowTick(nanos, pause);
 
 			if (kept) {
 				int at = 0;
@@ -169,7 +197,7 @@ public final class TickBudget {
 	}
 
 	/** The tick just counted, as one of the slowest. */
-	private SlowTick slowTick(long nanos) {
+	private SlowTick slowTick(long nanos, long pause) {
 		List<Map.Entry<String, long[]>> busiest = new ArrayList<>(this.parts.entrySet());
 		busiest.sort(Comparator.comparingLong((Map.Entry<String, long[]> entry) -> entry.getValue()[2]).reversed());
 		Map<String, Double> parts = new LinkedHashMap<>();
@@ -188,7 +216,7 @@ public final class TickBudget {
 			}
 		}
 
-		return new SlowTick(this.ticks, nanos, Collections.unmodifiableMap(parts), Collections.unmodifiableMap(work));
+		return new SlowTick(this.ticks, nanos, pause, Collections.unmodifiableMap(parts), Collections.unmodifiableMap(work));
 	}
 
 	/** v0.6.3: the slowest ticks so far, the slowest first (at most {@value #SLOWEST_KEPT}). */
@@ -228,6 +256,24 @@ public final class TickBudget {
 	}
 
 	/**
+	 * v0.6.3: the worst tick without the pause of the garbage collector that fell into it, ms — the round's own work (the
+	 * pauses stop the whole server, for what everything in it allocates).
+	 */
+	public double worstOwnMillis() {
+		return this.worstOwnNanos / 1.0e6;
+	}
+
+	/** v0.6.3: the pauses of the garbage collector that fell into the playing ticks, ms in all. */
+	public double pauseMillis() {
+		return this.pauseNanos / 1.0e6;
+	}
+
+	/** v0.6.3: playing ticks a pause of the garbage collector fell into. */
+	public long pausedTicks() {
+		return this.pausedTicks;
+	}
+
+	/**
 	 * The time no more than {@code share} of the ticks took (0.95: the 95th percentile), ms, to a quarter of a millisecond
 	 * (the upper edge of its step).
 	 */
@@ -254,6 +300,11 @@ public final class TickBudget {
 	public String report() {
 		StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%d ticks: %.3f ms a tick on average, %.2f ms for 95 %% of ticks, %.3f ms at worst",
 				this.ticks, averageMillis(), percentileMillis(0.95), worstMillis()));
+
+		if (this.pausedTicks > 0L) {
+			line.append(String.format(Locale.ROOT, " (%.3f ms without the pauses of the garbage collector: %d ticks with one, %.0f ms in all)",
+					worstOwnMillis(), this.pausedTicks, pauseMillis()));
+		}
 
 		for (Work work : Work.values()) {
 			line.append(String.format(Locale.ROOT, "; %s %.1f / %d", work.label(), average(work), worst(work)));

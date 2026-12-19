@@ -373,6 +373,9 @@ final class RoundRecorder {
 		json.addProperty("ticks", budget.ticks());
 		json.addProperty("average_ms", Math.round(budget.averageMillis() * 1000.0) / 1000.0);
 		json.addProperty("worst_ms", Math.round(budget.worstMillis() * 1000.0) / 1000.0);
+		// v0.6.3: without the pause of the garbage collector in it; the pauses that fell into the ticks.
+		json.addProperty("worst_own_ms", Math.round(budget.worstOwnMillis() * 1000.0) / 1000.0);
+		json.addProperty("gc_pause_ms", Math.round(budget.pauseMillis() * 1000.0) / 1000.0);
 
 		for (TickBudget.Work work : TickBudget.Work.values()) {
 			JsonArray values = new JsonArray();
@@ -388,6 +391,7 @@ final class RoundRecorder {
 			JsonObject tick = new JsonObject();
 			tick.addProperty("tick", slow.tick());
 			tick.addProperty("ms", Math.round(slow.millis() * 1000.0) / 1000.0);
+			tick.addProperty("gc_ms", Math.round(slow.pauseMillis() * 1000.0) / 1000.0);
 			JsonObject parts = new JsonObject();
 			slow.parts().forEach(parts::addProperty);
 			tick.add("parts", parts);

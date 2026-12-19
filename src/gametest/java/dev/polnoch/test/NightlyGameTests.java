@@ -373,6 +373,10 @@ public class NightlyGameTests {
 				line.addProperty("tick_ms", rounded(budget.averageMillis()));
 				line.addProperty("tick_ms_p95", rounded(budget.percentileMillis(0.95)));
 				line.addProperty("tick_ms_worst", rounded(budget.worstMillis()));
+				// v0.6.3: the worst tick without the pause of the garbage collector in it, and the pauses in the ticks.
+				line.addProperty("tick_ms_worst_own", rounded(budget.worstOwnMillis()));
+				line.addProperty("gc_pause_ms", rounded(budget.pauseMillis()));
+				line.addProperty("gc_paused_ticks", budget.pausedTicks());
 
 				for (TickBudget.Work work : TickBudget.Work.values()) {
 					String key = work.name().toLowerCase(Locale.ROOT);
@@ -387,6 +391,7 @@ public class NightlyGameTests {
 					JsonObject tick = new JsonObject();
 					tick.addProperty("tick", slow.tick());
 					tick.addProperty("ms", rounded(slow.millis()));
+					tick.addProperty("gc_ms", rounded(slow.pauseMillis()));
 					JsonObject parts = new JsonObject();
 					slow.parts().forEach(parts::addProperty);
 					tick.add("parts", parts);

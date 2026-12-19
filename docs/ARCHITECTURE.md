@@ -91,7 +91,7 @@
 | Пакет | Ответственность |
 | --- | --- |
 | `dev.polnoch.Polnoch` | Общая точка входа (`main`), порядок инициализации, логгер, `id()` |
-| `dev.polnoch.core` | Общее для подсистем (этап 22): бюджет работы за тик (`TickBudget`); с v0.6.3 — медленные тики в записи JFR (`FlightEvents`, `SlowTickEvent`), чтение блоков прямо из загруженных чанков (`LoadedBlocks`), открытый список поиска по блокам в массивах (`CellHeap`) |
+| `dev.polnoch.core` | Общее для подсистем (этап 22): бюджет работы за тик (`TickBudget`); с v0.6.3 — медленные тики в записи JFR (`FlightEvents`, `SlowTickEvent`), паузы сборщика мусора в тике (`GcPauses`), чтение блоков прямо из загруженных чанков (`LoadedBlocks`), открытый список поиска по блокам в массивах (`CellHeap`) |
 | `dev.polnoch.registry` | Всё, что регистрируется в реестрах Minecraft. `PolnochRegistries.init()` — единый вход; группы по классам (`PolnochItems`; звуковые события `PolnochSounds` — с этапа 10 все события каталога звуков) |
 | `dev.polnoch.config` | `config/polnoch.json`: формат (`PolnochConfig`, Codec) и чтение/запись (`ConfigManager`) |
 | `dev.polnoch.data` | Загрузчик JSON-контента: `ContentType`, `ContentManager`, `PolnochCodecs`, `Checks` |
