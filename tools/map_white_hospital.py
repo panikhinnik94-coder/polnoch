@@ -109,6 +109,8 @@ NORMS = {
     "lit_share_power_min": 0.3,     # the share of the floor lit once the power is on
     "lit_share_power_max": 0.7,
     "lit_share_dark_max": 0.1,      # ... and in the dark of the start
+    "battery_dark_blocks": 60,      # v0.6.4: blocks of the dark main way per battery expected in containers by it, at most
+    "battery_reach": 4,             # ... the containers this near the way (blocks along the floor)
     "guide_lamp_reach": 8,          # a red lamp this close to each stairwell and to the exit
     "dept_signs": 1,                # the letter of the department at its entrance
     "evacuation_plans": 1,          # a plan of evacuation in each department
@@ -1203,16 +1205,31 @@ class WhiteHospital(WhiteBlock):
     def level_name(self, base: int) -> tuple[str, str]:
         return LEVEL_NAMES[base]
 
-    def stairwell_between(self, name: str, x0: int, z0: int, low: int, high: int, ru: str, en: str) -> None:
+    # v0.6.4 (stage 24, «разные пожарная и служебная лестницы»): what the two stairwells of the wing are made of. The fire
+    # stairs to the morgue: treads of chequered steel that ring under a foot (surface/metal), red railings. The service
+    # stairs of the laboratory: cast concrete steps, a concrete parapet instead of the railings, bare concrete walls and
+    # pipes on them (tools/dress.py), and the flights the other way round — the gallery of the places found the two alike
+    # (0.105 of 0.15) when they were one stair in two places.
+    STAIR_KINDS = {
+        "plain": (STEP, STEP_SLAB, BARS_X),
+        "fire": ("polnoch:steel_floor[wear=worn]", "polnoch:steel_step[type=bottom,waterlogged=false]", "polnoch:bars[axis=x,paint=red]"),
+        "service": ("polnoch:concrete_floor[wear=worn]", "polnoch:concrete_step[type=bottom,waterlogged=false]", "polnoch:concrete_wall[wear=worn]"),
+    }
+
+    def stairwell_between(self, name: str, x0: int, z0: int, low: int, high: int, ru: str, en: str, kind: str = "plain",
+                          mirror: bool = False) -> None:
         """
         The stairwell of the block (WhiteBlock.stairwell) between any two levels five blocks apart: nine blocks wide
         (x0..x0+8), thirteen long (z0..z0+12), the strip of floor on its west side, the flights of half steps, the landing,
-        the wall, the pier and the railings that keep everybody on the steps.
+        the wall, the pier and the railings that keep everybody on the steps. `kind` (STAIR_KINDS) says what the steps and
+        the railings are made of; `mirror` turns the flights round north for south (the door in the middle of the west
+        side stays where it is).
         """
         m = self.m
+        step, step_slab, railing = self.STAIR_KINDS[kind]
 
         def at(u: int, v: int) -> tuple[int, int]:
-            return x0 + u, z0 + v
+            return x0 + u, z0 + (12 - v if mirror else v)
 
         (low_ru, low_en), (high_ru, high_en) = self.level_name(low), self.level_name(high)
         self.room(f"{name}_lower", low, x0, z0, x0 + 8, z0 + 12, f"{ru}, {low_ru}", f"{en}, {low_en}", SLAB)
@@ -1222,10 +1239,10 @@ class WhiteHospital(WhiteBlock):
             x, z = at(u, v)
             whole = int(top)
             if whole >= 1:
-                m.fill(x, low + 1, z, x, low + whole, z, STEP)
+                m.fill(x, low + 1, z, x, low + whole, z, step)
             first = low + whole + 1
             if top > whole:
-                m.set(x, first, z, STEP_SLAB)
+                m.set(x, first, z, step_slab)
                 first += 1
             m.fill(x, first, z, x, high + H, z, AIR)
 
@@ -1252,10 +1269,10 @@ class WhiteHospital(WhiteBlock):
             x, z = at(u, 3)
             m.set(x, low + 1, z, WING_BAND[low])
             m.fill(x, low + 2, z, x, low + H, z, WALL_HIGH)
-            m.set(x, high + 1, z, BARS_X)
+            m.set(x, high + 1, z, railing)
         for u in (7, 8):
             x, z = at(u, 10)
-            m.set(x, high + 1, z, BARS_X)
+            m.set(x, high + 1, z, railing)
         x, z = at(7, 0)
         m.fill(x, low + 1, z, x, low + 2, z, BARREL)
         x, z = at(8, 0)
@@ -1376,7 +1393,7 @@ class WhiteHospital(WhiteBlock):
         self.corridor("wing_passage_lower", G1, 106, 43, 117, 45, "Переход в морг", "Passage to the morgue")
         self.corridor("wing_corridor_lower", G1, 118, 33, 120, 46, "Служебный коридор флигеля", "Service corridor of the wing")
         self.door(G1, 105, 44, "east", "sealed", "left", "door_wing_lower")
-        self.stairwell_between("stairs_morgue", 122, 33, B0, G1, "Пожарная лестница в морг", "Fire stairs to the morgue")
+        self.stairwell_between("stairs_morgue", 122, 33, B0, G1, "Пожарная лестница в морг", "Fire stairs to the morgue", kind="fire")
         self.door(G1, 121, 39, "east")
         self.catalogue("wing_passage_lower", "corridor", "e")
         self.catalogue("wing_corridor_lower", "service_passage", "e")
@@ -1388,7 +1405,8 @@ class WhiteHospital(WhiteBlock):
         self.corridor("wing_passage_upper", G2, 106, 8, 117, 10, "Переход в лабораторию", "Passage to the laboratory")
         self.corridor("wing_corridor_upper", G2, 118, 1, 120, 15, "Коридор флигеля, 2 этаж", "Wing corridor, upper floor")
         self.door(G2, 105, 9, "east", "sealed", "left", "door_wing_upper")
-        self.stairwell_between("stairs_lab", 122, 1, G2, G3, "Служебная лестница лаборатории", "Laboratory service stairs")
+        self.stairwell_between("stairs_lab", 122, 1, G2, G3, "Служебная лестница лаборатории", "Laboratory service stairs", kind="service",
+                               mirror=True)
         self.door(G2, 121, 7, "east")
         self.catalogue("wing_passage_upper", "corridor", "d")
         self.catalogue("wing_corridor_upper", "corridor", "d")
@@ -2150,10 +2168,12 @@ class WhiteHospital(WhiteBlock):
         for number, portal in enumerate(graph.portals):
             for cell in portal.doors:
                 portal_of_door[tuple(cell)] = number
+        patrolled = self.patrolled_doors()
         by_zone: dict[str, list] = {}
         for (x, y, z), state in sorted(m.cells.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
             namespace, path, props = split(state)
-            if path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none" or (x, y, z) in named:
+            if (path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none" or (x, y, z) in named
+                    or (x, y, z) in patrolled):
                 continue
             number = portal_of_door.get((x, y, z), portal_of_door.get((x, y + 1, z)))
             if number is None or len(graph.portals[number].doors) > 2 or len(graph.portals[number].areas) != 2:
@@ -2195,6 +2215,48 @@ class WhiteHospital(WhiteBlock):
             closed = trial
         for index, pos in enumerate(chosen, start=1):
             m.objects[f"door_variant_{index}"] = {"id": f"door_variant_{index}", "pos": list(pos)}
+
+    def patrolled_doors(self) -> set[tuple[int, int, int]]:
+        """
+        v0.6.4: the doors the patrols walk through — on the shortest way between each two points of a route, as a calm
+        orderly finds it (plain doors only). The seed shuts none of them: a patrol keeps the way it was made for (a way
+        round a shut door through furniture the orderly was not made to walk among — the screens of the recovery room —
+        left one stuck there in the first runs).
+        """
+        from collections import deque
+
+        import maplib
+
+        m = self.m
+        walker = maplib.Walker(m, {"none"})
+        doors: set[tuple[int, int, int]] = set()
+        for name, points in sorted(m.routes.items()):
+            if name.startswith("crawl"):
+                continue
+            for index, point in enumerate(points):
+                start, goal = tuple(point), tuple(points[(index + 1) % len(points)])
+                if walker.height(start) is None:
+                    continue
+                parent: dict = {start: None}
+                queue = deque([start])
+                while queue:
+                    cell = queue.popleft()
+                    if cell == goal:
+                        break
+                    x, y, z = cell
+                    for dx, dz in maplib.NEIGHBOURS:
+                        if dx and dz and (not walker.clear((x + dx, y, z)) or not walker.clear((x, y, z + dz))):
+                            continue
+                        nxt = walker.step(cell, dx, dz)
+                        if nxt is not None and nxt not in parent:
+                            parent[nxt] = cell
+                            queue.append(nxt)
+                cell = goal if goal in parent else None
+                while cell is not None:
+                    if split(m.get(*cell))[1] == "door":
+                        doors.add(cell)
+                    cell = parent[cell]
+        return doors
 
     def room_at(self, pos: tuple[int, int, int]) -> str | None:
         x, y, z = pos

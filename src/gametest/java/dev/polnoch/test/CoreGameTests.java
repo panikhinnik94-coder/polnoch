@@ -91,7 +91,7 @@ public class CoreGameTests {
 		ServerPlayer player = TestPlayers.join(server, "core_systems_a");
 		Round round = start(helper, List.of(player), 4300L);
 		helper.assertValueEqual(round.systems().stream().map(RoundSystem::name).toList(),
-				List.of("bodies", "zones", "objectives", "marks", "script", "director", "lift", "pings", "senses", "enemies", "gear", "traps", "cameras",
+				List.of("bodies", "zones", "objectives", "marks", "script", "director", "lift", "pings", "senses", "enemies", "gear", "doors", "traps", "cameras",
 						"props", "atmosphere", "threat", "sound", "record"),
 				"the parts of a round");
 

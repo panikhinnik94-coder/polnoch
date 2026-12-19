@@ -1730,15 +1730,52 @@ def draw_drum(face: str) -> np.ndarray:
     return finish(image)
 
 
-def draw_bars() -> np.ndarray:
-    """Steel bars: three rods and two crossbars, dark paint, rust at the welds; the rest is see-through."""
+# v0.6.4: the paints of bars (BarsBlock.PAINT): rod, its lit edge, crossbar.
+BARS_PAINT: dict[str, tuple[RGB, RGB, RGB]] = {
+    "steel": ((56, 56, 54), (74, 74, 70), (48, 48, 46)),
+    # The railings of the fire stairs: fire-engine red gone dull, the steel showing where hands wore it.
+    "red": ((128, 38, 30), (156, 54, 42), (112, 32, 26)),
+}
+
+
+def draw_bars(paint: str = "steel") -> np.ndarray:
+    """Steel bars: three rods and two crossbars, painted, rust at the welds; the rest is see-through."""
+    rod, edge, cross = BARS_PAINT[paint]
     image = clear()
     for x in (2, 7, 12):
-        rect(image, x, 0, x + 2, S, (56, 56, 54))
-        rect(image, x, 0, x + 1, S, (74, 74, 70))
+        rect(image, x, 0, x + 2, S, rod)
+        rect(image, x, 0, x + 1, S, edge)
     for y in (3, 12):
-        rect(image, 0, y, S, y + 1, (48, 48, 46))
+        rect(image, 0, y, S, y + 1, cross)
     speckle(image, seed_of("bars"), [(RUST, 60)], image[:, :, 3] > 0)
+    if paint != "steel":
+        # The paint worn off the top crossbar, where a hand slides along it.
+        for x in range(0, S, 3):
+            put(image, x, 3, (88, 86, 80))
+    return finish(image)
+
+
+def draw_steel_step(face: str) -> np.ndarray:
+    """v0.6.4: a step of the fire stairs — chequered steel, a nosing worn bright; the side a plate of the same steel."""
+    image = draw_steel_floor("worn", 1).astype(np.int32)
+    if face == "top":
+        image[0:2, :, 0:3] = (118, 120, 118)
+        image[2, :, 0:3] = (60, 62, 62)
+    else:
+        image[0:1, :, 0:3] = (118, 120, 118)
+        image[1:, :, 0:3] = image[1:, :, 0:3] * 7 // 8
+    return finish(image)
+
+
+def draw_concrete_step(face: str) -> np.ndarray:
+    """v0.6.4: a step of the service stairs — cast concrete, the edge chipped, no nosing."""
+    image = draw_concrete_floor("worn", 2).astype(np.int32)
+    rand = Rand(seed_of("concrete_step", face))
+    for x in range(S):
+        if rand.chance(0.3):
+            image[0, x, 0:3] = image[0, x, 0:3] * 5 // 8
+    if face != "top":
+        image[1:, :, 0:3] = image[1:, :, 0:3] * 7 // 8
     return finish(image)
 
 
@@ -1774,6 +1811,11 @@ add("cabinet_side", "furniture", lambda: draw_cabinet("side", "lower"))
 for _color in ("red", "green", "gray"):
     add(f"rug_{_color}", "furniture", lambda c=_color: draw_rug(c))
 add("bars", "furniture", draw_bars)
+add("bars_red", "furniture", lambda: draw_bars("red"))
+add("steel_step_top", "furniture", lambda: draw_steel_step("top"))
+add("steel_step_side", "furniture", lambda: draw_steel_step("side"))
+add("concrete_step_top", "furniture", lambda: draw_concrete_step("top"))
+add("concrete_step_side", "furniture", lambda: draw_concrete_step("side"))
 
 
 # --- Output ------------------------------------------------------------------------------------------------------

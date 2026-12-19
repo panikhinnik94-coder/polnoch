@@ -49,6 +49,7 @@ import dev.polnoch.trial.Traps;
  */
 public class HospitalTrapGameTests {
 	static final String ENVIRONMENT = "polnoch-test:menagerie_hospital";
+	private static final float SOUTH = 0.0F;
 	private static final float NORTH = 180.0F;
 	private static final float EAST = -90.0F;
 	private static final float WEST = 90.0F;
@@ -379,10 +380,11 @@ public class HospitalTrapGameTests {
 					helper.assertTrue(round.senses().getOut(player, true), "out of the locker");
 				})
 				.then("out", () -> !SliceGameTests.participant(round, player).concealment().hiding().enclosed(), () -> {
+					// In front of the locker, facing its door (south), looking at it.
 					Vec3 before = Vec3.atBottomCenterOf(locker.get().pos().north());
-					player.snapTo(before.x, before.y, before.z + 0.3, NORTH, 25.0F);
-					player.setYHeadRot(NORTH);
-					player.setYBodyRot(NORTH);
+					player.snapTo(before.x, before.y, before.z, SOUTH, 25.0F);
+					player.setYHeadRot(SOUTH);
+					player.setYBodyRot(SOUTH);
 					player.setOnGround(true);
 					hands.set(true);
 				})

@@ -121,6 +121,10 @@ FINISHES: list[tuple[str, Finish]] = [
     ("closet", F("plaster", "floor_concrete", lamp="tube", wear=1.6, extras="pipes", sign="closet")),
     ("drug_store", F("plaster", "floor_room", lamp="tube", wear=1.3, extras="")),
     ("switchboard", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="switch_room")),
+    # v0.6.4: the fire stairs to the morgue on steel (their treads are steel too: the plan), the service stairs of the
+    # laboratory in bare concrete with pipes up their walls.
+    ("stairs_morgue*", F("paint", "floor_metal", lamp="tube", wear=1.6, extras="stains")),
+    ("stairs_lab*", F("concrete", "floor_concrete", lamp="tube", wear=1.5, extras="pipes damp")),
     ("stairs*", F("paint", None, lamp="plafond", wear=1.3, extras="")),
     ("lift_machine", F("paint", "floor_metal", lamp="tube", wear=1.6, extras="pipes", sign="machine_room")),
     ("lift_pit", F("concrete", "floor_concrete", lamp="tube", wear=2.2, extras="damp drag")),

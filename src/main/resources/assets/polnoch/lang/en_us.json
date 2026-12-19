@@ -1052,6 +1052,8 @@
 	"block.polnoch.drum": "Drum",
 	"block.polnoch.bars": "Bars",
 	"block.polnoch.step": "Step",
+	"block.polnoch.steel_step": "Steel step",
+	"block.polnoch.concrete_step": "Concrete step",
 	"hud.polnoch.trap.bear_trap": "bear trap",
 	"hud.polnoch.trap.gas": "gas",
 	"hud.polnoch.trap.doll": "signal doll",

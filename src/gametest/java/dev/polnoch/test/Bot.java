@@ -2,10 +2,14 @@ package dev.polnoch.test;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
@@ -20,6 +24,7 @@ import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.Traps;
 
 /**
  * A fake player that plays a round the way a careful person would (stage 6, the bot runs):
@@ -29,6 +34,12 @@ import dev.polnoch.trial.Round;
  *     fits, by the stairs, never through a duct or over a barricade, and round a gurney (stage 15);</li>
  * <li>a closed door in its way it opens the quiet way, by holding the use button in front of it;</li>
  * <li>over a tripwire it crouches;</li>
+ * <li>v0.6.4 (stage 24, «боты в обход ловушек»): round the traps of the round it walks as a careful player would — its
+ *     ways keep out of a bear trap, the cloud of a gas valve, and (the quiet one) the creeping reach of a doll, a phone and
+ *     a motion sensor ({@link Traps#avoided}); near a doll, a phone, in a sensor's sight or by a gurney with a tray the quiet
+ *     one goes low ({@link Traps#wary}); the bell or the spring over a door on its own side it takes down before it opens
+ *     the door, and a door whose bell or spring hangs on the far side, where it cannot be seen, it goes round when it
+ *     can;</li>
  * <li>what it has to use (a fuse on a table, the fuse box, a card reader) it uses from the cell next to it, with the same
  *     interactions a client sends: a click or a hold.</li>
  * </ul>
@@ -49,6 +60,8 @@ final class Bot {
 	static final int PATIENCE = 4000;
 	/** How near a closed door the bot comes before it opens it. */
 	private static final double DOOR_REACH = 1.45;
+	/** v0.6.4: how many doors with a bell or a spring on the far side a way is planned round before the bot takes it as it is. */
+	private static final int BLIND_TRIES = 6;
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	/**
@@ -104,6 +117,13 @@ final class Bot {
 	private int heldTicks;
 	private int ways;
 	private int waysOverRooms;
+	/** v0.6.4: the bell or spring being taken down off the door in hand. */
+	private BlockPos disarming;
+	private int takenDown;
+	private int waysThroughTraps;
+	private int lowByTraps;
+	/** v0.6.4: the bells and springs on the far side of doors it had no way round (each rings or slams once). */
+	private final Set<BlockPos> blind = new HashSet<>();
 
 	Bot(ServerPlayer player, Round round, InteractionManager interactions) {
 		this(player, round, interactions, Style.QUIET, false);
@@ -210,6 +230,26 @@ final class Bot {
 		return this.waysOverRooms;
 	}
 
+	/** v0.6.4: bells and springs taken down off doors. */
+	int takenDown() {
+		return this.takenDown;
+	}
+
+	/** v0.6.4: ways found only through the reach of a trap (no way round it). */
+	int waysThroughTraps() {
+		return this.waysThroughTraps;
+	}
+
+	/** v0.6.4: ticks gone low by a doll, a phone, a sensor or a tray. */
+	int lowByTraps() {
+		return this.lowByTraps;
+	}
+
+	/** v0.6.4: the bells and springs it had to set off from the far side of their doors. */
+	Set<BlockPos> blind() {
+		return Collections.unmodifiableSet(this.blind);
+	}
+
 	/** Out of play: caught, or out of the building. */
 	boolean out() {
 		return !inPlay();
@@ -276,6 +316,8 @@ final class Bot {
 				this.door = null;
 				this.doorPressed = false;
 				this.doorsOpened++;
+			} else if (takeDown()) {
+				return;
 			} else if (this.style.pushesDoors) {
 				// A short click: pressed this tick, let go the next — the door is pushed open with a bang.
 				if (this.doorPressed) {
@@ -319,12 +361,13 @@ final class Bot {
 	}
 
 	private void finish(Job job) {
-		if (this.using || this.door != null) {
+		if (this.using || this.door != null || this.disarming != null) {
 			this.interactions.release(this.player);
 		}
 
 		this.using = false;
 		this.door = null;
+		this.disarming = null;
 		this.doorPressed = false;
 		this.path = null;
 		this.target = null;
@@ -342,36 +385,141 @@ final class Bot {
 		this.interactions.release(this.player);
 	}
 
-	/** The way to the job: into its cell, or to the nearest of the cells next to the block to use. */
+	/** A way found and whether it went over the room graph. */
+	private record Way(List<EnemyPaths.Waypoint> path, boolean overRooms) {
+	}
+
+	/**
+	 * The way to the job: into its cell, or to the nearest of the cells next to the block to use. v0.6.4: round the traps
+	 * a player of its manner minds and, for a quiet bot, round the doors whose bell or spring hangs on their far side; only
+	 * when there is no such way, the plain one.
+	 */
 	private List<EnemyPaths.Waypoint> route(Job job) {
 		BlockPos from = this.player.blockPosition();
 		List<BlockPos> goals = job.use() ? besides(this.target) : List.of(this.target);
-		List<EnemyPaths.Waypoint> best = null;
-		double bestLength = Double.POSITIVE_INFINITY;
+		Set<BlockPos> shunned = new HashSet<>();
+		Way best = shortest(from, goals, true, shunned);
 
-		boolean overRooms = false;
+		for (int tries = 0; best != null && this.style == Style.QUIET && tries < BLIND_TRIES; tries++) {
+			Optional<BlockPos> door = blindDoor(best.path());
 
-		for (BlockPos goal : goals) {
-			EnemyPaths paths = this.round.enemies().walkerPaths();
-			Optional<List<EnemyPaths.Waypoint>> found = paths.find(from, goal, 0.0, false);
-
-			if (found.isPresent() && length(found.get()) < bestLength) {
-				best = found.get();
-				bestLength = length(best);
-				overRooms = paths.corridorUsed();
+			if (door.isEmpty()) {
+				break;
 			}
+
+			shunned.add(door.get());
+			Way other = shortest(from, goals, true, shunned);
+
+			if (other == null) {
+				break;
+			}
+
+			best = other;
+		}
+
+		if (best == null) {
+			best = shortest(from, goals, false, Set.of());
+			this.waysThroughTraps += best != null ? 1 : 0;
 		}
 
 		if (best != null) {
 			this.ways++;
-			this.waysOverRooms += overRooms ? 1 : 0;
+			this.waysOverRooms += best.overRooms() ? 1 : 0;
 		}
 
 		if (best == null) {
 			fail("no way from " + from.toShortString() + " to '" + job.name() + "' at " + this.target.toShortString() + " (cells tried: " + goals + ")");
 		}
 
+		return best == null ? null : best.path();
+	}
+
+	/** The shortest way to one of the goals: round the traps ({@code careful}) and out of the shunned doors. */
+	private Way shortest(BlockPos from, List<BlockPos> goals, boolean careful, Set<BlockPos> shunned) {
+		Traps traps = this.round.traps();
+		boolean noisy = this.style != Style.QUIET;
+		Predicate<BlockPos> avoid = careful ? cell -> shunned.contains(cell) || traps.avoided(cell, noisy) : cell -> false;
+		Way best = null;
+		double bestLength = Double.POSITIVE_INFINITY;
+
+		for (BlockPos goal : goals) {
+			EnemyPaths paths = this.round.enemies().walkerPaths(avoid);
+			Optional<List<EnemyPaths.Waypoint>> found = paths.find(from, goal, 0.0, false);
+
+			if (found.isPresent() && length(found.get()) < bestLength) {
+				best = new Way(found.get(), paths.corridorUsed());
+				bestLength = length(found.get());
+			}
+		}
+
 		return best;
+	}
+
+	/** v0.6.4: the first closed door of the way with an armed bell or spring hung on the side the way comes out on. */
+	private Optional<BlockPos> blindDoor(List<EnemyPaths.Waypoint> path) {
+		ServerLevel level = this.round.level();
+
+		for (int i = 1; i < path.size(); i++) {
+			BlockPos door = path.get(i).door();
+
+			if (door == null || Doors.opening(level, door).orElse(DoorOpening.OPEN) == DoorOpening.OPEN) {
+				continue;
+			}
+
+			Optional<Traps.Trap> hung = this.round.traps().overDoor(door);
+
+			if (hung.isPresent() && !sameSide(hung.get(), door, path.get(i - 1).pos())) {
+				return Optional.of(door);
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/** Whether {@code at} is on the side of the door its bell or spring hangs on (where it can be seen and reached). */
+	private static boolean sameSide(Traps.Trap trap, BlockPos door, Vec3 at) {
+		double sideX = trap.pos().getX() - door.getX();
+		double sideZ = trap.pos().getZ() - door.getZ();
+		return sideX * (at.x - (door.getX() + 0.5)) + sideZ * (at.z - (door.getZ() + 0.5)) > 0.0;
+	}
+
+	/**
+	 * v0.6.4: before it opens a door, a quiet bot takes down the bell or the spring hung over it on its own side (holding
+	 * the use button on it, as a player would); the button is let go once it is down. One on the far side it cannot see:
+	 * the door is opened and it goes off. True while the bot is busy with it.
+	 */
+	private boolean takeDown() {
+		if (this.style != Style.QUIET) {
+			return false;
+		}
+
+		Optional<Traps.Trap> hung = this.round.traps().overDoor(this.door);
+
+		if (hung.isPresent() && !sameSide(hung.get(), this.door, this.player.position())) {
+			this.blind.add(hung.get().pos().immutable());
+			hung = Optional.empty();
+		}
+
+		if (hung.isEmpty()) {
+			if (this.disarming != null) {
+				// Down: the button is let go before the door is opened with it.
+				this.interactions.release(this.player);
+				this.disarming = null;
+				return true;
+			}
+
+			return false;
+		}
+
+		BlockPos at = hung.get().pos();
+
+		if (!at.equals(this.disarming)) {
+			this.disarming = at.immutable();
+			this.takenDown++;
+		}
+
+		this.interactions.use(this.player, new InteractionTarget.OfBlock(at));
+		return true;
 	}
 
 	/**
@@ -426,8 +574,11 @@ final class Bot {
 		}
 
 		boolean wire = this.style.mindsWires && wireAhead(pos, delta, distance);
-		boolean wary = !wire && this.style == Style.QUIET && orderlyNear(pos);
-		boolean low = wire || wary;
+		// v0.6.4: by a doll, a phone, in a motion sensor's sight, by a gurney with a tray — here or a step ahead.
+		boolean trapNear = !wire && this.style == Style.QUIET && (this.round.traps().wary(pos)
+				|| this.round.traps().wary(pos.add(delta.scale(Math.min(1.0, distance) / Math.max(distance, 1.0e-6)))));
+		boolean wary = !wire && !trapNear && this.style == Style.QUIET && orderlyNear(pos);
+		boolean low = wire || trapNear || wary;
 		boolean sprint = !low && this.style.sprints;
 		this.player.setShiftKeyDown(low);
 		this.player.setSprinting(sprint);
@@ -435,6 +586,10 @@ final class Bot {
 
 		if (wire) {
 			this.crouchedTicks++;
+		}
+
+		if (trapNear) {
+			this.lowByTraps++;
 		}
 
 		if (wary) {

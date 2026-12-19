@@ -1052,6 +1052,8 @@
 	"block.polnoch.drum": "Бочка",
 	"block.polnoch.bars": "Решётка",
 	"block.polnoch.step": "Ступень",
+	"block.polnoch.steel_step": "Стальная ступень",
+	"block.polnoch.concrete_step": "Бетонная ступень",
 	"hud.polnoch.trap.bear_trap": "капкан",
 	"hud.polnoch.trap.gas": "газ",
 	"hud.polnoch.trap.doll": "сигнальная кукла",

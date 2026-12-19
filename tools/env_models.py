@@ -513,20 +513,28 @@ def furniture(result: dict[str, Json]) -> None:
     result["blockstates/drum.json"] = {"variants": {"": {"model": M + "drum"}}}
     result["items/drum.json"] = item("drum")
 
-    bars = T + "bars"
-    result["models/block/institute/bars.json"] = model({"particle": bars, "b": bars}, [
-        element(0, 0, 7, 16, 16, 9, {"north": ("#b", FULL), "south": ("#b", FULL), "east": ("#b", [7, 0, 9, 16]), "west": ("#b", [7, 0, 9, 16]),
-                                     "up": ("#b", [0, 7, 16, 9]), "down": ("#b", [0, 7, 16, 9])})])
-    result["blockstates/bars.json"] = {"variants": {"axis=x": {"model": M + "bars"}, "axis=z": {"model": M + "bars", "y": 90}}}
+    bars_variants: Json = {}
+    for paint in ("steel", "red"):
+        name = "bars" if paint == "steel" else f"bars_{paint}"
+        bars = T + name
+        result[f"models/block/institute/{name}.json"] = model({"particle": bars, "b": bars}, [
+            element(0, 0, 7, 16, 16, 9, {"north": ("#b", FULL), "south": ("#b", FULL), "east": ("#b", [7, 0, 9, 16]), "west": ("#b", [7, 0, 9, 16]),
+                                         "up": ("#b", [0, 7, 16, 9]), "down": ("#b", [0, 7, 16, 9])})])
+        bars_variants[key(axis="x", paint=paint)] = {"model": M + name}
+        bars_variants[key(axis="z", paint=paint)] = {"model": M + name, "y": 90}
+    result["blockstates/bars.json"] = {"variants": bars_variants}
     result["items/bars.json"] = item("bars")
 
-    stop, sside = T + "step_top", T + "step_side"
-    result["models/block/institute/step_bottom.json"] = {"parent": "minecraft:block/slab", "textures": {"top": stop, "bottom": sside, "side": sside}}
-    result["models/block/institute/step_top.json"] = {"parent": "minecraft:block/slab_top", "textures": {"top": stop, "bottom": sside, "side": sside}}
-    result["models/block/institute/step_double.json"] = cube_bottom_top(stop, sside, sside)
-    result["blockstates/step.json"] = {"variants": {"type=bottom": {"model": M + "step_bottom"}, "type=top": {"model": M + "step_top"},
-                                                    "type=double": {"model": M + "step_double"}}}
-    result["items/step.json"] = item("step_bottom")
+    # The steps: terrazzo with a steel nosing (stage 23); v0.6.4 the steel of the fire stairs and the concrete of the
+    # service stairs.
+    for block in ("step", "steel_step", "concrete_step"):
+        stop, sside = T + f"{block}_top", T + f"{block}_side"
+        result[f"models/block/institute/{block}_bottom.json"] = {"parent": "minecraft:block/slab", "textures": {"top": stop, "bottom": sside, "side": sside}}
+        result[f"models/block/institute/{block}_top.json"] = {"parent": "minecraft:block/slab_top", "textures": {"top": stop, "bottom": sside, "side": sside}}
+        result[f"models/block/institute/{block}_double.json"] = cube_bottom_top(stop, sside, sside)
+        result[f"blockstates/{block}.json"] = {"variants": {"type=bottom": {"model": M + f"{block}_bottom"}, "type=top": {"model": M + f"{block}_top"},
+                                                          "type=double": {"model": M + f"{block}_double"}}}
+        result[f"items/{block}.json"] = item(f"{block}_bottom")
 
 
 def files() -> dict[str, Json]:

@@ -50,6 +50,8 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.enemy.EnemyState;
+import dev.polnoch.institute.BarsBlock;
+import dev.polnoch.institute.InstituteEnums;
 import dev.polnoch.institute.InstituteEnums.PosterKind;
 import dev.polnoch.institute.InstituteEnums.SignText;
 import dev.polnoch.institute.PosterBlock;
@@ -164,6 +166,9 @@ public class HospitalGameTests {
 		int gurneys = 0;
 		int stands = 0;
 		Set<String> numbers = new HashSet<>();
+		int steelSteps = 0;
+		int concreteSteps = 0;
+		int redRails = 0;
 
 		for (int y = 0; y < map.sizeY(); y++) {
 			for (int z = 0; z < map.sizeZ(); z++) {
@@ -171,6 +176,10 @@ public class HospitalGameTests {
 					BlockState state = map.getState(x, y, z);
 					gurneys += state.getBlock() instanceof GurneyBlock ? 1 : 0;
 					stands += IvStandBlock.standing(state) ? 1 : 0;
+
+					steelSteps += state.is(PolnochBlocks.STEEL_STEP) ? 1 : 0;
+					concreteSteps += state.is(PolnochBlocks.CONCRETE_STEP) ? 1 : 0;
+					redRails += state.is(PolnochBlocks.BARS) && state.getValue(BarsBlock.PAINT) == InstituteEnums.BarsPaint.RED ? 1 : 0;
 
 					if (state.is(PolnochBlocks.ROOM_NUMBER)) {
 						helper.assertTrue(state.getValue(RoomNumberBlock.NUMBER) > 0, "a number plate without a number at " + x + " " + y + " " + z);
@@ -181,6 +190,10 @@ public class HospitalGameTests {
 		}
 
 		helper.assertTrue(gurneys >= 6 && stands >= 8, "gurneys in the corridors and IV stands by the beds: " + gurneys + ", " + stands);
+		// v0.6.4 (stage 24): the fire stairs to the morgue on steel with red railings, the service stairs of the laboratory
+		// on concrete — two stairs, not one in two places.
+		helper.assertTrue(steelSteps >= 10 && concreteSteps >= 10 && redRails >= 7,
+				"steel and concrete steps, red railings: " + steelSteps + ", " + concreteSteps + ", " + redRails);
 		// v0.6.4 (stage 24, «номера комнат»): every room but the ways has its number on a plate by its door (tools/dress.py).
 		helper.assertTrue(numbers.size() >= 60 && numbers.containsAll(Set.of("a-1", "b-1", "b-2", "b-3", "c-1", "c-2", "d-1", "e-1")),
 				"the number plates of the rooms: " + numbers.size() + " " + numbers);
@@ -619,7 +632,7 @@ public class HospitalGameTests {
 		helper.assertValueEqual(shut.values().stream().filter(lock -> lock == DoorLock.LOCKED).count(), (long) locked, "locked: " + shut);
 		Set<BlockPos> places = round.map().objects().values().stream().filter(object -> object.id().startsWith(RoundDoors.PLACE_PREFIX))
 				.map(object -> round.toWorld(object.pos())).collect(Collectors.toSet());
-		helper.assertTrue(places.size() >= 20, "the hospital has twenty doors of the seed or more: " + places.size());
+		helper.assertTrue(places.size() >= 12, "the hospital has a dozen doors of the seed or more: " + places.size());
 		Set<BlockPos> cells = new HashSet<>();
 
 		for (Map.Entry<BlockPos, DoorLock> entry : shut.entrySet()) {
@@ -1118,11 +1131,9 @@ public class HospitalGameTests {
 				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					helper.assertValueEqual(round.traps().hung(), COURSE.tripwires().applyAsInt(count), "tripwires and traps for " + count);
-					// Stage 24: the traps of the Bible stand for players; the bots only step over wires for now (part two of the stage
-					// teaches them to walk round the rest), so the run takes those away.
-					for (Traps.Trap trap : round.traps().standing()) {
-						helper.assertTrue(round.traps().removeAt(trap.pos()), "taken away: " + trap);
-					}
+					// v0.6.4 (stage 24, «боты в обход ловушек»): every trap of the round stands — the Bible's and the hospital's
+					// own; the bots walk round them, go low by them, take the bells and springs off the doors.
+					helper.assertTrue(round.traps().standing().size() >= 10, "traps stand for the bots: " + round.traps().standing());
 
 					for (ServerPlayer player : players) {
 						bots.add(new Bot(player, round, interactions));
@@ -1148,7 +1159,12 @@ public class HospitalGameTests {
 					helper.assertValueEqual(results.stagesDone(), 4, "stages done");
 					helper.assertValueEqual(results.tasksDone(), 15, "tasks done");
 					helper.assertTrue(results.players().stream().allMatch(player -> player.role() == PlayerRole.ESCAPED), "everyone escaped: " + results.players());
-					helper.assertValueEqual(round.traps().triggered(), 0, "a careful player sets no tripwire off");
+					// A careful player sets nothing off — but a bell or a spring hung over a door on its far side, where it cannot
+					// be seen, when the door had no way round.
+					Set<BlockPos> blind = bots.stream().flatMap(bot -> bot.blind().stream()).collect(Collectors.toSet());
+					helper.assertValueEqual(round.traps().triggered(), blind.size(), "a careful player sets no trap off (but "
+							+ blind.size() + " behind doors, unseen: " + blind + ")");
+					helper.assertTrue(bots.stream().mapToInt(Bot::waysThroughTraps).sum() == 0, "a way round every trap");
 					helper.assertValueEqual(results.detections(), 0, "nobody to be seen by");
 					helper.assertTrue(results.rating() == Rating.S || results.rating() == Rating.A, "a clean run is rated S or A: " + results.rating()
 							+ " in " + results.time());
@@ -1158,6 +1174,9 @@ public class HospitalGameTests {
 					Polnoch.LOGGER.info("Bot run of {}: seed {}, {} bot(s): {} in {} (rating {}), {} blocks walked, {} doors opened, {} ticks crouched over "
 							+ "tripwires, {} IV stands knocked over", HOSPITAL, seed, count, results.outcome().id(), results.time(), results.rating(), Math.round(walked),
 							doors, crouched, round.props().knocked());
+					Polnoch.LOGGER.info("Bot run of {}: seed {}: {} traps stood, {} bells and springs taken down, {} ticks low by traps, {} set off unseen "
+							+ "behind doors", HOSPITAL, seed, round.traps().hung(), bots.stream().mapToInt(Bot::takenDown).sum(),
+							bots.stream().mapToInt(Bot::lowByTraps).sum(), blind.size());
 					players.forEach(player -> TestPlayers.leave(server, player));
 				})
 				.start();

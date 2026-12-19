@@ -136,6 +136,17 @@ public final class InstituteEnums {
 	}
 
 	/** A mark on the floor. */
+	/** v0.6.4 (stage 24): the paint of bars — dark steel, or the red of a fire stair's railing. */
+	public enum BarsPaint implements StringRepresentable {
+		STEEL,
+		RED;
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
 	/**
 	 * v0.6.4 (stage 24, «номера комнат»): the department a numbered room belongs to, as the letter on its number plate:
 	 * А — admission, Б — the wards, В — surgery, Г — the laboratory, Д — the morgue.

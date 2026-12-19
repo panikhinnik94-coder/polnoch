@@ -121,6 +121,12 @@ final class RoundInteractions implements InteractionProvider {
 			return Optional.empty();
 		}
 
+		if (use.isEmpty() && object.id().startsWith(Traps.PLACE_PREFIX)) {
+			// v0.6.4: the place of a trap the round may set — a gurney a tray may lie on, a locker a doll may sit in — is that
+			// block still, whether the trap is there or not: pushed, hidden in, as any other.
+			return Optional.empty();
+		}
+
 		if (use.isEmpty()) {
 			// No task needs it: a scripted object (object_used) or scenery that the map marked. A click, as at stage 1.
 			Component hint = object.label().map(label -> (Component) Component.translatable("hud.polnoch.hint.click", Component.translatable(label)))

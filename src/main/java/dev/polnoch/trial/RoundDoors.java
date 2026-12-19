@@ -52,6 +52,7 @@ public final class RoundDoors {
 		}
 
 		List<MapObject> places = new ArrayList<>();
+		List<String> which = new ArrayList<>();
 
 		for (MapObject object : this.round.map().objects().values()) {
 			if (object.id().startsWith(PLACE_PREFIX)) {
@@ -78,6 +79,7 @@ public final class RoundDoors {
 			DoorLock lock = boarded > 0 ? DoorLock.BOARDED : DoorLock.LOCKED;
 			Doors.setLock(level, door, lock);
 			this.shut.put(door.immutable(), lock);
+			which.add(place.id() + " " + place.pos().toShortString() + " " + lock.id());
 
 			if (lock == DoorLock.BOARDED) {
 				boarded--;
@@ -87,7 +89,7 @@ public final class RoundDoors {
 		}
 
 		Polnoch.LOGGER.info("Round #{}: doors of the seed shut: {} of {} places ({})", this.round.id(), this.shut.size(), places.size(),
-				this.shut.values().stream().map(DoorLock::id).toList());
+				String.join("; ", which));
 	}
 
 	/** The doors this round shut — boarded up or locked —, by their lower half in the world. */

@@ -166,6 +166,8 @@ public final class PolnochItems {
 	public static final Item DRUM = registerBlock(PolnochBlocks.DRUM, BlockItem::new);
 	public static final Item BARS = registerBlock(PolnochBlocks.BARS, BlockItem::new);
 	public static final Item STEP = registerBlock(PolnochBlocks.STEP, BlockItem::new);
+	public static final Item STEEL_STEP = registerBlock(PolnochBlocks.STEEL_STEP, BlockItem::new);
+	public static final Item CONCRETE_STEP = registerBlock(PolnochBlocks.CONCRETE_STEP, BlockItem::new);
 
 	private PolnochItems() {
 	}

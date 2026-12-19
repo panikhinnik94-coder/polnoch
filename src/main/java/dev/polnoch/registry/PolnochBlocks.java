@@ -592,6 +592,18 @@ public final class PolnochBlocks {
 			.strength(3.0F)
 			.sound(SoundType.POLISHED_TUFF));
 
+	/** v0.6.4: «Стальная ступень» — a tread of chequered steel, the fire stairs (a slab; it rings: surface/metal). */
+	public static final Block STEEL_STEP = register("steel_step", SlabBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(3.0F)
+			.sound(SoundType.METAL));
+
+	/** v0.6.4: «Бетонная ступень» — a cast concrete step, chipped at the edge, the service stairs (a slab). */
+	public static final Block CONCRETE_STEP = register("concrete_step", SlabBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(3.0F)
+			.sound(SoundType.STONE));
+
 	private PolnochBlocks() {
 	}
 

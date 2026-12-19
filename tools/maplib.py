@@ -89,7 +89,7 @@ MOD = {
     "radiator": "part", "pipes": "none", "vent_grille": "none", "wall_fixture": "none", "window": "full", "code_plate": "full",
     "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none", "room_number": "none",
     "table": "full", "desk": "full", "counter": "full", "operating_table": "full", "shelf": "full", "steel_cabinet": "full",
-    "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab",
+    "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab", "steel_step": "slab", "concrete_step": "slab",
     "fallen_gurney": "full",
 }
 # Stage 23: the light of a lamp of the Institute by its power (dev.polnoch.institute.InstituteEnums.LampPower) and of a
@@ -951,6 +951,101 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     return problems
 
 
+def main_way(plan: MapPlan) -> tuple[set[tuple[int, int, int]], dict[tuple[int, int, int], int]]:
+    """
+    v0.6.4: the main way of a map — the shortest walks from the start to every slot of its tasks and to the exit, the
+    doors of the script open (Walker with every lock) — and the steps from the start to every cell.
+    """
+    walker = Walker(plan, ANY_LOCK)
+    start = tuple(plan.spawns[0][:3])
+    parent: dict[tuple[int, int, int], tuple[int, int, int] | None] = {start: None}
+    steps = {start: 0}
+    queue = deque([start])
+    while queue:
+        cell = queue.popleft()
+        x, y, z = cell
+        for dx, dz in NEIGHBOURS:
+            if dx and dz and (not walker.clear((x + dx, y, z)) or not walker.clear((x, y, z + dz))):
+                continue
+            nxt = walker.step(cell, dx, dz)
+            if nxt is not None and nxt not in parent:
+                parent[nxt] = cell
+                steps[nxt] = steps[cell] + 1
+                queue.append(nxt)
+    ends = [stand_cell(steps, tuple(slot)) for slots in plan.slots.values() for slot in slots]
+    box = plan.zones.get("exit")
+    if box:
+        inside = [cell for cell in steps if box[0] <= cell[0] <= box[3] and box[1] <= cell[1] <= box[4] and box[2] <= cell[2] <= box[5]]
+        ends.append(min(inside, key=lambda cell: (steps[cell], cell)) if inside else None)
+    way: set[tuple[int, int, int]] = set()
+    for end in ends:
+        while end is not None and end not in way:
+            way.add(end)
+            end = parent[end]
+    return way, steps
+
+
+def stand_cell(steps: dict[tuple[int, int, int], int], pos: tuple[int, int, int]) -> tuple[int, int, int] | None:
+    """The cell nearest the start from which `pos` (a block to use) is in reach (see nearest_steps)."""
+    x, y, z = pos
+    best = None
+    for cx in range(x - 3, x + 4):
+        for cz in range(z - 3, z + 4):
+            for cy in range(y - 3, y + 2):
+                cell = (cx, cy, cz)
+                if cell in steps and ((cx - x) ** 2 + (cz - z) ** 2 + (cy + 1.6 - y - 0.5) ** 2) ** 0.5 <= 3.2:
+                    if best is None or (steps[cell], cell) < (steps[best], best):
+                        best = cell
+    return best
+
+
+def expected_batteries(look: str | None) -> dict[str, float]:
+    """Batteries a container of each kind holds on the normal difficulty, on average (its loot table of the zone set)."""
+    result: dict[str, float] = {}
+    for container in sorted(CONTAINERS):
+        path = RESOURCES / "data" / "polnoch" / "polnoch" / "loot" / (look or "white") / f"{container}.json"
+        if not path.exists():
+            result[container] = 0.0
+            continue
+        pool = json.loads(path.read_text(encoding="utf-8"))["pools"]["normal"]
+        weights = sum(entry["weight"] for entry in pool["entries"]) + pool.get("empty_weight", 0)
+        battery = sum(entry["weight"] for entry in pool["entries"] if entry["item"] == "polnoch:battery")
+        rolls = (pool["rolls"]["min"] + pool["rolls"]["max"]) / 2
+        result[container] = rolls * battery / weights if weights else 0.0
+    return result
+
+
+def battery_stock(plan: MapPlan, light: dict[tuple[int, int, int], int], reach: int) -> dict:
+    """
+    v0.6.4: the main way, its dark part (light under 4 at the feet and the head with the power off: the dark of the start,
+    and the dark Доктор Шелест brings back with his breakers) and the batteries expected in the containers whose front is
+    within `reach` blocks of it along the floor.
+    """
+    way, steps = main_way(plan)
+    dark = sum(1 for (x, y, z) in way if max(light.get((x, y, z), 0), light.get((x, y + 1, z), 0)) < 4)
+    by_square: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+    for cell in way:
+        by_square.setdefault((cell[0] // 8, cell[2] // 8), []).append(cell)
+    per_kind = expected_batteries(plan.look)
+    expected = 0.0
+    containers = 0
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if namespace != "polnoch" or path not in CONTAINERS:
+            continue
+        stand = stand_cell(steps, pos)
+        if stand is None:
+            continue
+        near = any(abs(cell[1] - stand[1]) <= 2 and abs(cell[0] - stand[0]) + abs(cell[2] - stand[2]) <= reach
+                   for bx in range((stand[0] - reach) // 8, (stand[0] + reach) // 8 + 1)
+                   for bz in range((stand[2] - reach) // 8, (stand[2] + reach) // 8 + 1)
+                   for cell in by_square.get((bx, bz), ()))
+        if near:
+            containers += 1
+            expected += per_kind.get(path, 0.0)
+    return {"way": len(way), "dark": dark, "containers": containers, "expected": round(expected, 1)}
+
+
 def number_plate_problems(plan: MapPlan) -> list[str]:
     """
     v0.6.4 (stage 24, «номера комнат»): of a dressed plan with numbered rooms — no two rooms of a department have one
@@ -1334,14 +1429,26 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
                         f"({', '.join(sorted(crowd[1]))}), the norm is {int(want['patrol_crowd'])}")
 
     # Light: the share of the floor of the rooms that is lit once the power is on, and in the dark of the start.
+    dark_light: dict[tuple[int, int, int], int] = {}
     for power, key in ((True, "lit_share_power"), (False, "lit_share_dark")):
         light = flood_light(plan, power)
+        if not power:
+            dark_light = light
         lit = sum(1 for (x, y, z) in in_rooms if max(light.get((x, y, z), 0), light.get((x, y + 1, z), 0)) >= 4)
         share = round(lit / max(1, len(in_rooms)), 3)
         report[key] = share
         low, high = want.get(f"{key}_min"), want.get(f"{key}_max")
         if low is not None and share < low or high is not None and share > high:
             problems.append(f"norms: {key} is {share}, the norm is {low}..{high}")
+
+    # v0.6.4 (stage 24, «запас батареек рассчитан по длине тёмных участков»): the batteries the containers by the main way
+    # hold (expected, on the normal difficulty) against the length of its dark part.
+    if want.get("battery_dark_blocks"):
+        stock = battery_stock(plan, dark_light, int(want.get("battery_reach", 4)))
+        report["battery"] = stock
+        if stock["expected"] * want["battery_dark_blocks"] < stock["dark"]:
+            problems.append(f"norms: {stock['expected']} batteries expected in the containers by the main way, {stock['dark']} blocks of it "
+                            f"dark: the norm is one for every {int(want['battery_dark_blocks'])} blocks ({stock['dark'] / want['battery_dark_blocks']:.1f})")
 
     # The red lamps of the alarm lead to the stairs and to the exit.
     alarms = [pos for pos, state in plan.cells.items() if split(state)[1] == "lamp" and split(state)[2].get("kind") == "alarm"

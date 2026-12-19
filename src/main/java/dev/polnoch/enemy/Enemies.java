@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -868,6 +869,14 @@ public final class Enemies {
 	 * gurneys instead of through them — and, v0.5.1, into the cabins of the lifts, which only enemies keep out of.
 	 */
 	public EnemyPaths walkerPaths() {
+		return walkerPaths(pos -> false);
+	}
+
+	/**
+	 * v0.6.4 (stage 24, «боты в обход ловушек»): the same, kept out of the cells {@code avoid} names as well — the traps a
+	 * careful player walks round (trial.Traps#avoided), the doors whose bell hangs on the far side.
+	 */
+	public EnemyPaths walkerPaths(Predicate<BlockPos> avoid) {
 		EnemyPaths.Rules rules = rules(false);
 		return new EnemyPaths(this.host.level(), new EnemyPaths.Rules() {
 			@Override
@@ -882,7 +891,7 @@ public final class Enemies {
 
 			@Override
 			public boolean forbidden(BlockPos pos) {
-				return mapForbidden(pos) || Enemies.this.host.avoided(pos);
+				return mapForbidden(pos) || Enemies.this.host.avoided(pos) || avoid.test(pos);
 			}
 
 			@Override
