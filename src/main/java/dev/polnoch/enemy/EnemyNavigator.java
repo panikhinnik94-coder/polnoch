@@ -30,6 +30,8 @@ import dev.polnoch.stealth.NoiseKind;
 final class EnemyNavigator {
 	/** Close enough to a point of the path, blocks. */
 	static final double ARRIVE = 0.35;
+	/** v0.6.4: how near the middle of a point's cell counts as on it (a corner not cut waits for this). */
+	static final double ON_POINT = 0.1;
 	/** On flat floor the enemy turns to the next point of its path this far from the one before it. */
 	static final double CORNER = 0.6;
 	/** The same where the path changes level. */
@@ -513,14 +515,27 @@ final class EnemyNavigator {
 	 * body is on the step, not beside it, when it turns (stage 6).
 	 */
 	/**
-	 * v0.6.4: whether the body, within the reach of a point of its path, may leave it behind: right at it, or cutting the
-	 * corner ({@link #CORNER}) only when the way on to the next point is straight from where it stands. A turn round a
-	 * screen or a bed end, cut early, walked the body into the screen, and it stood there (the doors of the seed sent
-	 * patrols round such turns: the recovery room, ward № 1).
+	 * v0.6.4: whether the body, within the reach of a point of its path, may leave it behind: right on it ({@link
+	 * #ON_POINT}), or cutting the corner ({@link #CORNER}) only when the way on to the next point is straight from where it
+	 * stands. A turn round a screen or between furniture, cut early, walked the body into the screen, and it stood there (the
+	 * doors of the seed sent patrols round such turns: the recovery room, ward № 1).
 	 */
 	private boolean cuts(EnemyEntity mob, Vec3 pos, int point) {
-		return passed(pos, this.path.get(point).pos(), ARRIVE) || point + 1 >= this.path.size()
-				|| straightTo(mob, pos, this.path.get(point + 1).pos());
+		if (point + 1 >= this.path.size()) {
+			return true;
+		}
+
+		Vec3 here = this.path.get(point).pos();
+		Vec3 next = this.path.get(point + 1).pos();
+
+		if (Math.abs(next.y - here.y) >= EnemyPaths.FLAT) {
+			// A step up or down: as before.
+			return true;
+		}
+
+		// Right on the point (the middle of its cell), or the way on is straight from here — the gap between a table and a
+		// desk of ward № 1 is a block wide, and a body a third of a block off the middle stuck on the table's edge.
+		return passed(pos, here, ON_POINT) || straightTo(mob, pos, next);
 	}
 
 	/** Whether the body walks straight from {@code pos} to {@code to} with nothing in its way (blocks only, a hair off the floor). */
