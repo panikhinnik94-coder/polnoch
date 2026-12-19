@@ -6,6 +6,7 @@ import java.util.Map;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 
@@ -15,11 +16,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.BlockAndLightGetter;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -39,6 +41,11 @@ import dev.polnoch.stealth.LightField;
  * {@code BrightnessGetterMixin}): terrain and entities are lit as by a lamp block, in the game's own lighting, with
  * Sodium as without it. When a source moves, the sections whose light changed are built again. The map of lit blocks
  * is computed on the client thread whenever the sources change and read by the threads that build the sections.
+ *
+ * <p>v0.6.3 (Issue #24, «займись плотно оптимизацией»): a moving lamp is computed without an object per block of its
+ * cube, and its rays read each block once ({@link Occluders}: the same test as {@code level.clip}, over the same blocks,
+ * the shapes kept for the computation) — the lamp of Доктор Шелест asked the level for a block at every step of a ray
+ * per lit block, ten times a second.
  */
 public final class ClientLights {
 	/** The lit blocks are computed again at most this often, ticks (Доктор Шелест's lamp moves every tick). */
@@ -140,7 +147,7 @@ public final class ClientLights {
 
 			float near = (float) (1.0 - distance / light.range());
 
-			if (near > best && clear(level, light.pos(), at)) {
+			if (near > best && new Occluders(level).clear(light.pos(), at)) {
 				best = near;
 				color[0] = light.color() & 0xFFFFFF;
 			}
@@ -205,26 +212,35 @@ public final class ClientLights {
 	/** The blocks one source lights, with their light, by the rules of the server's light field. */
 	static Long2ByteMap light(ClientLevel level, LightSourcesPayload.Light light) {
 		Long2ByteOpenHashMap blocks = new Long2ByteOpenHashMap();
-		int reach = (int) Math.ceil(light.range());
-		BlockPos centre = BlockPos.containing(light.pos());
+		double range = light.range();
+		int reach = (int) Math.ceil(range);
+		Vec3 source = light.pos();
+		BlockPos centre = BlockPos.containing(source);
 		double cos = Math.cos(Math.toRadians(light.halfAngle()));
+		Vec3 direction = light.direction();
+		Occluders occluders = new Occluders(level);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
 		for (int dx = -reach; dx <= reach; dx++) {
 			for (int dy = -reach; dy <= reach; dy++) {
 				for (int dz = -reach; dz <= reach; dz++) {
-					pos.set(centre.getX() + dx, centre.getY() + dy, centre.getZ() + dz);
-					Vec3 middle = Vec3.atCenterOf(pos);
-					double distance = light.pos().distanceTo(middle);
+					int x = centre.getX() + dx;
+					int y = centre.getY() + dy;
+					int z = centre.getZ() + dz;
+					// The middle of the block, from the source (no object made for a block that is not lit).
+					double mx = x + 0.5 - source.x;
+					double my = y + 0.5 - source.y;
+					double mz = z + 0.5 - source.z;
+					double distance = Math.sqrt(mx * mx + my * my + mz * mz);
 
-					if (distance > light.range()) {
+					if (distance > range) {
 						continue;
 					}
 
 					int value;
 
 					if (light.cone()) {
-						if (distance > 1.0e-6 && middle.subtract(light.pos()).scale(1.0 / distance).dot(light.direction()) < cos) {
+						if (distance > 1.0e-6 && (mx * direction.x + my * direction.y + mz * direction.z) / distance < cos) {
 							continue;
 						}
 
@@ -233,12 +249,14 @@ public final class ClientLights {
 						value = light.level() - (int) Math.floor(distance);
 					}
 
+					pos.set(x, y, z);
+
 					// Inside a solid block the light is never read: the faces take it from the air in front of them.
-					if (value <= 0 || level.getBlockState(pos).isSolidRender()) {
+					if (value <= 0 || occluders.state(pos).isSolidRender()) {
 						continue;
 					}
 
-					if (clear(level, light.pos(), middle)) {
+					if (occluders.clear(source, new Vec3(x + 0.5, y + 0.5, z + 0.5))) {
 						blocks.put(pos.asLong(), (byte) Math.min(LightField.FULL, value));
 					}
 				}
@@ -248,10 +266,59 @@ public final class ClientLights {
 		return blocks;
 	}
 
-	/** Whether nothing solid stands between the source and the place (the server's test: {@code LightField}). */
-	private static boolean clear(ClientLevel level, Vec3 from, Vec3 to) {
-		BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-		return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(from) >= from.distanceTo(to) - 0.05;
+	/**
+	 * v0.6.3: what stands in the way of the light, for one computation: the blocks and their shapes as the rays meet them,
+	 * each read from the level once. {@link #clear} is the server's test ({@code LightField}: {@code level.clip} with the
+	 * shapes of collision and no fluids, the hit within 5 cm of the place not counting), over the same blocks in the same
+	 * order ({@link BlockGetter#traverseBlocks}).
+	 */
+	private static final class Occluders {
+		private final ClientLevel level;
+		private final Long2ObjectOpenHashMap<BlockState> states = new Long2ObjectOpenHashMap<>();
+		private final Long2ObjectOpenHashMap<VoxelShape> shapes = new Long2ObjectOpenHashMap<>();
+		private Vec3 from;
+		private Vec3 to;
+
+		Occluders(ClientLevel level) {
+			this.level = level;
+		}
+
+		BlockState state(BlockPos pos) {
+			long key = pos.asLong();
+			BlockState state = this.states.get(key);
+
+			if (state == null) {
+				state = this.level.getBlockState(pos);
+				this.states.put(key, state);
+			}
+
+			return state;
+		}
+
+		private VoxelShape shape(BlockPos pos) {
+			long key = pos.asLong();
+			VoxelShape shape = this.shapes.get(key);
+
+			if (shape == null) {
+				shape = state(pos).getCollisionShape(this.level, pos, CollisionContext.empty());
+				this.shapes.put(key, shape);
+			}
+
+			return shape;
+		}
+
+		/** Whether nothing solid stands between the source and the place. */
+		boolean clear(Vec3 from, Vec3 to) {
+			this.from = from;
+			this.to = to;
+			BlockHitResult hit = BlockGetter.traverseBlocks(from, to, this, Occluders::hit, occluders -> null);
+			return hit == null || hit.getLocation().distanceTo(from) >= from.distanceTo(to) - 0.05;
+		}
+
+		private static BlockHitResult hit(Occluders occluders, BlockPos pos) {
+			VoxelShape shape = occluders.shape(pos);
+			return shape.isEmpty() ? null : shape.clip(occluders.from, occluders.to, pos);
+		}
 	}
 
 	/** The sections where the light changed are built again. */
@@ -271,9 +338,8 @@ public final class ClientLights {
 			long key = entry.getLongKey();
 
 			if (other.get(key) != entry.getByteValue()) {
-				BlockPos pos = BlockPos.of(key);
-				sections.add(SectionPos.asLong(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()),
-						SectionPos.blockToSectionCoord(pos.getZ())));
+				sections.add(SectionPos.asLong(SectionPos.blockToSectionCoord(BlockPos.getX(key)), SectionPos.blockToSectionCoord(BlockPos.getY(key)),
+						SectionPos.blockToSectionCoord(BlockPos.getZ(key))));
 			}
 		}
 	}

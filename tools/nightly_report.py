@@ -48,7 +48,50 @@ HOT_CELL = 6
 HOT_SHARE = 0.2
 HOT_MIN = 5
 STYLE_NAMES = {"quiet": "тихий", "runner": "бегун", "noisy": "шумный"}
+# The roadmap's limit of a tick with 4 players and 10 enemies; v0.6.3 (Issue #24): the slowest ticks above it are named.
+TICK_LIMIT_MS = 15.0
+SLOW_TICKS_SHOWN = 12
 REQUIRED = ("map", "style", "seed", "outcome", "ticks", "detections", "tripwires", "tick_ms", "tick_ms_p95", "tick_ms_worst")
+
+
+def own_ms(tick: dict) -> float:
+    """A slow tick without the pause of the garbage collector that fell into it (v0.6.3: gc_ms; older lines have none)."""
+    return tick["ms"] - tick.get("gc_ms", 0.0)
+
+
+def slow_ticks(rounds: list[dict]) -> list[str]:
+    """v0.6.3 (Issue #24): the slowest ticks of the night (each round keeps its five slowest, slow_ticks) — how many went
+    over the roadmap's limit (and how many without the pause of the garbage collector in them: a pause stops the whole
+    server, for what everything in it allocates — the game, the test harness, the mod), which part of the round took the
+    most of each, and the slowest of them with their work."""
+    ticks = []
+    for entry in rounds:
+        for tick in entry.get("slow_ticks", []):
+            ticks.append((tick, entry))
+    if not ticks:
+        return []
+    over = [(tick, entry) for tick, entry in ticks if tick["ms"] > TICK_LIMIT_MS]
+    over_own = [(tick, entry) for tick, entry in over if own_ms(tick) > TICK_LIMIT_MS]
+    lines = ["", f"### Медленные тики (пять худших каждого раунда; выше {TICK_LIMIT_MS:.0f} мс — {len(over)}, "
+                 f"без пауз сборщика мусора — {len(over_own)})", ""]
+    blame: dict[str, list[float]] = defaultdict(list)
+    for tick, _ in over:
+        parts = tick.get("parts") or {}
+        if parts:
+            part, millis = max(parts.items(), key=lambda item: item[1])
+            blame[part].append(millis)
+    if blame:
+        lines.append("Больше всех в тиках выше предела работала часть: " + ", ".join(
+            f"{part} — {len(values)} (до {max(values):.1f} мс)" for part, values in sorted(blame.items(), key=lambda item: -len(item[1]))) + ".")
+        lines.append("")
+    lines += ["| мс | Пауза сборщика, мс | Карта | Манера | Сид | Тик | Части (мс) | Работа |", "|---|---|---|---|---|---|---|---|"]
+    for tick, entry in sorted(ticks, key=lambda item: -item[0]["ms"])[:SLOW_TICKS_SHOWN]:
+        parts = ", ".join(f"{part} {millis:.1f}" for part, millis in (tick.get("parts") or {}).items())
+        work = ", ".join(f"{name} {amount}" for name, amount in (tick.get("work") or {}).items())
+        pause = tick.get("gc_ms", 0.0)
+        lines.append(f"| {tick['ms']:.1f} | {f'{pause:.0f}' if pause else '—'} | {entry['map'].split(':')[-1]} "
+                     f"| {STYLE_NAMES.get(entry['style'], entry['style'])} | {entry['seed']} | {tick['tick']} | {parts or '—'} | {work or '—'} |")
+    return lines
 
 
 def read(path: Path) -> list[dict]:
@@ -126,8 +169,17 @@ def report(rounds: list[dict]) -> str:
         lines.append("Все раунды пройдены.")
     worst = max(rounds, key=lambda entry: entry["tick_ms_worst"], default=None)
     if worst:
-        lines += ["", f"Худший тик: {worst['tick_ms_worst']:.2f} мс ({worst['map'].split(':')[-1]}, {STYLE_NAMES.get(worst['style'], worst['style'])}, "
-                      f"сид {worst['seed']}); предел дорожной карты — 15 мс."]
+        line = (f"Худший тик: {worst['tick_ms_worst']:.2f} мс ({worst['map'].split(':')[-1]}, {STYLE_NAMES.get(worst['style'], worst['style'])}, "
+                f"сид {worst['seed']})")
+        # v0.6.3: the worst tick of the rounds' own work — without the pause of the garbage collector that fell into it.
+        own = max((entry for entry in rounds if "tick_ms_worst_own" in entry), key=lambda entry: entry["tick_ms_worst_own"], default=None)
+        if own:
+            paused = sum(entry.get("gc_paused_ticks", 0) for entry in rounds)
+            line += (f"; без пауз сборщика мусора — {own['tick_ms_worst_own']:.2f} мс ({own['map'].split(':')[-1]}, "
+                     f"{STYLE_NAMES.get(own['style'], own['style'])}, сид {own['seed']}; паузы попали в {paused} тиков раундов, "
+                     f"{sum(entry.get('gc_pause_ms', 0.0) for entry in rounds):.0f} мс)")
+        lines += ["", line + f"; предел дорожной карты — {TICK_LIMIT_MS:.0f} мс."]
+    lines += slow_ticks(rounds)
 
     # Stage 24, part 3: the targets of the manners and the hot spots of the detections.
     below = below_target(by_map)

@@ -385,6 +385,33 @@ def draw_glow() -> np.ndarray:
     return image
 
 
+# --- v0.6.3: what the HUD drew a pixel or a row at a time -------------------------------------------------------------
+#
+# The game's GUI state looks for the elements a new one overlaps (to put it above them), so a picture of hundreds of
+# one-pixel fills cost hundreds squared tests a frame (Issue #24: the hatching of the closed kit cells, the scanlines of
+# the screens). Each is now one picture, drawn exactly as the fills were.
+
+KIT_CELL = 18
+SCANLINES_HEIGHT = 512
+
+
+def draw_hatch() -> np.ndarray:
+    """The hatching of a kit cell the habits have not opened (KitHud): every fourth diagonal, white at 0x30."""
+    image = np.zeros((KIT_CELL, KIT_CELL, 4), dtype=np.uint8)
+    for d in range(2, KIT_CELL * 2, 4):
+        for i in range(max(0, d - KIT_CELL + 1), min(KIT_CELL, d + 1)):
+            if d - i < KIT_CELL:
+                image[d - i, i] = (255, 255, 255, 0x30)
+    return image
+
+
+def draw_scanlines() -> np.ndarray:
+    """The lines of a picture tube (Ui.scanlines): one pixel wide, every odd row black and opaque (the HUD sets how dark)."""
+    image = np.zeros((SCANLINES_HEIGHT, 1, 4), dtype=np.uint8)
+    image[1::2, 0, 3] = 255
+    return image
+
+
 # --- The grain of the film ----------------------------------------------------------------------------------------------
 
 GRAIN_SIZE = 128
@@ -429,6 +456,8 @@ def outputs() -> dict[str, np.ndarray | str]:
     for name, rows in ICONS.items():
         files[f"textures/gui/sprites/ui/{name}.png"] = draw_icon(rows)
     files["textures/gui/sprites/ui/glow.png"] = draw_glow()
+    files["textures/gui/sprites/ui/hatch.png"] = draw_hatch()
+    files["textures/gui/crt/scanlines.png"] = draw_scanlines()
     return files
 
 

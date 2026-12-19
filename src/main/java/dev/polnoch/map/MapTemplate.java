@@ -2,6 +2,7 @@ package dev.polnoch.map;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,6 +54,13 @@ public final class MapTemplate {
 	private final Map<BlockState, String> names;
 	private final Optional<String> start;
 	private final Optional<String> exit;
+	/**
+	 * v0.6.3 (Issue #24): the room zones, the smallest first (of equal ones, in the order of the zones), with their boxes and
+	 * lang keys: the room of a player is asked for every tick (the team's panel, the atmosphere), and went over every zone
+	 * of the map and made its key anew each time.
+	 */
+	private final List<MapZone> roomZones;
+	private final Map<String, String> roomKeys;
 
 	private MapTemplate(Builder builder) {
 		this.id = builder.id;
@@ -67,6 +75,15 @@ public final class MapTemplate {
 		builder.slots.forEach((group, positions) -> slotCopy.put(group, List.copyOf(positions)));
 		this.slots = Collections.unmodifiableMap(slotCopy);
 		this.zones = Collections.unmodifiableMap(new LinkedHashMap<>(builder.zones));
+		this.roomZones = this.zones.values().stream().filter(zone -> zone.id().startsWith(ROOM_PREFIX))
+				.sorted(Comparator.comparingLong(MapTemplate::volume)).toList();
+		Map<String, String> keys = new LinkedHashMap<>();
+
+		for (MapZone zone : this.roomZones) {
+			keys.put(zone.id(), "map." + builder.id.getNamespace() + "." + builder.id.getPath() + ".room." + zone.id().substring(ROOM_PREFIX.length()));
+		}
+
+		this.roomKeys = Collections.unmodifiableMap(keys);
 		Map<String, List<BlockPos>> routeCopy = new LinkedHashMap<>();
 		builder.routes.forEach((name, points) -> routeCopy.put(name, List.copyOf(points)));
 		this.routes = Collections.unmodifiableMap(routeCopy);
@@ -274,30 +291,25 @@ public final class MapTemplate {
 
 	/** The id of the room zone a relative position is in; of rooms that overlap, the smallest. */
 	public Optional<String> roomZoneAt(int x, int y, int z) {
-		MapZone best = null;
-		long bestVolume = Long.MAX_VALUE;
-
-		for (MapZone zone : this.zones.values()) {
-			if (!zone.id().startsWith(ROOM_PREFIX) || x < zone.min().getX() || x > zone.max().getX() || y < zone.min().getY() || y > zone.max().getY()
-					|| z < zone.min().getZ() || z > zone.max().getZ()) {
-				continue;
-			}
-
-			long volume = (long) (zone.max().getX() - zone.min().getX() + 1) * (zone.max().getY() - zone.min().getY() + 1)
-					* (zone.max().getZ() - zone.min().getZ() + 1);
-
-			if (volume < bestVolume) {
-				best = zone;
-				bestVolume = volume;
+		// The smallest first: the first room around the position is the one.
+		for (MapZone zone : this.roomZones) {
+			if (x >= zone.min().getX() && x <= zone.max().getX() && y >= zone.min().getY() && y <= zone.max().getY() && z >= zone.min().getZ()
+					&& z <= zone.max().getZ()) {
+				return Optional.of(zone.id());
 			}
 		}
 
-		return best == null ? Optional.empty() : Optional.of(best.id());
+		return Optional.empty();
+	}
+
+	private static long volume(MapZone zone) {
+		return (long) (zone.max().getX() - zone.min().getX() + 1) * (zone.max().getY() - zone.min().getY() + 1) * (zone.max().getZ() - zone.min().getZ() + 1);
 	}
 
 	/** The lang key of a room zone of this map. */
 	public String roomKey(String zoneId) {
-		return "map." + this.id.getNamespace() + "." + this.id.getPath() + ".room." + zoneId.substring(ROOM_PREFIX.length());
+		String known = this.roomKeys.get(zoneId);
+		return known != null ? known : "map." + this.id.getNamespace() + "." + this.id.getPath() + ".room." + zoneId.substring(ROOM_PREFIX.length());
 	}
 
 	private int index(int x, int y, int z) {

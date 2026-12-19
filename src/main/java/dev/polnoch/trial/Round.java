@@ -186,6 +186,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.server = server;
 		this.manager = manager;
 		this.events = new EventBus("Round #" + id);
+		this.budget.name("Round #" + id + " (" + trialId + ")");
 		this.objects = new RoundObjects(this);
 		this.objectives = new ObjectiveTracker(this, definition);
 		this.script = new ScriptRuntime(this, definition);
@@ -380,6 +381,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	public Optional<Path> recordFile() {
 		return this.record.file();
+	}
+
+	/** v0.6.3: the record of the round is closed and all of it is on disk (it is written off the server thread). */
+	public boolean recordWritten() {
+		return this.record.written();
 	}
 
 	/** Stealth of the round: hiding spots, how noises spread, what enemies see and hear. */
@@ -886,6 +892,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	private void tickPlaying() {
 		long started = System.nanoTime();
+		this.budget.beginTick();
 		this.playTicks++;
 
 		for (RoundSystem system : this.systems) {

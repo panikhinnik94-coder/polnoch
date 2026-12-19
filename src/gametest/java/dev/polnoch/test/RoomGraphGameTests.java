@@ -132,8 +132,25 @@ public class RoomGraphGameTests {
 					helper.assertTrue(field instanceof RoomSound, "the alarm spreads over the rooms: " + field.getClass().getSimpleName());
 					Vec3 ear = Vec3.atBottomCenterOf(round.toWorld(CORRIDOR_C)).add(0, 1.6, 0);
 					double overRooms = field.strength(ear);
-					SoundField flood = SoundField.flood(level, bell, 48.0, round.balance().stealth());
+					// The whole fill of the blocks: the work the rooms save. v0.6.3: the way searched to the listener alone (what the
+					// round does off the rooms) costs the same.
+					SoundField flood = SoundField.fill(level, bell, 48.0, round.balance().stealth());
 					double overBlocks = flood.strength(ear);
+					SoundField toTheEar = SoundField.flood(level, bell, 48.0, round.balance().stealth());
+					helper.assertTrue(Math.abs(toTheEar.strength(ear) - overBlocks) < 1.0e-9, "the way to the listener costs what the fill says: "
+							+ toTheEar.strength(ear) + " against " + overBlocks);
+					int earWork = toTheEar.size();
+					helper.assertTrue(earWork < flood.size(), "for less work: " + earWork + " against " + flood.size());
+					// And anywhere around the bell, through floors and walls: the same costs as the fill, place by place.
+					java.util.Random random = new java.util.Random(4801L);
+
+					for (int i = 0; i < 60; i++) {
+						Vec3 somewhere = bell.add(random.nextInt(61) - 30, random.nextInt(13) - 6, random.nextInt(61) - 30);
+						double searched = toTheEar.cost(somewhere);
+						double filled = flood.cost(somewhere);
+						helper.assertTrue(Double.isInfinite(searched) ? Double.isInfinite(filled) : Math.abs(searched - filled) < 1.0e-9,
+								"the way to " + somewhere + " costs what the fill says: " + searched + " against " + filled);
+					}
 					helper.assertTrue(overRooms > 0.3, "the corridor hears the alarm: " + overRooms);
 					helper.assertTrue(Math.abs(overRooms - overBlocks) < 0.25, "about as loud as the flood: " + overRooms + " against " + overBlocks);
 					helper.assertTrue(field.size() * 5 < flood.size(), "for a fraction of the work: " + field.size() + " against " + flood.size());
@@ -149,8 +166,8 @@ public class RoomGraphGameTests {
 					Doors.set(level, door, DoorOpening.OPEN);
 					double open = RoomSound.spread(level, round.rooms().orElseThrow(), slam, 16.0, round.balance().stealth()).orElseThrow().strength(outside);
 					helper.assertTrue(open > shut && shut > 0.0, "a closed door muffles: " + shut + " shut, " + open + " open");
-					Polnoch.LOGGER.info("The alarm over the rooms of {}: strength {} in the corridor ({} by the flood), {} cells of work against {}",
-							BlockGameTests.BLOCK, overRooms, overBlocks, field.size(), flood.size());
+					Polnoch.LOGGER.info("The alarm over the rooms of {}: strength {} in the corridor ({} by the flood), {} cells of work against {} "
+							+ "({} for the way to the listener alone)", BlockGameTests.BLOCK, overRooms, overBlocks, field.size(), flood.size(), earWork);
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))

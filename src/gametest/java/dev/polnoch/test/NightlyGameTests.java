@@ -189,8 +189,9 @@ public class NightlyGameTests {
 		}
 
 		void start() {
-			this.helper.onEachTick(this::tick);
-			this.helper.runBeforeTestEnd(() -> {
+			// v0.6.3 (Issue #24): not onEachTick — two million timed callbacks (maxTicks) walked every tick took nine
+			// tenths of the night's server thread.
+			TestTicks.run(this.helper, this::tick, () -> {
 				if (!this.over && !this.failed) {
 					this.lanes.forEach(Lane::cleanUp);
 					throw this.helper.assertionException("the night of " + this.course.trial() + " did not end: " + describe());
@@ -372,12 +373,35 @@ public class NightlyGameTests {
 				line.addProperty("tick_ms", rounded(budget.averageMillis()));
 				line.addProperty("tick_ms_p95", rounded(budget.percentileMillis(0.95)));
 				line.addProperty("tick_ms_worst", rounded(budget.worstMillis()));
+				// v0.6.3: the worst tick without the pause of the garbage collector in it, and the pauses in the ticks.
+				line.addProperty("tick_ms_worst_own", rounded(budget.worstOwnMillis()));
+				line.addProperty("gc_pause_ms", rounded(budget.pauseMillis()));
+				line.addProperty("gc_paused_ticks", budget.pausedTicks());
 
 				for (TickBudget.Work work : TickBudget.Work.values()) {
 					String key = work.name().toLowerCase(Locale.ROOT);
 					line.addProperty(key, rounded(budget.average(work)));
 					line.addProperty(key + "_worst", budget.worst(work));
 				}
+
+				// v0.6.3 (Issue #24): the slowest ticks of the round with the parts that took them and their work.
+				JsonArray slowest = new JsonArray();
+
+				for (TickBudget.SlowTick slow : budget.slowest()) {
+					JsonObject tick = new JsonObject();
+					tick.addProperty("tick", slow.tick());
+					tick.addProperty("ms", rounded(slow.millis()));
+					tick.addProperty("gc_ms", rounded(slow.pauseMillis()));
+					JsonObject parts = new JsonObject();
+					slow.parts().forEach(parts::addProperty);
+					tick.add("parts", parts);
+					JsonObject work = new JsonObject();
+					slow.work().forEach(work::addProperty);
+					tick.add("work", work);
+					slowest.add(tick);
+				}
+
+				line.add("slow_ticks", slowest);
 
 				append(line.toString());
 				Night.this.played++;

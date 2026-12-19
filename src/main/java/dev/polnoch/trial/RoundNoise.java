@@ -40,9 +40,16 @@ public final class RoundNoise {
 		return this.count;
 	}
 
-	/** The noises made since the round had made {@code count} of them, oldest first. */
+	/**
+	 * The noises made since the round had made {@code count} of them, oldest first. v0.6.3: the log holds the latest noises
+	 * by their numbers in a row, so the new ones are its tail — copied alone (every enemy asks every tick, and the log was
+	 * copied and filtered whole, 256 noises).
+	 */
 	public List<Noise> since(long count) {
-		return this.noises.stream().filter(noise -> noise.serial() >= count).toList();
+		int size = this.noises.size();
+		long first = this.count - size;
+		int from = (int) Math.clamp(count - first, 0L, (long) size);
+		return from == size ? List.of() : List.copyOf(this.noises.subList(from, size));
 	}
 
 	/** A noise of a given radius: logged for enemies and posted as a {@code noise} event (its id is the kind). */

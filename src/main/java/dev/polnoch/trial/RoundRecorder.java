@@ -1,5 +1,6 @@
 package dev.polnoch.trial;
 
+import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
@@ -55,6 +56,10 @@ import dev.polnoch.trial.script.TrialEvent;
  * The host reads the path among the results in the chat. {@code tools/round_report.py} draws a map of the paths and the
  * places of the detections from the file and sums it up. The newest {@value #KEEP} records are kept (the system property
  * {@value #KEEP_PROPERTY} says otherwise: the build's GameTest server keeps them all).
+ *
+ * <p>v0.6.3 (Issue #24): the server thread only makes the lines; {@link RecordFiles} opens the file, keeps the newest
+ * records, gzips and writes them on its own thread, the lines of a tick at a time ({@link #written()}: all of the
+ * record is on disk).
  */
 final class RoundRecorder {
 	/** The version of the format: a change of the lines that breaks a reader raises it. */
@@ -77,9 +82,17 @@ final class RoundRecorder {
 	private final Map<UUID, Integer> players = new LinkedHashMap<>();
 	/** Stage 11: the round in two dimensions for the replay of the results screen (kept even when the file is not written). */
 	private final ReplayTrack replay;
-	private Writer writer;
+	/** The lines not yet handed to the writer's thread (the server thread's). */
+	private final StringBuilder pending = new StringBuilder();
+	private boolean recording;
 	private Path file;
 	private long noiseSerial;
+	/** The open file: only the writer's thread touches it. */
+	private Writer writer;
+	/** The file could not be opened or written: the record stopped there. */
+	private volatile boolean failed;
+	/** The record is closed on disk, all of it written. */
+	private volatile boolean written;
 
 	RoundRecorder(Round round) {
 		this.round = round;
@@ -91,38 +104,90 @@ final class RoundRecorder {
 		return this.replay;
 	}
 
-	/** Where the record lies, once it was written to the end. */
+	/** Where the record lies (since the play began, unless it could not be written). */
 	Optional<Path> file() {
-		return Optional.ofNullable(this.file);
+		return this.failed ? Optional.empty() : Optional.ofNullable(this.file);
 	}
 
 	boolean recording() {
-		return this.writer != null;
+		return this.recording;
+	}
+
+	/** v0.6.3: the record is closed and all of it is on disk (it is written off the server thread). */
+	boolean written() {
+		return this.written;
 	}
 
 	// --- Writing -------------------------------------------------------------------------------------------
 
-	/** The play begins: the file opens with its header. */
+	/** The play begins: the file opens with its header (on the writer's thread). */
 	void start() {
 		Path directory = FabricLoader.getInstance().getGameDir().resolve(DIRECTORY);
 		String name = TIME.format(LocalDateTime.now()) + "_" + this.round.trialId().getPath().replace('/', '_') + "_" + this.round.seed() + "_r"
 				+ this.round.id() + SUFFIX;
 		Path target = directory.resolve(name);
+		this.file = target;
+		this.recording = true;
+		this.noiseSerial = this.round.noiseCount();
+		RecordFiles.run(() -> open(directory, target));
+		write(header());
+		flush();
+		Polnoch.LOGGER.info("Round #{}: recording into {}", this.round.id(), target.toAbsolutePath().normalize());
+	}
 
+	/** The writer's thread: the folder, the newest records kept, the file opened. */
+	private void open(Path directory, Path target) {
 		try {
 			Files.createDirectories(directory);
 			prune(directory);
-			this.writer = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(target)), StandardCharsets.UTF_8));
+			this.writer = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(new BufferedOutputStream(Files.newOutputStream(target), 1 << 16), 1 << 13),
+					StandardCharsets.UTF_8), 1 << 14);
 		} catch (IOException e) {
 			Polnoch.LOGGER.warn("Round #{}: the round is not recorded, {} cannot be written: {}", this.round.id(), target, e.toString());
 			this.writer = null;
+			this.failed = true;
+		}
+	}
+
+	/** The lines of this tick go to the writer's thread. */
+	private void flush() {
+		if (this.pending.isEmpty()) {
 			return;
 		}
 
-		this.file = target;
-		this.noiseSerial = this.round.noiseCount();
-		write(header());
-		Polnoch.LOGGER.info("Round #{}: recording into {}", this.round.id(), target.toAbsolutePath().normalize());
+		String lines = this.pending.toString();
+		this.pending.setLength(0);
+		RecordFiles.run(() -> writeNow(lines));
+	}
+
+	/** The writer's thread: lines into the file. */
+	private void writeNow(String lines) {
+		if (this.writer == null) {
+			return;
+		}
+
+		try {
+			this.writer.write(lines);
+		} catch (IOException e) {
+			Polnoch.LOGGER.warn("Round #{}: the record {} stops here: {}", this.round.id(), this.file, e.toString());
+			this.failed = true;
+			closeNow();
+		}
+	}
+
+	/** The writer's thread: the file closed. */
+	private void closeNow() {
+		if (this.writer != null) {
+			try {
+				this.writer.close();
+			} catch (IOException e) {
+				Polnoch.LOGGER.warn("Round #{}: the record {} was not closed properly: {}", this.round.id(), this.file, e.toString());
+			}
+
+			this.writer = null;
+		}
+
+		this.written = true;
 	}
 
 	/** Keeps the newest records: the oldest go so that a new one makes {@value #KEEP} (or what {@value #KEEP_PROPERTY} says). */
@@ -189,7 +254,7 @@ final class RoundRecorder {
 			this.replay.event(event);
 		}
 
-		if (this.writer == null || event.kind() == EventKind.NOISE) {
+		if (!this.recording || event.kind() == EventKind.NOISE) {
 			return;
 		}
 
@@ -210,7 +275,7 @@ final class RoundRecorder {
 	void tick() {
 		this.replay.tick();
 
-		if (this.writer == null) {
+		if (!this.recording) {
 			for (Noise noise : this.round.noisesSince(this.noiseSerial)) {
 				this.replay.noise(noise);
 			}
@@ -264,11 +329,12 @@ final class RoundRecorder {
 
 		line.add("enemies", enemies);
 		write(line);
+		flush();
 	}
 
 	/** The results are counted: their line ends the record, and the file is closed. */
 	void finish(TrialResults results) {
-		if (this.writer == null) {
+		if (!this.recording) {
 			return;
 		}
 
@@ -293,17 +359,13 @@ final class RoundRecorder {
 
 	/** The record ends here (the round closes or the server stops); a record without its results says so. */
 	void close() {
-		if (this.writer == null) {
+		if (!this.recording) {
 			return;
 		}
 
-		try {
-			this.writer.close();
-		} catch (IOException e) {
-			Polnoch.LOGGER.warn("Round #{}: the record {} was not closed properly: {}", this.round.id(), this.file, e.toString());
-		}
-
-		this.writer = null;
+		flush();
+		this.recording = false;
+		RecordFiles.run(this::closeNow);
 	}
 
 	private static JsonObject budget(TickBudget budget) {
@@ -311,6 +373,9 @@ final class RoundRecorder {
 		json.addProperty("ticks", budget.ticks());
 		json.addProperty("average_ms", Math.round(budget.averageMillis() * 1000.0) / 1000.0);
 		json.addProperty("worst_ms", Math.round(budget.worstMillis() * 1000.0) / 1000.0);
+		// v0.6.3: without the pause of the garbage collector in it; the pauses that fell into the ticks.
+		json.addProperty("worst_own_ms", Math.round(budget.worstOwnMillis() * 1000.0) / 1000.0);
+		json.addProperty("gc_pause_ms", Math.round(budget.pauseMillis() * 1000.0) / 1000.0);
 
 		for (TickBudget.Work work : TickBudget.Work.values()) {
 			JsonArray values = new JsonArray();
@@ -319,17 +384,29 @@ final class RoundRecorder {
 			json.add(work.name().toLowerCase(Locale.ROOT), values);
 		}
 
+		// v0.6.3: the slowest ticks with what took them.
+		JsonArray slowest = new JsonArray();
+
+		for (TickBudget.SlowTick slow : budget.slowest()) {
+			JsonObject tick = new JsonObject();
+			tick.addProperty("tick", slow.tick());
+			tick.addProperty("ms", Math.round(slow.millis() * 1000.0) / 1000.0);
+			tick.addProperty("gc_ms", Math.round(slow.pauseMillis() * 1000.0) / 1000.0);
+			JsonObject parts = new JsonObject();
+			slow.parts().forEach(parts::addProperty);
+			tick.add("parts", parts);
+			JsonObject work = new JsonObject();
+			slow.work().forEach(work::addProperty);
+			tick.add("work", work);
+			slowest.add(tick);
+		}
+
+		json.add("slowest", slowest);
 		return json;
 	}
 
 	private void write(JsonObject line) {
-		try {
-			this.writer.write(line.toString());
-			this.writer.write('\n');
-		} catch (IOException e) {
-			Polnoch.LOGGER.warn("Round #{}: the record {} stops here: {}", this.round.id(), this.file, e.toString());
-			close();
-		}
+		this.pending.append(line).append('\n');
 	}
 
 	// --- Pieces of lines ----------------------------------------------------------------------------------------
