@@ -87,7 +87,7 @@ MOD = {
     "linoleum": "full", "floor_tile": "full", "terrazzo": "full", "concrete_floor": "full", "steel_floor": "full",
     "ceiling_panel": "none", "lamp": "none", "signal_lamp": "full",
     "radiator": "part", "pipes": "none", "vent_grille": "none", "wall_fixture": "none", "window": "full", "code_plate": "full",
-    "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none",
+    "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none", "room_number": "none",
     "table": "full", "desk": "full", "counter": "full", "operating_table": "full", "shelf": "full", "steel_cabinet": "full",
     "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab",
     "fallen_gurney": "full",
@@ -241,6 +241,9 @@ class MapPlan:
     departments: dict[str, str] = field(default_factory=dict)
     landmarks: list[tuple[str, tuple[int, int, int]]] = field(default_factory=list)
     norms: dict[str, float] = field(default_factory=dict)
+    # v0.6.4 (stage 24, «номера комнат»), not written to the file: the number of each room that has one (its department
+    # is `departments`); tools/dress.py hangs a number plate (polnoch:room_number) by a door of each.
+    numbers: dict[str, int] = field(default_factory=dict)
 
     def inside(self, x: int, y: int, z: int) -> bool:
         return 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz
@@ -939,11 +942,40 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
                 problems.append(f"route {name} starts {across:.1f} blocks from the spawn {spawn[:3]}, at most {plan.start_distance} away is too near")
                 break
     problems.extend(crawl_problems(plan))
+    problems.extend(number_plate_problems(plan))
     for check in plan.checks:
         problems.extend(check(plan))
     # Stage 24: the norms of diversity, balance, light, orientation and traps of a map that is held to them.
     if plan.norms and graph is not None:
         problems.extend(norms(plan, graph)[1])
+    return problems
+
+
+def number_plate_problems(plan: MapPlan) -> list[str]:
+    """
+    v0.6.4 (stage 24, «номера комнат»): of a dressed plan with numbered rooms — no two rooms of a department have one
+    number, every numbered room has its plate (polnoch:room_number) by a door, and no plate shows a number of no room.
+    """
+    if not plan.numbers or not plan.dressed:
+        return []
+    problems = []
+    rooms_of: dict[tuple[str, str], str] = {}
+    for room, number in plan.numbers.items():
+        key = (plan.departments.get(room, "?"), str(number))
+        if key in rooms_of:
+            problems.append(f"rooms {rooms_of[key]} and {room} both have the number {key[0]}-{key[1]}")
+        rooms_of[key] = room
+    shown: set[tuple[str, str]] = set()
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if namespace == "polnoch" and path == "room_number":
+            key = (props.get("dept", "?"), props.get("number", "0"))
+            if key not in rooms_of:
+                problems.append(f"the number plate at {list(pos)} shows {key[0]}-{key[1]}, the number of no room")
+            shown.add(key)
+    for key, room in sorted(rooms_of.items(), key=lambda kv: kv[1]):
+        if key not in shown:
+            problems.append(f"room {room} ({key[0]}-{key[1]}) has no number plate by its door")
     return problems
 
 
@@ -1058,7 +1090,7 @@ TRAP_KINDS = ("bear_trap", "gas", "doll", "bell", "firecracker")
 # v0.6.4 (stage 24): the hospital's own traps — a map that names places for one of them is held to the norms for it.
 HOSPITAL_TRAP_KINDS = ("tray", "spring_door", "motion_sensor", "phone", "doll_locker")
 # What a player finds his way by: signs, posters, the stripes on the floor (and MapPlan.landmarks).
-MARKS = {"sign", "poster"}
+MARKS = {"sign", "poster", "room_number"}
 
 
 def bare(room: str) -> str:
@@ -1437,7 +1469,9 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
                 namespace, path, props = split(plan.get(*a))
                 facing = props.get("facing", "north")
                 front = (a[0] + DIRS[facing][0], a[1], a[2] + DIRS[facing][1])
-                if path != "locker" or props.get("half") != "lower" or plan.get(*front) != AIR or front not in edges:
+                # trial.Traps#fits: the floor in front free, or a mark on it (the doll's leg takes its place).
+                if path != "locker" or props.get("half") != "lower" or (plan.get(*front) != AIR and split(plan.get(*front))[1] != "floor_mark") \
+                        or front not in edges:
                     problems.append(f"norms: the doll locker's place {list(a)} is no locker with a free floor in front")
                 continue
             if kind_name in ("motion_sensor", "phone"):

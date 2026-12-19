@@ -151,6 +151,7 @@ public final class PolnochItems {
 	public static final Item CLADDING = registerBlock(PolnochBlocks.CLADDING, BlockItem::new);
 	public static final Item FALLEN_GURNEY = registerBlock(PolnochBlocks.FALLEN_GURNEY, BlockItem::new);
 	public static final Item SIGN = registerBlock(PolnochBlocks.SIGN, BlockItem::new);
+	public static final Item ROOM_NUMBER = registerBlock(PolnochBlocks.ROOM_NUMBER, BlockItem::new);
 	public static final Item POSTER = registerBlock(PolnochBlocks.POSTER, BlockItem::new);
 	public static final Item TABLE = registerBlock(PolnochBlocks.TABLE, BlockItem::new);
 	public static final Item DESK = registerBlock(PolnochBlocks.DESK, BlockItem::new);

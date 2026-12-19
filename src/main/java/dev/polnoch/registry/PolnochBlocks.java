@@ -34,6 +34,7 @@ import dev.polnoch.institute.LampBlock;
 import dev.polnoch.institute.LinoleumBlock;
 import dev.polnoch.institute.PaintedWallBlock;
 import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.RoomNumberBlock;
 import dev.polnoch.institute.RugBlock;
 import dev.polnoch.institute.ScreenBlock;
 import dev.polnoch.institute.ShapedBlock;
@@ -477,6 +478,14 @@ public final class PolnochBlocks {
 
 	/** «Табличка»: an enamel plate with a text of the Institute. */
 	public static final Block SIGN = register("sign", SignBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLUE)
+			.strength(1.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** v0.6.4: «Номер комнаты» — the letter of the department and the number of the room, by its door. */
+	public static final Block ROOM_NUMBER = register("room_number", RoomNumberBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_BLUE)
 			.strength(1.0F)
 			.noCollision()

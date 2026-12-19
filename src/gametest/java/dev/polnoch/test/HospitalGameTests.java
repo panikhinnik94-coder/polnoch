@@ -53,6 +53,7 @@ import dev.polnoch.enemy.EnemyState;
 import dev.polnoch.institute.InstituteEnums.PosterKind;
 import dev.polnoch.institute.InstituteEnums.SignText;
 import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.RoomNumberBlock;
 import dev.polnoch.institute.SignBlock;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.interaction.InteractionManager;
@@ -78,6 +79,7 @@ import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.Atmosphere;
 import dev.polnoch.trial.Rating;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundDoors;
 import dev.polnoch.trial.RoundLift;
 import dev.polnoch.trial.RoundListener;
 import dev.polnoch.trial.RoundOptions;
@@ -161,6 +163,7 @@ public class HospitalGameTests {
 
 		int gurneys = 0;
 		int stands = 0;
+		Set<String> numbers = new HashSet<>();
 
 		for (int y = 0; y < map.sizeY(); y++) {
 			for (int z = 0; z < map.sizeZ(); z++) {
@@ -168,11 +171,19 @@ public class HospitalGameTests {
 					BlockState state = map.getState(x, y, z);
 					gurneys += state.getBlock() instanceof GurneyBlock ? 1 : 0;
 					stands += IvStandBlock.standing(state) ? 1 : 0;
+
+					if (state.is(PolnochBlocks.ROOM_NUMBER)) {
+						helper.assertTrue(state.getValue(RoomNumberBlock.NUMBER) > 0, "a number plate without a number at " + x + " " + y + " " + z);
+						numbers.add(state.getValue(RoomNumberBlock.DEPT).getSerializedName() + "-" + state.getValue(RoomNumberBlock.NUMBER));
+					}
 				}
 			}
 		}
 
 		helper.assertTrue(gurneys >= 6 && stands >= 8, "gurneys in the corridors and IV stands by the beds: " + gurneys + ", " + stands);
+		// v0.6.4 (stage 24, «номера комнат»): every room but the ways has its number on a plate by its door (tools/dress.py).
+		helper.assertTrue(numbers.size() >= 60 && numbers.containsAll(Set.of("a-1", "b-1", "b-2", "b-3", "c-1", "c-2", "d-1", "e-1")),
+				"the number plates of the rooms: " + numbers.size() + " " + numbers);
 
 		for (String object : List.of("fuse_box_1", "fuse_box_2", "fuse_box_3", "breaker_ground", "breaker_upper", "breaker_lab", "gate_north", "door_stairs",
 				"door_office", "duty_log", "office_button_red", "office_button_yellow", "door_wing_upper", "door_wing_lower", "analyzer", "winch", "lift_brake",
@@ -562,6 +573,75 @@ public class HospitalGameTests {
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
 				.start();
+	}
+
+	/**
+	 * v0.6.4 (stage 24, «часть дверей заперта или заколочена по-разному, поэтому маршрут меняется от раунда к раунду»): a round
+	 * of the hospital boards up and locks as many of the map's doors of the seed as its trial says, picked by its seed —
+	 * another seed, other doors —; no bell or spring hangs over them, and round each of them goes a way both for the
+	 * orderlies (who neither break boards nor open locks while calm) and for the players.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	public void doorsOfTheSeedChangeTheWay(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_doors");
+		TrialDefinition.DoorVariants doors = hospital(helper).doors();
+		int boarded = doors.boarded().of(1);
+		int locked = doors.locked().of(1);
+		helper.assertTrue(boarded > 0 && locked > 0, "the hospital boards up and locks doors of the seed: " + doors);
+		Round first = start(helper, List.of(player), RoundOptions.instant(24201L));
+		AtomicReference<Round> second = new AtomicReference<>();
+		AtomicReference<Set<BlockPos>> shutFirst = new AtomicReference<>();
+
+		new Scenario(helper)
+				.diagnostics(() -> first + " shut " + first.doors().shut() + (second.get() == null ? "" : " / " + second.get() + " shut " + second.get().doors().shut()))
+				.then("the first round", () -> first.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					shutFirst.set(assertDoorsOfTheSeed(helper, first, boarded, locked));
+					first.finish(RoundOutcome.ABORTED);
+				})
+				.then("the first closed", () -> first.state() == RoundState.CLOSED, () -> second.set(start(helper, List.of(player), RoundOptions.instant(24202L))))
+				.then("the second round", () -> second.get().state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					Set<BlockPos> shut = assertDoorsOfTheSeed(helper, second.get(), boarded, locked);
+					helper.assertTrue(!shut.equals(shutFirst.get()), "another seed, other doors: " + shut + " and " + shutFirst.get());
+					second.get().finish(RoundOutcome.ABORTED);
+				})
+				.then("the second closed", () -> second.get().state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/** The doors of the seed a round shut, checked, as cells of the map. */
+	private static Set<BlockPos> assertDoorsOfTheSeed(GameTestHelper helper, Round round, int boarded, int locked) {
+		ServerLevel level = round.level();
+		Map<BlockPos, DoorLock> shut = round.doors().shut();
+		helper.assertValueEqual(shut.values().stream().filter(lock -> lock == DoorLock.BOARDED).count(), (long) boarded, "boarded up: " + shut);
+		helper.assertValueEqual(shut.values().stream().filter(lock -> lock == DoorLock.LOCKED).count(), (long) locked, "locked: " + shut);
+		Set<BlockPos> places = round.map().objects().values().stream().filter(object -> object.id().startsWith(RoundDoors.PLACE_PREFIX))
+				.map(object -> round.toWorld(object.pos())).collect(Collectors.toSet());
+		helper.assertTrue(places.size() >= 20, "the hospital has twenty doors of the seed or more: " + places.size());
+		Set<BlockPos> cells = new HashSet<>();
+
+		for (Map.Entry<BlockPos, DoorLock> entry : shut.entrySet()) {
+			BlockPos door = entry.getKey();
+			helper.assertTrue(places.contains(door), "a door the round shut is a door of the seed of the map: " + mapCell(round, door));
+			helper.assertValueEqual(Doors.lock(level, door), Optional.of(entry.getValue()), "the door at " + mapCell(round, door));
+			helper.assertTrue(round.traps().overDoor(door).isEmpty(), "no bell or spring over a door the seed shut: " + mapCell(round, door));
+			Direction facing = level.getBlockState(door).getValue(BlockStateProperties.HORIZONTAL_FACING);
+			BlockPos front = door.relative(facing);
+			BlockPos back = door.relative(facing.getOpposite());
+
+			for (Map.Entry<String, EnemyPaths> finder : Map.of("an orderly", round.enemies().paths(false), "a player", round.enemies().walkerPaths()).entrySet()) {
+				List<EnemyPaths.Waypoint> way = finder.getValue().find(front, back, 0.0, false)
+						.orElseThrow(() -> helper.assertionException(finder.getKey() + " finds no way round the door at " + mapCell(round, door)));
+				helper.assertTrue(way.stream().noneMatch(point -> door.equals(point.cell()) || door.equals(point.door()) || door.above().equals(point.door())),
+						"the way of " + finder.getKey() + " goes round the door at " + mapCell(round, door) + ", not through it");
+			}
+
+			cells.add(mapCell(round, door));
+		}
+
+		return cells;
 	}
 
 	/** The traps of stage 7 the round set: taken away, for a test about something else. */

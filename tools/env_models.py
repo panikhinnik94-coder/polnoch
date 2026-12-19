@@ -11,7 +11,8 @@ The names of the blocks, their properties and values are those of dev.polnoch.in
 
 from __future__ import annotations
 
-from gen_env_textures import FLOOR_MARKS, LINOLEUM, MAX_SIGN_BLOCKS, PAINT, POSTERS, SIGNS, VARIANTS, WALL_MARKS, WEARS, sign_blocks
+from gen_env_textures import (FLOOR_MARKS, LINOLEUM, MAX_SIGN_BLOCKS, PAINT, POSTERS, ROOM_NUMBER_DEPARTMENTS, SIGNS, VARIANTS, WALL_MARKS, WEARS,
+                              sign_blocks)
 
 Json = dict
 T = "polnoch:block/institute/"
@@ -356,6 +357,35 @@ def cladding(result: dict[str, Json]) -> None:
     result["items/cladding.json"] = item("cladding_tile_intact_0")
 
 
+def room_numbers(result: dict[str, Json]) -> None:
+    """
+    v0.6.4: the number plate of a room (dev.polnoch.institute.RoomNumberBlock: facing, dept a–e, number 0–99, 0 a blank
+    plate): multipart — the plate with the letter of the department, then its digits laid over it a hair in front, each a
+    clear block with one glyph (the tens, the ones, or a digit alone in the middle).
+    """
+    parts: list[Json] = []
+    for dept in ROOM_NUMBER_DEPARTMENTS:
+        name = f"room_number_plate_{dept}"
+        result[f"models/block/institute/{name}.json"] = model({"particle": T + name, "s": T + name}, [
+            element(0, 4, 15, 16, 12, 16, {"north": ("#s", [0, 4, 16, 12]), "up": ("#s", [0, 4, 16, 5]), "down": ("#s", [0, 11, 16, 12]),
+                                           "east": ("#s", [0, 4, 1, 12]), "west": ("#s", [15, 4, 16, 12])})])
+        for facing, y in FACING_Y.items():
+            parts.append({"when": {"facing": facing, "dept": dept}, "apply": {"model": M + name, "y": y}})
+    glyphs: list[tuple[str, list[int]]] = []
+    for digit in range(10):
+        glyphs.append((f"room_number_ones_{digit}", [10 * tens + digit for tens in range(1, 10)]))
+        if digit:
+            glyphs.append((f"room_number_tens_{digit}", [10 * digit + ones for ones in range(10)]))
+            glyphs.append((f"room_number_single_{digit}", [digit]))
+    for name, numbers in glyphs:
+        result[f"models/block/institute/{name}.json"] = model({"particle": T + name, "d": T + name}, [
+            element(0, 4, 14.98, 16, 12, 14.98, {"north": ("#d", [0, 4, 16, 12])})], ambient=False)
+        for facing, y in FACING_Y.items():
+            parts.append({"when": {"facing": facing, "number": "|".join(str(n) for n in numbers)}, "apply": {"model": M + name, "y": y}})
+    result["blockstates/room_number.json"] = {"multipart": parts}
+    result["items/room_number.json"] = item("room_number_plate_b")
+
+
 def signs(result: dict[str, Json]) -> None:
     """
     A sign: an enamel plate 8 px high on the wall; a long one is 2–5 blocks side by side (part 0 on the reader's left).
@@ -374,6 +404,7 @@ def signs(result: dict[str, Json]) -> None:
             sign_variants.update(facing_variants(model_name, text=name, part=str(part)))
     result["blockstates/sign.json"] = {"variants": sign_variants}
     result["items/sign.json"] = item("sign_exit_0")
+    room_numbers(result)
 
     poster_variants: Json = {}
     for name in POSTERS:

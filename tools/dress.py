@@ -761,6 +761,7 @@ def switches_and_signs(ctx: Context) -> None:
                     for part, c in enumerate(cells):
                         plan.cells[c] = state("sign", text=text, part=part, facing=side)
                     break
+    room_numbers(ctx)
     for pos, facing in sorted(ctx.doors):
         x, y, z = pos
         for cell, room, side in door_sides(ctx, pos, facing):
@@ -774,6 +775,61 @@ def switches_and_signs(ctx: Context) -> None:
                 if ctx.wall_at(wall) and ctx.free(spot) and ctx.dice.chance(SWITCH, *spot, 0.55):
                     plan.cells[spot] = state("wall_fixture", kind="switch", facing=side)
                     break
+
+
+# v0.6.4: where a number plate goes by a door, as (steps to the reader's right along the wall, height over the floor of
+# the door): left of the door at the height of the eyes (the name plate goes right), right of it, over either, over the
+# door itself, then farther along the wall, past a name plate that took the places by the door.
+NUMBER_SPOTS = ((-1, 1), (1, 1), (-1, 2), (1, 2), (0, 2), (-2, 1), (2, 1), (-3, 1), (3, 1), (-4, 1), (4, 1), (-5, 1), (5, 1), (-6, 1), (6, 1))
+
+
+def plain_cladding(ctx: Context, pos: tuple[int, int, int], wall_side: str) -> bool:
+    """Whether a plate may take the place of the cladding in a cell: plain (no mark), on the one wall behind the plate only."""
+    if pos in ctx.keep:
+        return False
+    namespace, path, props = split(ctx.plan.get(*pos))
+    if namespace != "polnoch" or path != "cladding" or props.get("mark", "none") != "none":
+        return False
+    return props.get(wall_side) == "true" and all(props.get(other) != "true" for other in DIRS if other != wall_side)
+
+
+def room_numbers(ctx: Context) -> None:
+    """
+    v0.6.4 (stage 24, «номера комнат»): the number plate of every numbered room (MapPlan.numbers, its department in
+    MapPlan.departments) by each of its doors from a way — a corridor, a hall, a gallery, stairs: a room that has no
+    number —, on the side the reader comes from; a room no way leads to gets its plate by a door from the next room, and
+    one whose doors have no free wall outside (a narrow passage clad on both sides) by its door inside. A plate takes the
+    place of plain cladding on the wall behind it, as the name plates of the plan do.
+    """
+    plan = ctx.plan
+    if not plan.numbers:
+        return
+    hung: set[str] = set()
+    # From the ways; then, for a room no way's wall had room for, from the next room; at last from inside the room itself.
+    for reader in ("way", "room", "inside"):
+        for pos, facing in sorted(ctx.doors):
+            x, y, z = pos
+            sides = door_sides(ctx, pos, facing)
+            for (cell, room, side), (inner_cell, other_room, inner_side) in ((sides[0], sides[1]), (sides[1], sides[0])):
+                if room is None or other_room is None or room == other_room or other_room not in plan.numbers:
+                    continue
+                if reader == "way" and room in plan.numbers or reader != "way" and other_room in hung:
+                    continue
+                if reader == "room" and room not in plan.numbers:
+                    continue
+                if reader == "inside":
+                    cell, side = inner_cell, inner_side
+                dept = plan.departments.get(other_room)
+                if dept not in ("a", "b", "c", "d", "e"):
+                    continue
+                right = DIRS[COUNTER[side]]
+                for k, h in NUMBER_SPOTS:
+                    spot = (cell[0] + right[0] * k, y + h, cell[2] + right[1] * k)
+                    wall = (x + right[0] * k, y + h, z + right[1] * k)
+                    if (ctx.free(spot) or plain_cladding(ctx, spot, OPPOSITE[side])) and spot not in ctx.no_solid and ctx.wall_at(wall):
+                        plan.cells[spot] = state("room_number", facing=side, dept=dept, number=str(plan.numbers[other_room]))
+                        hung.add(other_room)
+                        break
 
 
 def corridor_signs(ctx: Context) -> None:

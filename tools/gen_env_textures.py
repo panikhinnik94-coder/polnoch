@@ -1289,6 +1289,55 @@ def draw_sign_part(name: str, part: int) -> np.ndarray:
     return finish(strip[:, part * S:(part + 1) * S])
 
 
+# v0.6.4 (stage 24, «номера комнат»): the number plate by the door of a room (polnoch:room_number): the letter of its
+# department on a plate in the department's colour (as on the plates at the entrances, «Б — СТАЦИОНАР») and its number,
+# one or two digits, laid over the plate by the block state (multipart: a plate, a digit of tens, a digit of ones, or one
+# digit alone in the middle). Pixels of the block: the letter in columns 1–5, the tens in 8–10, the ones in 12–14, a
+# lone digit in 10–12; the glyphs in rows 6–10 of the plate (rows 4–11), as on the signs.
+ROOM_NUMBER_DEPARTMENTS: dict[str, tuple[str, RGB]] = {
+    "a": ("А", SIGNS["dept_a"][1]), "b": ("Б", SIGNS["dept_b"][1]), "c": ("В", SIGNS["dept_c"][1]), "d": ("Г", SIGNS["dept_d"][1]),
+    "e": ("Д", SIGNS["dept_e"][1]),
+}
+ROOM_NUMBER_INK: RGB = (220, 218, 206)
+ROOM_NUMBER_COLUMNS = {"tens": 8, "ones": 12, "single": 10}
+
+
+def draw_room_number_plate(dept: str) -> np.ndarray:
+    """The plate of a department with its letter: enamel in its colour, chipped, two rivets."""
+    letter, plate = ROOM_NUMBER_DEPARTMENTS[dept]
+    seed = seed_of("room_number", dept)
+    image = clear()
+    rect(image, 0, 4, S, 12, plate)
+    region = np.zeros((S, S), dtype=bool)
+    region[4:12, :] = True
+    mottle(image, seed, 268, 232, 260, region, size=1)
+    shade_mask(image, region & (np.mgrid[0:S, 0:S][0] == 11), 170)
+    shade_mask(image, region & (np.mgrid[0:S, 0:S][0] == 4), 260)
+    draw_text(image, letter, 1 + (5 - text_width(letter)) // 2, 6, ROOM_NUMBER_INK)
+    rand = Rand(seed + 1)
+    for _ in range(2):
+        put(image, rand.between(1, S - 2), rand.pick([4, 11]), (60, 58, 54))
+    put(image, 0, 7, (24, 24, 24))
+    put(image, S - 1, 7, (24, 24, 24))
+    return finish(image)
+
+
+def draw_room_number_digit(digit: str, place: str) -> np.ndarray:
+    """A digit alone on a clear block, where the plate has its place (`place`: tens, ones or single)."""
+    image = clear()
+    draw_text(image, digit, ROOM_NUMBER_COLUMNS[place], 6, ROOM_NUMBER_INK)
+    return finish(image)
+
+
+for _dept in ROOM_NUMBER_DEPARTMENTS:
+    add(f"room_number_plate_{_dept}", "signs", lambda d=_dept: draw_room_number_plate(d))
+for _digit in "0123456789":
+    add(f"room_number_ones_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "ones"))
+    if _digit != "0":
+        add(f"room_number_tens_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "tens"))
+        add(f"room_number_single_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "single"))
+
+
 POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual")
 # The posters dress.py hangs by chance (stage 23); the plan, not the dice, hangs the evacuation plans and the clock.
 DRESS_POSTERS = ("quiet", "rules", "rounds", "safe")

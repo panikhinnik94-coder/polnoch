@@ -21,7 +21,7 @@
 
 Сломанный файл пропускается, остальные загружаются. В лог — по строке ERROR на каждую проблему:
 `Content error [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'`,
-затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 (0 errors)` (с этапа 23 — наборы зон `zone_set`, см. [maps.md](maps.md#набор-зоны-и-отделка))
+затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=10, difficulty=3, zone_set=2 (0 errors)` (с этапа 23 — наборы зон `zone_set`, см. [maps.md](maps.md#набор-зоны-и-отделка))
 (с этапа 7: шесть испытаний — Полигон-0, малое крыло, корпус v0.2, флигель генератора, больница и «Зверинец»; шесть
 врагов и их деревьев; пять ловушек и три сложности; у сервера GameTest с тестовым набором данных — `enemy=8,
 behavior_tree=8`). `ContentManager.lastReport()` хранит итог для команды и тестов.
