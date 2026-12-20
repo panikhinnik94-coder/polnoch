@@ -20,6 +20,14 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.camera.CameraBlock;
 import dev.polnoch.camera.CameraPanelBlock;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.foundry.ConveyorBlock;
+import dev.polnoch.foundry.CraneHookBlock;
+import dev.polnoch.foundry.EmbersBlock;
+import dev.polnoch.foundry.FurnaceBlock;
+import dev.polnoch.foundry.LadleBlock;
+import dev.polnoch.foundry.MoldPartBlock;
+import dev.polnoch.foundry.SlagBlock;
+import dev.polnoch.foundry.SteamValveBlock;
 import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootContainerBlock;
 import dev.polnoch.gear.SnareBlock;
@@ -616,6 +624,113 @@ public final class PolnochBlocks {
 			.mapColor(MapColor.STONE)
 			.strength(3.0F)
 			.sound(SoundType.STONE));
+
+
+	// --- Stage 16: «Цех «Ржавчина»» — the walls, floors and things of the foundry (dev.polnoch.foundry). The walls and the
+	// floor: tools/env_models.py and tools/gen_env_textures.py (the zone set rust); the things: tools/foundry_art.py.
+
+	/** «Кирпичная стена»: factory brick, black with soot over the fires; plaster and mortar gone where it is worn. */
+	public static final Block BRICK_WALL = register("brick_wall", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_RED)
+			.strength(4.0F)
+			.sound(SoundType.STONE));
+
+	/** «Листовая сталь»: riveted steel sheets on a frame (partitions, the crane cab, the airlock), rust bleeding at the joints. */
+	public static final Block SHEET_WALL = register("sheet_wall", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_ORANGE)
+			.strength(5.0F)
+			.sound(SoundType.METAL));
+
+	/** «Чугунная плита»: the ribbed cast-iron floor of the shops; it rings under a heel (surface/tile). */
+	public static final Block CAST_IRON_FLOOR = register("cast_iron_floor", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(5.0F)
+			.sound(SoundType.METAL));
+
+	/** «Топка котла»: the firebox door of a boiler of the boiler house; lit, the fire shows and it is hot in front of it. */
+	public static final Block BOILER = register("boiler", FurnaceBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(6.0F)
+			.lightLevel(FurnaceBlock::light)
+			.emissiveRendering(state -> state.getValue(FurnaceBlock.LIT))
+			.sound(SoundType.METAL));
+
+	/** «Вагранка»: the tap hole of the cupola furnace of the foundry; lit, molten iron glows in it. */
+	public static final Block CUPOLA = register("cupola", FurnaceBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(6.0F)
+			.lightLevel(FurnaceBlock::light)
+			.emissiveRendering(state -> state.getValue(FurnaceBlock.LIT))
+			.sound(SoundType.METAL));
+
+	/** «Конвейер»: a belt level with the floor; running, it carries whoever stands on it. */
+	public static final Block CONVEYOR = register("conveyor", ConveyorBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(4.0F)
+			.sound(SoundType.METAL));
+
+	/** «Деталь формы»: a heavy flask of the casting mould; only the crane lifts it. */
+	public static final Block MOLD_PART = register("mold_part", MoldPartBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(6.0F)
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** «Крюк крана»: the hook and chains over a hooked part. */
+	public static final Block CRANE_HOOK = register("crane_hook", CraneHookBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(2.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CHAIN));
+
+	/** «Паровой вентиль»: a red wheel on the steam line; open, steam hides everybody in it. */
+	public static final Block STEAM_VALVE = register("steam_valve", SteamValveBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_RED)
+			.strength(2.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** «Угли»: the burning trail of the Stoker's poker; it dies down by itself. */
+	public static final Block EMBERS = register("embers", EmbersBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.FIRE)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.replaceable()
+			.lightLevel(EmbersBlock::light)
+			.emissiveRendering(state -> true)
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.DESTROY));
+
+	/** «Шлак»: a glowing crust of slag on the floor; hot to stand in. */
+	public static final Block SLAG = register("slag", SlagBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.FIRE)
+			.strength(1.0F)
+			.noCollision()
+			.noOcclusion()
+			.lightLevel(state -> SlagBlock.LIGHT)
+			.emissiveRendering(state -> true)
+			.sound(SoundType.BASALT)
+			.pushReaction(PushReaction.DESTROY));
+
+	/** «Ковш»: the pouring ladle; full, molten iron glows in it. */
+	public static final Block LADLE = register("ladle", LadleBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(6.0F)
+			.noOcclusion()
+			.lightLevel(LadleBlock::light)
+			.emissiveRendering(state -> state.getValue(LadleBlock.FULL))
+			.sound(SoundType.METAL));
+
+	/** «Куча угля»: a heap of coal half a block high (one stands on it like on a slab); the boilers are fed from it. */
+	public static final Block COAL_HEAP = register("coal_heap", properties -> new ShapedBlock(properties, 0, 0, 0, 16, 8, 16),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.COLOR_BLACK)
+					.strength(1.0F)
+					.noOcclusion()
+					.sound(SoundType.GRAVEL));
 
 	private PolnochBlocks() {
 	}

@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/cube_all",
+	"textures": {
+		"all": "polnoch:block/institute/brick_intact_2"
+	}
+}

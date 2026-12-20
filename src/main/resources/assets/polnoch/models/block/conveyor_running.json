@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/conveyor_side",
+		"up": "polnoch:block/conveyor_top_running",
+		"down": "polnoch:block/institute/ceiling_intact_0",
+		"north": "polnoch:block/conveyor_side",
+		"south": "polnoch:block/conveyor_side",
+		"east": "polnoch:block/conveyor_side",
+		"west": "polnoch:block/conveyor_side"
+	}
+}

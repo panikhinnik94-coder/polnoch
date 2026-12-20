@@ -1216,9 +1216,59 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
     "note_light": ("ОНИ ВИДЯТ СВЕТ", (176, 168, 146), (52, 50, 58)),
     # v0.6.1: the lift mechanic's note on the wall of the machine room (read, it says where the hand wheel is).
     "note_lift": ("ШТУРВАЛ У МЕНЯ", (176, 168, 146), (52, 50, 58)),
+    # Stage 16, the foundry «Ржавчина»: the plates of its departments (А green, Б the soot-brown of the boiler house, В the
+    # blue-grey of the shop, Г grey), the pointers, the plates of its rooms, and the notes of the subjects before.
+    "dept_rust_a": ("А — ПРОХОДНАЯ", (58, 92, 66), (214, 222, 206)),
+    "dept_rust_b": ("Б — КОТЕЛЬНАЯ", (96, 70, 52), (224, 212, 192)),
+    "dept_rust_c": ("В — ЛИТЕЙНЫЙ ЦЕХ", (60, 74, 92), (214, 220, 228)),
+    "dept_rust_d": ("Г — СКЛАД", (84, 88, 88), (220, 222, 216)),
+    "way_boiler_r": ("КОТЕЛЬНАЯ →", (40, 52, 70), (188, 186, 170)),
+    "way_boiler_l": ("← КОТЕЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "way_shop_r": ("ЦЕХ →", (40, 52, 70), (188, 186, 170)),
+    "way_shop_l": ("← ЦЕХ", (40, 52, 70), (188, 186, 170)),
+    "way_store_r": ("СКЛАД →", (40, 52, 70), (188, 186, 170)),
+    "way_store_l": ("← СКЛАД", (40, 52, 70), (188, 186, 170)),
+    "way_airlock_r": ("ШЛЮЗ →", (40, 84, 52), (210, 220, 200)),
+    "way_airlock_l": ("← ШЛЮЗ", (40, 84, 52), (210, 220, 200)),
+    "checkpoint": ("ПРОХОДНАЯ", (40, 52, 70), (188, 186, 170)),
+    "lockers": ("ГАРДЕРОБ", (40, 52, 70), (188, 186, 170)),
+    "first_aid": ("МЕДПУНКТ", (40, 52, 70), (188, 186, 170)),
+    "canteen": ("СТОЛОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "time_office": ("ТАБЕЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "shop_office": ("КОНТОРА", (40, 52, 70), (188, 186, 170)),
+    "red_corner": ("КРАСНЫЙ УГОЛОК", (110, 34, 30), (222, 200, 170)),
+    "accounting": ("БУХГАЛТЕРИЯ", (40, 52, 70), (188, 186, 170)),
+    "drawing_archive": ("ТЕХАРХИВ", (40, 52, 70), (188, 186, 170)),
+    "foreman": ("МАСТЕР", (40, 52, 70), (188, 186, 170)),
+    "design_office": ("ТЕХБЮРО", (40, 52, 70), (188, 186, 170)),
+    "coal_store": ("УГОЛЬНЫЙ СКЛАД", (40, 52, 70), (188, 186, 170)),
+    "boiler_room": ("КОТЕЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "ash_room": ("ЗОЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "pump_room": ("НАСОСНАЯ", (40, 52, 70), (188, 186, 170)),
+    "control_room": ("ДИСПЕТЧЕРСКАЯ", (40, 52, 70), (188, 186, 170)),
+    "water_treatment": ("ВОДОПОДГОТОВКА", (40, 52, 70), (188, 186, 170)),
+    "scrap": ("ШИХТА", (40, 52, 70), (188, 186, 170)),
+    "tool_crib": ("ИНСТРУМЕНТАЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "qc_lab": ("ЛАБОРАТОРИЯ ОТК", (40, 52, 70), (188, 186, 170)),
+    "goods_store": ("СКЛАД", (40, 52, 70), (188, 186, 170)),
+    "storekeeper": ("КЛАДОВЩИК", (40, 52, 70), (188, 186, 170)),
+    "flammable": ("ОГНЕОПАСНО", (120, 116, 104), (110, 30, 26)),
+    "packing": ("УПАКОВОЧНАЯ", (40, 52, 70), (188, 186, 170)),
+    "loading": ("ПОГРУЗОЧНАЯ", (40, 52, 70), (188, 186, 170)),
+    "core_shop": ("СТЕРЖНЕВАЯ", (40, 52, 70), (188, 186, 170)),
+    "fettling": ("ОБРУБНАЯ", (40, 52, 70), (188, 186, 170)),
+    "drying": ("СУШИЛО", (40, 52, 70), (188, 186, 170)),
+    "patterns": ("МОДЕЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "airlock": ("ШЛЮЗ", (40, 84, 52), (210, 220, 200)),
+    "crane": ("КРАН", (120, 116, 104), (40, 38, 34)),
+    "den": ("КАМОРКА", (120, 116, 104), (40, 38, 34)),
+    "note_pipes": ("ОН СЛЫШИТ ТРУБЫ", (176, 168, 146), (52, 50, 58)),
+    "note_crane": ("КРАН — ВДВОЁМ", (176, 168, 146), (52, 50, 58)),
+    "note_heat": ("У ПЕЧИ НЕ СТОЙ", (176, 168, 146), (52, 50, 58)),
+    "note_pour": ("ЖДИ ЛАМПУ", (176, 168, 146), (52, 50, 58)),
 }
 # The signs drawn as paper, not enamel.
-PAPER_SIGNS = frozenset({"note_quiet", "note_light", "note_lift"})
+PAPER_SIGNS = frozenset({"note_quiet", "note_light", "note_lift", "note_pipes", "note_crane", "note_heat", "note_pour"})
 
 
 # The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).
@@ -1338,7 +1388,7 @@ for _digit in "0123456789":
         add(f"room_number_single_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "single"))
 
 
-POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual")
+POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual", "safety", "crane_manual")
 # The posters dress.py hangs by chance (stage 23); the plan, not the dice, hangs the evacuation plans and the clock.
 DRESS_POSTERS = ("quiet", "rules", "rounds", "safe")
 
@@ -1417,6 +1467,24 @@ def draw_poster_sheet(name: str) -> np.ndarray:
         # in the order they are done: the hand wheel onto the shaft, the brake off, turn. A red arrow between them.
         draw_text(image, "ЛИФТ", 8, 2, red)
         for row, word in enumerate(("ШТУРВАЛ", "ТОРМОЗ", "КРУТИТЬ")):
+            y = 9 + row * 7
+            draw_text(image, word, (size - text_width(word)) // 2, y, ink)
+            if row < 2:
+                put(image, 16, y + 6, red)
+    elif name == "safety":
+        # Stage 16: «ТЕХНИКА БЕЗОПАСНОСТИ» of the foundry — a flame in a red triangle and «5 СЕК»: at a fire, five seconds.
+        draw_text(image, "ТБ", 12, 2, red)
+        ys, xs = np.mgrid[0:size, 0:size]
+        triangle = (ys >= 9) & (ys <= 24) & (np.abs(xs - 15.5) <= (ys - 9) * 0.62 + 0.5)
+        inner = (ys >= 12) & (ys <= 22) & (np.abs(xs - 15.5) <= (ys - 12) * 0.62 - 0.6)
+        tint_mask(image, triangle & ~inner, red, 256)
+        flame = (ys >= 15) & (ys <= 21) & (np.abs(xs - 15.5) <= (ys - 14) * 0.45)
+        tint_mask(image, flame, (176, 96, 40), 256)
+        draw_text(image, "5 СЕК", 5, 25, ink)
+    elif name == "crane_manual":
+        # Stage 16: the instruction of the crane — the hook on the flask, the cab, drive; a red arrow between the steps.
+        draw_text(image, "КРАН", 8, 2, red)
+        for row, word in enumerate(("КРЮК", "КАБИНА", "ВЕЗТИ")):
             y = 9 + row * 7
             draw_text(image, word, (size - text_width(word)) // 2, y, ink)
             if row < 2:
@@ -1883,6 +1951,133 @@ add("steel_step_top", "furniture", lambda: draw_steel_step("top"))
 add("steel_step_side", "furniture", lambda: draw_steel_step("side"))
 add("concrete_step_top", "furniture", lambda: draw_concrete_step("top"))
 add("concrete_step_side", "furniture", lambda: draw_concrete_step("side"))
+
+
+# --- Stage 16: «Цех «Ржавчина»» — the walls and the floor of the foundry (the zone set rust) ---------------------------
+# A foundry of the fifties left in a hurry, as the Institute built it: factory brick black with soot over the fires, the
+# partitions of riveted sheet steel bleeding rust at the seams, a ribbed cast-iron floor. Darker and warmer than the
+# hospital, but not darker than a lit floor needs (the zone's darkness sinks dim pixels): grime is stains, not black.
+
+FACTORY_BRICK: RGB = (112, 70, 56)
+MORTAR: RGB = (104, 96, 86)
+SHEET: RGB = (86, 92, 84)        # the grey-green paint of the sheets, gone dull
+CAST_IRON: RGB = (92, 90, 86)
+
+
+def draw_brick(wear_name: str, variant: int) -> np.ndarray:
+    """
+    Factory brick in a running bond, courses of 4 px, each brick its own shade of fired red; soot spreads down from above
+    and grime up from the floor; worn — mortar washed out of the joints, salt bloom; ruined — bricks spalled and gone.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("brick", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(FACTORY_BRICK)
+    ys, xs = np.mgrid[0:S, 0:S]
+    course = ys // 4
+    joint = (ys % 4 == 3) | (((xs + (course % 2) * 4) % 8) == 7)
+    bricks = ~joint
+    for row in range(4):
+        for col in range(3):
+            cell = bricks & (course == row) & (((xs + (row % 2) * 4) // 8) == col)
+            shade_mask(image, cell, 226 + rand.below(48))
+    tint_mask(image, joint, MORTAR, 256)
+    unevenness(image, seed + 1, 12 + 6 * wear, 4, bricks)
+    mottle(image, seed + 2, 266, 232, 160 + 140 * wear, bricks, size=1)
+    # Soot from the fires of the shop: heavier at the top of the block.
+    soot = value_noise(S, S, 6, seed + 3) + (S - 1 - ys) * 6
+    tint_mask(image, soot > 230 - 24 * wear, SOOT, 60 + 30 * wear)
+    if wear >= 1:
+        tint_mask(image, joint, GRIME, 70 + 40 * wear)
+        # Salt bloom: whitish patches where the wall drank water.
+        bloom = value_noise(S, S, 4, seed + 4) > 214 - 20 * wear
+        tint_mask(image, bloom & bricks, (168, 160, 146), 60 + 20 * wear)
+    if wear == 2:
+        for _ in range(rand.between(2, 3)):
+            row, col = rand.below(4), rand.below(2)
+            x0 = col * 8 + (row % 2) * 4 - (4 if row % 2 else 0)
+            hole = bricks & (course == row) & (xs >= max(0, x0)) & (xs < min(S, x0 + 7))
+            tint_mask(image, hole, (52, 40, 36), 256)
+            mottle(image, seed + 5, 280, 220, 500, hole, size=1)
+        crack(image, rand, rand.between(2, 13), 0, rand.between(6, 12), (60, 44, 38), True)
+    return finish(image)
+
+
+def draw_sheet(wear_name: str, variant: int) -> np.ndarray:
+    """
+    Riveted sheet steel on a frame: a seam every 8 px down the block with a row of rivets, the paint dull grey-green;
+    worn — rust bleeding from the rivets and the seams, the paint flaking; ruined — the sheet holed and bent, rust brown.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("sheet", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(SHEET)
+    ys, xs = np.mgrid[0:S, 0:S]
+    unevenness(image, seed, 10 + 4 * wear, 8)
+    seam = (xs % 8 == 0)
+    shade_mask(image, seam, 168)
+    shade_mask(image, xs % 8 == 1, 288)
+    rivets = ((xs % 8 == 2) | (xs % 8 == 6)) & (ys % 4 == 1)
+    shade_mask(image, rivets, 300)
+    shade_mask(image, ((xs % 8 == 2) | (xs % 8 == 6)) & (ys % 4 == 2), 196)
+    mottle(image, seed + 1, 262, 238, 120 + 120 * wear, ~seam, size=2)
+    if wear >= 1:
+        for x in range(S):
+            if x % 8 in (2, 6) and rand.below(3) <= wear:
+                length = rand.between(2, 4 + 3 * wear)
+                for y in range(1 + 4 * rand.below(3), min(S, 2 + length + 4 * rand.below(3))):
+                    put(image, x, y, RUST, 120 + 40 * wear)
+        flakes = value_noise(S, S, 4, seed + 2) > 206 - 24 * wear
+        tint_mask(image, flakes & ~seam, RUST, 90 + 40 * wear)
+    if wear == 2:
+        cx, cy = rand.between(4, 11), rand.between(4, 11)
+        hole = blob(rand, S, S, cx, cy, rand.between(1, 3), rand.between(1, 2), 2)
+        tint_mask(image, hole, (30, 24, 22), 256)
+        rim = np.zeros_like(hole)
+        rim[1:, :] |= hole[:-1, :]
+        rim[:-1, :] |= hole[1:, :]
+        rim[:, 1:] |= hole[:, :-1]
+        rim[:, :-1] |= hole[:, 1:]
+        tint_mask(image, rim & ~hole, scale(RUST, 150), 256)
+        speckle(image, seed + 3, [(scale(RUST, 160), 70), (RUST, 60)])
+    return finish(image)
+
+
+def draw_cast_iron(wear_name: str, variant: int) -> np.ndarray:
+    """
+    The floor of the shops: cast-iron plates 8 px square with raised ribs in a lattice, black with oil and sand ground
+    into them; worn — rust in the hollows, the ribs rubbed bright; ruined — a plate cracked across, sand and slag on it.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("cast_iron", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(CAST_IRON)
+    ys, xs = np.mgrid[0:S, 0:S]
+    unevenness(image, seed, 12, 8)
+    edge = (xs % 8 == 0) | (ys % 8 == 0)
+    rib = ((xs % 8 == 4) | (ys % 8 == 4)) & ~edge
+    hollow = ~edge & ~rib
+    shade_mask(image, edge, 150)
+    shade_mask(image, rib, 290 + 10 * wear)
+    shade_mask(image, hollow, 224)
+    speckle(image, seed + 1, [(scale(CAST_IRON, 150), 40), ((118, 104, 82), 24)], hollow)
+    mottle(image, seed + 2, 262, 236, 140 + 120 * wear, hollow, size=1)
+    oil = blob(rand, S, S, rand.between(3, 12), rand.between(3, 12), rand.between(2, 4), rand.between(2, 3), 3)
+    tint_mask(image, oil, SOOT, 50 + 30 * wear)
+    if wear >= 1:
+        rust = value_noise(S, S, 4, seed + 3) > 196 - 26 * wear
+        tint_mask(image, rust & hollow, RUST, 70 + 30 * wear)
+    if wear == 2:
+        crack(image, rand, rand.between(1, 14), 0, S, (40, 38, 36), True)
+        speckle(image, seed + 4, [((132, 120, 96), 70), ((70, 58, 50), 50)])
+    return finish(image)
+
+
+for _wear in WEARS:
+    for _v in range(VARIANTS):
+        add(f"brick_{_wear}_{_v}", "walls: brick (rust)", lambda w=_wear, v=_v: draw_brick(w, v))
+        add(f"sheet_{_wear}_{_v}", "walls: sheet steel (rust)", lambda w=_wear, v=_v: draw_sheet(w, v))
+        add(f"cast_iron_{_wear}_{_v}", "floors: cast iron (rust)", lambda w=_wear, v=_v: draw_cast_iron(w, v))
 
 
 # --- Output ------------------------------------------------------------------------------------------------------

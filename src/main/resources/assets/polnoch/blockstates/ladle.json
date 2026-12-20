@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,full=false": {
+			"model": "polnoch:block/ladle"
+		},
+		"facing=north,full=true": {
+			"model": "polnoch:block/ladle_full"
+		},
+		"facing=east,full=false": {
+			"model": "polnoch:block/ladle",
+			"y": 90
+		},
+		"facing=east,full=true": {
+			"model": "polnoch:block/ladle_full",
+			"y": 90
+		},
+		"facing=south,full=false": {
+			"model": "polnoch:block/ladle",
+			"y": 180
+		},
+		"facing=south,full=true": {
+			"model": "polnoch:block/ladle_full",
+			"y": 180
+		},
+		"facing=west,full=false": {
+			"model": "polnoch:block/ladle",
+			"y": 270
+		},
+		"facing=west,full=true": {
+			"model": "polnoch:block/ladle_full",
+			"y": 270
+		}
+	}
+}

@@ -419,6 +419,126 @@
 		"facing=west,kind=lift_manual,part=3": {
 			"model": "polnoch:block/institute/poster_lift_manual_3",
 			"y": 270
+		},
+		"facing=north,kind=safety,part=0": {
+			"model": "polnoch:block/institute/poster_safety_0"
+		},
+		"facing=east,kind=safety,part=0": {
+			"model": "polnoch:block/institute/poster_safety_0",
+			"y": 90
+		},
+		"facing=south,kind=safety,part=0": {
+			"model": "polnoch:block/institute/poster_safety_0",
+			"y": 180
+		},
+		"facing=west,kind=safety,part=0": {
+			"model": "polnoch:block/institute/poster_safety_0",
+			"y": 270
+		},
+		"facing=north,kind=safety,part=1": {
+			"model": "polnoch:block/institute/poster_safety_1"
+		},
+		"facing=east,kind=safety,part=1": {
+			"model": "polnoch:block/institute/poster_safety_1",
+			"y": 90
+		},
+		"facing=south,kind=safety,part=1": {
+			"model": "polnoch:block/institute/poster_safety_1",
+			"y": 180
+		},
+		"facing=west,kind=safety,part=1": {
+			"model": "polnoch:block/institute/poster_safety_1",
+			"y": 270
+		},
+		"facing=north,kind=safety,part=2": {
+			"model": "polnoch:block/institute/poster_safety_2"
+		},
+		"facing=east,kind=safety,part=2": {
+			"model": "polnoch:block/institute/poster_safety_2",
+			"y": 90
+		},
+		"facing=south,kind=safety,part=2": {
+			"model": "polnoch:block/institute/poster_safety_2",
+			"y": 180
+		},
+		"facing=west,kind=safety,part=2": {
+			"model": "polnoch:block/institute/poster_safety_2",
+			"y": 270
+		},
+		"facing=north,kind=safety,part=3": {
+			"model": "polnoch:block/institute/poster_safety_3"
+		},
+		"facing=east,kind=safety,part=3": {
+			"model": "polnoch:block/institute/poster_safety_3",
+			"y": 90
+		},
+		"facing=south,kind=safety,part=3": {
+			"model": "polnoch:block/institute/poster_safety_3",
+			"y": 180
+		},
+		"facing=west,kind=safety,part=3": {
+			"model": "polnoch:block/institute/poster_safety_3",
+			"y": 270
+		},
+		"facing=north,kind=crane_manual,part=0": {
+			"model": "polnoch:block/institute/poster_crane_manual_0"
+		},
+		"facing=east,kind=crane_manual,part=0": {
+			"model": "polnoch:block/institute/poster_crane_manual_0",
+			"y": 90
+		},
+		"facing=south,kind=crane_manual,part=0": {
+			"model": "polnoch:block/institute/poster_crane_manual_0",
+			"y": 180
+		},
+		"facing=west,kind=crane_manual,part=0": {
+			"model": "polnoch:block/institute/poster_crane_manual_0",
+			"y": 270
+		},
+		"facing=north,kind=crane_manual,part=1": {
+			"model": "polnoch:block/institute/poster_crane_manual_1"
+		},
+		"facing=east,kind=crane_manual,part=1": {
+			"model": "polnoch:block/institute/poster_crane_manual_1",
+			"y": 90
+		},
+		"facing=south,kind=crane_manual,part=1": {
+			"model": "polnoch:block/institute/poster_crane_manual_1",
+			"y": 180
+		},
+		"facing=west,kind=crane_manual,part=1": {
+			"model": "polnoch:block/institute/poster_crane_manual_1",
+			"y": 270
+		},
+		"facing=north,kind=crane_manual,part=2": {
+			"model": "polnoch:block/institute/poster_crane_manual_2"
+		},
+		"facing=east,kind=crane_manual,part=2": {
+			"model": "polnoch:block/institute/poster_crane_manual_2",
+			"y": 90
+		},
+		"facing=south,kind=crane_manual,part=2": {
+			"model": "polnoch:block/institute/poster_crane_manual_2",
+			"y": 180
+		},
+		"facing=west,kind=crane_manual,part=2": {
+			"model": "polnoch:block/institute/poster_crane_manual_2",
+			"y": 270
+		},
+		"facing=north,kind=crane_manual,part=3": {
+			"model": "polnoch:block/institute/poster_crane_manual_3"
+		},
+		"facing=east,kind=crane_manual,part=3": {
+			"model": "polnoch:block/institute/poster_crane_manual_3",
+			"y": 90
+		},
+		"facing=south,kind=crane_manual,part=3": {
+			"model": "polnoch:block/institute/poster_crane_manual_3",
+			"y": 180
+		},
+		"facing=west,kind=crane_manual,part=3": {
+			"model": "polnoch:block/institute/poster_crane_manual_3",
+			"y": 270
 		}
 	}
 }

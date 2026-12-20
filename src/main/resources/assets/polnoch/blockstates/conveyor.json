@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,running=false": {
+			"model": "polnoch:block/conveyor"
+		},
+		"facing=north,running=true": {
+			"model": "polnoch:block/conveyor_running"
+		},
+		"facing=east,running=false": {
+			"model": "polnoch:block/conveyor",
+			"y": 90
+		},
+		"facing=east,running=true": {
+			"model": "polnoch:block/conveyor_running",
+			"y": 90
+		},
+		"facing=south,running=false": {
+			"model": "polnoch:block/conveyor",
+			"y": 180
+		},
+		"facing=south,running=true": {
+			"model": "polnoch:block/conveyor_running",
+			"y": 180
+		},
+		"facing=west,running=false": {
+			"model": "polnoch:block/conveyor",
+			"y": 270
+		},
+		"facing=west,running=true": {
+			"model": "polnoch:block/conveyor_running",
+			"y": 270
+		}
+	}
+}

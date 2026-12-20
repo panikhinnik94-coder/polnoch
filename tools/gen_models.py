@@ -53,6 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import env_models  # noqa: E402
+import foundry_art  # noqa: E402
 from polnoch_tools import ASSETS, ROOT, annotate  # noqa: E402
 
 Json = dict
@@ -662,6 +663,7 @@ TASK_ITEMS = {
     "record": "polnoch:block/task_item_record",
     "samples": "polnoch:block/task_item_samples",
     "handwheel": "polnoch:block/task_item_handwheel",
+    "cast_key": "polnoch:block/task_item_cast_key",
     "generic": "polnoch:block/supply_box_top",
 }
 
@@ -1170,6 +1172,8 @@ def files() -> dict[str, Json]:
 
     # Stage 23: the Institute's own blocks (tools/env_models.py).
     result.update(env_models.files())
+    # Stage 16: the things of the foundry (tools/foundry_art.py).
+    result.update(foundry_art.files())
     return result
 
 

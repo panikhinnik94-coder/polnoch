@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "polnoch:block/crane_hook",
+		"particle": "polnoch:block/crane_hook"
+	}
+}

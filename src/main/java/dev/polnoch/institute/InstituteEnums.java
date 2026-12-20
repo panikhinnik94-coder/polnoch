@@ -294,7 +294,59 @@ public final class InstituteEnums {
 		SUPPLIES,
 		LINEN_STORE,
 		DRESSING,
-		AUTOPSY;
+		AUTOPSY,
+		/** Stage 16, the foundry «Ржавчина»: the plates of its departments, «А — ПРОХОДНАЯ»… */
+		DEPT_RUST_A,
+		DEPT_RUST_B,
+		DEPT_RUST_C,
+		DEPT_RUST_D,
+		/** Stage 16: the pointers of the foundry. */
+		WAY_BOILER_R,
+		WAY_BOILER_L,
+		WAY_SHOP_R,
+		WAY_SHOP_L,
+		WAY_STORE_R,
+		WAY_STORE_L,
+		WAY_AIRLOCK_R,
+		WAY_AIRLOCK_L,
+		/** Stage 16: the plates of the rooms of the foundry. */
+		CHECKPOINT,
+		LOCKERS,
+		FIRST_AID,
+		CANTEEN,
+		TIME_OFFICE,
+		SHOP_OFFICE,
+		RED_CORNER,
+		ACCOUNTING,
+		DRAWING_ARCHIVE,
+		FOREMAN,
+		DESIGN_OFFICE,
+		COAL_STORE,
+		BOILER_ROOM,
+		ASH_ROOM,
+		PUMP_ROOM,
+		CONTROL_ROOM,
+		WATER_TREATMENT,
+		SCRAP,
+		TOOL_CRIB,
+		QC_LAB,
+		GOODS_STORE,
+		STOREKEEPER,
+		FLAMMABLE,
+		PACKING,
+		LOADING,
+		CORE_SHOP,
+		FETTLING,
+		DRYING,
+		PATTERNS,
+		AIRLOCK,
+		CRANE,
+		DEN,
+		/** Stage 16: the notes of the subjects before in the foundry (they read: the pipes, the crane, the heat, the pour). */
+		NOTE_PIPES,
+		NOTE_CRANE,
+		NOTE_HEAT,
+		NOTE_POUR;
 
 		@Override
 		public String getSerializedName() {
@@ -313,7 +365,11 @@ public final class InstituteEnums {
 		/** Stage 24: the big clock of the reception hall, stopped at midnight. */
 		CLOCK,
 		/** v0.6.1: the instruction in the lift's machine room — the hand wheel, the brake, turn. */
-		LIFT_MANUAL;
+		LIFT_MANUAL,
+		/** Stage 16: the foundry's safety poster — at a fire five seconds at most. */
+		SAFETY,
+		/** Stage 16: the instruction of the crane — the hook, the cab, drive. */
+		CRANE_MANUAL;
 
 		@Override
 		public String getSerializedName() {
