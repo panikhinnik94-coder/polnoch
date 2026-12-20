@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fails when a game log has errors or exceptions.
 
-    python tools/check_logs.py [--require REGEX]... [--crash-dir DIR]... LOG...
+    python tools/check_logs.py [--require REGEX]... [--crash-dir DIR]... [--rotated] LOG...
 
 A line counts as a problem when it is logged at ERROR or FATAL level, or when it belongs to an
 exception (a "...Exception:"/"Caused by:" line or a stack trace frame "\tat ..."), or when the game
@@ -11,11 +11,16 @@ a pattern in tools/log-allowlist.txt are ignored; every pattern there must say w
 
 --require REGEX   the logs together must contain a line matching REGEX (e.g. that the mod loaded)
 --crash-dir DIR   fail if DIR contains crash reports
+--rotated         read the logs the game rolled over next to each LOG too (*.log.gz): the game's log4j rolls
+                  latest.log when the date changes, so a run over midnight UTC leaves its first part there (v0.6.4:
+                  a night run from 23:58 lost the line "Polnoch ... initialized", and its first part went unchecked).
+                  For a fresh run directory only, as in CI: an old one keeps the rolled logs of earlier days.
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import re
 import sys
 from pathlib import Path
@@ -41,10 +46,29 @@ def load_allowlist() -> list[re.Pattern[str]]:
     return patterns
 
 
+def read_lines(path: Path) -> list[str]:
+    """The lines of a log; a rolled-over one (*.gz) is read through gzip."""
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8", errors="replace") as handle:
+            return handle.read().splitlines()
+    return path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
+def with_rotated(logs: list[Path]) -> list[Path]:
+    """Each log after the logs the game rolled over next to it (its directory's *.log.gz, oldest name first)."""
+    result: list[Path] = []
+    for log in logs:
+        for rolled in sorted(log.parent.glob("*.log.gz")) if log.parent.is_dir() else []:
+            if rolled not in result:
+                result.append(rolled)
+        result.append(log)
+    return result
+
+
 def scan(path: Path, allowlist: list[re.Pattern[str]]) -> list[tuple[int, str]]:
     problems: list[tuple[int, str]] = []
     allowed_block = False  # the current ERROR entry (with its stack trace) was allowlisted
-    for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+    for number, line in enumerate(read_lines(path), start=1):
         is_level = LEVEL.search(line) is not None or OWN_RESOURCE.search(line) is not None
         is_trace = EXCEPTION.search(line) is not None or FRAME.search(line) is not None
         if line.startswith("[") and not is_level:
@@ -66,18 +90,20 @@ def main() -> int:
     parser.add_argument("logs", nargs="+", type=Path)
     parser.add_argument("--require", action="append", default=[], metavar="REGEX")
     parser.add_argument("--crash-dir", action="append", default=[], type=Path, metavar="DIR")
+    parser.add_argument("--rotated", action="store_true")
     args = parser.parse_args()
+    logs = with_rotated(args.logs) if args.rotated else args.logs
 
     allowlist = load_allowlist()
     failed = False
     all_lines: list[str] = []
 
-    for log in args.logs:
+    for log in logs:
         if not log.exists():
             annotate("error", "log file is missing (did the game start?)", str(log))
             failed = True
             continue
-        all_lines.extend(log.read_text(encoding="utf-8", errors="replace").splitlines())
+        all_lines.extend(read_lines(log))
         problems = scan(log, allowlist)
         for number, line in problems[:50]:
             annotate("error", f"line {number}: {line.strip()}", str(log))
