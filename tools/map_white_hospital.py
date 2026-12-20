@@ -465,6 +465,31 @@ class WhiteHospital(WhiteBlock):
         m.set(x, low + 1, z, band)
         m.fill(x, low + 2, z, x, high + H, z, COLUMN)
 
+    def curtains(self, room: str, cloth: str, *lines: tuple[int, int, int, int]) -> None:
+        """
+        v0.6.5 (stage 24, «занавеси и простыни, режущие обзор»): curtains (`cloth` "curtain": a ward's, on a rail) or sheets
+        ("sheet": the laundry's, on a line) two blocks high along lines (x1, z1, x2, z2) of the room's floor — a line runs
+        along x or along z, the cloth along it. Bodies go through them, eyes do not (dev.polnoch.prop.CurtainBlock): a
+        bed behind its curtain, a stall behind its shower curtain, a row of sheets in the laundry is a screen to hide
+        behind, not a wall. Every cell must be free, and none in front of a door.
+        """
+        m = self.m
+        base, rx1, rz1, rx2, rz2 = m.rooms[room]
+        for x1, z1, x2, z2 in lines:
+            if x1 != x2 and z1 != z2:
+                raise ValueError(f"{room}: a line of curtains runs along x or along z: {x1, z1, x2, z2}")
+            axis = "x" if z1 == z2 else "z"
+            for x in range(min(x1, x2), max(x1, x2) + 1):
+                for z in range(min(z1, z2), max(z1, z2) + 1):
+                    if not (rx1 <= x <= rx2 and rz1 <= z <= rz2):
+                        raise ValueError(f"{room}: a curtain at {x} {z} is outside the room")
+                    if m.get(x, base + 1, z) != AIR or m.get(x, base + 2, z) != AIR:
+                        raise ValueError(f"{room}: a curtain at {x} {z} lands on {m.get(x, base + 1, z)}")
+                    if (x, base, z) in self.keep_free:
+                        raise ValueError(f"{room}: a curtain at {x} {z} hangs in a doorway")
+                    for half, dy in (("lower", 1), ("upper", 2)):
+                        m.set(x, base + dy, z, f"polnoch:curtain[axis={axis},cloth={cloth},half={half},parted=false]")
+
     def catalogue(self, room: str, place: str, department: str) -> None:
         """Stage 24: the room is a place of the catalogue (BIBLE, «Нормы карты») in a department."""
         self.places[room] = place
@@ -740,14 +765,16 @@ class WhiteHospital(WhiteBlock):
         beds = "6:B 7:N 8:B 11:B 12:N 13:B"
         for name, x1 in (("ward_1", 54), ("ward", 64), ("ward_3", 74)):
             x2 = x1 + 8
+            # v0.6.5: each pair of beds behind its curtain, a step from the beds (an IV stand at the head of a bed inside).
             self.furnish(name,
                          north=f"{x1}:L {x1 + 2}:U {x2 - 2}:U {x2}:M",
                          south=f"{x1}:L {x1 + 2}:S {x2 - 2}:i {x2}:L",
                          west=beds,
                          east=beds,
-                         inside=((x1 + 2, 6, "i"), (x2 - 2, 13, "i"), (x1 + 4, 10, "T")),
-                         points=((x1 + 4, 6), (x1 + 4, 14), (x1 + 2, 10), (x1 + 6, 8)),
+                         inside=((x1 + 1, 5, "i"), (x2 - 1, 10, "i"), (x1 + 4, 10, "T")),
+                         points=((x1 + 4, 6), (x1 + 4, 14), (x1 + 2, 10), (x1 + 5, 8)),
                          lamps=[(x1 + 4, 7), (x1 + 4, 13)])
+            self.curtains(name, "curtain", (x1 + 2, 5, x1 + 2, 9), (x1 + 2, 11, x1 + 2, 14), (x2 - 2, 5, x2 - 2, 9), (x2 - 2, 11, x2 - 2, 14))
         # One keycard slot in each ward: the card fell from somebody's pocket by a bed.
         for x1 in (54, 64, 74):
             m.set(x1 + 6, g + 1, 10, "zone:desk")
@@ -858,6 +885,9 @@ class WhiteHospital(WhiteBlock):
                      inside=((80, 50, "~"), (85, 52, "~"), (88, 50, "x")),
                      points=((79, 48), (84, 51), (89, 53)),
                      lamps=[])
+        # v0.6.5: a curtain in front of every stall.
+        self.curtains("showers_b", "curtain", (78, 47, 78, 47), (80, 47, 80, 47), (86, 47, 86, 47), (88, 47, 89, 47),
+                      (78, 55, 78, 55), (80, 55, 80, 55), (87, 55, 88, 55))
         self.night_light(84, g + H, 51, sort=NIGHT)
         self.furnish("lounge",
                      north="46:L 50:H 56:L",
@@ -876,16 +906,17 @@ class WhiteHospital(WhiteBlock):
                      points=((59, 59), (62, 63), (65, 60)),
                      lamps=[])
         self.night_light(62, g + H, 62, sort=NIGHT)
-        # The laundry: sheets on lines in rows (screens), the machines by the walls, a sluice of water.
+        # The laundry: the machines by the walls, a sluice of water, and — v0.6.5 — two rows of sheets drying on lines
+        # across the room (bodies go through them, eyes do not), with gaps that do not line up.
         self.furnish("laundry",
                      north="68:c 70:c 72:c 74:J 76:G 78:c 80:c 84:J 86:G 88:C 90:L",
                      south="68:CC 72:S 76:J 80:G 84:C 87:S 89:J 90:n",
                      west="61:J",
                      east="62:L",
-                     inside=((71, 60, "U.U.U"), (77, 60, "U.U.U"), (83, 60, "U.U"), (71, 63, "U.U.U"), (77, 63, "U.U.U"), (83, 63, "U.U"),
-                             (76, 61, "~"), (82, 62, "~")),
+                     inside=((76, 61, "~"), (82, 62, "~")),
                      points=((69, 62), (75, 59), (81, 64), (87, 61)),
                      lamps=[(74, 62), (85, 62)])
+        self.curtains("laundry", "sheet", (70, 60, 77, 60), (79, 60, 86, 60), (71, 63, 74, 63), (76, 63, 81, 63), (83, 63, 87, 63))
 
     # --- Zone C: surgery round the voids --------------------------------------------------------------------------------
 
@@ -1061,6 +1092,8 @@ class WhiteHospital(WhiteBlock):
                      inside=((86, 5, "U"), (86, 10, "U"), (87, 13, "i")),
                      points=((86, 3), (86, 8), (86, 15)),
                      lamps=[(86, 7), (86, 13)])
+        # v0.6.5: the beds behind their curtains (not those by the west door).
+        self.curtains("recovery", "curtain", (85, 2, 85, 4), (85, 12, 85, 14), (88, 4, 88, 6), (88, 9, 88, 11), (88, 13, 88, 15))
         # The sample case lies on a counter of an operating room, the sterilisation room or the scrub room.
         for x, z in ((57, 1), (74, 1), (66, 4), (48, 1)):
             m.slot("samples", x, u + 2, z)
@@ -1074,6 +1107,8 @@ class WhiteHospital(WhiteBlock):
                              (50, 50, "i"), (57, 54, "i")),
                      points=((47, 47), (60, 47), (53, 49), (53, 54), (47, 55), (60, 55)),
                      lamps=[(50, 51), (57, 51)])
+        # v0.6.5: every bed of the intensive care behind its curtain.
+        self.curtains("icu", "curtain", (48, 47, 48, 49), (48, 52, 48, 54), (59, 47, 59, 49), (59, 52, 59, 54))
         # The pharmacy store: a maze of shelves with narrow aisles, a counter by the door.
         shelves = tuple(entry for z in (48, 51, 54) for entry in ((64, z, "HHHH"), (70, z, "HHHH")))
         self.furnish("pharmacy",
@@ -1092,6 +1127,8 @@ class WhiteHospital(WhiteBlock):
                      inside=((82, 50, "Q"), (86, 50, "Q"), (84, 53, "~")),
                      points=((80, 48), (88, 51), (84, 55)),
                      lamps=[(84, 51)])
+        # v0.6.5: the couches by the east wall and the south wall behind curtains.
+        self.curtains("dressing", "curtain", (88, 48, 88, 50), (81, 54, 83, 54))
         self.furnish("staff_room",
                      north="46:LL 52:N 54:LL",
                      south="46:B 48:N 50:S 54:C 56:L",

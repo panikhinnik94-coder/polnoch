@@ -200,6 +200,10 @@
 			"reach": 10.0,
 			"ticks": 10
 		},
+		"curtain.rustle": {
+			"reach": 10.0,
+			"ticks": 14
+		},
 		"doll.scream": {
 			"reach": 32.0,
 			"ticks": 36

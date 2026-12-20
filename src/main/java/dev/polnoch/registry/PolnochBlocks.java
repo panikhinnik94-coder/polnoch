@@ -47,6 +47,7 @@ import dev.polnoch.institute.WallMarkBlock;
 import dev.polnoch.institute.WindowBlock;
 import dev.polnoch.institute.WornBlock;
 import dev.polnoch.objective.TaskItemBlock;
+import dev.polnoch.prop.CurtainBlock;
 import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.prop.IvStandBlock;
 import dev.polnoch.prop.LiftBrakeBlock;
@@ -191,6 +192,18 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.sound(SoundType.CHAIN)
 			.pushReaction(PushReaction.POPPED));
+
+	/**
+	 * v0.6.5 «Занавеска» / «простыня»: cloth two blocks high on a rail or a line — bodies go through it, eyes do not
+	 * ({@link CurtainBlock}).
+	 */
+	public static final Block CURTAIN = register("curtain", CurtainBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.strength(0.5F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.DESTROY));
 
 	/**
 	 * «Лебёдка лифта» (v0.6.1): the gearbox with the shaft of the hand drive and the drum with the cable, in the machine

@@ -41,6 +41,7 @@ import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.registry.PolnochItems;
 import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.Sight;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.script.EventKind;
@@ -609,8 +610,8 @@ public final class Modules {
 		return Vec3.directionFromRotation(player.getXRot(), player.getYRot());
 	}
 
+	/** The flash of «Искра» is seen as an eye sees — v0.6.5: not through a curtain or a sheet ({@link Sight}). */
 	private static boolean clear(ServerLevel world, Vec3 from, Vec3 to) {
-		BlockHitResult hit = world.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-		return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(from) >= from.distanceTo(to) - 0.1;
+		return Sight.clear(world, from, to, 0.1);
 	}
 }

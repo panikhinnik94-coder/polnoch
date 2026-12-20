@@ -96,6 +96,11 @@ final class EnemyNavigator {
 		return this.status;
 	}
 
+	/** v0.6.5: whether it walks as a hunter now — on its way somewhere with doors burst open and snares run over. */
+	boolean rushing() {
+		return this.hunting && this.goal != null && this.status == Status.MOVING;
+	}
+
 	/** Blocks per tick to move this tick. */
 	Vec3 velocity() {
 		return this.velocity;

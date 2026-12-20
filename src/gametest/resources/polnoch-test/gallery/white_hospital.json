@@ -201,9 +201,9 @@
 				11,
 				47
 			],
-			"yaw": -58.5,
-			"pitch": 8.6,
-			"sees": 0.99
+			"yaw": -58.4,
+			"pitch": 8.8,
+			"sees": 0.86
 		},
 		{
 			"type": "fire_stairs",
@@ -257,13 +257,13 @@
 			"type": "icu",
 			"room": "icu",
 			"feet": [
-				51,
+				54,
 				11,
-				49
+				55
 			],
-			"yaw": -50.0,
-			"pitch": 14.7,
-			"sees": 0.91
+			"yaw": 170.9,
+			"pitch": 13.9,
+			"sees": 0.77
 		},
 		{
 			"type": "instrument_room",
@@ -307,11 +307,11 @@
 			"feet": [
 				89,
 				6,
-				62
+				64
 			],
-			"yaw": 87.0,
-			"pitch": 9.5,
-			"sees": 0.52
+			"yaw": 91.0,
+			"pitch": 8.9,
+			"sees": 0.42
 		},
 		{
 			"type": "lift",
@@ -533,13 +533,13 @@
 			"type": "showers",
 			"room": "showers_b",
 			"feet": [
-				85,
+				84,
 				6,
 				50
 			],
-			"yaw": 52.2,
+			"yaw": 18.4,
 			"pitch": 18.0,
-			"sees": 0.99
+			"sees": 0.86
 		},
 		{
 			"type": "staff_room",
@@ -593,13 +593,13 @@
 			"type": "ward",
 			"room": "recovery",
 			"feet": [
-				90,
+				84,
 				11,
 				7
 			],
-			"yaw": 62.8,
-			"pitch": 13.6,
-			"sees": 0.91
+			"yaw": -36.4,
+			"pitch": 18.0,
+			"sees": 0.48
 		},
 		{
 			"type": "ward_corridor",

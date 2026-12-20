@@ -34,14 +34,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 import dev.polnoch.Polnoch;
 import dev.polnoch.body.Body;
@@ -52,6 +48,7 @@ import dev.polnoch.door.DoorLock;
 import dev.polnoch.door.DoorOpening;
 import dev.polnoch.door.Doors;
 import dev.polnoch.door.InstituteDoorBlock;
+import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.institute.FloorMarkBlock;
 import dev.polnoch.institute.InstituteEnums;
 import dev.polnoch.interaction.Interaction;
@@ -67,6 +64,7 @@ import dev.polnoch.stealth.Concealment;
 import dev.polnoch.stealth.Exposure;
 import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.Sight;
 import dev.polnoch.stealth.block.LockerBlock;
 import dev.polnoch.trap.BearTrapBlock;
 import dev.polnoch.trap.DoorBellBlock;
@@ -133,6 +131,16 @@ import dev.polnoch.trial.script.TrialEvent;
  *     seen them get in); quiet for {@code cooldown_seconds} after. Taken out by hand from outside, the hands key, it is
  *     a locker again ({@code hands_seconds}).</li>
  * </ul>
+ * v0.6.5 (stage 24, «...а иногда и обратить против врага»): some traps work on enemies too.
+ * <ul>
+ * <li>An armed bear trap holds an enemy whose feet land in its jaws for {@code enemy_seconds} (it snaps: the noise is
+ *     nobody's) and is spent. A calm enemy steps round an armed bear trap ({@link #enemiesStepRound}), as round a snare it
+ *     sees; one that rushes — chasing, running to a noise, fleeing — runs straight into it. Lead a chase over it.</li>
+ * <li>Gas clouds an enemy too: in the cloud it loses everyone at once (as in the smoke of «Туман») and goes at half its
+ *     speed, until {@code enemy_seconds} after its last breath.</li>
+ * <li>A firecracker's wire, which a calm enemy steps over, goes off under one that rushes: the bang stuns it for
+ *     {@code stun_seconds} (it only slows «Громила»).</li>
+ * </ul>
  * «Эхо» of the second level shows traps as it shows snares ({@link #isTrap}). Every trap set off and disarmed counts in
  * the results («Ловушки») and goes onto the round's bus ({@link EventKind#TRAP}, {@link EventKind#TRAP_DISARMED}) —
  * the threat director feels it. v0.6.4: the test bots ask what a careful player keeps out of ({@link #avoided}), where
@@ -170,6 +178,12 @@ public final class Traps {
 	static final double CELL_HALF_DIAGONAL = 0.71;
 	/** The gas clouds whoever is in it every so many ticks. */
 	static final int GAS_EVERY = 10;
+	/** v0.6.5: an enemy's feet this close (across) to the middle of an armed bear trap are in its jaws. */
+	static final double ENEMY_JAWS = 0.5;
+	/** v0.6.5: an enemy that breathed gas goes at this part of its speed. */
+	static final double GAS_ENEMY_SLOW = 0.5;
+	/** v0.6.5: players this near hear what a trap did to an enemy (a line over the hotbar). */
+	static final double ENEMY_NEWS = 24.0;
 	/**
 	 * Map objects named {@code trap_<kind>_<n>} are places for traps of that kind (v0.6.4: {@code <n>} a number — so
 	 * {@code trap_doll_locker_1} is no place of a doll).
@@ -201,6 +215,8 @@ public final class Traps {
 	private int hung;
 	private int triggered;
 	private int disarmed;
+	/** v0.6.5: enemies a trap took out — held in jaws, gassed, stunned by a firecracker. */
+	private int turned;
 
 	Traps(Round round) {
 		this.round = round;
@@ -607,6 +623,47 @@ public final class Traps {
 
 			trigger(player, feet, wire);
 		}
+
+		// v0.6.5: a firecracker's wire goes off under an enemy that rushes on; a calm one steps over it, as over a tripwire.
+		for (EnemyBrain brain : this.round.enemies().brains()) {
+			Vec3 at = brain.mob().position();
+			BlockPos feet = BlockPos.containing(at);
+			Wire wire = this.wires.get(feet);
+
+			if (wire == null || wire.firecracker().isEmpty() || !brain.rushing() || at.y - feet.getY() > CLEAR_HEIGHT) {
+				continue;
+			}
+
+			bang(brain, feet, wire);
+		}
+	}
+
+	/** v0.6.5: an enemy rushing on ran into a firecracker's wire: the bang, and it is stunned. */
+	private void bang(EnemyBrain brain, BlockPos at, Wire wire) {
+		remove(wire);
+		TrapDefinition definition = wire.firecracker().orElseThrow();
+		Vec3 where = Vec3.atCenterOf(at);
+		ServerLevel level = this.round.level();
+		Sfx.play(level, at, Sfx.FIRECRACKER_BANG, SoundSource.BLOCKS);
+		level.sendParticles(ParticleTypes.EXPLOSION, where.x, where.y, where.z, 1, 0.0, 0.0, 0.0, 0.0);
+		level.sendParticles(ParticleTypes.SMOKE, where.x, where.y, where.z, 12, 0.3, 0.2, 0.3, 0.02);
+		noise(Optional.empty(), definition.noiseRadius(), where);
+		brain.stun(definition.stunTicks());
+		turnedOn(brain, TrapKind.FIRECRACKER, where, "message.polnoch.trap.firecracker.enemy");
+	}
+
+	/** v0.6.5: a trap took an enemy out: counted, told to the players near, logged. */
+	private void turnedOn(EnemyBrain brain, TrapKind kind, Vec3 where, String message) {
+		this.turned++;
+		Component name = brain.mob().getDisplayName();
+
+		for (ServerPlayer player : this.round.playersInReach()) {
+			if (player.position().distanceTo(where) <= ENEMY_NEWS) {
+				this.round.actionBar(player, Component.translatable(message, name));
+			}
+		}
+
+		Polnoch.LOGGER.info("Round #{}: a {} at {} took enemy {} out", this.round.id(), kind.id(), BlockPos.containing(where).toShortString(), brain.kind());
 	}
 
 	/** Crouching or crawling: the player lifts the wire over themselves or steps over it. A slide takes it along. */
@@ -717,6 +774,40 @@ public final class Traps {
 			snap(trap, player);
 			return;
 		}
+
+		// v0.6.5: an enemy whose feet land in the jaws (a calm one steps round the trap; one that rushes does not).
+		for (EnemyBrain brain : this.round.enemies().brains()) {
+			Vec3 feet = brain.mob().position();
+			double dx = feet.x - middle.x;
+			double dz = feet.z - middle.z;
+			double above = feet.y - trap.pos.getY();
+
+			if (dx * dx + dz * dz > ENEMY_JAWS * ENEMY_JAWS || above > CLEAR_HEIGHT || above < -0.5 || brain.immobilized()) {
+				continue;
+			}
+
+			snap(trap, brain);
+			return;
+		}
+	}
+
+	/** v0.6.5: the jaws shut on an enemy: they hold it for {@code enemy_seconds}, and the trap is spent. */
+	private void snap(Trap trap, EnemyBrain brain) {
+		trap.armed = false;
+		this.traps.remove(trap.pos);
+		ServerLevel level = this.round.level();
+		BlockState state = level.getBlockState(trap.pos);
+
+		if (state.is(PolnochBlocks.BEAR_TRAP)) {
+			level.setBlock(trap.pos, state.setValue(BearTrapBlock.OPEN, false), Block.UPDATE_CLIENTS);
+		}
+
+		Vec3 where = Vec3.atBottomCenterOf(trap.pos);
+		Sfx.play(level, trap.pos, Sfx.BEARTRAP_SNAP, SoundSource.BLOCKS);
+		level.sendParticles(ParticleTypes.CRIT, where.x, where.y + 0.3, where.z, 12, 0.3, 0.2, 0.3, 0.1);
+		noise(Optional.empty(), trap.definition.noiseRadius(), where);
+		brain.immobilize(trap.definition.enemyTicks());
+		turnedOn(brain, TrapKind.BEAR_TRAP, where, "message.polnoch.trap.bear_trap.enemy");
 	}
 
 	private void snap(Trap trap, ServerPlayer player) {
@@ -850,6 +941,20 @@ public final class Traps {
 		for (ServerPlayer player : this.round.playersInReach()) {
 			if (player.position().add(0, 1.0, 0).distanceTo(cloud) <= radius) {
 				this.round.gear().cloud(player, seconds);
+			}
+		}
+
+		// v0.6.5: an enemy in the cloud loses everyone at once, and goes slowly while it breathes it and a while after.
+		for (EnemyBrain brain : this.round.enemies().brains()) {
+			if (brain.mob().position().add(0, 1.0, 0).distanceTo(cloud) > radius) {
+				continue;
+			}
+
+			brain.slow(GAS_ENEMY_SLOW, trap.definition.enemyTicks());
+
+			if (trap.gassed.add(brain.mob().getId())) {
+				brain.blind();
+				turnedOn(brain, TrapKind.GAS, valve, "message.polnoch.trap.gas.enemy");
 			}
 		}
 	}
@@ -1110,9 +1215,9 @@ public final class Traps {
 		return this.round.concealment(player.getUUID()).map(concealment -> concealment.exposure().motion() != Exposure.Motion.STILL).orElse(true);
 	}
 
+	/** v0.6.5: a motion sensor sees as an eye does — not through a curtain or a sheet ({@link Sight}). */
 	private boolean clear(Vec3 from, Vec3 to) {
-		BlockHitResult hit = this.round.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-		return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(from) >= from.distanceTo(to) - 0.05;
+		return Sight.clear(this.round.level(), from, to, 0.05);
 	}
 
 	private void lightOn(Trap trap, ServerPlayer player) {
@@ -1568,6 +1673,12 @@ public final class Traps {
 		return this.wires.containsKey(pos);
 	}
 
+	/** v0.6.5: whether the wire hanging in this block is a firecracker's. */
+	public boolean isFirecracker(BlockPos pos) {
+		Wire wire = this.wires.get(pos);
+		return wire != null && wire.firecracker().isPresent();
+	}
+
 	/** Whether a trap of this round that can still go off (or a wire) is in this block: what «Эхо» shows. */
 	public boolean isTrap(BlockPos pos) {
 		Trap trap = this.traps.get(pos);
@@ -1751,6 +1862,20 @@ public final class Traps {
 		return this.disarmed;
 	}
 
+	/** v0.6.5: how many times a trap took an enemy out — held in its jaws, gassed, stunned by a firecracker. */
+	public int turned() {
+		return this.turned;
+	}
+
+	/**
+	 * v0.6.5: whether a calm enemy steps round this block — an armed bear trap stands there (an enemy that rushes runs
+	 * straight over it). The round adds it to the snares of «Капкан» ({@code Round.avoided}).
+	 */
+	public boolean enemiesStepRound(BlockPos pos) {
+		Trap trap = this.traps.get(pos);
+		return trap != null && trap.kind == TrapKind.BEAR_TRAP && trap.armed && trap.caught == null;
+	}
+
 	/** A wire across a corridor: a tripwire, or a firecracker's when its file is given. */
 	private record Wire(List<BlockPos> line, Optional<TrapDefinition> firecracker) {
 	}
@@ -1786,6 +1911,8 @@ public final class Traps {
 		/** v0.6.4: a phone rings now, and rings again at this tick. */
 		private boolean ringing;
 		private int nextRing;
+		/** v0.6.5: gas — the enemies (their entity ids) its cloud has taken out. */
+		private final Set<Integer> gassed = new HashSet<>();
 
 		private Trap(TrapKind kind, TrapDefinition definition, BlockPos pos, BlockPos door, Direction facing, BlockPos mark) {
 			this.kind = kind;

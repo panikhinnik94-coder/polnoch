@@ -245,6 +245,44 @@ class Stage24Rest(unittest.TestCase):
         self.assertTrue(any(f"room {rooms[0]} " in problem for problem in maplib.number_plate_problems(plan)))
 
 
+class Stage24Curtains(unittest.TestCase):
+    """v0.6.5: curtains and sheets cut the view — the eye stops at them, the feet go through, the game draws every state."""
+
+    @staticmethod
+    def curtain(axis: str, half: str, cloth: str = "curtain", parted: str = "false") -> str:
+        return f"polnoch:curtain[axis={axis},cloth={cloth},half={half},parted={parted}]"
+
+    def test_the_eye_stops_at_a_curtain_and_the_feet_go_through(self) -> None:
+        plan = build_white_annex()
+        start = tuple(plan.spawns[0][:3])
+        reached = maplib.Walker(plan, {"none"}).reach(start)
+        # A line of curtains across the floor where the players start, both halves.
+        x, y, z = start
+        cells = [(x + dx, y, z + 2) for dx in range(-2, 3) if plan.get(x + dx, y, z + 2) == AIR and plan.get(x + dx, y + 1, z + 2) == AIR]
+        self.assertGreater(len(cells), 1)
+        eye = (x + 0.5, y + 1.6, z + 0.5)
+        far = (cells[0][0] + 0.5, y + 1.6, z + 4.5)
+        self.assertEqual(plan.get(int(far[0]), y, int(far[2])), AIR)
+        self.assertTrue(maplib._sees(plan, eye, far), "the eye sees over the floor before the curtains hang")
+        for cx, cy, cz in cells:
+            plan.set(cx, cy, cz, self.curtain("x", "lower"))
+            plan.set(cx, cy + 1, cz, self.curtain("x", "upper"))
+        self.assertEqual(maplib.kind(self.curtain("x", "lower")), "none")
+        self.assertEqual(maplib.Walker(plan, {"none"}).reach(start), reached, "the feet go through")
+        self.assertFalse(maplib._sees(plan, eye, far), "the eye stops at the cloth")
+        self.assertEqual(maplib.undrawn_states(plan), [], "the game draws every state of a curtain")
+
+    def test_every_state_of_a_curtain_is_drawn(self) -> None:
+        variants = maplib.drawn_variants("curtain")
+        self.assertIsNotNone(variants)
+        for axis in ("x", "z"):
+            for half in ("lower", "upper"):
+                for cloth in ("curtain", "sheet"):
+                    for parted in ("false", "true"):
+                        wanted = {"axis": axis, "half": half, "cloth": cloth, "parted": parted}
+                        self.assertIn(wanted, [dict(variant) for variant in variants], wanted)
+
+
 class Generator(unittest.TestCase):
     def test_same_seed_same_map(self) -> None:
         self.assertEqual(package(build_white_annex()), package(build_white_annex()))

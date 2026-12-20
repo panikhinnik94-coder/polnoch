@@ -94,6 +94,9 @@ public final class Sfx {
 	public static final SoundEvent CRATE_CLOSE = PolnochSounds.require("crate.close");
 	public static final SoundEvent CRATE_OPEN = PolnochSounds.require("crate.open");
 
+	/** v0.6.5: a curtain or a sheet pushed aside by someone going through it. */
+	public static final SoundEvent CURTAIN_RUSTLE = PolnochSounds.require("curtain.rustle");
+
 	public static final SoundEvent DOLL_SCREAM = PolnochSounds.require("doll.scream");
 
 	public static final SoundEvent DOOR_AJAR = PolnochSounds.require("door.ajar");

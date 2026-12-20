@@ -5,5 +5,6 @@
 	"radius": 3,
 	"seconds": 10,
 	"cloud_seconds": 8,
-	"hold_seconds": 2
+	"hold_seconds": 2,
+	"enemy_seconds": 4
 }

@@ -484,6 +484,14 @@ public final class EnemyBrain {
 		return this.stunTicks > 0;
 	}
 
+	/**
+	 * v0.6.5: whether it runs on without looking where it puts its feet — chasing, rushing to a noise, fleeing, searching
+	 * hiding spots: it runs over snares, into the jaws of a bear trap and through the wire of a firecracker.
+	 */
+	public boolean rushing() {
+		return this.nav.rushing();
+	}
+
 	/** Held by a snare (stage 5): it sees, thinks and swings, but does not move. */
 	public boolean immobilized() {
 		return this.heldTicks > 0;

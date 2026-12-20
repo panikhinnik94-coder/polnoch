@@ -481,6 +481,38 @@ def furniture(result: dict[str, Json]) -> None:
     result["blockstates/screen.json"] = {"variants": screen_variants}
     result["items/screen.json"] = item("screen_lower")
 
+    # v0.6.5: curtains and sheets (polnoch:curtain) — cloth across the middle of the block along x (turned for z). The
+    # lower half's cloth hangs from the top of the block to three sixteenths over the floor, the upper half's from its
+    # rail (or line) down; parted, the cloth hangs gathered at both ends. The shapes are CurtainBlock's.
+    steel = T + "cabinet_side"
+    curtain_variants: Json = {}
+    for cloth in ("curtain", "sheet"):
+        gathered = T + f"curtain_{cloth}_gathered"
+        for half in ("lower", "upper"):
+            texture = T + f"curtain_{cloth}_{half}"
+            y0, y1, uv = (3, 16, [0, 0, 16, 13]) if half == "lower" else (0, 15, [0, 1, 16, 16])
+            rail = [element(0, 15, 7.5, 16, 16, 8.5, {s: ("#steel", [0, 0, 16, 1]) for s in ("north", "south", "east", "west", "up", "down")})] if half == "upper" else []
+            name = f"curtain_{cloth}_{half}"
+            result[f"models/block/institute/{name}.json"] = model({"particle": texture, "cloth": texture, "steel": steel}, [
+                element(0, y0, 7.25, 16, y1, 8.75, {"north": ("#cloth", uv), "south": ("#cloth", uv), "east": ("#cloth", [0, uv[1], 1.5, uv[3]]),
+                                                    "west": ("#cloth", [14.5, uv[1], 16, uv[3]]), "up": ("#cloth", [0, uv[1], 16, uv[1] + 1.5]),
+                                                    "down": ("#cloth", [0, uv[3] - 1.5, 16, uv[3]])}),
+                *rail,
+            ], ambient=False)
+            parted = f"curtain_{cloth}_{half}_parted"
+            bunch = {s: ("#gathered", [0, 16 - (y1 - y0), 3, 16]) for s in ("north", "south", "east", "west")}
+            ends = {"up": ("#gathered", [0, 0, 3, 3]), "down": ("#gathered", [0, 13, 3, 16])}
+            result[f"models/block/institute/{parted}.json"] = model({"particle": gathered, "gathered": gathered, "steel": steel}, [
+                element(0, y0, 6.5, 3, y1, 9.5, {**bunch, **ends}),
+                element(13, y0, 6.5, 16, y1, 9.5, {**bunch, **ends}),
+                *rail,
+            ], ambient=False)
+            for is_parted, model_name in (("false", name), ("true", parted)):
+                curtain_variants[key(axis="x", cloth=cloth, half=half, parted=is_parted)] = {"model": M + model_name}
+                curtain_variants[key(axis="z", cloth=cloth, half=half, parted=is_parted)] = {"model": M + model_name, "y": 90}
+    result["blockstates/curtain.json"] = {"variants": curtain_variants}
+    result["items/curtain.json"] = item("curtain_curtain_lower")
+
     btop, bside = T + "bench_top", T + "bench_side"
     result["models/block/institute/bench.json"] = model({"particle": btop, "top": btop, "side": bside}, [
         element(0, 6, 1, 16, 8, 15, {"up": ("#top", [0, 1, 16, 15]), "down": ("#side", [0, 1, 16, 15]),

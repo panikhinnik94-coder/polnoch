@@ -91,7 +91,11 @@ MOD = {
     "table": "full", "desk": "full", "counter": "full", "operating_table": "full", "shelf": "full", "steel_cabinet": "full",
     "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab", "steel_step": "slab", "concrete_step": "slab",
     "fallen_gurney": "full",
+    # v0.6.5: a curtain or a sheet stops no body, but no eye sees through it (SIGHT_STOPPERS).
+    "curtain": "none",
 }
+# v0.6.5: what stops the eye though it stops no body (dev.polnoch.stealth.Sight): curtains and sheets.
+SIGHT_STOPPERS = {"curtain"}
 # Stage 23: the light of a lamp of the Institute by its power (dev.polnoch.institute.InstituteEnums.LampPower) and of a
 # lit signal lamp (SignalLampBlock.LIGHT).
 LAMP_POWER = {"bright": 15, "normal": 12, "soft": 10, "dim": 8, "faint": 4}
@@ -1984,7 +1988,7 @@ ISO_COLOURS = [
     ("steel_floor", (100, 104, 108)), ("ceiling_panel", (210, 206, 196)), ("signal_lamp", (120, 200, 120)), ("lamp", (255, 230, 150)),
     ("radiator", (140, 140, 136)), ("window", (180, 182, 172)), ("table", (150, 158, 150)), ("desk", (110, 74, 52)),
     ("counter", (196, 196, 188)), ("operating_table", (150, 154, 154)), ("shelf", (120, 84, 60)), ("steel_cabinet", (100, 112, 104)),
-    ("screen", (200, 198, 188)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
+    ("screen", (200, 198, 188)), ("curtain", (150, 170, 156)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
     ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)), ("fallen_gurney", (150, 154, 150)),
 ]
 
@@ -2049,7 +2053,10 @@ GALLERY_TARGETS = 72
 
 
 def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, float]) -> bool:
-    """Whether nothing whole stands between two points (a full block stops the sight; glass, bars and furniture do not)."""
+    """
+    Whether nothing whole stands between two points (a full block stops the sight; glass, bars and furniture do not; v0.6.5:
+    a curtain or a sheet does).
+    """
     ax, ay, az = a
     bx, by, bz = b
     steps = int(max(abs(bx - ax), abs(by - ay), abs(bz - az)) * 3) + 1
@@ -2061,7 +2068,7 @@ def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, f
             continue
         last = cell
         state = plan.get(*cell)
-        if state != AIR and kind(state) == "full":
+        if state != AIR and (kind(state) == "full" or split(state)[1] in SIGHT_STOPPERS):
             return False
     return True
 

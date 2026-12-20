@@ -1,0 +1,146 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/curtain_curtain_gathered",
+		"gathered": "polnoch:block/institute/curtain_curtain_gathered",
+		"steel": "polnoch:block/institute/cabinet_side"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				3,
+				6.5
+			],
+			"to": [
+				3,
+				16,
+				9.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"south": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"east": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"west": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					],
+					"texture": "#gathered"
+				},
+				"down": {
+					"uv": [
+						0,
+						13,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				}
+			}
+		},
+		{
+			"from": [
+				13,
+				3,
+				6.5
+			],
+			"to": [
+				16,
+				16,
+				9.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"south": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"east": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"west": {
+					"uv": [
+						0,
+						3,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					],
+					"texture": "#gathered"
+				},
+				"down": {
+					"uv": [
+						0,
+						13,
+						3,
+						16
+					],
+					"texture": "#gathered"
+				}
+			}
+		}
+	],
+	"ambientocclusion": false
+}

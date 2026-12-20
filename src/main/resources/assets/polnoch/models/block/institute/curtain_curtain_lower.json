@@ -1,0 +1,78 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/curtain_curtain_lower",
+		"cloth": "polnoch:block/institute/curtain_curtain_lower",
+		"steel": "polnoch:block/institute/cabinet_side"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				3,
+				7.25
+			],
+			"to": [
+				16,
+				16,
+				8.75
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						13
+					],
+					"texture": "#cloth"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						13
+					],
+					"texture": "#cloth"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						1.5,
+						13
+					],
+					"texture": "#cloth"
+				},
+				"west": {
+					"uv": [
+						14.5,
+						0,
+						16,
+						13
+					],
+					"texture": "#cloth"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1.5
+					],
+					"texture": "#cloth"
+				},
+				"down": {
+					"uv": [
+						0,
+						11.5,
+						16,
+						13
+					],
+					"texture": "#cloth"
+				}
+			}
+		}
+	],
+	"ambientocclusion": false
+}

@@ -721,6 +721,27 @@
 			"peak": -11.01,
 			"kind": "soft"
 		},
+		"curtain/rustle_1": {
+			"seconds": 0.673,
+			"channels": 1,
+			"lufs": -27.07,
+			"peak": -5.06,
+			"kind": "soft"
+		},
+		"curtain/rustle_2": {
+			"seconds": 0.451,
+			"channels": 1,
+			"lufs": -27.08,
+			"peak": -7.51,
+			"kind": "soft"
+		},
+		"curtain/rustle_3": {
+			"seconds": 0.545,
+			"channels": 1,
+			"lufs": -27.13,
+			"peak": -7.64,
+			"kind": "soft"
+		},
 		"doll/scream_1": {
 			"seconds": 1.766,
 			"channels": 1,

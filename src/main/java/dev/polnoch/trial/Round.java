@@ -1862,10 +1862,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.gear.modules().blocksSight(from, to);
 	}
 
-	/** A snare of «Капкан» a calm enemy steps around (stage 5). */
+	/** A snare of «Капкан» a calm enemy steps around (stage 5) — v0.6.5: and an armed bear trap of the map. */
 	@Override
 	public boolean avoided(BlockPos pos) {
-		return this.gear.modules().avoided(pos);
+		return this.gear.modules().avoided(pos) || this.traps.enemiesStepRound(pos);
 	}
 
 	@Override

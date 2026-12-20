@@ -690,6 +690,26 @@
 		],
 		"subtitle": "subtitles.polnoch.crate.open"
 	},
+	"curtain.rustle": {
+		"sounds": [
+			{
+				"name": "polnoch:curtain/rustle_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:curtain/rustle_2",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:curtain/rustle_3",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.curtain.rustle"
+	},
 	"doll.scream": {
 		"sounds": [
 			{

@@ -1661,6 +1661,69 @@ def draw_screen(half: str) -> np.ndarray:
     return finish(image)
 
 
+# v0.6.5 (stage 24, «занавеси и простыни, режущие обзор»): the cloth of polnoch:curtain. A ward's curtain is a faded
+# institutional green on rings; a laundry's sheet an old yellowed white on pegs. The lower half's cloth is its rows 0..12
+# (its hem three pixels over the floor), the upper half's rows 1..15 (the rail or the line over it is another element).
+CURTAIN_CLOTH: dict[str, RGB] = {"curtain": (118, 142, 128), "sheet": (196, 191, 172)}
+
+
+def draw_curtain(cloth: str, half: str) -> np.ndarray:
+    """A curtain or a sheet hanging straight: soft vertical folds, the stains of hands and of water; nothing under the hem."""
+    seed = seed_of("curtain", cloth, half)
+    rand = Rand(seed)
+    base = CURTAIN_CLOTH[cloth]
+    image = canvas(base)
+    ys, xs = np.mgrid[0:S, 0:S]
+    rows = (ys <= 12) if half == "lower" else (ys >= 1)
+    unevenness(image, seed, 10 if cloth == "curtain" else 14, 4, rows)
+    # Folds: a fold every four pixels, the light on one side of it and the shadow on the other.
+    shade_mask(image, rows & (xs % 4 == 0), 214)
+    shade_mask(image, rows & (xs % 4 == 1), 236)
+    shade_mask(image, rows & (xs % 4 == 3), 268)
+    if half == "lower":
+        # Where hands push it aside: grime at the height of a hand, a darker band along the hem.
+        gradient_rows(image, range(2, 11), GRIME, 0, 40 if cloth == "curtain" else 28, rows)
+        gradient_rows(image, range(4, 11), GRIME, 0, 36 if cloth == "curtain" else 26, rows & (xs >= 5) & (xs <= 10))
+        tint_mask(image, (ys >= 11) & (ys <= 12), scale(base, 170), 200)
+        if cloth == "sheet":
+            # A ragged hem: the old sheet frayed and torn here and there.
+            for x in range(S):
+                if rand.chance(300):
+                    image[12, x, 3] = 0
+            ring_stain(image, rand, rand.between(4, 11), rand.between(4, 9), 3, 2, WATER, 120, rows)
+        image[13:, :, 3] = 0
+    else:
+        image[0, :, 3] = 0
+        if cloth == "curtain":
+            # The rings that hang it on its rail.
+            for x in range(1, S, 4):
+                put(image, x, 1, (92, 94, 92))
+                put(image, x + 1, 1, (150, 152, 148))
+            ring_stain(image, rand, rand.between(4, 11), rand.between(7, 12), 3, 3, WATER, 90, rows)
+        else:
+            # The pegs that hold it on its line, and the fold where it hangs over the line.
+            tint_mask(image, ys == 1, scale(base, 225), 256)
+            for x in (2, 8, 13):
+                rect(image, x, 1, x + 2, 4, (128, 98, 64))
+                put(image, x, 1, (154, 122, 84))
+            ring_stain(image, rand, rand.between(4, 11), rand.between(6, 12), 4, 3, WATER, 130, rows)
+    return finish(image)
+
+
+def draw_curtain_gathered(cloth: str) -> np.ndarray:
+    """A curtain or a sheet pushed aside: the cloth bunched up in deep, narrow folds."""
+    seed = seed_of("curtain", cloth, "gathered")
+    base = CURTAIN_CLOTH[cloth]
+    image = canvas(scale(base, 236))
+    ys, xs = np.mgrid[0:S, 0:S]
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 12, 4, everywhere)
+    shade_mask(image, xs % 2 == 0, 196)
+    shade_mask(image, xs % 6 == 1, 280)
+    gradient_rows(image, range(8, 16), GRIME, 0, 50, everywhere)
+    return finish(image)
+
+
 def draw_bench(face: str) -> np.ndarray:
     seed = seed_of("bench", face)
     image = canvas(scale(WOOD_LACQUER, 250))
@@ -1810,6 +1873,10 @@ add("shelf_side", "furniture", lambda: draw_shelf("side", "lower"))
 add("cabinet_side", "furniture", lambda: draw_cabinet("side", "lower"))
 for _color in ("red", "green", "gray"):
     add(f"rug_{_color}", "furniture", lambda c=_color: draw_rug(c))
+for _cloth in ("curtain", "sheet"):
+    for _half in ("lower", "upper"):
+        add(f"curtain_{_cloth}_{_half}", "furniture", lambda c=_cloth, h=_half: draw_curtain(c, h))
+    add(f"curtain_{_cloth}_gathered", "furniture", lambda c=_cloth: draw_curtain_gathered(c))
 add("bars", "furniture", draw_bars)
 add("bars_red", "furniture", lambda: draw_bars("red"))
 add("steel_step_top", "furniture", lambda: draw_steel_step("top"))

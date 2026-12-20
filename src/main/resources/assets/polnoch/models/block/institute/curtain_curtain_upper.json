@@ -1,0 +1,146 @@
+{
+	"textures": {
+		"particle": "polnoch:block/institute/curtain_curtain_upper",
+		"cloth": "polnoch:block/institute/curtain_curtain_upper",
+		"steel": "polnoch:block/institute/cabinet_side"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				7.25
+			],
+			"to": [
+				16,
+				15,
+				8.75
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						1,
+						16,
+						16
+					],
+					"texture": "#cloth"
+				},
+				"south": {
+					"uv": [
+						0,
+						1,
+						16,
+						16
+					],
+					"texture": "#cloth"
+				},
+				"east": {
+					"uv": [
+						0,
+						1,
+						1.5,
+						16
+					],
+					"texture": "#cloth"
+				},
+				"west": {
+					"uv": [
+						14.5,
+						1,
+						16,
+						16
+					],
+					"texture": "#cloth"
+				},
+				"up": {
+					"uv": [
+						0,
+						1,
+						16,
+						2.5
+					],
+					"texture": "#cloth"
+				},
+				"down": {
+					"uv": [
+						0,
+						14.5,
+						16,
+						16
+					],
+					"texture": "#cloth"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				15,
+				7.5
+			],
+			"to": [
+				16,
+				16,
+				8.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#steel"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#steel"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#steel"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#steel"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#steel"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#steel"
+				}
+			}
+		}
+	],
+	"ambientocclusion": false
+}

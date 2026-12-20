@@ -893,6 +893,16 @@ def phone_ring(rng, variant):
     return room(sl.saturate(sl.bandpass(ring, 350.0, 6500.0), 1.6), rng, 0.45, 0.14)
 
 
+# v0.6.5 (stage 24): curtains and sheets that cut the view. Going through one parts it: the cloth swishes, and the
+# rings of a ward's curtain run along their rail — near, soft, a sign for whoever is in the room.
+
+def curtain_rustle(rng, variant):
+    """A curtain or a sheet pushed aside by someone going through it: cloth swishing, rings sliding on a rail."""
+    cloth = sl.lowpass(S(f"cloth/move_{variant % 3 + 1}", -1.0, -1.0), 7000.0)
+    rings = sl.highpass(S(of(variant, "metal/keys_1", "metal/keys_2", "metal/keys_3"), 4.0, -15.0, length=0.3), 1800.0)
+    return room(sl.mix(cloth, (rings, 0.03 + 0.02 * variant)), rng, 0.25, 0.08)
+
+
 add("tripwire.clatter", tripwire_clatter, "loud", 3, 1.0, 28.0, "Растяжка гремит", "A tripwire clatters")
 add("tripwire.cut", tripwire_cut, "tick", 2, 1.0, 6.0, "Растяжка срезана", "A tripwire is cut")
 add("firecracker.bang", firecracker_bang, "loud", 2, 1.0, 32.0, "Хлопушка", "A firecracker bangs")
@@ -909,6 +919,7 @@ add("sensor.click", sensor_click, "tick", 2, 0.9, 10.0, "Щёлкнул датч
 add("phone.ring", phone_ring, "loud", 2, 1.0, 32.0, "Звонит телефон на посту", "A post's telephone rings")
 add("camera.alert", camera_alert, "loud", 1, 0.9, 24.0, "Камера заметила", "A camera spots someone")
 add("camera.off", camera_off, "mid", 1, 0.9, 12.0, "Камера погасла", "A camera goes dark")
+add("curtain.rustle", curtain_rustle, "soft", 3, 0.8, 10.0, "Шуршит занавеска", "A curtain rustles")
 
 
 # --- The building: power, the alarm, the public address, the lift ----------------------------------------------

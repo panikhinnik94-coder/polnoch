@@ -28,3 +28,18 @@ prod/gallery-fire_stairs-*
 pack/gallery-fire_stairs-*
 prod/gallery-service_stairs-*
 pack/gallery-service_stairs-*
+# v0.6.5 (stage 24, the last of it): curtains by the beds and sheets on lines in the laundry (gallery-laundry-*,
+# gallery-ward-*, gallery-icu-*, gallery-showers-*, gallery-dressing-*); the IV stand of ward № 1 knocked over between
+# the curtains, seen from behind one of them (hospital-iv-stand).
+prod/gallery-laundry-*
+pack/gallery-laundry-*
+prod/gallery-ward-*
+pack/gallery-ward-*
+prod/gallery-icu-*
+pack/gallery-icu-*
+prod/gallery-showers-*
+pack/gallery-showers-*
+prod/gallery-dressing-*
+pack/gallery-dressing-*
+prod/hospital-iv-stand
+pack/hospital-iv-stand
