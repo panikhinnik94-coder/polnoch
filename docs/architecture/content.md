@@ -21,7 +21,7 @@
 
 Сломанный файл пропускается, остальные загружаются. В лог — по строке ERROR на каждую проблему:
 `Content error [balance] polnoch:default (data/polnoch/polnoch/balance/default.json): stamina: missing field 'sprint_seconds'`,
-затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 (0 errors)` (с этапа 23 — наборы зон `zone_set`, см. [maps.md](maps.md#набор-зоны-и-отделка))
+затем итог `Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=10, difficulty=3, zone_set=2 (0 errors)` (с этапа 23 — наборы зон `zone_set`, см. [maps.md](maps.md#набор-зоны-и-отделка))
 (с этапа 7: шесть испытаний — Полигон-0, малое крыло, корпус v0.2, флигель генератора, больница и «Зверинец»; шесть
 врагов и их деревьев; пять ловушек и три сложности; у сервера GameTest с тестовым набором данных — `enemy=8,
 behavior_tree=8`). `ContentManager.lastReport()` хранит итог для команды и тестов.
@@ -73,7 +73,9 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
 
 - `trap/<вид>.json` (`trap.TrapDefinition`): `kind` (`bear_trap`, `gas`, `doll`, `bell`, `firecracker`) и числа вида —
   `noise`, `range`, `crouch_range`, `radius`, `damage_percent`, `hold_seconds`, `lockpick_seconds`, `seconds`,
-  `cloud_seconds`, `stun_seconds`, `cooldown_seconds`. Какие поля нужны какому виду — в описании класса; нужного нет —
+  `cloud_seconds`, `stun_seconds`, `cooldown_seconds` (v0.5.1 — `self_release_seconds`, `struggle_noise`,
+  `hands_seconds`; v0.6.5 — `enemy_seconds`: сколько капкан держит врага, сколько враг, глотнувший газа, идёт медленно).
+  Какие поля нужны какому виду — в описании класса; нужного нет —
   `hold_seconds: a gas needs hold_seconds`, лишнее — `range: is not used by a bell`. Числа — в [BIBLE.md](../BIBLE.md)
   («Числа ловушек»), устройство — в [trial.md](trial.md#ловушки-этапа-7).
 - `difficulty/<id>.json` (`trial.DifficultyDefinition`): `name` (ключ lang), `enemies` (`extra`, `speed`, `sight`,

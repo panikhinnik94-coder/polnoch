@@ -569,6 +569,44 @@
 				"model": "polnoch:block/institute/floor_mark_stripe_red_1",
 				"y": 270
 			}
+		],
+		"facing=north,mark=doll": [
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_0"
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_1"
+			}
+		],
+		"facing=east,mark=doll": [
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_1",
+				"y": 90
+			}
+		],
+		"facing=south,mark=doll": [
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_1",
+				"y": 180
+			}
+		],
+		"facing=west,mark=doll": [
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/institute/floor_mark_doll_1",
+				"y": 270
+			}
 		]
 	}
 }

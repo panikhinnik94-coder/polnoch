@@ -1,7 +1,7 @@
 {
 	"format": 1,
 	"id": "polnoch:menagerie",
-	"size": [64, 6, 31],
+	"size": [64, 6, 43],
 	"start": null,
 	"exit": "exit",
 	"spawns": [
@@ -24,7 +24,16 @@
 		{"id": "trap_doll_2", "pos": [38, 1, 27]},
 		{"id": "trap_firecracker_1", "pos": [44, 1, 20]},
 		{"id": "trap_firecracker_2", "pos": [47, 1, 20]},
-		{"id": "trap_bell_1", "pos": [43, 3, 27]}
+		{"id": "trap_bell_1", "pos": [43, 3, 27]},
+		{"id": "trap_tray_1", "pos": [31, 1, 36]},
+		{"id": "trap_tray_2", "pos": [36, 1, 36]},
+		{"id": "trap_doll_locker_1", "pos": [33, 1, 41]},
+		{"id": "trap_doll_locker_2", "pos": [39, 1, 41]},
+		{"id": "trap_motion_sensor_1", "pos": [38, 3, 31]},
+		{"id": "trap_motion_sensor_2", "pos": [46, 3, 31]},
+		{"id": "trap_phone_1", "pos": [26, 2, 34]},
+		{"id": "trap_phone_2", "pos": [26, 2, 39]},
+		{"id": "trap_spring_door_1", "pos": [43, 3, 38]}
 	],
 	"slots": {},
 	"zones": {
@@ -61,6 +70,9 @@
 		[30, 1, 23],
 		[40, 1, 23],
 		[47, 1, 28],
+		[34, 1, 33],
+		[41, 1, 38],
+		[47, 1, 39],
 		[56, 1, 27]
 	],
 	"forbidden": {},
@@ -68,7 +80,9 @@
 	"hiding_spots": [
 		[3, 1, 1, "locker"],
 		[5, 1, 1, "locker"],
-		[9, 1, 1, "crate"]
+		[9, 1, 1, "crate"],
+		[33, 1, 41, "locker"],
+		[39, 1, 41, "locker"]
 	],
 	"containers": [],
 	"vents": {},

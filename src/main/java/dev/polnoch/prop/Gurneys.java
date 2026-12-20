@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import dev.polnoch.institute.FloorMarkBlock;
+import dev.polnoch.institute.InstituteEnums;
+import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.trial.TrialManager;
@@ -99,14 +101,25 @@ public final class Gurneys {
 			}
 		}
 
-		level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+		level.setBlock(pos, state.getValue(GurneyBlock.TRAY) ? spilled(pos) : Blocks.AIR.defaultBlockState(), FLAGS);
 		Sfx.play(level, pos, Sfx.GURNEY_CRASH, SoundSource.BLOCKS);
 		noise(level, pos, NoiseKind.GURNEY, Optional.empty(), false);
 	}
 
+	/**
+	 * v0.6.4: a gurney that moves leaves its tray of instruments behind — it falls where the gurney stood (the round's trap
+	 * hears it, {@code Traps}), and the instruments lie on the floor there.
+	 */
 	private static void move(ServerLevel level, BlockPos from, BlockPos to, BlockState state) {
-		level.setBlock(to, state, FLAGS);
-		level.setBlock(from, Blocks.AIR.defaultBlockState(), FLAGS);
+		boolean tray = state.getValue(GurneyBlock.TRAY);
+		level.setBlock(to, state.setValue(GurneyBlock.TRAY, false), FLAGS);
+		level.setBlock(from, tray ? spilled(from) : Blocks.AIR.defaultBlockState(), FLAGS);
+	}
+
+	/** v0.6.4: the instruments of a fallen tray on the floor — a kidney dish turned over (a mark of the floor). */
+	public static BlockState spilled(BlockPos pos) {
+		Direction facing = Direction.from2DDataValue(Math.floorMod(pos.getX() * 31 + pos.getZ() * 17, 4));
+		return PolnochBlocks.FLOOR_MARK.defaultBlockState().setValue(FloorMarkBlock.MARK, InstituteEnums.FloorMark.TRAY).setValue(FloorMarkBlock.FACING, facing);
 	}
 
 	/**

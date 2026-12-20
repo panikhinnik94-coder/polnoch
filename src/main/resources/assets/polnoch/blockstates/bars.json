@@ -1,10 +1,17 @@
 {
 	"variants": {
-		"axis=x": {
+		"axis=x,paint=steel": {
 			"model": "polnoch:block/institute/bars"
 		},
-		"axis=z": {
+		"axis=z,paint=steel": {
 			"model": "polnoch:block/institute/bars",
+			"y": 90
+		},
+		"axis=x,paint=red": {
+			"model": "polnoch:block/institute/bars_red"
+		},
+		"axis=z,paint=red": {
+			"model": "polnoch:block/institute/bars_red",
 			"y": 90
 		}
 	}

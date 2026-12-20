@@ -1,0 +1,60 @@
+{
+	"variants": {
+		"axis=x,cloth=curtain,half=lower,parted=false": {
+			"model": "polnoch:block/institute/curtain_curtain_lower"
+		},
+		"axis=z,cloth=curtain,half=lower,parted=false": {
+			"model": "polnoch:block/institute/curtain_curtain_lower",
+			"y": 90
+		},
+		"axis=x,cloth=curtain,half=lower,parted=true": {
+			"model": "polnoch:block/institute/curtain_curtain_lower_parted"
+		},
+		"axis=z,cloth=curtain,half=lower,parted=true": {
+			"model": "polnoch:block/institute/curtain_curtain_lower_parted",
+			"y": 90
+		},
+		"axis=x,cloth=curtain,half=upper,parted=false": {
+			"model": "polnoch:block/institute/curtain_curtain_upper"
+		},
+		"axis=z,cloth=curtain,half=upper,parted=false": {
+			"model": "polnoch:block/institute/curtain_curtain_upper",
+			"y": 90
+		},
+		"axis=x,cloth=curtain,half=upper,parted=true": {
+			"model": "polnoch:block/institute/curtain_curtain_upper_parted"
+		},
+		"axis=z,cloth=curtain,half=upper,parted=true": {
+			"model": "polnoch:block/institute/curtain_curtain_upper_parted",
+			"y": 90
+		},
+		"axis=x,cloth=sheet,half=lower,parted=false": {
+			"model": "polnoch:block/institute/curtain_sheet_lower"
+		},
+		"axis=z,cloth=sheet,half=lower,parted=false": {
+			"model": "polnoch:block/institute/curtain_sheet_lower",
+			"y": 90
+		},
+		"axis=x,cloth=sheet,half=lower,parted=true": {
+			"model": "polnoch:block/institute/curtain_sheet_lower_parted"
+		},
+		"axis=z,cloth=sheet,half=lower,parted=true": {
+			"model": "polnoch:block/institute/curtain_sheet_lower_parted",
+			"y": 90
+		},
+		"axis=x,cloth=sheet,half=upper,parted=false": {
+			"model": "polnoch:block/institute/curtain_sheet_upper"
+		},
+		"axis=z,cloth=sheet,half=upper,parted=false": {
+			"model": "polnoch:block/institute/curtain_sheet_upper",
+			"y": 90
+		},
+		"axis=x,cloth=sheet,half=upper,parted=true": {
+			"model": "polnoch:block/institute/curtain_sheet_upper_parted"
+		},
+		"axis=z,cloth=sheet,half=upper,parted=true": {
+			"model": "polnoch:block/institute/curtain_sheet_upper_parted",
+			"y": 90
+		}
+	}
+}

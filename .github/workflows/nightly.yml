@@ -81,7 +81,7 @@ jobs:
       - name: Check the server log
         if: ${{ !cancelled() }}
         run: >
-          python tools/check_logs.py build/run/gameTest/logs/latest.log
+          python tools/check_logs.py --rotated build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "The night of polnoch:[a-z_]+: [0-9]+ rounds"

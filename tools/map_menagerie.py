@@ -16,6 +16,11 @@ in step with the constants there.
             (a camera,    (two places for every    (the orderly of every
             its panel)    trap, a closet with a    zone on a post)
     29                    bell over its door)
+    31                    Hospital traps (v0.6.4):
+                          gurneys for the tray, a
+                          closet with a spring door,
+                          sensors, phones, lockers
+    41                    for the doll)
 
 It has no rooms (zones room_*): enemies find their way and noises spread over its blocks, like Полигон-0. The
 crawler's route (crawl_lair) runs over the ceiling of its pen; its first point is its lair, where it drags a player.
@@ -25,7 +30,7 @@ from __future__ import annotations
 
 from maplib import AIR, MapPlan, lamp_state
 
-SIZE_X, SIZE_Y, SIZE_Z = 64, 6, 31
+SIZE_X, SIZE_Y, SIZE_Z = 64, 6, 43
 CEILING_Y = 5
 
 # Stage 23: the blocks of the zone set "polygon" (plain floors, so the steps of the tests sound as the balance says).
@@ -68,6 +73,19 @@ TRAP_PLACES = {
 }
 CLOSET_DOOR = (44, 1, 27)
 BELL = (43, 3, 27)
+# v0.6.4 (stage 24): the room of the hospital's own traps, south of the gallery, through an opening in its south wall;
+# two places for each: gurneys for the tray, sensors high on the north wall, phones on the west wall, lockers for the
+# doll on the south wall, and a closet with a plain door for the spring.
+HOSPITAL_TRAPS_Z = (31, 41)
+# The rows of stage 7 end with a wall here.
+ROWS_END_Z = 30
+HOSPITAL_OPENING_X = 30
+GURNEYS = [(31, 1, 36), (36, 1, 36)]
+SENSORS = [(38, 3, 31), (46, 3, 31)]
+PHONES = [(26, 2, 34), (26, 2, 39)]
+DOLL_LOCKERS = [(33, 1, 41), (39, 1, 41)]
+SPRING_CLOSET_DOOR = (44, 1, 38)
+SPRING = (43, 3, 38)
 
 LOOKS = ("white", "rust", "silence", "depth", "pines")
 
@@ -96,6 +114,8 @@ class Menagerie:
         m.fill(1, 0, 1, max_x - 1, 0, 11, PEN_FLOOR)
         self.wall(0, 0, max_x, 0)
         self.wall(0, max_z, max_x, max_z)
+        # The south wall of the rows of stage 7 (v0.6.4: the room of the hospital's traps lies beyond it).
+        self.wall(0, ROWS_END_Z, max_x, ROWS_END_Z)
         self.wall(0, 0, 0, max_z)
         self.wall(max_x, 0, max_x, max_z)
         self.wall(1, 12, max_x - 1, 12)
@@ -115,6 +135,7 @@ class Menagerie:
         self.whisperer_room()
         self.cameras()
         self.traps_gallery()
+        self.hospital_traps()
         self.looks()
         return m
 
@@ -211,6 +232,44 @@ class Menagerie:
             m.set(x, 4, 23, LANTERN)
         m.set(47, 4, 27, LANTERN)
         m.search_points.extend([[30, 1, 23], [40, 1, 23], [47, 1, 28]])
+
+    def hospital_traps(self) -> None:
+        """
+        v0.6.4 (stage 24): the room of the hospital's own traps (objects trap_<kind>_<n>), south of the traps gallery
+        through an opening in its south wall: a tray goes onto a gurney, a doll into a locker (its leg out under the door),
+        a spring over the closet's door, sensors high on the north wall, phones on the west wall.
+        """
+        m = self.m
+        z1, z2 = HOSPITAL_TRAPS_Z
+        max_z = SIZE_Z - 1
+        m.fill(TRAPS_X[0], 0, z1, TRAPS_X[1], 0, z2, FLOOR)
+        # What lies beyond the room's side walls (the cameras' and the looks' rows end at z 30): solid, nobody walks there.
+        for x1, x2 in ((1, TRAPS_X[0] - 1), (TRAPS_X[1] + 1, SIZE_X - 2)):
+            m.fill(x1, 1, z1, x2, 2, max_z - 1, WALL_LOW)
+            m.fill(x1, 3, z1, x2, 4, max_z - 1, WALL_HIGH)
+        m.fill(HOSPITAL_OPENING_X, 1, ROWS_END_Z, HOSPITAL_OPENING_X + 1, 3, ROWS_END_Z, AIR)
+        for number, (x, y, z) in enumerate(GURNEYS, start=1):
+            m.set(x, y, z, "polnoch:gurney[facing=north,tray=false]")
+            m.object(f"trap_tray_{number}", x, y, z)
+        for number, (x, y, z) in enumerate(DOLL_LOCKERS, start=1):
+            m.set(x, y, z, "polnoch:locker[facing=north,half=lower,hinge=left,open=false,powered=false]")
+            m.set(x, y + 1, z, "polnoch:locker[facing=north,half=upper,hinge=left,open=false,powered=false]")
+            m.object(f"trap_doll_locker_{number}", x, y, z)
+        for number, (x, y, z) in enumerate(SENSORS, start=1):
+            m.object(f"trap_motion_sensor_{number}", x, y, z)
+        for number, (x, y, z) in enumerate(PHONES, start=1):
+            m.object(f"trap_phone_{number}", x, y, z)
+        # The closet of the spring: walls at x 44 and z 35, a plain door at (44, 1, 38); the spring's place is over it, on
+        # the room's side.
+        self.wall(44, 35, 44, max_z - 1)
+        self.wall(45, 35, TRAPS_X[1], 35)
+        m.set(*SPRING_CLOSET_DOOR, door("west", "lower", "none"))
+        m.set(SPRING_CLOSET_DOOR[0], 2, SPRING_CLOSET_DOOR[2], door("west", "upper", "none"))
+        m.object("trap_spring_door_1", *SPRING)
+        for x, z in ((30, 37), (40, 34)):
+            m.set(x, 4, z, LANTERN)
+        m.set(47, 4, 38, LANTERN)
+        m.search_points.extend([[34, 1, 33], [41, 1, 38], [47, 1, 39]])
 
     def looks(self) -> None:
         """The orderly of every zone on a post: routes of one point, looking north."""

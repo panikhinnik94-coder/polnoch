@@ -863,6 +863,46 @@ def camera_off(rng, variant):
                   (sl.highpass(S("static/crackle", 0.0, -8.0, start=3.0, length=0.2, tail=0.1), 1000.0), 0.0))
 
 
+# v0.6.4 (stage 24): the hospital's own traps. Each sound is its own sign: the clatter of a tray is not a tripwire's
+# cans, the creak of a door spring is not a hinge, the phone of a post rings near and hard (the far phone of the
+# building's sounds, amb.phone, no longer rings in the hospital — BIBLE, «Числа звука»).
+
+def tray_clatter(rng, variant):
+    """A tray of instruments off the edge of a gurney onto the tiles: the enamel dish rings, the steel scatters."""
+    dish = S(of(variant, "metal/plate_light_1", "metal/plate_light_3"), -2.0)
+    scatter = S(f"metal/nails_{variant % 3 + 1}", -2.0, -3.0, length=0.9)
+    return room(sl.mix(dish, (S("metal/scissors_1", -4.0, -6.0, length=0.3), 0.04), (scatter, 0.06), (S("metal/pot_1", -6.0, -8.0), 0.18)), rng, 0.6, 0.16)
+
+
+def spring_creak(rng, variant):
+    """A door spring stretched as the door goes: the coil groans and sings — in a moment it pulls the door back."""
+    return sl.mix(S(f"metal/spring_{variant % 2 + 1}", -3.0, -2.0), (creak(variant + 6, 1.0, 0.5, -10.0), 0.05),
+                  (S(of(variant, "metal/coil_1", "metal/coil_2"), -4.0, -8.0), 0.1))
+
+
+def sensor_click(rng, variant):
+    """The relay in a motion sensor's box, and the lamp under it humming awake (or going out)."""
+    click = S(of(variant, "hand/switch_5", "hand/switch_7"), -2.0)
+    hum = sl.lowpass(S("em/room_1", -3.0, -10.0, start=0.5, length=0.6, tail=0.2), 2000.0)
+    return room(sl.mix(click, (hum, 0.02)), rng, 0.3, 0.1)
+
+
+def phone_ring(rng, variant):
+    """The telephone of a post: its bells hammered close by, hard, a little rough — one ring; it rings again and again."""
+    ring = S("bell/alarm_clock", of(variant, 0.0, -0.5), 0.0, start=0.1, length=1.1, tail=0.15)
+    return room(sl.saturate(sl.bandpass(ring, 350.0, 6500.0), 1.6), rng, 0.45, 0.14)
+
+
+# v0.6.5 (stage 24): curtains and sheets that cut the view. Going through one parts it: the cloth swishes, and the
+# rings of a ward's curtain run along their rail — near, soft, a sign for whoever is in the room.
+
+def curtain_rustle(rng, variant):
+    """A curtain or a sheet pushed aside by someone going through it: cloth swishing, rings sliding on a rail."""
+    cloth = sl.lowpass(S(f"cloth/move_{variant % 3 + 1}", -1.0, -1.0), 7000.0)
+    rings = sl.highpass(S(of(variant, "metal/keys_1", "metal/keys_2", "metal/keys_3"), 4.0, -15.0, length=0.3), 1800.0)
+    return room(sl.mix(cloth, (rings, 0.03 + 0.02 * variant)), rng, 0.25, 0.08)
+
+
 add("tripwire.clatter", tripwire_clatter, "loud", 3, 1.0, 28.0, "Растяжка гремит", "A tripwire clatters")
 add("tripwire.cut", tripwire_cut, "tick", 2, 1.0, 6.0, "Растяжка срезана", "A tripwire is cut")
 add("firecracker.bang", firecracker_bang, "loud", 2, 1.0, 32.0, "Хлопушка", "A firecracker bangs")
@@ -873,8 +913,13 @@ add("gas.hiss", gas_hiss, "mid", 1, 1.0, 14.0, "Шипит газ", "Gas hisses"
 add("doll.scream", doll_scream, "loud", 2, 1.0, 32.0, "Кукла кричит", "A doll screams")
 add("bell.ring", bell_ring, "loud", 2, 0.9, 24.0, "Колокольчик над дверью", "A door bell rings")
 add("trap.disarm", trap_disarm, "soft", 2, 1.0, 6.0, "Ловушка обезврежена", "A trap is disarmed")
+add("tray.clatter", tray_clatter, "loud", 2, 1.0, 24.0, "Поднос с инструментами загремел", "A tray of instruments clatters")
+add("spring.creak", spring_creak, "mid", 2, 0.9, 10.0, "Скрипит дверная пружина", "A door spring creaks")
+add("sensor.click", sensor_click, "tick", 2, 0.9, 10.0, "Щёлкнул датчик движения", "A motion sensor clicks")
+add("phone.ring", phone_ring, "loud", 2, 1.0, 32.0, "Звонит телефон на посту", "A post's telephone rings")
 add("camera.alert", camera_alert, "loud", 1, 0.9, 24.0, "Камера заметила", "A camera spots someone")
 add("camera.off", camera_off, "mid", 1, 0.9, 12.0, "Камера погасла", "A camera goes dark")
+add("curtain.rustle", curtain_rustle, "soft", 3, 0.8, 10.0, "Шуршит занавеска", "A curtain rustles")
 
 
 # --- The building: power, the alarm, the public address, the lift ----------------------------------------------

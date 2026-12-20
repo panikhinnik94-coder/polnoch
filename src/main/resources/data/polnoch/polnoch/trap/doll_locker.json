@@ -1,0 +1,6 @@
+{
+	"kind": "doll_locker",
+	"noise": 24,
+	"cooldown_seconds": 15,
+	"hands_seconds": 3
+}

@@ -16,14 +16,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 import dev.polnoch.body.Body;
 import dev.polnoch.core.TickBudget;
@@ -401,8 +397,9 @@ public final class Senses {
 	}
 
 	/**
-	 * Whether nothing solid stands between the eye and the player. A player shut in a locker or crate is seen through
-	 * its front (its louvres and gaps): the ray goes to the middle of the spot's front side.
+	 * Whether nothing solid stands between the eye and the player — nor, v0.6.5, a curtain or a sheet ({@link Sight}). A
+	 * player shut in a locker or crate is seen through its front (its louvres and gaps): the ray goes to the middle of the
+	 * spot's front side.
 	 */
 	public boolean lineOfSight(Vec3 eye, ServerPlayer player, Concealment concealment) {
 		if (this.host.blocksSight(eye, player.getEyePosition())) {
@@ -424,9 +421,9 @@ public final class Senses {
 
 		for (Vec3 target : targets) {
 			this.host.budget().add(TickBudget.Work.SIGHT_RAYS, 1);
-			BlockHitResult hit = this.host.level().clip(new ClipContext(eye, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
 
-			if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(eye) >= eye.distanceTo(target) - 0.05) {
+			// v0.6.5: a curtain or a sheet that hangs stops the eye too (Sight).
+			if (Sight.clear(this.host.level(), eye, target, 0.05)) {
 				return true;
 			}
 		}

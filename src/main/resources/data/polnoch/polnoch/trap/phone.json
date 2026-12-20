@@ -1,0 +1,10 @@
+{
+	"kind": "phone",
+	"noise": 20,
+	"range": 4,
+	"crouch_range": 1.5,
+	"seconds": 6,
+	"radius": 48,
+	"cooldown_seconds": 30,
+	"hold_seconds": 1
+}

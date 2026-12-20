@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"top": "polnoch:block/institute/concrete_step_top",
+		"bottom": "polnoch:block/institute/concrete_step_side",
+		"side": "polnoch:block/institute/concrete_step_side"
+	}
+}

@@ -50,10 +50,14 @@ import dev.polnoch.enemy.EnemyBrain;
 import dev.polnoch.enemy.EnemyDefinition;
 import dev.polnoch.enemy.EnemyPaths;
 import dev.polnoch.enemy.EnemyState;
+import dev.polnoch.institute.BarsBlock;
+import dev.polnoch.institute.InstituteEnums;
 import dev.polnoch.institute.InstituteEnums.PosterKind;
 import dev.polnoch.institute.InstituteEnums.SignText;
 import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.RoomNumberBlock;
 import dev.polnoch.institute.SignBlock;
+import dev.polnoch.institute.Tier;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.interaction.InteractionManager;
 import dev.polnoch.interaction.InteractionTarget;
@@ -65,6 +69,7 @@ import dev.polnoch.net.AtmospherePayload;
 import dev.polnoch.objective.StageDefinition;
 import dev.polnoch.objective.TaskRuntime;
 import dev.polnoch.player.PlayerRole;
+import dev.polnoch.prop.CurtainBlock;
 import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.prop.Gurneys;
 import dev.polnoch.prop.IvStandBlock;
@@ -75,13 +80,16 @@ import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.LightField;
 import dev.polnoch.stealth.NoiseKind;
+import dev.polnoch.stealth.Sight;
 import dev.polnoch.trial.Atmosphere;
 import dev.polnoch.trial.Rating;
 import dev.polnoch.trial.Round;
+import dev.polnoch.trial.RoundDoors;
 import dev.polnoch.trial.RoundLift;
 import dev.polnoch.trial.RoundListener;
 import dev.polnoch.trial.RoundOptions;
 import dev.polnoch.trial.RoundOutcome;
+import dev.polnoch.trial.RoundProps;
 import dev.polnoch.trial.RoundState;
 import dev.polnoch.trial.Traps;
 import dev.polnoch.trial.TrialDefinition;
@@ -114,7 +122,7 @@ public class HospitalGameTests {
 	private static final List<BlockPos> EXITS = List.of(new BlockPos(67, B, 48), new BlockPos(68, B, 48), new BlockPos(67, B, 47), new BlockPos(68, B, 49));
 	/** The hospital as the night runs play it. */
 	static final BotGameTests.Course COURSE = new BotGameTests.Course(HOSPITAL, ROOM, "door_stairs", List.of("lamp_g_1", "lamp_u_1", "lamp_t_1"), 4,
-			count -> 13 + 4 * count, bot -> EXITS.get(bot % EXITS.size()), HospitalGameTests::plan);
+			count -> 20 + 6 * count, bot -> EXITS.get(bot % EXITS.size()), HospitalGameTests::plan);
 	private static final float SOUTH = 0.0F;
 	private static final float WEST = 90.0F;
 	private static final float NORTH = 180.0F;
@@ -161,6 +169,12 @@ public class HospitalGameTests {
 
 		int gurneys = 0;
 		int stands = 0;
+		Set<String> numbers = new HashSet<>();
+		int steelSteps = 0;
+		int concreteSteps = 0;
+		int redRails = 0;
+		int curtains = 0;
+		int sheets = 0;
 
 		for (int y = 0; y < map.sizeY(); y++) {
 			for (int z = 0; z < map.sizeZ(); z++) {
@@ -168,11 +182,37 @@ public class HospitalGameTests {
 					BlockState state = map.getState(x, y, z);
 					gurneys += state.getBlock() instanceof GurneyBlock ? 1 : 0;
 					stands += IvStandBlock.standing(state) ? 1 : 0;
+
+					steelSteps += state.is(PolnochBlocks.STEEL_STEP) ? 1 : 0;
+					concreteSteps += state.is(PolnochBlocks.CONCRETE_STEP) ? 1 : 0;
+					redRails += state.is(PolnochBlocks.BARS) && state.getValue(BarsBlock.PAINT) == InstituteEnums.BarsPaint.RED ? 1 : 0;
+
+					if (CurtainBlock.is(state) && state.getValue(CurtainBlock.HALF) == Tier.LOWER) {
+						helper.assertTrue(!state.getValue(CurtainBlock.PARTED) && CurtainBlock.is(map.getState(x, y + 1, z))
+								&& map.getState(x, y + 1, z).getValue(CurtainBlock.HALF) == Tier.UPPER, "a curtain hangs straight, two blocks high, at " + x + " " + y + " " + z);
+						curtains += state.getValue(CurtainBlock.CLOTH) == CurtainBlock.Cloth.CURTAIN ? 1 : 0;
+						sheets += state.getValue(CurtainBlock.CLOTH) == CurtainBlock.Cloth.SHEET ? 1 : 0;
+					}
+
+					if (state.is(PolnochBlocks.ROOM_NUMBER)) {
+						helper.assertTrue(state.getValue(RoomNumberBlock.NUMBER) > 0, "a number plate without a number at " + x + " " + y + " " + z);
+						numbers.add(state.getValue(RoomNumberBlock.DEPT).getSerializedName() + "-" + state.getValue(RoomNumberBlock.NUMBER));
+					}
 				}
 			}
 		}
 
 		helper.assertTrue(gurneys >= 6 && stands >= 8, "gurneys in the corridors and IV stands by the beds: " + gurneys + ", " + stands);
+		// v0.6.4 (stage 24): the fire stairs to the morgue on steel with red railings, the service stairs of the laboratory
+		// on concrete — two stairs, not one in two places.
+		helper.assertTrue(steelSteps >= 10 && concreteSteps >= 10 && redRails >= 7,
+				"steel and concrete steps, red railings: " + steelSteps + ", " + concreteSteps + ", " + redRails);
+		// v0.6.5 (stage 24, «занавеси и простыни, режущие обзор»): the beds of the wards, the intensive care, the recovery and
+		// the dressing room behind curtains, the stalls of the showers too; rows of sheets on lines in the laundry.
+		helper.assertTrue(curtains >= 80 && sheets >= 25, "curtains by the beds and sheets in the laundry: " + curtains + ", " + sheets);
+		// v0.6.4 (stage 24, «номера комнат»): every room but the ways has its number on a plate by its door (tools/dress.py).
+		helper.assertTrue(numbers.size() >= 60 && numbers.containsAll(Set.of("a-1", "b-1", "b-2", "b-3", "c-1", "c-2", "d-1", "e-1")),
+				"the number plates of the rooms: " + numbers.size() + " " + numbers);
 
 		for (String object : List.of("fuse_box_1", "fuse_box_2", "fuse_box_3", "breaker_ground", "breaker_upper", "breaker_lab", "gate_north", "door_stairs",
 				"door_office", "duty_log", "office_button_red", "office_button_yellow", "door_wing_upper", "door_wing_lower", "analyzer", "winch", "lift_brake",
@@ -533,8 +573,10 @@ public class HospitalGameTests {
 	}
 
 	/**
-	 * The other half of the rule: under a bed of ward № 1, the lamp of Доктор Шелест four blocks away makes the player out
-	 * (the rolls would hide them from anyone, 99) and he pulls them out.
+	 * The other half of the rule: under a bed, the lamp of Доктор Шелест four blocks away makes the player out (the rolls
+	 * would hide them from anyone, 99) and he pulls them out. v0.6.5: the beds of the wards hang behind their curtains, and
+	 * his lamp sees no more through a curtain than an eye does — so the bed is one of the recovery ward by its west door,
+	 * which has none (a bed of ward № 1 until then).
 	 */
 	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
 	public void lampSeesUnderABed(GameTestHelper helper) {
@@ -542,7 +584,7 @@ public class HospitalGameTests {
 		ServerPlayer player = TestPlayers.join(server, "hosp_lamp_bed");
 		Round round = start(helper, List.of(player), RoundOptions.instant(15014L));
 		AtomicReference<EnemyBrain> host = new AtomicReference<>();
-		BlockPos bed = new BlockPos(54, G, 11);
+		BlockPos bed = new BlockPos(83, U, 7);
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " hiding " + SliceGameTests.participant(round, player).concealment().hiding() + " host "
@@ -553,7 +595,7 @@ public class HospitalGameTests {
 					round.enemies().forceRolls(0.99);
 					round.senses().getIn(player, HidingKind.UNDER_BED, round.toWorld(bed), Direction.EAST);
 					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.UNDER_BED, "under the bed");
-					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(58, G, 11)));
+					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(87, U, 7)));
 					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, WEST).orElseThrow(() -> helper.assertionException("no host")));
 				})
 				.then("pulled out", () -> SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, () -> {
@@ -562,6 +604,75 @@ public class HospitalGameTests {
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
 				.start();
+	}
+
+	/**
+	 * v0.6.4 (stage 24, «часть дверей заперта или заколочена по-разному, поэтому маршрут меняется от раунда к раунду»): a round
+	 * of the hospital boards up and locks as many of the map's doors of the seed as its trial says, picked by its seed —
+	 * another seed, other doors —; no bell or spring hangs over them, and round each of them goes a way both for the
+	 * orderlies (who neither break boards nor open locks while calm) and for the players.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 2400)
+	public void doorsOfTheSeedChangeTheWay(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_doors");
+		TrialDefinition.DoorVariants doors = hospital(helper).doors();
+		int boarded = doors.boarded().of(1);
+		int locked = doors.locked().of(1);
+		helper.assertTrue(boarded > 0 && locked > 0, "the hospital boards up and locks doors of the seed: " + doors);
+		Round first = start(helper, List.of(player), RoundOptions.instant(24201L));
+		AtomicReference<Round> second = new AtomicReference<>();
+		AtomicReference<Set<BlockPos>> shutFirst = new AtomicReference<>();
+
+		new Scenario(helper)
+				.diagnostics(() -> first + " shut " + first.doors().shut() + (second.get() == null ? "" : " / " + second.get() + " shut " + second.get().doors().shut()))
+				.then("the first round", () -> first.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					shutFirst.set(assertDoorsOfTheSeed(helper, first, boarded, locked));
+					first.finish(RoundOutcome.ABORTED);
+				})
+				.then("the first closed", () -> first.state() == RoundState.CLOSED, () -> second.set(start(helper, List.of(player), RoundOptions.instant(24202L))))
+				.then("the second round", () -> second.get().state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					Set<BlockPos> shut = assertDoorsOfTheSeed(helper, second.get(), boarded, locked);
+					helper.assertTrue(!shut.equals(shutFirst.get()), "another seed, other doors: " + shut + " and " + shutFirst.get());
+					second.get().finish(RoundOutcome.ABORTED);
+				})
+				.then("the second closed", () -> second.get().state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/** The doors of the seed a round shut, checked, as cells of the map. */
+	private static Set<BlockPos> assertDoorsOfTheSeed(GameTestHelper helper, Round round, int boarded, int locked) {
+		ServerLevel level = round.level();
+		Map<BlockPos, DoorLock> shut = round.doors().shut();
+		helper.assertValueEqual(shut.values().stream().filter(lock -> lock == DoorLock.BOARDED).count(), (long) boarded, "boarded up: " + shut);
+		helper.assertValueEqual(shut.values().stream().filter(lock -> lock == DoorLock.LOCKED).count(), (long) locked, "locked: " + shut);
+		Set<BlockPos> places = round.map().objects().values().stream().filter(object -> object.id().startsWith(RoundDoors.PLACE_PREFIX))
+				.map(object -> round.toWorld(object.pos())).collect(Collectors.toSet());
+		helper.assertTrue(places.size() >= 10, "the hospital has ten doors of the seed or more: " + places.size());
+		Set<BlockPos> cells = new HashSet<>();
+
+		for (Map.Entry<BlockPos, DoorLock> entry : shut.entrySet()) {
+			BlockPos door = entry.getKey();
+			helper.assertTrue(places.contains(door), "a door the round shut is a door of the seed of the map: " + mapCell(round, door));
+			helper.assertValueEqual(Doors.lock(level, door), Optional.of(entry.getValue()), "the door at " + mapCell(round, door));
+			helper.assertTrue(round.traps().overDoor(door).isEmpty(), "no bell or spring over a door the seed shut: " + mapCell(round, door));
+			Direction facing = level.getBlockState(door).getValue(BlockStateProperties.HORIZONTAL_FACING);
+			BlockPos front = door.relative(facing);
+			BlockPos back = door.relative(facing.getOpposite());
+
+			for (Map.Entry<String, EnemyPaths> finder : Map.of("an orderly", round.enemies().paths(false), "a player", round.enemies().walkerPaths()).entrySet()) {
+				List<EnemyPaths.Waypoint> way = finder.getValue().find(front, back, 0.0, false)
+						.orElseThrow(() -> helper.assertionException(finder.getKey() + " finds no way round the door at " + mapCell(round, door)));
+				helper.assertTrue(way.stream().noneMatch(point -> door.equals(point.cell()) || door.equals(point.door()) || door.above().equals(point.door())),
+						"the way of " + finder.getKey() + " goes round the door at " + mapCell(round, door) + ", not through it");
+			}
+
+			cells.add(mapCell(round, door));
+		}
+
+		return cells;
 	}
 
 	/** The traps of stage 7 the round set: taken away, for a test about something else. */
@@ -652,26 +763,84 @@ public class HospitalGameTests {
 					Gurneys.shove(level, east, Vec3.atBottomCenterOf(east.north(2)));
 					helper.assertTrue(level.getBlockState(east).isAir() && Gurneys.is(level.getBlockState(east.west())), "shoved to its side");
 
-					// IV stands of ward № 1: crouching past one, walking into another.
-					stand(player, round, 56, G, 6, SOUTH);
+					// IV stands of ward № 1: crouching past one, walking into another (v0.6.5: by the beds, behind their curtains).
+					stand(player, round, 55, G, 5, SOUTH);
 					player.setShiftKeyDown(true);
 					since.set(round.playTicks());
 					noises.set((int) round.noiseCount());
 				})
 				.then("crouched past", () -> round.playTicks() >= since.get() + 5, () -> {
-					helper.assertTrue(IvStandBlock.standing(round.level().getBlockState(round.toWorld(new BlockPos(56, G, 6)))), "it still stands");
+					helper.assertTrue(IvStandBlock.standing(round.level().getBlockState(round.toWorld(new BlockPos(55, G, 5)))), "it still stands");
 					helper.assertValueEqual(round.props().knocked(), 0, "nothing knocked over");
 					player.setShiftKeyDown(false);
-					stand(player, round, 60, G, 12, SOUTH);
-					place(player, Vec3.atBottomCenterOf(round.toWorld(new BlockPos(60, G, 13))), SOUTH);
+					stand(player, round, 61, G, 9, SOUTH);
+					place(player, Vec3.atBottomCenterOf(round.toWorld(new BlockPos(61, G, 10))), SOUTH);
 				})
 				.then("knocked over", () -> round.props().knocked() == 1, () -> {
-					BlockState state = round.level().getBlockState(round.toWorld(new BlockPos(60, G, 13)));
+					BlockState state = round.level().getBlockState(round.toWorld(new BlockPos(61, G, 10)));
 					helper.assertTrue(state.is(PolnochBlocks.IV_STAND) && state.getValue(IvStandBlock.FALLEN), "it lies on the floor: " + state);
 					helper.assertValueEqual(state.getValue(IvStandBlock.FACING), Direction.SOUTH, "fallen the way the player walked");
 					double radius = round.balance().noiseRadius().ivStand();
 					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.CLATTER && noise.radius() == radius),
 							"a clatter heard " + radius + " blocks away");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * v0.6.5 (stage 24, «занавеси и простыни, режущие обзор»): a sheet on its line in the laundry stops the eye — no enemy
+	 * sees a player behind it, while through a gap in the line they do — but not the feet: a player walks through it, it
+	 * parts with a rustle and lets the eye through, and it hangs straight again a moment after they are out of it.
+	 */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	public void sheetsCutTheView(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "hosp_sheets");
+		Round round = start(helper, List.of(player), RoundOptions.instant(15024L));
+		AtomicReference<BlockPos> sheet = new AtomicReference<>();
+		AtomicReference<Vec3> eye = new AtomicReference<>();
+		AtomicInteger out = new AtomicInteger();
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " sheet " + (sheet.get() == null ? "-" : round.level().getBlockState(sheet.get())) + " parted "
+						+ round.props().curtainsParted() + " player " + player.position())
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					clearTraps(round);
+					ServerLevel level = round.level();
+					sheet.set(round.toWorld(new BlockPos(73, G, 60)));
+					BlockState state = level.getBlockState(sheet.get());
+					helper.assertTrue(CurtainBlock.is(state) && state.getValue(CurtainBlock.CLOTH) == CurtainBlock.Cloth.SHEET && !state.getValue(CurtainBlock.PARTED),
+							"a sheet hangs on its line in the laundry: " + state);
+					helper.assertTrue(state.getCollisionShape(level, sheet.get()).isEmpty(), "nothing to bump into");
+					// An eye north of the line, the player south of it: the sheet is between them.
+					eye.set(Vec3.atBottomCenterOf(round.toWorld(new BlockPos(73, G, 58))).add(0.0, 1.7, 0.0));
+					stand(player, round, 73, G, 62, NORTH);
+					helper.assertTrue(!Sight.clear(level, eye.get(), player.getEyePosition(), 0.05), "the sheet stops the eye");
+					helper.assertTrue(!round.senses().lineOfSight(eye.get(), player, SliceGameTests.participant(round, player).concealment()),
+							"no enemy sees them behind it");
+					// Through the gap in the line they are seen.
+					stand(player, round, 78, G, 62, NORTH);
+					Vec3 gap = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(78, G, 58))).add(0.0, 1.7, 0.0);
+					helper.assertTrue(round.senses().lineOfSight(gap, player, SliceGameTests.participant(round, player).concealment()), "seen through the gap");
+					// Through the sheet.
+					place(player, Vec3.atBottomCenterOf(sheet.get()), SOUTH);
+				})
+				.then("parted", () -> round.props().parted(sheet.get()), () -> {
+					ServerLevel level = round.level();
+					helper.assertTrue(level.getBlockState(sheet.get()).getValue(CurtainBlock.PARTED) && level.getBlockState(sheet.get().above()).getValue(CurtainBlock.PARTED),
+							"both halves are parted");
+					helper.assertValueEqual(round.props().curtainsParted(), 1, "parted once");
+					stand(player, round, 73, G, 62, NORTH);
+					helper.assertTrue(Sight.clear(level, eye.get(), player.getEyePosition(), 0.05), "the eye goes through a parted sheet");
+					out.set(round.playTicks());
+				})
+				.then("hangs again", () -> !round.props().parted(sheet.get()), () -> {
+					helper.assertTrue(round.playTicks() - out.get() >= RoundProps.CURTAIN_OPEN_TICKS - 2, "it hung parted a while: " + (round.playTicks() - out.get()));
+					helper.assertTrue(!round.level().getBlockState(sheet.get()).getValue(CurtainBlock.PARTED), "straight again");
+					helper.assertTrue(!Sight.clear(round.level(), eye.get(), player.getEyePosition(), 0.05), "and it stops the eye again");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
@@ -1038,11 +1207,9 @@ public class HospitalGameTests {
 				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					helper.assertValueEqual(round.traps().hung(), COURSE.tripwires().applyAsInt(count), "tripwires and traps for " + count);
-					// Stage 24: the traps of the Bible stand for players; the bots only step over wires for now (part two of the stage
-					// teaches them to walk round the rest), so the run takes those away.
-					for (Traps.Trap trap : round.traps().standing()) {
-						helper.assertTrue(round.traps().removeAt(trap.pos()), "taken away: " + trap);
-					}
+					// v0.6.4 (stage 24, «боты в обход ловушек»): every trap of the round stands — the Bible's and the hospital's
+					// own; the bots walk round them, go low by them, take the bells and springs off the doors.
+					helper.assertTrue(round.traps().standing().size() >= 10, "traps stand for the bots: " + round.traps().standing());
 
 					for (ServerPlayer player : players) {
 						bots.add(new Bot(player, round, interactions));
@@ -1068,7 +1235,12 @@ public class HospitalGameTests {
 					helper.assertValueEqual(results.stagesDone(), 4, "stages done");
 					helper.assertValueEqual(results.tasksDone(), 15, "tasks done");
 					helper.assertTrue(results.players().stream().allMatch(player -> player.role() == PlayerRole.ESCAPED), "everyone escaped: " + results.players());
-					helper.assertValueEqual(round.traps().triggered(), 0, "a careful player sets no tripwire off");
+					// A careful player sets nothing off — but a bell or a spring hung over a door on its far side, where it cannot
+					// be seen, when the door had no way round.
+					Set<BlockPos> blind = bots.stream().flatMap(bot -> bot.blind().stream()).collect(Collectors.toSet());
+					helper.assertValueEqual(round.traps().triggered(), blind.size(), "a careful player sets no trap off (but "
+							+ blind.size() + " behind doors, unseen: " + blind + ")");
+					helper.assertTrue(bots.stream().mapToInt(Bot::waysThroughTraps).sum() == 0, "a way round every trap");
 					helper.assertValueEqual(results.detections(), 0, "nobody to be seen by");
 					helper.assertTrue(results.rating() == Rating.S || results.rating() == Rating.A, "a clean run is rated S or A: " + results.rating()
 							+ " in " + results.time());
@@ -1078,6 +1250,9 @@ public class HospitalGameTests {
 					Polnoch.LOGGER.info("Bot run of {}: seed {}, {} bot(s): {} in {} (rating {}), {} blocks walked, {} doors opened, {} ticks crouched over "
 							+ "tripwires, {} IV stands knocked over", HOSPITAL, seed, count, results.outcome().id(), results.time(), results.rating(), Math.round(walked),
 							doors, crouched, round.props().knocked());
+					Polnoch.LOGGER.info("Bot run of {}: seed {}: {} traps stood, {} bells and springs taken down, {} ticks low by traps, {} set off unseen "
+							+ "behind doors", HOSPITAL, seed, round.traps().hung(), bots.stream().mapToInt(Bot::takenDown).sum(),
+							bots.stream().mapToInt(Bot::lowByTraps).sum(), blind.size());
 					players.forEach(player -> TestPlayers.leave(server, player));
 				})
 				.start();

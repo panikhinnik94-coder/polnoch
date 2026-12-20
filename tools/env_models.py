@@ -11,7 +11,8 @@ The names of the blocks, their properties and values are those of dev.polnoch.in
 
 from __future__ import annotations
 
-from gen_env_textures import FLOOR_MARKS, LINOLEUM, MAX_SIGN_BLOCKS, PAINT, POSTERS, SIGNS, VARIANTS, WALL_MARKS, WEARS, sign_blocks
+from gen_env_textures import (FLOOR_MARKS, LINOLEUM, MAX_SIGN_BLOCKS, PAINT, POSTERS, ROOM_NUMBER_DEPARTMENTS, SIGNS, VARIANTS, WALL_MARKS, WEARS,
+                              sign_blocks)
 
 Json = dict
 T = "polnoch:block/institute/"
@@ -356,6 +357,35 @@ def cladding(result: dict[str, Json]) -> None:
     result["items/cladding.json"] = item("cladding_tile_intact_0")
 
 
+def room_numbers(result: dict[str, Json]) -> None:
+    """
+    v0.6.4: the number plate of a room (dev.polnoch.institute.RoomNumberBlock: facing, dept a–e, number 0–99, 0 a blank
+    plate): multipart — the plate with the letter of the department, then its digits laid over it a hair in front, each a
+    clear block with one glyph (the tens, the ones, or a digit alone in the middle).
+    """
+    parts: list[Json] = []
+    for dept in ROOM_NUMBER_DEPARTMENTS:
+        name = f"room_number_plate_{dept}"
+        result[f"models/block/institute/{name}.json"] = model({"particle": T + name, "s": T + name}, [
+            element(0, 4, 15, 16, 12, 16, {"north": ("#s", [0, 4, 16, 12]), "up": ("#s", [0, 4, 16, 5]), "down": ("#s", [0, 11, 16, 12]),
+                                           "east": ("#s", [0, 4, 1, 12]), "west": ("#s", [15, 4, 16, 12])})])
+        for facing, y in FACING_Y.items():
+            parts.append({"when": {"facing": facing, "dept": dept}, "apply": {"model": M + name, "y": y}})
+    glyphs: list[tuple[str, list[int]]] = []
+    for digit in range(10):
+        glyphs.append((f"room_number_ones_{digit}", [10 * tens + digit for tens in range(1, 10)]))
+        if digit:
+            glyphs.append((f"room_number_tens_{digit}", [10 * digit + ones for ones in range(10)]))
+            glyphs.append((f"room_number_single_{digit}", [digit]))
+    for name, numbers in glyphs:
+        result[f"models/block/institute/{name}.json"] = model({"particle": T + name, "d": T + name}, [
+            element(0, 4, 14.98, 16, 12, 14.98, {"north": ("#d", [0, 4, 16, 12])})], ambient=False)
+        for facing, y in FACING_Y.items():
+            parts.append({"when": {"facing": facing, "number": "|".join(str(n) for n in numbers)}, "apply": {"model": M + name, "y": y}})
+    result["blockstates/room_number.json"] = {"multipart": parts}
+    result["items/room_number.json"] = item("room_number_plate_b")
+
+
 def signs(result: dict[str, Json]) -> None:
     """
     A sign: an enamel plate 8 px high on the wall; a long one is 2–5 blocks side by side (part 0 on the reader's left).
@@ -374,6 +404,7 @@ def signs(result: dict[str, Json]) -> None:
             sign_variants.update(facing_variants(model_name, text=name, part=str(part)))
     result["blockstates/sign.json"] = {"variants": sign_variants}
     result["items/sign.json"] = item("sign_exit_0")
+    room_numbers(result)
 
     poster_variants: Json = {}
     for name in POSTERS:
@@ -450,6 +481,38 @@ def furniture(result: dict[str, Json]) -> None:
     result["blockstates/screen.json"] = {"variants": screen_variants}
     result["items/screen.json"] = item("screen_lower")
 
+    # v0.6.5: curtains and sheets (polnoch:curtain) — cloth across the middle of the block along x (turned for z). The
+    # lower half's cloth hangs from the top of the block to three sixteenths over the floor, the upper half's from its
+    # rail (or line) down; parted, the cloth hangs gathered at both ends. The shapes are CurtainBlock's.
+    steel = T + "cabinet_side"
+    curtain_variants: Json = {}
+    for cloth in ("curtain", "sheet"):
+        gathered = T + f"curtain_{cloth}_gathered"
+        for half in ("lower", "upper"):
+            texture = T + f"curtain_{cloth}_{half}"
+            y0, y1, uv = (3, 16, [0, 0, 16, 13]) if half == "lower" else (0, 15, [0, 1, 16, 16])
+            rail = [element(0, 15, 7.5, 16, 16, 8.5, {s: ("#steel", [0, 0, 16, 1]) for s in ("north", "south", "east", "west", "up", "down")})] if half == "upper" else []
+            name = f"curtain_{cloth}_{half}"
+            result[f"models/block/institute/{name}.json"] = model({"particle": texture, "cloth": texture, "steel": steel}, [
+                element(0, y0, 7.25, 16, y1, 8.75, {"north": ("#cloth", uv), "south": ("#cloth", uv), "east": ("#cloth", [0, uv[1], 1.5, uv[3]]),
+                                                    "west": ("#cloth", [14.5, uv[1], 16, uv[3]]), "up": ("#cloth", [0, uv[1], 16, uv[1] + 1.5]),
+                                                    "down": ("#cloth", [0, uv[3] - 1.5, 16, uv[3]])}),
+                *rail,
+            ], ambient=False)
+            parted = f"curtain_{cloth}_{half}_parted"
+            bunch = {s: ("#gathered", [0, 16 - (y1 - y0), 3, 16]) for s in ("north", "south", "east", "west")}
+            ends = {"up": ("#gathered", [0, 0, 3, 3]), "down": ("#gathered", [0, 13, 3, 16])}
+            result[f"models/block/institute/{parted}.json"] = model({"particle": gathered, "gathered": gathered, "steel": steel}, [
+                element(0, y0, 6.5, 3, y1, 9.5, {**bunch, **ends}),
+                element(13, y0, 6.5, 16, y1, 9.5, {**bunch, **ends}),
+                *rail,
+            ], ambient=False)
+            for is_parted, model_name in (("false", name), ("true", parted)):
+                curtain_variants[key(axis="x", cloth=cloth, half=half, parted=is_parted)] = {"model": M + model_name}
+                curtain_variants[key(axis="z", cloth=cloth, half=half, parted=is_parted)] = {"model": M + model_name, "y": 90}
+    result["blockstates/curtain.json"] = {"variants": curtain_variants}
+    result["items/curtain.json"] = item("curtain_curtain_lower")
+
     btop, bside = T + "bench_top", T + "bench_side"
     result["models/block/institute/bench.json"] = model({"particle": btop, "top": btop, "side": bside}, [
         element(0, 6, 1, 16, 8, 15, {"up": ("#top", [0, 1, 16, 15]), "down": ("#side", [0, 1, 16, 15]),
@@ -482,20 +545,28 @@ def furniture(result: dict[str, Json]) -> None:
     result["blockstates/drum.json"] = {"variants": {"": {"model": M + "drum"}}}
     result["items/drum.json"] = item("drum")
 
-    bars = T + "bars"
-    result["models/block/institute/bars.json"] = model({"particle": bars, "b": bars}, [
-        element(0, 0, 7, 16, 16, 9, {"north": ("#b", FULL), "south": ("#b", FULL), "east": ("#b", [7, 0, 9, 16]), "west": ("#b", [7, 0, 9, 16]),
-                                     "up": ("#b", [0, 7, 16, 9]), "down": ("#b", [0, 7, 16, 9])})])
-    result["blockstates/bars.json"] = {"variants": {"axis=x": {"model": M + "bars"}, "axis=z": {"model": M + "bars", "y": 90}}}
+    bars_variants: Json = {}
+    for paint in ("steel", "red"):
+        name = "bars" if paint == "steel" else f"bars_{paint}"
+        bars = T + name
+        result[f"models/block/institute/{name}.json"] = model({"particle": bars, "b": bars}, [
+            element(0, 0, 7, 16, 16, 9, {"north": ("#b", FULL), "south": ("#b", FULL), "east": ("#b", [7, 0, 9, 16]), "west": ("#b", [7, 0, 9, 16]),
+                                         "up": ("#b", [0, 7, 16, 9]), "down": ("#b", [0, 7, 16, 9])})])
+        bars_variants[key(axis="x", paint=paint)] = {"model": M + name}
+        bars_variants[key(axis="z", paint=paint)] = {"model": M + name, "y": 90}
+    result["blockstates/bars.json"] = {"variants": bars_variants}
     result["items/bars.json"] = item("bars")
 
-    stop, sside = T + "step_top", T + "step_side"
-    result["models/block/institute/step_bottom.json"] = {"parent": "minecraft:block/slab", "textures": {"top": stop, "bottom": sside, "side": sside}}
-    result["models/block/institute/step_top.json"] = {"parent": "minecraft:block/slab_top", "textures": {"top": stop, "bottom": sside, "side": sside}}
-    result["models/block/institute/step_double.json"] = cube_bottom_top(stop, sside, sside)
-    result["blockstates/step.json"] = {"variants": {"type=bottom": {"model": M + "step_bottom"}, "type=top": {"model": M + "step_top"},
-                                                    "type=double": {"model": M + "step_double"}}}
-    result["items/step.json"] = item("step_bottom")
+    # The steps: terrazzo with a steel nosing (stage 23); v0.6.4 the steel of the fire stairs and the concrete of the
+    # service stairs.
+    for block in ("step", "steel_step", "concrete_step"):
+        stop, sside = T + f"{block}_top", T + f"{block}_side"
+        result[f"models/block/institute/{block}_bottom.json"] = {"parent": "minecraft:block/slab", "textures": {"top": stop, "bottom": sside, "side": sside}}
+        result[f"models/block/institute/{block}_top.json"] = {"parent": "minecraft:block/slab_top", "textures": {"top": stop, "bottom": sside, "side": sside}}
+        result[f"models/block/institute/{block}_double.json"] = cube_bottom_top(stop, sside, sside)
+        result[f"blockstates/{block}.json"] = {"variants": {"type=bottom": {"model": M + f"{block}_bottom"}, "type=top": {"model": M + f"{block}_top"},
+                                                          "type=double": {"model": M + f"{block}_double"}}}
+        result[f"items/{block}.json"] = item(f"{block}_bottom")
 
 
 def files() -> dict[str, Json]:

@@ -101,10 +101,10 @@ jobs:
       - name: Check server GameTest log
         if: ${{ !cancelled() }}
         run: >
-          python tools/check_logs.py build/run/gameTest/logs/latest.log
+          python tools/check_logs.py --rotated build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=6, enemy=8, behavior_tree=8, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 \(0 errors\)"
+          --require "Content loaded: balance=1, trial=6, enemy=8, behavior_tree=8, habit=12, consumable=9, module=6, loot=8, trap=10, difficulty=3, zone_set=2 \(0 errors\)"
           --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_block"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_hospital"
@@ -205,7 +205,7 @@ jobs:
       - name: Check client log
         if: ${{ !cancelled() }}
         run: >
-          python tools/check_logs.py build/run/prodClientGameTest/logs/latest.log
+          python tools/check_logs.py --rotated build/run/prodClientGameTest/logs/latest.log
           --crash-dir build/run/prodClientGameTest/crash-reports
           --require "Polnoch .* initialized"
           --require "Polnoch client initialized"
@@ -231,7 +231,7 @@ jobs:
       - name: Check pack client log
         if: ${{ !cancelled() }}
         run: >
-          python tools/check_logs.py build/run/packClientGameTest/logs/latest.log
+          python tools/check_logs.py --rotated build/run/packClientGameTest/logs/latest.log
           --crash-dir build/run/packClientGameTest/crash-reports
           --require "Polnoch client gametest passed \(variant pack\)"
           --require "Polnoch post effects applied"
@@ -313,11 +313,11 @@ jobs:
       - name: Check server log
         if: ${{ !cancelled() }}
         run: >
-          python tools/check_logs.py build/smoke-server/*/logs/latest.log
+          python tools/check_logs.py --rotated build/smoke-server/*/logs/latest.log
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=5, difficulty=3, zone_set=2 \(0 errors\)"
-          --require "network protocol 23"
+          --require "Content loaded: balance=1, trial=6, enemy=6, behavior_tree=6, habit=12, consumable=9, module=6, loot=8, trap=10, difficulty=3, zone_set=2 \(0 errors\)"
+          --require "network protocol 25"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

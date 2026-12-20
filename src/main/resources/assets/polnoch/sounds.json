@@ -690,6 +690,26 @@
 		],
 		"subtitle": "subtitles.polnoch.crate.open"
 	},
+	"curtain.rustle": {
+		"sounds": [
+			{
+				"name": "polnoch:curtain/rustle_1",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:curtain/rustle_2",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:curtain/rustle_3",
+				"volume": 0.8,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.curtain.rustle"
+	},
 	"doll.scream": {
 		"sounds": [
 			{
@@ -1895,6 +1915,19 @@
 		],
 		"subtitle": "subtitles.polnoch.pa.chime"
 	},
+	"phone.ring": {
+		"sounds": [
+			{
+				"name": "polnoch:phone/ring_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:phone/ring_2",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.phone.ring"
+	},
 	"power.off": {
 		"sounds": [
 			{
@@ -1911,6 +1944,21 @@
 		],
 		"subtitle": "subtitles.polnoch.power.on"
 	},
+	"sensor.click": {
+		"sounds": [
+			{
+				"name": "polnoch:sensor/click_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:sensor/click_2",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.sensor.click"
+	},
 	"shocker.zap": {
 		"sounds": [
 			{
@@ -1925,6 +1973,21 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.shocker.zap"
+	},
+	"spring.creak": {
+		"sounds": [
+			{
+				"name": "polnoch:spring/creak_1",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			},
+			{
+				"name": "polnoch:spring/creak_2",
+				"volume": 0.9,
+				"attenuation_distance": 10
+			}
+		],
+		"subtitle": "subtitles.polnoch.spring.creak"
 	},
 	"step.carpet": {
 		"sounds": [
@@ -2944,6 +3007,19 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.trap.disarm"
+	},
+	"tray.clatter": {
+		"sounds": [
+			{
+				"name": "polnoch:tray/clatter_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:tray/clatter_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.tray.clatter"
 	},
 	"tripwire.clatter": {
 		"sounds": [

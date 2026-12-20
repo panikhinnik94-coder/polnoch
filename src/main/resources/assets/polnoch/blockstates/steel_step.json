@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "polnoch:block/institute/steel_step_bottom"
+		},
+		"type=top": {
+			"model": "polnoch:block/institute/steel_step_top"
+		},
+		"type=double": {
+			"model": "polnoch:block/institute/steel_step_double"
+		}
+	}
+}

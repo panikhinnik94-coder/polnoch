@@ -721,6 +721,27 @@
 			"peak": -11.01,
 			"kind": "soft"
 		},
+		"curtain/rustle_1": {
+			"seconds": 0.673,
+			"channels": 1,
+			"lufs": -27.07,
+			"peak": -5.06,
+			"kind": "soft"
+		},
+		"curtain/rustle_2": {
+			"seconds": 0.451,
+			"channels": 1,
+			"lufs": -27.08,
+			"peak": -7.51,
+			"kind": "soft"
+		},
+		"curtain/rustle_3": {
+			"seconds": 0.545,
+			"channels": 1,
+			"lufs": -27.13,
+			"peak": -7.64,
+			"kind": "soft"
+		},
 		"doll/scream_1": {
 			"seconds": 1.766,
 			"channels": 1,
@@ -2016,6 +2037,20 @@
 			"peak": -3.5,
 			"kind": "mid"
 		},
+		"phone/ring_1": {
+			"seconds": 1.247,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -1.77,
+			"kind": "loud"
+		},
+		"phone/ring_2": {
+			"seconds": 1.266,
+			"channels": 1,
+			"lufs": -14.94,
+			"peak": -2.18,
+			"kind": "loud"
+		},
 		"power/off_1": {
 			"seconds": 3.642,
 			"channels": 2,
@@ -2030,6 +2065,20 @@
 			"peak": -2.3,
 			"kind": "stinger"
 		},
+		"sensor/click_1": {
+			"seconds": 0.672,
+			"channels": 1,
+			"lufs": -31.96,
+			"peak": -8.81,
+			"kind": "tick"
+		},
+		"sensor/click_2": {
+			"seconds": 0.676,
+			"channels": 1,
+			"lufs": -32.01,
+			"peak": -8.37,
+			"kind": "tick"
+		},
 		"shocker/zap_1": {
 			"seconds": 0.55,
 			"channels": 1,
@@ -2043,6 +2092,20 @@
 			"lufs": -15.01,
 			"peak": -3.15,
 			"kind": "loud"
+		},
+		"spring/creak_1": {
+			"seconds": 1.669,
+			"channels": 1,
+			"lufs": -21.13,
+			"peak": -6.32,
+			"kind": "mid"
+		},
+		"spring/creak_2": {
+			"seconds": 1.576,
+			"channels": 1,
+			"lufs": -20.99,
+			"peak": -4.19,
+			"kind": "mid"
 		},
 		"step/carpet_1": {
 			"seconds": 0.3,
@@ -2470,6 +2533,20 @@
 			"lufs": -26.91,
 			"peak": -5.68,
 			"kind": "soft"
+		},
+		"tray/clatter_1": {
+			"seconds": 2.078,
+			"channels": 1,
+			"lufs": -15.13,
+			"peak": -2.32,
+			"kind": "loud"
+		},
+		"tray/clatter_2": {
+			"seconds": 2.074,
+			"channels": 1,
+			"lufs": -14.98,
+			"peak": -2.36,
+			"kind": "loud"
 		},
 		"tripwire/clatter_1": {
 			"seconds": 2.279,

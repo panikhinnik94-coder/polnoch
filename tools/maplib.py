@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import math
 import sys
 from collections import deque
@@ -86,11 +87,15 @@ MOD = {
     "linoleum": "full", "floor_tile": "full", "terrazzo": "full", "concrete_floor": "full", "steel_floor": "full",
     "ceiling_panel": "none", "lamp": "none", "signal_lamp": "full",
     "radiator": "part", "pipes": "none", "vent_grille": "none", "wall_fixture": "none", "window": "full", "code_plate": "full",
-    "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none",
+    "floor_mark": "none", "wall_mark": "none", "cladding": "none", "sign": "none", "poster": "none", "room_number": "none",
     "table": "full", "desk": "full", "counter": "full", "operating_table": "full", "shelf": "full", "steel_cabinet": "full",
-    "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab",
+    "screen": "full", "bench": 0.5, "rug": 1 / 16, "bucket": "part", "drum": "full", "bars": "part", "step": "slab", "steel_step": "slab", "concrete_step": "slab",
     "fallen_gurney": "full",
+    # v0.6.5: a curtain or a sheet stops no body, but no eye sees through it (SIGHT_STOPPERS).
+    "curtain": "none",
 }
+# v0.6.5: what stops the eye though it stops no body (dev.polnoch.stealth.Sight): curtains and sheets.
+SIGHT_STOPPERS = {"curtain"}
 # Stage 23: the light of a lamp of the Institute by its power (dev.polnoch.institute.InstituteEnums.LampPower) and of a
 # lit signal lamp (SignalLampBlock.LIGHT).
 LAMP_POWER = {"bright": 15, "normal": 12, "soft": 10, "dim": 8, "faint": 4}
@@ -240,6 +245,9 @@ class MapPlan:
     departments: dict[str, str] = field(default_factory=dict)
     landmarks: list[tuple[str, tuple[int, int, int]]] = field(default_factory=list)
     norms: dict[str, float] = field(default_factory=dict)
+    # v0.6.4 (stage 24, «номера комнат»), not written to the file: the number of each room that has one (its department
+    # is `departments`); tools/dress.py hangs a number plate (polnoch:room_number) by a door of each.
+    numbers: dict[str, int] = field(default_factory=dict)
 
     def inside(self, x: int, y: int, z: int) -> bool:
         return 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz
@@ -938,11 +946,135 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
                 problems.append(f"route {name} starts {across:.1f} blocks from the spawn {spawn[:3]}, at most {plan.start_distance} away is too near")
                 break
     problems.extend(crawl_problems(plan))
+    problems.extend(number_plate_problems(plan))
     for check in plan.checks:
         problems.extend(check(plan))
     # Stage 24: the norms of diversity, balance, light, orientation and traps of a map that is held to them.
     if plan.norms and graph is not None:
         problems.extend(norms(plan, graph)[1])
+    return problems
+
+
+def main_way(plan: MapPlan) -> tuple[set[tuple[int, int, int]], dict[tuple[int, int, int], int]]:
+    """
+    v0.6.4: the main way of a map — the shortest walks from the start to every slot of its tasks and to the exit, the
+    doors of the script open (Walker with every lock) — and the steps from the start to every cell.
+    """
+    walker = Walker(plan, ANY_LOCK)
+    start = tuple(plan.spawns[0][:3])
+    parent: dict[tuple[int, int, int], tuple[int, int, int] | None] = {start: None}
+    steps = {start: 0}
+    queue = deque([start])
+    while queue:
+        cell = queue.popleft()
+        x, y, z = cell
+        for dx, dz in NEIGHBOURS:
+            if dx and dz and (not walker.clear((x + dx, y, z)) or not walker.clear((x, y, z + dz))):
+                continue
+            nxt = walker.step(cell, dx, dz)
+            if nxt is not None and nxt not in parent:
+                parent[nxt] = cell
+                steps[nxt] = steps[cell] + 1
+                queue.append(nxt)
+    ends = [stand_cell(steps, tuple(slot)) for slots in plan.slots.values() for slot in slots]
+    box = plan.zones.get("exit")
+    if box:
+        inside = [cell for cell in steps if box[0] <= cell[0] <= box[3] and box[1] <= cell[1] <= box[4] and box[2] <= cell[2] <= box[5]]
+        ends.append(min(inside, key=lambda cell: (steps[cell], cell)) if inside else None)
+    way: set[tuple[int, int, int]] = set()
+    for end in ends:
+        while end is not None and end not in way:
+            way.add(end)
+            end = parent[end]
+    return way, steps
+
+
+def stand_cell(steps: dict[tuple[int, int, int], int], pos: tuple[int, int, int]) -> tuple[int, int, int] | None:
+    """The cell nearest the start from which `pos` (a block to use) is in reach (see nearest_steps)."""
+    x, y, z = pos
+    best = None
+    for cx in range(x - 3, x + 4):
+        for cz in range(z - 3, z + 4):
+            for cy in range(y - 3, y + 2):
+                cell = (cx, cy, cz)
+                if cell in steps and ((cx - x) ** 2 + (cz - z) ** 2 + (cy + 1.6 - y - 0.5) ** 2) ** 0.5 <= 3.2:
+                    if best is None or (steps[cell], cell) < (steps[best], best):
+                        best = cell
+    return best
+
+
+def expected_batteries(look: str | None) -> dict[str, float]:
+    """Batteries a container of each kind holds on the normal difficulty, on average (its loot table of the zone set)."""
+    result: dict[str, float] = {}
+    for container in sorted(CONTAINERS):
+        path = RESOURCES / "data" / "polnoch" / "polnoch" / "loot" / (look or "white") / f"{container}.json"
+        if not path.exists():
+            result[container] = 0.0
+            continue
+        pool = json.loads(path.read_text(encoding="utf-8"))["pools"]["normal"]
+        weights = sum(entry["weight"] for entry in pool["entries"]) + pool.get("empty_weight", 0)
+        battery = sum(entry["weight"] for entry in pool["entries"] if entry["item"] == "polnoch:battery")
+        rolls = (pool["rolls"]["min"] + pool["rolls"]["max"]) / 2
+        result[container] = rolls * battery / weights if weights else 0.0
+    return result
+
+
+def battery_stock(plan: MapPlan, light: dict[tuple[int, int, int], int], reach: int) -> dict:
+    """
+    v0.6.4: the main way, its dark part (light under 4 at the feet and the head with the power off: the dark of the start,
+    and the dark Доктор Шелест brings back with his breakers) and the batteries expected in the containers whose front is
+    within `reach` blocks of it along the floor.
+    """
+    way, steps = main_way(plan)
+    dark = sum(1 for (x, y, z) in way if max(light.get((x, y, z), 0), light.get((x, y + 1, z), 0)) < 4)
+    by_square: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+    for cell in way:
+        by_square.setdefault((cell[0] // 8, cell[2] // 8), []).append(cell)
+    per_kind = expected_batteries(plan.look)
+    expected = 0.0
+    containers = 0
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if namespace != "polnoch" or path not in CONTAINERS:
+            continue
+        stand = stand_cell(steps, pos)
+        if stand is None:
+            continue
+        near = any(abs(cell[1] - stand[1]) <= 2 and abs(cell[0] - stand[0]) + abs(cell[2] - stand[2]) <= reach
+                   for bx in range((stand[0] - reach) // 8, (stand[0] + reach) // 8 + 1)
+                   for bz in range((stand[2] - reach) // 8, (stand[2] + reach) // 8 + 1)
+                   for cell in by_square.get((bx, bz), ()))
+        if near:
+            containers += 1
+            expected += per_kind.get(path, 0.0)
+    return {"way": len(way), "dark": dark, "containers": containers, "expected": round(expected, 1)}
+
+
+def number_plate_problems(plan: MapPlan) -> list[str]:
+    """
+    v0.6.4 (stage 24, «номера комнат»): of a dressed plan with numbered rooms — no two rooms of a department have one
+    number, every numbered room has its plate (polnoch:room_number) by a door, and no plate shows a number of no room.
+    """
+    if not plan.numbers or not plan.dressed:
+        return []
+    problems = []
+    rooms_of: dict[tuple[str, str], str] = {}
+    for room, number in plan.numbers.items():
+        key = (plan.departments.get(room, "?"), str(number))
+        if key in rooms_of:
+            problems.append(f"rooms {rooms_of[key]} and {room} both have the number {key[0]}-{key[1]}")
+        rooms_of[key] = room
+    shown: set[tuple[str, str]] = set()
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if namespace == "polnoch" and path == "room_number":
+            key = (props.get("dept", "?"), props.get("number", "0"))
+            if key not in rooms_of:
+                problems.append(f"the number plate at {list(pos)} shows {key[0]}-{key[1]}, the number of no room")
+            shown.add(key)
+    for key, room in sorted(rooms_of.items(), key=lambda kv: kv[1]):
+        if key not in shown:
+            problems.append(f"room {room} ({key[0]}-{key[1]}) has no number plate by its door")
     return problems
 
 
@@ -1054,8 +1186,10 @@ def metrics(plan: MapPlan, graph: RoomGraph | None = None) -> dict:
 WAYS = ("corridor", "gallery", "arcade", "passage", "tunnel", "mezzanine", "bridge")
 # The kinds of the traps of stage 7 (trial.TrapKind) and how far apart two places of one kind stand at least.
 TRAP_KINDS = ("bear_trap", "gas", "doll", "bell", "firecracker")
+# v0.6.4 (stage 24): the hospital's own traps — a map that names places for one of them is held to the norms for it.
+HOSPITAL_TRAP_KINDS = ("tray", "spring_door", "motion_sensor", "phone", "doll_locker")
 # What a player finds his way by: signs, posters, the stripes on the floor (and MapPlan.landmarks).
-MARKS = {"sign", "poster"}
+MARKS = {"sign", "poster", "room_number"}
 
 
 def bare(room: str) -> str:
@@ -1092,6 +1226,97 @@ def is_bell_place(plan: MapPlan, cell: tuple[int, int, int]) -> bool:
         if kind(plan.get(*wall)) == "full" and path == "door" and props.get("half") == "lower":
             return True
     return False
+
+
+def is_wall_place(plan: MapPlan, cell: tuple[int, int, int]) -> bool:
+    """v0.6.4: a place on a wall (a motion sensor, a phone): air with a whole wall on exactly one side and air opposite it."""
+    x, y, z = cell
+    if plan.get(*cell) != AIR:
+        return False
+    walls = [(dx, dz) for dx, dz in DIRS.values() if kind(plan.get(x + dx, y, z + dz)) == "full"]
+    return len(walls) == 1 and plan.get(x - walls[0][0], y, z - walls[0][1]) == AIR
+
+
+# v0.6.4 (stage 24, «боты в обход ловушек»): what a creeping body keeps out of round a trap — its reach for a crouching
+# player (the gas's for anyone) and a margin of half the diagonal of a cell, so that whatever point of a cell outside it a
+# body is on, it is out of the reach (trial.Traps#avoided, CAREFUL_MARGIN). A motion sensor's zone is its cone, widened
+# by what a cell takes up at the distance, down from its eye; every other kind's a circle on its floor.
+TRAP_ZONE_MARGIN = 0.75
+CELL_HALF_DIAGONAL = 0.71
+TRAP_CREEP = {"gas": 1.5, "doll": 1.25, "phone": 1.5, "motion_sensor": 1.5}
+SENSOR_HALF_ANGLE = 60.0
+SENSOR_DEPTH = 6.0
+
+
+def wall_facing(plan: MapPlan, cell: tuple[int, int, int]) -> tuple[int, int] | None:
+    """Which way a thing on a wall looks (trial.Traps#place): away from the first whole side, north, east, south, west."""
+    x, y, z = cell
+    for name in ("north", "east", "south", "west"):
+        dx, dz = DIRS[name]
+        if kind(plan.get(x + dx, y, z + dz)) == "full":
+            return -dx, -dz
+    return None
+
+
+def in_trap_zone(kind_name: str, place: tuple[int, int, int], cell: tuple[int, int, int], facing: tuple[int, int] | None = None) -> bool:
+    """Whether a creeping body standing in `cell` (its feet) keeps out of the trap of `kind_name` at `place`."""
+    ax, ay, az = place
+    cx, cy, cz = cell
+    if kind_name == "motion_sensor":
+        if facing is None:
+            return False
+        ex, ey, ez = ax + 0.5 + facing[0] * 0.4, ay + 0.7, az + 0.5 + facing[1] * 0.4
+        dx, dz = cx + 0.5 - ex, cz + 0.5 - ez
+        flat = math.hypot(dx, dz)
+        below = ey - cy
+        if flat > TRAP_CREEP["motion_sensor"] + TRAP_ZONE_MARGIN or below < 0.0 or below > SENSOR_DEPTH:
+            return False
+        if flat < CELL_HALF_DIAGONAL:
+            return True
+        half = SENSOR_HALF_ANGLE + math.degrees(math.asin(min(1.0, CELL_HALF_DIAGONAL / flat)))
+        return (dx * facing[0] + dz * facing[1]) / flat >= math.cos(math.radians(min(180.0, half)))
+    reach = TRAP_CREEP.get(kind_name)
+    if reach is None or abs(ay - cy) > 3:
+        return False
+    return math.hypot(cx - ax, cz - az) <= reach + TRAP_ZONE_MARGIN
+
+
+def trap_zone(plan: MapPlan, kind_name: str, place: tuple[int, int, int], cells) -> set[tuple[int, int, int]]:
+    """The walk cells (of `cells`) a creeping body keeps out of round a trap at `place` (a bear trap: its own cell)."""
+    if kind_name == "bear_trap":
+        return {place} if place in cells else set()
+    facing = wall_facing(plan, place) if kind_name == "motion_sensor" else None
+    ax, ay, az = place
+    return {c for c in cells if abs(c[0] - ax) <= 3 and abs(c[2] - az) <= 3 and -7 <= c[1] - ay <= 3 and in_trap_zone(kind_name, place, c, facing)}
+
+
+def zone_way_round(edges: dict, zone: set, center: tuple[int, int, int], box: int = 10, blocked: set | None = None) -> bool:
+    """
+    Whether the cells round a zone stay joined without it, within `box` blocks of its middle: a way round it. `blocked`
+    cells are no way (the doors of the seed: a round may shut any of them).
+    """
+    if not zone:
+        return True
+    blocked = blocked or set()
+    border = sorted({n for c in zone for n in edges.get(c, ()) if n not in zone and n not in blocked})
+    if len(border) <= 1:
+        return True
+    reached = {border[0]}
+    queue = deque([border[0]])
+    while queue:
+        cell = queue.popleft()
+        for nxt in edges[cell]:
+            if nxt in zone or nxt in blocked or nxt in reached or abs(nxt[0] - center[0]) > box or abs(nxt[2] - center[2]) > box:
+                continue
+            reached.add(nxt)
+            queue.append(nxt)
+    return all(cell in reached for cell in border)
+
+
+def trap_place_kind(name: str) -> str | None:
+    """The kind of trap an object of the map is a place for (trap_<kind>_<n>), or None."""
+    match = re.fullmatch(r"trap_([a-z_]+?)_(\d+)", name)
+    return match.group(1) if match and match.group(1) in TRAP_KINDS + HOSPITAL_TRAP_KINDS else None
 
 
 def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str]]:
@@ -1284,14 +1509,26 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
                         f"({', '.join(sorted(crowd[1]))}), the norm is {int(want['patrol_crowd'])}")
 
     # Light: the share of the floor of the rooms that is lit once the power is on, and in the dark of the start.
+    dark_light: dict[tuple[int, int, int], int] = {}
     for power, key in ((True, "lit_share_power"), (False, "lit_share_dark")):
         light = flood_light(plan, power)
+        if not power:
+            dark_light = light
         lit = sum(1 for (x, y, z) in in_rooms if max(light.get((x, y, z), 0), light.get((x, y + 1, z), 0)) >= 4)
         share = round(lit / max(1, len(in_rooms)), 3)
         report[key] = share
         low, high = want.get(f"{key}_min"), want.get(f"{key}_max")
         if low is not None and share < low or high is not None and share > high:
             problems.append(f"norms: {key} is {share}, the norm is {low}..{high}")
+
+    # v0.6.4 (stage 24, «запас батареек рассчитан по длине тёмных участков»): the batteries the containers by the main way
+    # hold (expected, on the normal difficulty) against the length of its dark part.
+    if want.get("battery_dark_blocks"):
+        stock = battery_stock(plan, dark_light, int(want.get("battery_reach", 4)))
+        report["battery"] = stock
+        if stock["expected"] * want["battery_dark_blocks"] < stock["dark"]:
+            problems.append(f"norms: {stock['expected']} batteries expected in the containers by the main way, {stock['dark']} blocks of it "
+                            f"dark: the norm is one for every {int(want['battery_dark_blocks'])} blocks ({stock['dark'] / want['battery_dark_blocks']:.1f})")
 
     # The red lamps of the alarm lead to the stairs and to the exit.
     alarms = [pos for pos, state in plan.cells.items() if split(state)[1] == "lamp" and split(state)[2].get("kind") == "alarm"
@@ -1393,12 +1630,13 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
             fronts_of_doors.add((pos[0] - fx, pos[1], pos[2] - fz))
     places: dict[str, list[tuple[int, int, int]]] = {kind_name: [] for kind_name in TRAP_KINDS}
     for name, entry in plan.objects.items():
-        if name.startswith("trap_"):
-            for kind_name in TRAP_KINDS:
-                if name.startswith(f"trap_{kind_name}_"):
-                    places[kind_name].append(tuple(entry["pos"]))
+        kind_name = trap_place_kind(name)
+        if kind_name is not None:
+            places.setdefault(kind_name, []).append(tuple(entry["pos"]))
     report["trap_places"] = {k: len(v) for k, v in places.items()}
     spacing = want.get("trap_spacing", 0)
+    # v0.6.4: a way round a trap does not go through a door the seed may shut.
+    seed_doors = {tuple(entry["pos"]) for name, entry in plan.objects.items() if name.startswith("door_variant_")}
     for kind_name, cells in places.items():
         if len(cells) < want.get("trap_places", 0):
             problems.append(f"norms: {len(cells)} place(s) for traps of kind {kind_name}, the norm is {int(want['trap_places'])}")
@@ -1406,9 +1644,30 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
             for b in cells[i + 1:]:
                 if a[1] // 5 == b[1] // 5 and abs(a[0] - b[0]) + abs(a[2] - b[2]) < spacing:
                     problems.append(f"norms: two places of {kind_name} traps too close: {list(a)} and {list(b)}")
-            if kind_name == "bell":
+            if kind_name in ("bell", "spring_door"):
                 if not is_bell_place(plan, a):
-                    problems.append(f"norms: the bell's place {list(a)} is not over a door on its wall")
+                    problems.append(f"norms: the {kind_name}'s place {list(a)} is not over a door on its wall")
+                continue
+            # v0.6.4: the hospital's own — a tray on a gurney, a doll in a locker (its front free), a sensor and a phone on
+            # a wall.
+            if kind_name == "tray":
+                if split(plan.get(*a))[1] != "gurney":
+                    problems.append(f"norms: the tray's place {list(a)} is no gurney")
+                continue
+            if kind_name == "doll_locker":
+                namespace, path, props = split(plan.get(*a))
+                facing = props.get("facing", "north")
+                front = (a[0] + DIRS[facing][0], a[1], a[2] + DIRS[facing][1])
+                # trial.Traps#fits: the floor in front free, or a mark on it (the doll's leg takes its place).
+                if path != "locker" or props.get("half") != "lower" or (plan.get(*front) != AIR and split(plan.get(*front))[1] != "floor_mark") \
+                        or front not in edges:
+                    problems.append(f"norms: the doll locker's place {list(a)} is no locker with a free floor in front")
+                continue
+            if kind_name in ("motion_sensor", "phone"):
+                if not is_wall_place(plan, a):
+                    problems.append(f"norms: the {kind_name}'s place {list(a)} is not on a wall")
+                elif not zone_way_round(edges, trap_zone(plan, kind_name, a, edges), a, blocked=seed_doors):
+                    problems.append(f"norms: the {kind_name}'s place {list(a)} has no way round it for a creeping body")
                 continue
             if plan.get(*a) != AIR or a not in edges:
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is not air on a floor")
@@ -1417,6 +1676,9 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is by a slot")
             if a in fronts_of_doors:
                 problems.append(f"norms: the {kind_name} trap's place {list(a)} is in front of a door")
+            if kind_name in ("gas", "doll") and not zone_way_round(edges, trap_zone(plan, kind_name, a, edges), a, blocked=seed_doors):
+                # v0.6.4: round the reach a creeping body keeps out of, not only round its block.
+                problems.append(f"norms: the {kind_name} trap's place {list(a)} has no way round it for a creeping body")
             if kind_name in ("bear_trap", "gas", "doll"):
                 # A way round it: its neighbours stay joined within 6 blocks without it.
                 near = [n for n in edges[a]]
@@ -1726,7 +1988,7 @@ ISO_COLOURS = [
     ("steel_floor", (100, 104, 108)), ("ceiling_panel", (210, 206, 196)), ("signal_lamp", (120, 200, 120)), ("lamp", (255, 230, 150)),
     ("radiator", (140, 140, 136)), ("window", (180, 182, 172)), ("table", (150, 158, 150)), ("desk", (110, 74, 52)),
     ("counter", (196, 196, 188)), ("operating_table", (150, 154, 154)), ("shelf", (120, 84, 60)), ("steel_cabinet", (100, 112, 104)),
-    ("screen", (200, 198, 188)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
+    ("screen", (200, 198, 188)), ("curtain", (150, 170, 156)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
     ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)), ("fallen_gurney", (150, 154, 150)),
 ]
 
@@ -1791,7 +2053,10 @@ GALLERY_TARGETS = 72
 
 
 def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, float]) -> bool:
-    """Whether nothing whole stands between two points (a full block stops the sight; glass, bars and furniture do not)."""
+    """
+    Whether nothing whole stands between two points (a full block stops the sight; glass, bars and furniture do not; v0.6.5:
+    a curtain or a sheet does).
+    """
     ax, ay, az = a
     bx, by, bz = b
     steps = int(max(abs(bx - ax), abs(by - ay), abs(bz - az)) * 3) + 1
@@ -1803,7 +2068,7 @@ def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, f
             continue
         last = cell
         state = plan.get(*cell)
-        if state != AIR and kind(state) == "full":
+        if state != AIR and (kind(state) == "full" or split(state)[1] in SIGHT_STOPPERS):
             return False
     return True
 

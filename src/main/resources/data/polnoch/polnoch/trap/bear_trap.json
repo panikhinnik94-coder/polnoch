@@ -6,5 +6,6 @@
 	"lockpick_seconds": 5,
 	"self_release_seconds": 9,
 	"struggle_noise": 10,
-	"hands_seconds": 6
+	"hands_seconds": 6,
+	"enemy_seconds": 6
 }

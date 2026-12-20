@@ -1,0 +1,6 @@
+{
+	"kind": "spring_door",
+	"noise": 16,
+	"seconds": 2.5,
+	"hold_seconds": 2
+}

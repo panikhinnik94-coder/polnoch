@@ -34,6 +34,7 @@ import dev.polnoch.institute.LampBlock;
 import dev.polnoch.institute.LinoleumBlock;
 import dev.polnoch.institute.PaintedWallBlock;
 import dev.polnoch.institute.PosterBlock;
+import dev.polnoch.institute.RoomNumberBlock;
 import dev.polnoch.institute.RugBlock;
 import dev.polnoch.institute.ScreenBlock;
 import dev.polnoch.institute.ShapedBlock;
@@ -46,6 +47,7 @@ import dev.polnoch.institute.WallMarkBlock;
 import dev.polnoch.institute.WindowBlock;
 import dev.polnoch.institute.WornBlock;
 import dev.polnoch.objective.TaskItemBlock;
+import dev.polnoch.prop.CurtainBlock;
 import dev.polnoch.prop.GurneyBlock;
 import dev.polnoch.prop.IvStandBlock;
 import dev.polnoch.prop.LiftBrakeBlock;
@@ -57,9 +59,12 @@ import dev.polnoch.stealth.block.LayerBlock;
 import dev.polnoch.stealth.block.LockerBlock;
 import dev.polnoch.trap.BearTrapBlock;
 import dev.polnoch.trap.DoorBellBlock;
+import dev.polnoch.trap.DoorSpringBlock;
 import dev.polnoch.trap.GasValveBlock;
+import dev.polnoch.trap.MotionSensorBlock;
 import dev.polnoch.trap.SignalDollBlock;
 import dev.polnoch.trap.TripwireBlock;
+import dev.polnoch.trap.WallPhoneBlock;
 
 /** Blocks of the mod. Models and block states are written by tools/gen_models.py, textures by tools/gen_textures.py. */
 public final class PolnochBlocks {
@@ -189,6 +194,18 @@ public final class PolnochBlocks {
 			.pushReaction(PushReaction.POPPED));
 
 	/**
+	 * v0.6.5 «Занавеска» / «простыня»: cloth two blocks high on a rail or a line — bodies go through it, eyes do not
+	 * ({@link CurtainBlock}).
+	 */
+	public static final Block CURTAIN = register("curtain", CurtainBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.strength(0.5F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.POPPED));
+
+	/**
 	 * «Лебёдка лифта» (v0.6.1): the gearbox with the shaft of the hand drive and the drum with the cable, in the machine
 	 * room of the hospital's lift; they turn while the cabin moves.
 	 */
@@ -268,6 +285,36 @@ public final class PolnochBlocks {
 			.noCollision()
 			.noOcclusion()
 			.sound(SoundType.GRASS)
+			.pushReaction(PushReaction.POPPED));
+
+	/**
+	 * v0.6.4 (stage 24, the hospital's own traps): «пружина» over a door — the door slams shut by itself a moment after it
+	 * is opened.
+	 */
+	public static final Block DOOR_SPRING = register("door_spring", DoorSpringBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CHAIN)
+			.pushReaction(PushReaction.POPPED));
+
+	/** v0.6.4: «датчик движения» under the ceiling — whoever moves in front of it gets a lamp lit over them. */
+	public static final Block MOTION_SENSOR = register("motion_sensor", MotionSensorBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL)
+			.pushReaction(PushReaction.POPPED));
+
+	/** v0.6.4: «телефон на посту» — rings when somebody comes near and calls an orderly. */
+	public static final Block WALL_PHONE = register("wall_phone", WallPhoneBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.STONE)
 			.pushReaction(PushReaction.POPPED));
 
 	/** «Камера наблюдения»: watches a corridor and raises the alarm (stage 7). */
@@ -450,6 +497,14 @@ public final class PolnochBlocks {
 			.noOcclusion()
 			.sound(SoundType.METAL));
 
+	/** v0.6.4: «Номер комнаты» — the letter of the department and the number of the room, by its door. */
+	public static final Block ROOM_NUMBER = register("room_number", RoomNumberBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLUE)
+			.strength(1.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
 	/** «Плакат»: a poster of the Institute, two blocks by two. */
 	public static final Block POSTER = register("poster", PosterBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.SAND)
@@ -549,6 +604,18 @@ public final class PolnochBlocks {
 			.mapColor(MapColor.STONE)
 			.strength(3.0F)
 			.sound(SoundType.POLISHED_TUFF));
+
+	/** v0.6.4: «Стальная ступень» — a tread of chequered steel, the fire stairs (a slab; it rings: surface/metal). */
+	public static final Block STEEL_STEP = register("steel_step", SlabBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(3.0F)
+			.sound(SoundType.METAL));
+
+	/** v0.6.4: «Бетонная ступень» — a cast concrete step, chipped at the edge, the service stairs (a slab). */
+	public static final Block CONCRETE_STEP = register("concrete_step", SlabBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(3.0F)
+			.sound(SoundType.STONE));
 
 	private PolnochBlocks() {
 	}

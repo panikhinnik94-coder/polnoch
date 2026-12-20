@@ -140,6 +140,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final Enemies enemies;
 	private final RoundGear gear;
 	private final Traps traps;
+	/** v0.6.4: the doors of the seed — boarded up and locked by the round's seed. */
+	private final RoundDoors doors;
 	/** v0.5.1: the lifts of the trial. */
 	private final RoundLift lifts;
 	/** v0.5.1: the marks of the things the current tasks want (the glow of the clients). */
@@ -199,6 +201,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.enemies = new Enemies(this);
 		this.gear = new RoundGear(this);
 		this.traps = new Traps(this);
+		this.doors = new RoundDoors(this);
 		this.lifts = new RoundLift(this);
 		this.marks = new RoundMarks(this);
 		this.cameras = new RoundCameras(this);
@@ -235,6 +238,9 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("senses", this.senses::tick),
 				RoundSystem.of("enemies", this.enemies::tick).onStart(this::startEnemies).onStop(this.enemies::removeAll),
 				RoundSystem.of("gear", this.gear::tick).onPrepare(this.gear::setUp).onStop(this.gear::clear),
+				// v0.6.4: the doors of the seed shut before the traps hang (no bell or spring over a shut door).
+				RoundSystem.of("doors", () -> {
+				}).onPrepare(() -> this.doors.setUp(playersCount())).onStop(this.doors::clear),
 				RoundSystem.of("traps", this.traps::tick).onPrepare(() -> this.traps.setUp(playersCount())).onStop(this.traps::clear),
 				RoundSystem.of("cameras", this.cameras::tick).onPrepare(this.cameras::setUp).onStop(this.cameras::clear),
 				RoundSystem.of("props", this.props::tick),
@@ -416,6 +422,11 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 	public Traps traps() {
 		return this.traps;
+	}
+
+	/** v0.6.4 (stage 24): the doors of the seed this round boarded up and locked. */
+	public RoundDoors doors() {
+		return this.doors;
 	}
 
 	/** The surveillance cameras of the round's map and their operators (stage 7). */
@@ -1851,10 +1862,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.gear.modules().blocksSight(from, to);
 	}
 
-	/** A snare of «Капкан» a calm enemy steps around (stage 5). */
+	/** A snare of «Капкан» a calm enemy steps around (stage 5) — v0.6.5: and an armed bear trap of the map. */
 	@Override
 	public boolean avoided(BlockPos pos) {
-		return this.gear.modules().avoided(pos);
+		return this.gear.modules().avoided(pos) || this.traps.enemiesStepRound(pos);
 	}
 
 	@Override

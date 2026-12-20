@@ -96,6 +96,7 @@ public final class PolnochItems {
 	/** «Каталка» and «Стойка капельницы» of the hospital (stage 15). */
 	public static final Item GURNEY = registerBlock(PolnochBlocks.GURNEY, BlockItem::new);
 	public static final Item IV_STAND = registerBlock(PolnochBlocks.IV_STAND, BlockItem::new);
+	public static final Item CURTAIN = registerBlock(PolnochBlocks.CURTAIN, BlockItem::new);
 
 	/** «Контейнер с образцами»: the key item of «Процедура» in the hospital (stage 15). */
 	public static final Item SAMPLE_CASE = register("sample_case", properties -> new Item(properties.stacksTo(1)));
@@ -120,6 +121,10 @@ public final class PolnochItems {
 	public static final Item SIGNAL_DOLL = registerBlock(PolnochBlocks.SIGNAL_DOLL, BlockItem::new);
 	public static final Item DOOR_BELL = registerBlock(PolnochBlocks.DOOR_BELL, BlockItem::new);
 	public static final Item FIRECRACKER = registerBlock(PolnochBlocks.FIRECRACKER, BlockItem::new);
+	/** v0.6.4 (stage 24): the hospital's own traps, for building maps (the tray is a gurney's, the doll in a locker a mark's). */
+	public static final Item DOOR_SPRING = registerBlock(PolnochBlocks.DOOR_SPRING, BlockItem::new);
+	public static final Item MOTION_SENSOR = registerBlock(PolnochBlocks.MOTION_SENSOR, BlockItem::new);
+	public static final Item WALL_PHONE = registerBlock(PolnochBlocks.WALL_PHONE, BlockItem::new);
 	public static final Item CAMERA = registerBlock(PolnochBlocks.CAMERA, BlockItem::new);
 	public static final Item CAMERA_PANEL = registerBlock(PolnochBlocks.CAMERA_PANEL, BlockItem::new);
 
@@ -147,6 +152,7 @@ public final class PolnochItems {
 	public static final Item CLADDING = registerBlock(PolnochBlocks.CLADDING, BlockItem::new);
 	public static final Item FALLEN_GURNEY = registerBlock(PolnochBlocks.FALLEN_GURNEY, BlockItem::new);
 	public static final Item SIGN = registerBlock(PolnochBlocks.SIGN, BlockItem::new);
+	public static final Item ROOM_NUMBER = registerBlock(PolnochBlocks.ROOM_NUMBER, BlockItem::new);
 	public static final Item POSTER = registerBlock(PolnochBlocks.POSTER, BlockItem::new);
 	public static final Item TABLE = registerBlock(PolnochBlocks.TABLE, BlockItem::new);
 	public static final Item DESK = registerBlock(PolnochBlocks.DESK, BlockItem::new);
@@ -161,6 +167,8 @@ public final class PolnochItems {
 	public static final Item DRUM = registerBlock(PolnochBlocks.DRUM, BlockItem::new);
 	public static final Item BARS = registerBlock(PolnochBlocks.BARS, BlockItem::new);
 	public static final Item STEP = registerBlock(PolnochBlocks.STEP, BlockItem::new);
+	public static final Item STEEL_STEP = registerBlock(PolnochBlocks.STEEL_STEP, BlockItem::new);
+	public static final Item CONCRETE_STEP = registerBlock(PolnochBlocks.CONCRETE_STEP, BlockItem::new);
 
 	private PolnochItems() {
 	}

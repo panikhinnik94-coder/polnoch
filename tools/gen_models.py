@@ -535,16 +535,16 @@ def open_blockstate(model: str) -> Json:
 
 # --- Stage 15: the hospital ----------------------------------------------------------------------
 
-def gurney() -> Json:
+def gurney(tray: bool = False) -> Json:
     """A gurney on four wheels (the facing is its length): legs, a frame, the sheet, rails on the long sides, a push
-    bar at the head end."""
+    bar at the head end. v0.6.4: with `tray`, a tray of instruments on the edge of the sheet by the east rail."""
     wheels, legs = [], []
     for x, z in ((1, 1), (13, 1), (1, 13), (13, 13)):
         wheels.append({"from": [x, 0, z], "to": [x + 2, 2, z + 2], "faces": faces({
             side: ("#wheel", [0, 0, 2, 2]) for side in ("north", "south", "east", "west", "up", "down")})})
         legs.append({"from": [x + 0.5, 2, z + 0.5], "to": [x + 1.5, 10, z + 1.5], "faces": faces({
             side: ("#frame", [0, 6, 1, 14]) for side in ("north", "south", "east", "west")})})
-    return {
+    model: Json = {
         "textures": {"particle": "polnoch:block/gurney_sheet", "frame": "polnoch:block/cot_frame", "sheet": "polnoch:block/gurney_sheet",
                      "wheel": "minecraft:block/black_concrete"},
         "elements": [
@@ -564,6 +564,24 @@ def gurney() -> Json:
                 side: ("#frame", [0, 0, 14 if side in ("north", "south", "up", "down") else 1, 2]) for side in ("north", "south", "east", "west", "up", "down")})},
         ],
     }
+    if tray:
+        rim = ("#tray", [0, 14, 16, 15])
+        model["textures"]["tray"] = "polnoch:block/gurney_tray"
+        model["elements"].append(box(9.5, 13, 1.5, 15, 14, 8, {"up": ("#tray", [0, 0, 16, 14]), "north": rim, "south": rim, "east": rim, "west": rim,
+                                                               "down": ("#tray", [0, 15, 16, 16])}))
+    return model
+
+
+def gurney_blockstate() -> Json:
+    """v0.6.4: the gurney by its facing, with or without its tray of instruments."""
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for tray in ("false", "true"):
+            entry: Json = {"model": "polnoch:block/gurney" + ("_tray" if tray == "true" else "")}
+            if y:
+                entry["y"] = y
+            variants[f"facing={facing},tray={tray}"] = entry
+    return {"variants": variants}
 
 
 def iv_stand(fallen: bool) -> Json:
@@ -728,6 +746,86 @@ def door_bell() -> Json:
                                           "west": (t, [13, 8, 14, 9]), "down": (t, [13, 8, 14, 9])}),
         ],
     }
+
+
+# --- v0.6.4 (stage 24): the hospital's own traps -------------------------------------------------------------
+
+def door_spring() -> Json:
+    """«Дверь на пружине»: a steel coil spring along the wall over a door (the wall to the south), on two iron brackets,
+    its hook going down to the top of the door."""
+    t = "#spring"
+    coil = (t, [0, 0, 16, 4])
+    iron = (t, [0, 4, 4, 8])
+    hook = (t, [0, 8, 1, 12])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/door_spring", "spring": "polnoch:block/door_spring"},
+        "elements": [
+            box(1.5, 3, 12, 3, 7, 16, {"north": iron, "east": iron, "west": iron, "up": iron, "down": iron}),
+            box(13, 3, 12, 14.5, 7, 16, {"north": iron, "east": iron, "west": iron, "up": iron, "down": iron}),
+            box(3, 4, 12.5, 13, 6, 14.5, {"north": coil, "south": coil, "up": coil, "down": coil, "east": (t, [0, 0, 2, 2]), "west": (t, [0, 0, 2, 2])}),
+            box(2.5, 0, 13, 3.5, 4, 14, {"north": hook, "south": hook, "east": hook, "west": hook, "down": hook}),
+        ],
+    }
+
+
+def motion_sensor(lit: bool) -> Json:
+    """«Датчик движения»: a plastic box with a ribbed lens high on the wall (the wall to the south), a short arm and a caged
+    lamp under it; lit — the bulb burns and the sensor's little lamp is red."""
+    t = "#sensor"
+    plastic = (t, [0, 0, 8, 8])
+    lens = (t, [8, 0, 16, 6])
+    cage = (t, [0, 8, 16, 9])
+    bulb = (t, [8, 9, 14, 15]) if lit else (t, [0, 9, 6, 15])
+    led = (t, [15, 11, 16, 12]) if lit else (t, [15, 9, 16, 10])
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": "polnoch:block/motion_sensor", "sensor": "polnoch:block/motion_sensor"},
+        "elements": [
+            box(5, 9, 12, 11, 14, 16, {"north": plastic, "east": plastic, "west": plastic, "up": plastic, "down": plastic}),
+            box(6, 10, 11, 10, 13, 12, {"north": lens, "east": lens, "west": lens, "up": lens, "down": lens}),
+            box(10.5, 13, 11.5, 11, 13.5, 12, {"north": led, "east": led, "west": led, "up": led, "down": led}),
+            box(7.5, 5, 13, 8.5, 9, 14, {"north": cage, "south": cage, "east": cage, "west": cage}),
+            box(6, 2, 11, 10, 5, 15, {"north": bulb, "south": bulb, "east": bulb, "west": bulb, "down": bulb, "up": cage}),
+        ],
+    }
+
+
+def wall_phone(receiver: str) -> Json:
+    """«Телефон на посту»: a black bakelite wall telephone with a white dial (the wall to the south), the receiver across
+    its top on the steel hook; `receiver` is "hung", "ringing" (it jumps on the hook) or "off" (it hangs by its cord)."""
+    t = "#phone"
+    body = (t, [0, 0, 8, 8])
+    dial = (t, [8, 0, 16, 8])
+    hand = (t, [0, 8, 16, 11])
+    cord = (t, [0, 12, 16, 14])
+    hook = (t, [0, 14, 16, 16])
+    elements = [
+        box(5, 2, 13, 11, 11, 16, {"north": body, "east": body, "west": body, "up": body, "down": body}),
+        box(6, 4, 12.5, 10, 8, 13, {"north": dial, "east": dial, "west": dial, "up": dial, "down": dial}),
+        box(4, 11, 12.5, 12, 11.5, 15, {"north": hook, "east": hook, "west": hook, "up": hook, "down": hook}),
+    ]
+    if receiver == "off":
+        elements.append(box(3, 0, 12.5, 4.5, 8.5, 14, {"north": hand, "south": hand, "east": hand, "west": hand, "up": hand, "down": hand}))
+        elements.append(box(4.5, 6, 13, 5, 11, 13.5, {"north": cord, "east": cord, "west": cord}))
+    else:
+        lift = 0.75 if receiver == "ringing" else 0.0
+        elements.append(box(4, 11.5 + lift, 12, 12, 13 + lift, 14.5, {"north": hand, "south": hand, "east": hand, "west": hand, "up": hand, "down": hand}))
+        elements.append(box(4.5, 3, 13, 5, 11.5, 13.5, {"north": cord, "east": cord, "west": cord}))
+    return {"ambientocclusion": False, "textures": {"particle": "polnoch:block/wall_phone", "phone": "polnoch:block/wall_phone"}, "elements": elements}
+
+
+def wall_phone_blockstate() -> Json:
+    variants: Json = {}
+    for facing, y in FACING_Y.items():
+        for ringing in ("false", "true"):
+            for off in ("false", "true"):
+                model = "wall_phone_off" if off == "true" else "wall_phone_ringing" if ringing == "true" else "wall_phone"
+                entry: Json = {"model": f"polnoch:block/{model}"}
+                if y:
+                    entry["y"] = y
+                variants[f"facing={facing},off_hook={off},ringing={ringing}"] = entry
+    return {"variants": variants}
 
 
 def firecracker() -> Json:
@@ -998,8 +1096,9 @@ def files() -> dict[str, Json]:
         result[f"models/item/{name}.json"] = generated_item(f"polnoch:item/{name}")
 
     # Stage 15.
-    result["blockstates/gurney.json"] = facing_blockstate("polnoch:block/gurney")
+    result["blockstates/gurney.json"] = gurney_blockstate()
     result["models/block/gurney.json"] = gurney()
+    result["models/block/gurney_tray.json"] = gurney(tray=True)
     result["items/gurney.json"] = item_definition("polnoch:block/gurney")
     result["blockstates/iv_stand.json"] = iv_stand_blockstate()
     result["models/block/iv_stand.json"] = iv_stand(fallen=False)
@@ -1028,6 +1127,18 @@ def files() -> dict[str, Json]:
     result["models/block/camera_panel.json"] = camera_panel(fuse=True)
     result["models/block/camera_panel_empty.json"] = camera_panel(fuse=False)
     for name in ("bear_trap", "gas_valve", "signal_doll", "door_bell", "firecracker", "camera", "camera_panel"):
+        result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
+
+    # v0.6.4 (stage 24): the hospital's own traps (the tray is a state of the gurney, the doll in a locker a mark of the floor).
+    result["blockstates/door_spring.json"] = facing_blockstate("polnoch:block/door_spring")
+    result["models/block/door_spring.json"] = door_spring()
+    result["blockstates/motion_sensor.json"] = two_state_blockstate("lit", "polnoch:block/motion_sensor_lit", "polnoch:block/motion_sensor")
+    result["models/block/motion_sensor.json"] = motion_sensor(lit=False)
+    result["models/block/motion_sensor_lit.json"] = motion_sensor(lit=True)
+    result["blockstates/wall_phone.json"] = wall_phone_blockstate()
+    for receiver, name in (("hung", "wall_phone"), ("ringing", "wall_phone_ringing"), ("off", "wall_phone_off")):
+        result[f"models/block/{name}.json"] = wall_phone(receiver)
+    for name in ("door_spring", "motion_sensor", "wall_phone"):
         result[f"items/{name}.json"] = item_definition(f"polnoch:block/{name}")
 
     # v0.5.1: the things the tasks want, the paint of the doors of the regime.

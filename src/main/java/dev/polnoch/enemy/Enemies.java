@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -436,6 +437,31 @@ public final class Enemies {
 		return called;
 	}
 
+	/**
+	 * v0.6.4 (stage 24, «телефон на посту ... зовёт санитара»): the {@code count} nearest calm enemies within {@code radius}
+	 * of {@code at} come running to look there — as if called. Nobody was seen: no detection is counted, and nobody is
+	 * known to be there. Returns how many come.
+	 */
+	public int summon(Vec3 at, double radius, int count) {
+		List<EnemyBrain> near = new ArrayList<>();
+
+		for (EnemyBrain brain : this.brains) {
+			if (!brain.state().hunting() && brain.mob().position().distanceTo(at) <= radius && brain.serves(EnemyState.INVESTIGATE)) {
+				near.add(brain);
+			}
+		}
+
+		near.sort(Comparator.comparingDouble(brain -> brain.mob().position().distanceTo(at)));
+		int called = 0;
+
+		for (EnemyBrain brain : near.subList(0, Math.min(count, near.size()))) {
+			brain.onAlarm(new Alarm(null, null, at, now()), now());
+			called++;
+		}
+
+		return called;
+	}
+
 	/** Stage 7, «Шептун»: it took something from a player who was alone. */
 	void steal(EnemyBrain brain, ServerPlayer player) {
 		brain.definition().steal().ifPresent(steal -> this.host.steal(player, steal));
@@ -843,6 +869,14 @@ public final class Enemies {
 	 * gurneys instead of through them — and, v0.5.1, into the cabins of the lifts, which only enemies keep out of.
 	 */
 	public EnemyPaths walkerPaths() {
+		return walkerPaths(pos -> false);
+	}
+
+	/**
+	 * v0.6.4 (stage 24, «боты в обход ловушек»): the same, kept out of the cells {@code avoid} names as well — the traps a
+	 * careful player walks round (trial.Traps#avoided), the doors whose bell hangs on the far side.
+	 */
+	public EnemyPaths walkerPaths(Predicate<BlockPos> avoid) {
 		EnemyPaths.Rules rules = rules(false);
 		return new EnemyPaths(this.host.level(), new EnemyPaths.Rules() {
 			@Override
@@ -857,7 +891,7 @@ public final class Enemies {
 
 			@Override
 			public boolean forbidden(BlockPos pos) {
-				return mapForbidden(pos) || Enemies.this.host.avoided(pos);
+				return mapForbidden(pos) || Enemies.this.host.avoided(pos) || avoid.test(pos);
 			}
 
 			@Override

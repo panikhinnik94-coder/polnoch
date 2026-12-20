@@ -1728,10 +1728,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		server.runCommand("title @a clear");
 		look(context, server, dimension, me, variant, "hospital-gurney", 76, WhiteHospital.GROUND_Y, 19, -72.0F, 18.0F);
 
-		// An IV stand of ward № 1 walked into: it lies on the floor.
-		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 60, WhiteHospital.GROUND_Y, 13)), 0.0F, 0.0F);
+		// An IV stand of ward № 1 walked into: it lies on the floor (v0.6.5: between the curtains of the beds, seen from
+		// behind one of them — the curtain on the right, the beds on the left).
+		teleport(server, dimension, server.computeOnServer(s -> SliceClientChecks.feet(s, 61, WhiteHospital.GROUND_Y, 10)), 0.0F, 0.0F);
 		server.waitFor(s -> StealthClientChecks.round(s).props().knocked() == 1, TIMEOUT_TICKS);
-		look(context, server, dimension, me, variant, "hospital-iv-stand", 60, WhiteHospital.GROUND_Y, 11, 0.0F, 30.0F);
+		look(context, server, dimension, me, variant, "hospital-iv-stand", 61, WhiteHospital.GROUND_Y, 8, 0.0F, 30.0F);
 
 		// v0.6.1: the machine room of the lift — the winch with its hand wheel on, turning, the brake let off, the dial over
 		// the drum, the instruction on the wall.
@@ -2644,6 +2645,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		watch(context, server, dimension, variant, "menagerie-crawler", 43, 10, 180.0F, -40.0F, PolnochEntities.CRAWLER);
 		watch(context, server, dimension, variant, "menagerie-whisperer", 57, 10, 180.0F, 8.0F, PolnochEntities.WHISPERER);
 		watch(context, server, dimension, variant, "menagerie-traps", 30, 23, -90.0F, 25.0F, null);
+		// v0.6.4 (stage 24): the hospital's own traps in the room south of the gallery — a tray on a gurney, the phones on the
+		// far wall, the sensors high on the right, the lockers with a doll's leg out from under one on the left.
+		watch(context, server, dimension, variant, "menagerie-hospital-traps", 42, 36, 90.0F, 12.0F, null);
 
 		// Out of play, the module key: the first camera of the map, framed like a monitor. The camera sweeps from side to
 		// side, so the frame is taken at one end of its turn, where it hardly moves (taken at any moment, it showed

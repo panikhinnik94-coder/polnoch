@@ -246,6 +246,10 @@ def main() -> int:
                            f"lit {found['lit_share_power']:.0%} (dark {found['lit_share_dark']:.0%}), marks in sight "
                            f"{found['mark_in_sight']['share']:.0%}, trap places {found['trap_places']}, patrols reach "
                            f"{found['patrol_cover']}, crowd {found['patrol_crowd']['routes']}")
+            if "battery" in found:
+                stock = found["battery"]
+                summary.append(f"main way {stock['way']} (dark {stock['dark']}), batteries by it {stock['expected']} in "
+                               f"{stock['containers']} containers")
         print(f"  {'; '.join(summary)}")
 
     if failures == 0:

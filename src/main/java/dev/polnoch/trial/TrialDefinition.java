@@ -60,6 +60,8 @@ import dev.polnoch.trap.TrapKind;
  *                 emergency lights of a dark section ({@link Atmosphere}); absent — {@link Atmosphere#DEFAULT}
  * @param lifts    v0.5.1: the lifts of the trial — two cabins of one size with a door each; the script sends one
  *                 ({@code lift}), the cabins are out of the enemies' way ({@link Lift})
+ * @param doors    v0.6.4 (stage 24, «варианты по сиду»): how many of the map's doors of the seed ({@code door_variant_<n>})
+ *                 a round boards up and locks, so that the way changes from round to round ({@link DoorVariants})
  */
 public record TrialDefinition(
 		Identifier map,
@@ -79,7 +81,8 @@ public record TrialDefinition(
 		List<PowerSection> power,
 		Threat threat,
 		Atmosphere atmosphere,
-		List<Lift> lifts
+		List<Lift> lifts,
+		DoorVariants doors
 ) {
 	public static final Codec<TrialDefinition> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<TrialDefinition>mapCodec(instance -> instance.group(
 			PolnochCodecs.field("map", Identifier.CODEC).forGetter(TrialDefinition::map),
@@ -100,20 +103,44 @@ public record TrialDefinition(
 			Staging.MAP_CODEC.forGetter(TrialDefinition::staging)
 	).apply(instance, (map, name, briefing, balance, timings, stages, timers, triggers, scenes, enemies, loot, enemyCount, tripwires, debug, staging) ->
 			new TrialDefinition(map, name, briefing, balance, timings, stages, timers, triggers, scenes, enemies, loot, enemyCount, tripwires, debug,
-					staging.power(), staging.threat(), staging.atmosphere(), staging.lifts()))));
+					staging.power(), staging.threat(), staging.atmosphere(), staging.lifts(), staging.doors()))));
 
 	/** The fields of the trial that stage it, read and written at the same level of its file as the others. */
-	private record Staging(List<PowerSection> power, Threat threat, Atmosphere atmosphere, List<Lift> lifts) {
+	private record Staging(List<PowerSection> power, Threat threat, Atmosphere atmosphere, List<Lift> lifts, DoorVariants doors) {
 		static final MapCodec<Staging> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("power", PowerSection.CODEC.listOf(), List.of()).forGetter(Staging::power),
 				PolnochCodecs.optional("threat", Threat.CODEC, Threat.NONE).forGetter(Staging::threat),
 				PolnochCodecs.optional("atmosphere", Atmosphere.CODEC, Atmosphere.DEFAULT).forGetter(Staging::atmosphere),
-				PolnochCodecs.optional("lifts", Lift.CODEC.listOf(), List.of()).forGetter(Staging::lifts)
+				PolnochCodecs.optional("lifts", Lift.CODEC.listOf(), List.of()).forGetter(Staging::lifts),
+				PolnochCodecs.optional("doors", DoorVariants.CODEC, DoorVariants.NONE).forGetter(Staging::doors)
 		).apply(instance, Staging::new));
 	}
 
 	private Staging staging() {
-		return new Staging(this.power, this.threat, this.atmosphere, this.lifts);
+		return new Staging(this.power, this.threat, this.atmosphere, this.lifts, this.doors);
+	}
+
+	/**
+	 * v0.6.4 (stage 24, «часть дверей заперта или заколочена по-разному, поэтому маршрут меняется от раунда к раунду»): how
+	 * many doors of the seed of the map (objects {@code door_variant_<n>} on plain doors) a round boards up and how many it
+	 * locks, picked by its seed. The map makes sure there is a way round every one of them all at once (tools/maplib.py,
+	 * the plan's check), so no task is ever out of reach: a boarded door is torn open by hand (long and loud), a locked one
+	 * picked with a lock pick — both short cuts, never the only way.
+	 */
+	public record DoorVariants(Count boarded, Count locked) {
+		public static final DoorVariants NONE = new DoorVariants(new Count(0, 0, Optional.empty()), new Count(0, 0, Optional.empty()));
+
+		public static final Codec<DoorVariants> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<DoorVariants>mapCodec(instance -> instance.group(
+				PolnochCodecs.optional("boarded", Count.CODEC, NONE.boarded()).forGetter(DoorVariants::boarded),
+				PolnochCodecs.optional("locked", Count.CODEC, NONE.locked()).forGetter(DoorVariants::locked)
+		).apply(instance, DoorVariants::new)));
+
+		public List<String> validate() {
+			Checks checks = new Checks();
+			checks.nested("boarded", this.boarded.validate());
+			checks.nested("locked", this.locked.validate());
+			return checks.problems();
+		}
 	}
 
 	/** Every task of every stage, in order. */
@@ -238,6 +265,12 @@ public record TrialDefinition(
 			checks.nested("tripwires", count.validate());
 			checks.require(!mapTemplate.tripwires().isEmpty(), "tripwires", "map " + this.map + " has no places for tripwires");
 		});
+		checks.nested("doors", this.doors.validate());
+
+		if (this.doors.boarded().of(4) + this.doors.locked().of(4) > 0) {
+			checks.require(mapTemplate.objects().keySet().stream().anyMatch(name -> name.startsWith(RoundDoors.PLACE_PREFIX)), "doors",
+					"map " + this.map + " has no doors of the seed (objects " + RoundDoors.PLACE_PREFIX + "<n>)");
+		}
 
 		return checks.problems();
 	}

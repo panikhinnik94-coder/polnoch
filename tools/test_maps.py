@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import maplib  # noqa: E402
 import mappack  # noqa: E402
 from dress import dress  # noqa: E402
 from maplib import AIR, bare, gallery, norms, package, room_graph, validate  # noqa: E402
@@ -204,6 +205,82 @@ class Stage24Part3(unittest.TestCase):
         report, problems = norms(plan, graph)
         self.assertTrue(any("patrols reach" in problem for problem in problems), problems)
         self.assertTrue(any("patrol routes crowd" in problem for problem in problems), problems)
+
+
+class Stage24Rest(unittest.TestCase):
+    """v0.6.4 (the rest of stage 24): the stock of batteries against the dark of the main way, the numbers of the rooms."""
+
+    def test_batteries_follow_the_dark_of_the_main_way(self) -> None:
+        plan = DRESSED["white_annex"]()
+        graph = room_graph(plan)
+        plan.norms = {"battery_dark_blocks": 60, "battery_reach": 4}
+        report, problems = norms(plan, graph)
+        stock = report["battery"]
+        self.assertGreater(stock["way"], 50, stock)
+        self.assertTrue(0 < stock["dark"] <= stock["way"], stock)
+        self.assertGreater(stock["containers"], 0, stock)
+        # One battery for every block of the dark: no map has as many.
+        plan.norms = {"battery_dark_blocks": 1, "battery_reach": 4}
+        self.assertTrue(any("batteries expected" in problem for problem in norms(plan, graph)[1]))
+        # Containers taken away: nothing by the way.
+        empty = copy.copy(plan)
+        empty.cells = {pos: state for pos, state in plan.cells.items() if maplib.split(state)[1] not in maplib.CONTAINERS}
+        self.assertEqual(maplib.battery_stock(empty, maplib.flood_light(empty, False), 4)["expected"], 0.0)
+
+    def test_every_numbered_room_has_its_plate(self) -> None:
+        plan = build_white_annex()
+        graph = room_graph(plan)
+        rooms = sorted({bare(area.room) for area in graph.areas if not bare(area.room).startswith(("corridor", "stairs"))})
+        self.assertGreater(len(rooms), 5)
+        plan.departments = {room: "b" for room in plan.rooms}
+        plan.numbers = {room: number for number, room in enumerate(rooms, start=1)}
+        dress(plan)
+        self.assertEqual(maplib.number_plate_problems(plan), [])
+        plates = [pos for pos, state in plan.cells.items() if maplib.split(state)[1] == "room_number"]
+        self.assertGreaterEqual(len(plates), len(rooms))
+        # A plate taken down: its room is missed.
+        for pos in plates:
+            if maplib.split(plan.cells[pos])[2]["number"] == "1":
+                del plan.cells[pos]
+        self.assertTrue(any(f"room {rooms[0]} " in problem for problem in maplib.number_plate_problems(plan)))
+
+
+class Stage24Curtains(unittest.TestCase):
+    """v0.6.5: curtains and sheets cut the view — the eye stops at them, the feet go through, the game draws every state."""
+
+    @staticmethod
+    def curtain(axis: str, half: str, cloth: str = "curtain", parted: str = "false") -> str:
+        return f"polnoch:curtain[axis={axis},cloth={cloth},half={half},parted={parted}]"
+
+    def test_the_eye_stops_at_a_curtain_and_the_feet_go_through(self) -> None:
+        plan = build_white_annex()
+        start = tuple(plan.spawns[0][:3])
+        reached = maplib.Walker(plan, {"none"}).reach(start)
+        # A line of curtains across the floor where the players start, both halves.
+        x, y, z = start
+        cells = [(x + dx, y, z + 2) for dx in range(-2, 3) if plan.get(x + dx, y, z + 2) == AIR and plan.get(x + dx, y + 1, z + 2) == AIR]
+        self.assertGreater(len(cells), 1)
+        eye = (x + 0.5, y + 1.6, z + 0.5)
+        far = (cells[0][0] + 0.5, y + 1.6, z + 4.5)
+        self.assertEqual(plan.get(int(far[0]), y, int(far[2])), AIR)
+        self.assertTrue(maplib._sees(plan, eye, far), "the eye sees over the floor before the curtains hang")
+        for cx, cy, cz in cells:
+            plan.set(cx, cy, cz, self.curtain("x", "lower"))
+            plan.set(cx, cy + 1, cz, self.curtain("x", "upper"))
+        self.assertEqual(maplib.kind(self.curtain("x", "lower")), "none")
+        self.assertEqual(maplib.Walker(plan, {"none"}).reach(start), reached, "the feet go through")
+        self.assertFalse(maplib._sees(plan, eye, far), "the eye stops at the cloth")
+        self.assertEqual(maplib.undrawn_states(plan), [], "the game draws every state of a curtain")
+
+    def test_every_state_of_a_curtain_is_drawn(self) -> None:
+        variants = maplib.drawn_variants("curtain")
+        self.assertIsNotNone(variants)
+        for axis in ("x", "z"):
+            for half in ("lower", "upper"):
+                for cloth in ("curtain", "sheet"):
+                    for parted in ("false", "true"):
+                        wanted = {"axis": axis, "half": half, "cloth": cloth, "parted": parted}
+                        self.assertIn(wanted, [dict(variant) for variant in variants], wanted)
 
 
 class Generator(unittest.TestCase):

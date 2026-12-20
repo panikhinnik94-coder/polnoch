@@ -1026,6 +1026,33 @@ def draw_floor_mark(mark: str, variant: int) -> np.ndarray:
             x, y = rand.between(6, 9), rand.between(0, 15)
             image[y, x, 3] = rand.pick([0, 90, 140])
         shade_mask(image, band & ((xs == 6) | (xs == 9)), 226)
+    elif mark == "doll":
+        # v0.6.4 (the hospital's own traps, «шкаф с сигнальной куклой внутри»): a rag doll's leg and a limp arm out from
+        # under the door of a locker — the top of the texture is the locker's side (the round turns the mark to it). The
+        # cloth is pale and grubby, the shoe black with a strap; the hem of the dress shows at the edge.
+        cloth, hem, shoe = (196, 182, 160), (120, 46, 40), (26, 24, 26)
+        lx = 5 + variant * 4
+        leg = (xs >= lx) & (xs <= lx + 2) & (ys >= 0) & (ys <= 8)
+        tint_mask(image, leg, cloth, 256)
+        image[leg, 3] = 250
+        shade_mask(image, leg & (xs == lx + 2), 200)
+        rect(image, lx - 1, 0, lx + 4, 2, hem, 250)
+        for x in range(lx - 1, lx + 4):
+            if (x + variant) % 2 == 0:
+                put(image, x, 2, scale(hem, 180), 250)
+        rect(image, lx - 1, 9, lx + 3, 12, shoe, 255)
+        put(image, lx + 3, 11, shoe, 255)
+        rect(image, lx - 1, 10, lx + 3, 11, (70, 66, 70), 255)
+        # The arm: thinner, lying out the other side, the stitched mitten of a hand at its end.
+        ax = 11 - variant * 8
+        for y in range(0, 6):
+            put(image, ax + (1 if y > 3 else 0), y, cloth, 245)
+            put(image, ax + 1 + (1 if y > 3 else 0), y, scale(cloth, 210), 245)
+        rect(image, ax + 1, 6, ax + 4, 8, scale(cloth, 230), 250)
+        put(image, ax + 2, 7, (88, 70, 62), 250)
+        # Grime on the cloth: it has lain on hospital floors.
+        speckle_mask = leg & (value_noise(S, S, 2, seed + 3) > 190)
+        shade_mask(image, speckle_mask, 170)
     elif mark == "footprints":
         # Shoe prints along z (the block state turns them): somebody went this way in a hurry, on wet soles.
         for x0, y0 in ((4, 1), (9, 9)):
@@ -1101,7 +1128,7 @@ def draw_wall_mark(mark: str, variant: int) -> np.ndarray:
 
 
 FLOOR_MARKS = ("dirt", "stain", "drag", "scratches", "debris", "papers", "linen", "pills", "tray", "footprints",
-               "stripe_green", "stripe_ochre", "stripe_blue", "stripe_gray", "stripe_red")
+               "stripe_green", "stripe_ochre", "stripe_blue", "stripe_gray", "stripe_red", "doll")
 # Stage 24: the coloured stripes on the floor that lead to the departments (as in a real hospital), each the colour of
 # its department's paint, brighter, so it reads on the floor in the dark; red leads to the way out.
 STRIPES: dict[str, RGB] = {"green": (92, 150, 104), "ochre": (184, 150, 70), "blue": (88, 128, 176), "gray": (150, 152, 148),
@@ -1260,6 +1287,55 @@ def draw_note_strip(name: str) -> np.ndarray:
 def draw_sign_part(name: str, part: int) -> np.ndarray:
     strip = draw_sign_strip(name)
     return finish(strip[:, part * S:(part + 1) * S])
+
+
+# v0.6.4 (stage 24, «номера комнат»): the number plate by the door of a room (polnoch:room_number): the letter of its
+# department on a plate in the department's colour (as on the plates at the entrances, «Б — СТАЦИОНАР») and its number,
+# one or two digits, laid over the plate by the block state (multipart: a plate, a digit of tens, a digit of ones, or one
+# digit alone in the middle). Pixels of the block: the letter in columns 1–5, the tens in 8–10, the ones in 12–14, a
+# lone digit in 10–12; the glyphs in rows 6–10 of the plate (rows 4–11), as on the signs.
+ROOM_NUMBER_DEPARTMENTS: dict[str, tuple[str, RGB]] = {
+    "a": ("А", SIGNS["dept_a"][1]), "b": ("Б", SIGNS["dept_b"][1]), "c": ("В", SIGNS["dept_c"][1]), "d": ("Г", SIGNS["dept_d"][1]),
+    "e": ("Д", SIGNS["dept_e"][1]),
+}
+ROOM_NUMBER_INK: RGB = (220, 218, 206)
+ROOM_NUMBER_COLUMNS = {"tens": 8, "ones": 12, "single": 10}
+
+
+def draw_room_number_plate(dept: str) -> np.ndarray:
+    """The plate of a department with its letter: enamel in its colour, chipped, two rivets."""
+    letter, plate = ROOM_NUMBER_DEPARTMENTS[dept]
+    seed = seed_of("room_number", dept)
+    image = clear()
+    rect(image, 0, 4, S, 12, plate)
+    region = np.zeros((S, S), dtype=bool)
+    region[4:12, :] = True
+    mottle(image, seed, 268, 232, 260, region, size=1)
+    shade_mask(image, region & (np.mgrid[0:S, 0:S][0] == 11), 170)
+    shade_mask(image, region & (np.mgrid[0:S, 0:S][0] == 4), 260)
+    draw_text(image, letter, 1 + (5 - text_width(letter)) // 2, 6, ROOM_NUMBER_INK)
+    rand = Rand(seed + 1)
+    for _ in range(2):
+        put(image, rand.between(1, S - 2), rand.pick([4, 11]), (60, 58, 54))
+    put(image, 0, 7, (24, 24, 24))
+    put(image, S - 1, 7, (24, 24, 24))
+    return finish(image)
+
+
+def draw_room_number_digit(digit: str, place: str) -> np.ndarray:
+    """A digit alone on a clear block, where the plate has its place (`place`: tens, ones or single)."""
+    image = clear()
+    draw_text(image, digit, ROOM_NUMBER_COLUMNS[place], 6, ROOM_NUMBER_INK)
+    return finish(image)
+
+
+for _dept in ROOM_NUMBER_DEPARTMENTS:
+    add(f"room_number_plate_{_dept}", "signs", lambda d=_dept: draw_room_number_plate(d))
+for _digit in "0123456789":
+    add(f"room_number_ones_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "ones"))
+    if _digit != "0":
+        add(f"room_number_tens_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "tens"))
+        add(f"room_number_single_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "single"))
 
 
 POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual")
@@ -1585,6 +1661,69 @@ def draw_screen(half: str) -> np.ndarray:
     return finish(image)
 
 
+# v0.6.5 (stage 24, «занавеси и простыни, режущие обзор»): the cloth of polnoch:curtain. A ward's curtain is a faded
+# institutional green on rings; a laundry's sheet an old yellowed white on pegs. The lower half's cloth is its rows 0..12
+# (its hem three pixels over the floor), the upper half's rows 1..15 (the rail or the line over it is another element).
+CURTAIN_CLOTH: dict[str, RGB] = {"curtain": (118, 142, 128), "sheet": (196, 191, 172)}
+
+
+def draw_curtain(cloth: str, half: str) -> np.ndarray:
+    """A curtain or a sheet hanging straight: soft vertical folds, the stains of hands and of water; nothing under the hem."""
+    seed = seed_of("curtain", cloth, half)
+    rand = Rand(seed)
+    base = CURTAIN_CLOTH[cloth]
+    image = canvas(base)
+    ys, xs = np.mgrid[0:S, 0:S]
+    rows = (ys <= 12) if half == "lower" else (ys >= 1)
+    unevenness(image, seed, 10 if cloth == "curtain" else 14, 4, rows)
+    # Folds: a fold every four pixels, the light on one side of it and the shadow on the other.
+    shade_mask(image, rows & (xs % 4 == 0), 214)
+    shade_mask(image, rows & (xs % 4 == 1), 236)
+    shade_mask(image, rows & (xs % 4 == 3), 268)
+    if half == "lower":
+        # Where hands push it aside: grime at the height of a hand, a darker band along the hem.
+        gradient_rows(image, range(2, 11), GRIME, 0, 40 if cloth == "curtain" else 28, rows)
+        gradient_rows(image, range(4, 11), GRIME, 0, 36 if cloth == "curtain" else 26, rows & (xs >= 5) & (xs <= 10))
+        tint_mask(image, (ys >= 11) & (ys <= 12), scale(base, 170), 200)
+        if cloth == "sheet":
+            # A ragged hem: the old sheet frayed and torn here and there.
+            for x in range(S):
+                if rand.chance(300):
+                    image[12, x, 3] = 0
+            ring_stain(image, rand, rand.between(4, 11), rand.between(4, 9), 3, 2, WATER, 120, rows)
+        image[13:, :, 3] = 0
+    else:
+        image[0, :, 3] = 0
+        if cloth == "curtain":
+            # The rings that hang it on its rail.
+            for x in range(1, S, 4):
+                put(image, x, 1, (92, 94, 92))
+                put(image, x + 1, 1, (150, 152, 148))
+            ring_stain(image, rand, rand.between(4, 11), rand.between(7, 12), 3, 3, WATER, 90, rows)
+        else:
+            # The pegs that hold it on its line, and the fold where it hangs over the line.
+            tint_mask(image, ys == 1, scale(base, 225), 256)
+            for x in (2, 8, 13):
+                rect(image, x, 1, x + 2, 4, (128, 98, 64))
+                put(image, x, 1, (154, 122, 84))
+            ring_stain(image, rand, rand.between(4, 11), rand.between(6, 12), 4, 3, WATER, 130, rows)
+    return finish(image)
+
+
+def draw_curtain_gathered(cloth: str) -> np.ndarray:
+    """A curtain or a sheet pushed aside: the cloth bunched up in deep, narrow folds."""
+    seed = seed_of("curtain", cloth, "gathered")
+    base = CURTAIN_CLOTH[cloth]
+    image = canvas(scale(base, 236))
+    ys, xs = np.mgrid[0:S, 0:S]
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 12, 4, everywhere)
+    shade_mask(image, xs % 2 == 0, 196)
+    shade_mask(image, xs % 6 == 1, 280)
+    gradient_rows(image, range(8, 16), GRIME, 0, 50, everywhere)
+    return finish(image)
+
+
 def draw_bench(face: str) -> np.ndarray:
     seed = seed_of("bench", face)
     image = canvas(scale(WOOD_LACQUER, 250))
@@ -1654,15 +1793,52 @@ def draw_drum(face: str) -> np.ndarray:
     return finish(image)
 
 
-def draw_bars() -> np.ndarray:
-    """Steel bars: three rods and two crossbars, dark paint, rust at the welds; the rest is see-through."""
+# v0.6.4: the paints of bars (BarsBlock.PAINT): rod, its lit edge, crossbar.
+BARS_PAINT: dict[str, tuple[RGB, RGB, RGB]] = {
+    "steel": ((56, 56, 54), (74, 74, 70), (48, 48, 46)),
+    # The railings of the fire stairs: fire-engine red gone dull, the steel showing where hands wore it.
+    "red": ((128, 38, 30), (156, 54, 42), (112, 32, 26)),
+}
+
+
+def draw_bars(paint: str = "steel") -> np.ndarray:
+    """Steel bars: three rods and two crossbars, painted, rust at the welds; the rest is see-through."""
+    rod, edge, cross = BARS_PAINT[paint]
     image = clear()
     for x in (2, 7, 12):
-        rect(image, x, 0, x + 2, S, (56, 56, 54))
-        rect(image, x, 0, x + 1, S, (74, 74, 70))
+        rect(image, x, 0, x + 2, S, rod)
+        rect(image, x, 0, x + 1, S, edge)
     for y in (3, 12):
-        rect(image, 0, y, S, y + 1, (48, 48, 46))
+        rect(image, 0, y, S, y + 1, cross)
     speckle(image, seed_of("bars"), [(RUST, 60)], image[:, :, 3] > 0)
+    if paint != "steel":
+        # The paint worn off the top crossbar, where a hand slides along it.
+        for x in range(0, S, 3):
+            put(image, x, 3, (88, 86, 80))
+    return finish(image)
+
+
+def draw_steel_step(face: str) -> np.ndarray:
+    """v0.6.4: a step of the fire stairs — chequered steel, a nosing worn bright; the side a plate of the same steel."""
+    image = draw_steel_floor("worn", 1).astype(np.int32)
+    if face == "top":
+        image[0:2, :, 0:3] = (118, 120, 118)
+        image[2, :, 0:3] = (60, 62, 62)
+    else:
+        image[0:1, :, 0:3] = (118, 120, 118)
+        image[1:, :, 0:3] = image[1:, :, 0:3] * 7 // 8
+    return finish(image)
+
+
+def draw_concrete_step(face: str) -> np.ndarray:
+    """v0.6.4: a step of the service stairs — cast concrete, the edge chipped, no nosing."""
+    image = draw_concrete_floor("worn", 2).astype(np.int32)
+    rand = Rand(seed_of("concrete_step", face))
+    for x in range(S):
+        if rand.chance(0.3):
+            image[0, x, 0:3] = image[0, x, 0:3] * 5 // 8
+    if face != "top":
+        image[1:, :, 0:3] = image[1:, :, 0:3] * 7 // 8
     return finish(image)
 
 
@@ -1697,7 +1873,16 @@ add("shelf_side", "furniture", lambda: draw_shelf("side", "lower"))
 add("cabinet_side", "furniture", lambda: draw_cabinet("side", "lower"))
 for _color in ("red", "green", "gray"):
     add(f"rug_{_color}", "furniture", lambda c=_color: draw_rug(c))
+for _cloth in ("curtain", "sheet"):
+    for _half in ("lower", "upper"):
+        add(f"curtain_{_cloth}_{_half}", "furniture", lambda c=_cloth, h=_half: draw_curtain(c, h))
+    add(f"curtain_{_cloth}_gathered", "furniture", lambda c=_cloth: draw_curtain_gathered(c))
 add("bars", "furniture", draw_bars)
+add("bars_red", "furniture", lambda: draw_bars("red"))
+add("steel_step_top", "furniture", lambda: draw_steel_step("top"))
+add("steel_step_side", "furniture", lambda: draw_steel_step("side"))
+add("concrete_step_top", "furniture", lambda: draw_concrete_step("top"))
+add("concrete_step_side", "furniture", lambda: draw_concrete_step("side"))
 
 
 # --- Output ------------------------------------------------------------------------------------------------------

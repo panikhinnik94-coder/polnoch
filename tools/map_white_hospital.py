@@ -41,6 +41,9 @@ check_zones() plays the chain on the plan.
 
 from __future__ import annotations
 
+import re
+from itertools import zip_longest
+
 from maplib import (AIR, CORRIDOR, DIRS, ROOM, SLAB, STEP, STEP_SLAB, TILE, WALL_HIGH, WOOD, MapPlan, Walker, bulb, door_state, kind,
                     lamp_state, reaches_block, split)
 import map_white_block
@@ -106,6 +109,8 @@ NORMS = {
     "lit_share_power_min": 0.3,     # the share of the floor lit once the power is on
     "lit_share_power_max": 0.7,
     "lit_share_dark_max": 0.1,      # ... and in the dark of the start
+    "battery_dark_blocks": 60,      # v0.6.4: blocks of the dark main way per battery expected in containers by it, at most
+    "battery_reach": 4,             # ... the containers this near the way (blocks along the floor)
     "guide_lamp_reach": 8,          # a red lamp this close to each stairwell and to the exit
     "dept_signs": 1,                # the letter of the department at its entrance
     "evacuation_plans": 1,          # a plan of evacuation in each department
@@ -125,9 +130,29 @@ NORMS = {
 # only where one department has the same thing on two floors (its stairs, the corridors of the wing). Short: the panel
 # is as wide as its longest line and cuts what is wider (NAME_WIDTH), so what matters comes first.
 DEPARTMENT_TAGS: dict[str, tuple[str, str]] = {
-    "a": ("А", "Admission"), "b": ("Б", "Wards"), "c": ("В", "Surgery"), "d": ("Г", "Lab"), "e": ("Д", "Morgue"),
+    "a": ("А", "Admission"), "b": ("Б", "Inpatient"), "c": ("В", "Surgery"), "d": ("Г", "Lab"), "e": ("Д", "Morgue"),
     "exit": ("Выход", "Exit"),
 }
+# v0.6.4 (stage 24, «номера комнат»): every room of a department has its number, on a plate by its door (dress.py,
+# polnoch:room_number) and in its name before the room («Б-12 · Процедурная», «Inpatient 12 · Treatment room») — but
+# the ways: the corridors, galleries, halls, stairs, the lift and the tunnel are named by what they lead to, as in a real
+# hospital, where no corridor has a number. The rooms that had a number in their name keep it as their number (the
+# wards 1–3, the exam rooms 1–2, the operating rooms 1–2); the others are numbered after them, floor by floor, from
+# the north and the west.
+WAY_PREFIXES = ("corridor", "gallery", "arcade", "ward_gallery", "service_passage", "wing_", "stairs", "lift_top", "lift_bottom", "lift_pit",
+                "freight", "tunnel")
+WAY_ROOMS = {"reception", "vestibule", "mezzanine", "winter_garden", "courtyard", "garden_bridge"}
+FIXED_NUMBERS = {"exam_1": 1, "exam_2": 2, "ward_1": 1, "ward": 2, "ward_3": 3, "operating_1": 1, "operating_2": 2}
+
+
+def numbered(room: str) -> bool:
+    """Whether a room of the hospital has a number (a way has none)."""
+    return not room.startswith(WAY_PREFIXES) and room not in WAY_ROOMS
+
+
+def unnumbered_name(name: str) -> str:
+    """The name of a room without the number it carries («Палата № 2» -> «Палата», «Operating room 1» -> «Operating room»)."""
+    return re.sub(r"\s*(№\s*)?\d+$", "", name)
 ROOM_NAMES: dict[str, tuple[str, str]] = {
     # А — admission: the ground floor west of the gate, and the mezzanine of its hall.
     "reception": ("Приёмный покой", "Hall"),
@@ -440,6 +465,31 @@ class WhiteHospital(WhiteBlock):
         m.set(x, low + 1, z, band)
         m.fill(x, low + 2, z, x, high + H, z, COLUMN)
 
+    def curtains(self, room: str, cloth: str, *lines: tuple[int, int, int, int]) -> None:
+        """
+        v0.6.5 (stage 24, «занавеси и простыни, режущие обзор»): curtains (`cloth` "curtain": a ward's, on a rail) or sheets
+        ("sheet": the laundry's, on a line) two blocks high along lines (x1, z1, x2, z2) of the room's floor — a line runs
+        along x or along z, the cloth along it. Bodies go through them, eyes do not (dev.polnoch.prop.CurtainBlock): a
+        bed behind its curtain, a stall behind its shower curtain, a row of sheets in the laundry is a screen to hide
+        behind, not a wall. Every cell must be free, and none in front of a door.
+        """
+        m = self.m
+        base, rx1, rz1, rx2, rz2 = m.rooms[room]
+        for x1, z1, x2, z2 in lines:
+            if x1 != x2 and z1 != z2:
+                raise ValueError(f"{room}: a line of curtains runs along x or along z: {x1, z1, x2, z2}")
+            axis = "x" if z1 == z2 else "z"
+            for x in range(min(x1, x2), max(x1, x2) + 1):
+                for z in range(min(z1, z2), max(z1, z2) + 1):
+                    if not (rx1 <= x <= rx2 and rz1 <= z <= rz2):
+                        raise ValueError(f"{room}: a curtain at {x} {z} is outside the room")
+                    if m.get(x, base + 1, z) != AIR or m.get(x, base + 2, z) != AIR:
+                        raise ValueError(f"{room}: a curtain at {x} {z} lands on {m.get(x, base + 1, z)}")
+                    if (x, base, z) in self.keep_free:
+                        raise ValueError(f"{room}: a curtain at {x} {z} hangs in a doorway")
+                    for half, dy in (("lower", 1), ("upper", 2)):
+                        m.set(x, base + dy, z, f"polnoch:curtain[axis={axis},cloth={cloth},half={half},parted=false]")
+
     def catalogue(self, room: str, place: str, department: str) -> None:
         """Stage 24: the room is a place of the catalogue (BIBLE, «Нормы карты») in a department."""
         self.places[room] = place
@@ -715,14 +765,16 @@ class WhiteHospital(WhiteBlock):
         beds = "6:B 7:N 8:B 11:B 12:N 13:B"
         for name, x1 in (("ward_1", 54), ("ward", 64), ("ward_3", 74)):
             x2 = x1 + 8
+            # v0.6.5: each pair of beds behind its curtain, a step from the beds (an IV stand at the head of a bed inside).
             self.furnish(name,
                          north=f"{x1}:L {x1 + 2}:U {x2 - 2}:U {x2}:M",
                          south=f"{x1}:L {x1 + 2}:S {x2 - 2}:i {x2}:L",
                          west=beds,
                          east=beds,
-                         inside=((x1 + 2, 6, "i"), (x2 - 2, 13, "i"), (x1 + 4, 10, "T")),
-                         points=((x1 + 4, 6), (x1 + 4, 14), (x1 + 2, 10), (x1 + 6, 8)),
+                         inside=((x1 + 1, 5, "i"), (x2 - 1, 10, "i"), (x1 + 4, 10, "T")),
+                         points=((x1 + 4, 6), (x1 + 4, 14), (x1 + 2, 10), (x1 + 5, 8)),
                          lamps=[(x1 + 4, 7), (x1 + 4, 13)])
+            self.curtains(name, "curtain", (x1 + 2, 5, x1 + 2, 9), (x1 + 2, 11, x1 + 2, 14), (x2 - 2, 5, x2 - 2, 9), (x2 - 2, 11, x2 - 2, 14))
         # One keycard slot in each ward: the card fell from somebody's pocket by a bed.
         for x1 in (54, 64, 74):
             m.set(x1 + 6, g + 1, 10, "zone:desk")
@@ -833,6 +885,9 @@ class WhiteHospital(WhiteBlock):
                      inside=((80, 50, "~"), (85, 52, "~"), (88, 50, "x")),
                      points=((79, 48), (84, 51), (89, 53)),
                      lamps=[])
+        # v0.6.5: a curtain in front of every stall.
+        self.curtains("showers_b", "curtain", (78, 47, 78, 47), (80, 47, 80, 47), (86, 47, 86, 47), (88, 47, 89, 47),
+                      (78, 55, 78, 55), (80, 55, 80, 55), (87, 55, 88, 55))
         self.night_light(84, g + H, 51, sort=NIGHT)
         self.furnish("lounge",
                      north="46:L 50:H 56:L",
@@ -851,16 +906,17 @@ class WhiteHospital(WhiteBlock):
                      points=((59, 59), (62, 63), (65, 60)),
                      lamps=[])
         self.night_light(62, g + H, 62, sort=NIGHT)
-        # The laundry: sheets on lines in rows (screens), the machines by the walls, a sluice of water.
+        # The laundry: the machines by the walls, a sluice of water, and — v0.6.5 — two rows of sheets drying on lines
+        # across the room (bodies go through them, eyes do not), with gaps that do not line up.
         self.furnish("laundry",
                      north="68:c 70:c 72:c 74:J 76:G 78:c 80:c 84:J 86:G 88:C 90:L",
                      south="68:CC 72:S 76:J 80:G 84:C 87:S 89:J 90:n",
                      west="61:J",
                      east="62:L",
-                     inside=((71, 60, "U.U.U"), (77, 60, "U.U.U"), (83, 60, "U.U"), (71, 63, "U.U.U"), (77, 63, "U.U.U"), (83, 63, "U.U"),
-                             (76, 61, "~"), (82, 62, "~")),
+                     inside=((76, 61, "~"), (82, 62, "~")),
                      points=((69, 62), (75, 59), (81, 64), (87, 61)),
                      lamps=[(74, 62), (85, 62)])
+        self.curtains("laundry", "sheet", (70, 60, 77, 60), (79, 60, 86, 60), (71, 63, 74, 63), (76, 63, 81, 63), (83, 63, 87, 63))
 
     # --- Zone C: surgery round the voids --------------------------------------------------------------------------------
 
@@ -1036,6 +1092,8 @@ class WhiteHospital(WhiteBlock):
                      inside=((86, 5, "U"), (86, 10, "U"), (87, 13, "i")),
                      points=((86, 3), (86, 8), (86, 15)),
                      lamps=[(86, 7), (86, 13)])
+        # v0.6.5: the beds behind their curtains (not those by the west door).
+        self.curtains("recovery", "curtain", (85, 2, 85, 4), (85, 12, 85, 14), (88, 4, 88, 6), (88, 9, 88, 11), (88, 13, 88, 15))
         # The sample case lies on a counter of an operating room, the sterilisation room or the scrub room.
         for x, z in ((57, 1), (74, 1), (66, 4), (48, 1)):
             m.slot("samples", x, u + 2, z)
@@ -1049,6 +1107,8 @@ class WhiteHospital(WhiteBlock):
                              (50, 50, "i"), (57, 54, "i")),
                      points=((47, 47), (60, 47), (53, 49), (53, 54), (47, 55), (60, 55)),
                      lamps=[(50, 51), (57, 51)])
+        # v0.6.5: every bed of the intensive care behind its curtain.
+        self.curtains("icu", "curtain", (48, 47, 48, 49), (48, 52, 48, 54), (59, 47, 59, 49), (59, 52, 59, 54))
         # The pharmacy store: a maze of shelves with narrow aisles, a counter by the door.
         shelves = tuple(entry for z in (48, 51, 54) for entry in ((64, z, "HHHH"), (70, z, "HHHH")))
         self.furnish("pharmacy",
@@ -1067,6 +1127,8 @@ class WhiteHospital(WhiteBlock):
                      inside=((82, 50, "Q"), (86, 50, "Q"), (84, 53, "~")),
                      points=((80, 48), (88, 51), (84, 55)),
                      lamps=[(84, 51)])
+        # v0.6.5: the couches by the east wall and the south wall behind curtains.
+        self.curtains("dressing", "curtain", (88, 48, 88, 50), (81, 54, 83, 54))
         self.furnish("staff_room",
                      north="46:LL 52:N 54:LL",
                      south="46:B 48:N 50:S 54:C 56:L",
@@ -1180,16 +1242,31 @@ class WhiteHospital(WhiteBlock):
     def level_name(self, base: int) -> tuple[str, str]:
         return LEVEL_NAMES[base]
 
-    def stairwell_between(self, name: str, x0: int, z0: int, low: int, high: int, ru: str, en: str) -> None:
+    # v0.6.4 (stage 24, «разные пожарная и служебная лестницы»): what the two stairwells of the wing are made of. The fire
+    # stairs to the morgue: treads of chequered steel that ring under a foot (surface/metal), red railings. The service
+    # stairs of the laboratory: cast concrete steps, a concrete parapet instead of the railings, bare concrete walls and
+    # pipes on them (tools/dress.py), and the flights the other way round — the gallery of the places found the two alike
+    # (0.105 of 0.15) when they were one stair in two places.
+    STAIR_KINDS = {
+        "plain": (STEP, STEP_SLAB, BARS_X),
+        "fire": ("polnoch:steel_floor[wear=worn]", "polnoch:steel_step[type=bottom,waterlogged=false]", "polnoch:bars[axis=x,paint=red]"),
+        "service": ("polnoch:concrete_floor[wear=worn]", "polnoch:concrete_step[type=bottom,waterlogged=false]", "polnoch:concrete_wall[wear=worn]"),
+    }
+
+    def stairwell_between(self, name: str, x0: int, z0: int, low: int, high: int, ru: str, en: str, kind: str = "plain",
+                          mirror: bool = False) -> None:
         """
         The stairwell of the block (WhiteBlock.stairwell) between any two levels five blocks apart: nine blocks wide
         (x0..x0+8), thirteen long (z0..z0+12), the strip of floor on its west side, the flights of half steps, the landing,
-        the wall, the pier and the railings that keep everybody on the steps.
+        the wall, the pier and the railings that keep everybody on the steps. `kind` (STAIR_KINDS) says what the steps and
+        the railings are made of; `mirror` turns the flights round north for south (the door in the middle of the west
+        side stays where it is).
         """
         m = self.m
+        step, step_slab, railing = self.STAIR_KINDS[kind]
 
         def at(u: int, v: int) -> tuple[int, int]:
-            return x0 + u, z0 + v
+            return x0 + u, z0 + (12 - v if mirror else v)
 
         (low_ru, low_en), (high_ru, high_en) = self.level_name(low), self.level_name(high)
         self.room(f"{name}_lower", low, x0, z0, x0 + 8, z0 + 12, f"{ru}, {low_ru}", f"{en}, {low_en}", SLAB)
@@ -1199,10 +1276,10 @@ class WhiteHospital(WhiteBlock):
             x, z = at(u, v)
             whole = int(top)
             if whole >= 1:
-                m.fill(x, low + 1, z, x, low + whole, z, STEP)
+                m.fill(x, low + 1, z, x, low + whole, z, step)
             first = low + whole + 1
             if top > whole:
-                m.set(x, first, z, STEP_SLAB)
+                m.set(x, first, z, step_slab)
                 first += 1
             m.fill(x, first, z, x, high + H, z, AIR)
 
@@ -1229,10 +1306,10 @@ class WhiteHospital(WhiteBlock):
             x, z = at(u, 3)
             m.set(x, low + 1, z, WING_BAND[low])
             m.fill(x, low + 2, z, x, low + H, z, WALL_HIGH)
-            m.set(x, high + 1, z, BARS_X)
+            m.set(x, high + 1, z, railing)
         for u in (7, 8):
             x, z = at(u, 10)
-            m.set(x, high + 1, z, BARS_X)
+            m.set(x, high + 1, z, railing)
         x, z = at(7, 0)
         m.fill(x, low + 1, z, x, low + 2, z, BARREL)
         x, z = at(8, 0)
@@ -1353,7 +1430,7 @@ class WhiteHospital(WhiteBlock):
         self.corridor("wing_passage_lower", G1, 106, 43, 117, 45, "Переход в морг", "Passage to the morgue")
         self.corridor("wing_corridor_lower", G1, 118, 33, 120, 46, "Служебный коридор флигеля", "Service corridor of the wing")
         self.door(G1, 105, 44, "east", "sealed", "left", "door_wing_lower")
-        self.stairwell_between("stairs_morgue", 122, 33, B0, G1, "Пожарная лестница в морг", "Fire stairs to the morgue")
+        self.stairwell_between("stairs_morgue", 122, 33, B0, G1, "Пожарная лестница в морг", "Fire stairs to the morgue", kind="fire")
         self.door(G1, 121, 39, "east")
         self.catalogue("wing_passage_lower", "corridor", "e")
         self.catalogue("wing_corridor_lower", "service_passage", "e")
@@ -1365,7 +1442,8 @@ class WhiteHospital(WhiteBlock):
         self.corridor("wing_passage_upper", G2, 106, 8, 117, 10, "Переход в лабораторию", "Passage to the laboratory")
         self.corridor("wing_corridor_upper", G2, 118, 1, 120, 15, "Коридор флигеля, 2 этаж", "Wing corridor, upper floor")
         self.door(G2, 105, 9, "east", "sealed", "left", "door_wing_upper")
-        self.stairwell_between("stairs_lab", 122, 1, G2, G3, "Служебная лестница лаборатории", "Laboratory service stairs")
+        self.stairwell_between("stairs_lab", 122, 1, G2, G3, "Служебная лестница лаборатории", "Laboratory service stairs", kind="service",
+                               mirror=True)
         self.door(G2, 121, 7, "east")
         self.catalogue("wing_passage_upper", "corridor", "d")
         self.catalogue("wing_corridor_upper", "corridor", "d")
@@ -1848,6 +1926,14 @@ class WhiteHospital(WhiteBlock):
             x, y, z = pos
             return any(split(m.get(x + dx, y, z + dz))[1] == what for dx, dz in DIRS.values())
 
+        import maplib
+
+        edges = self.dressed_edges()
+
+        def creep_round(trap: str, pos: tuple[int, int, int]) -> bool:
+            """v0.6.4: a creeping body has a way round the trap's reach (maplib, the zones of the traps)."""
+            return trap not in maplib.TRAP_CREEP or maplib.zone_way_round(edges, maplib.trap_zone(m, trap, pos, edges), pos)
+
         def pick(trap: str, rooms: tuple[str, ...], fits, per_room: int = 1, spacing: int = 8) -> None:
             chosen: list[tuple[int, int, int]] = []
             for room in rooms:
@@ -1865,6 +1951,8 @@ class WhiteHospital(WhiteBlock):
                     if any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < spacing and abs(pos[1] - c[1]) < 4 for c in chosen):
                         continue
                     if trap != "firecracker" and not way_round(pos):
+                        continue
+                    if not creep_round(trap, pos):
                         continue
                     chosen.append(pos)
                     taken.append(pos)
@@ -1904,6 +1992,360 @@ class WhiteHospital(WhiteBlock):
                 break
         for number, pos in enumerate(bells, start=1):
             m.object(f"trap_bell_{number}", *pos)
+
+    # v0.6.4 (stage 24, «свои ловушки больницы»): the rooms where each of the hospital's own traps belongs.
+    TRAY_ROOMS = ("ward_gallery", "arcade_south", "corridor_b_east", "corridor_c_east", "wing_passage_lower", "wing_passage_upper", "corridor_lab",
+                  "corridor_morgue", "morgue", "morgue_receiving", "freight_tunnel")
+    DOLL_LOCKER_ROOMS = ("ward_1", "ward", "ward_3", "lounge", "cloakroom", "decontamination", "doctors", "staff_room", "lab_staff", "nurses",
+                         "morgue_office")
+    PHONE_ROOMS = ("nurses", "nurses_upper", "registry", "duty_office", "dispatch", "security", "lab_staff", "morgue_office", "doctors", "surgeons")
+    SENSOR_ROOMS = ("corridor_a_north", "corridor_a_main", "corridor_a_south", "corridor_b_east", "corridor_c_east", "corridor_c_main",
+                    "corridor_c_south", "corridor_lab", "corridor_morgue", "freight_tunnel", "wing_passage_lower", "wing_passage_upper",
+                    "ward_gallery", "arcade_south", "gallery_south", "reception")
+    # Doors with a spring: between two ways (the fire doors across a corridor, the doors of the stairs), and swing doors of
+    # the rooms that had them: the canteen, the kitchen, the laundry, the showers, the autopsy room.
+    SPRING_ROOMS = ("canteen", "kitchen", "laundry", "showers_b", "showers", "decontamination", "autopsy", "morgue", "lab_wash")
+
+    def hospital_trap_places(self) -> None:
+        """
+        v0.6.4: places for the hospital's own traps (objects trap_<kind>_<n>), by the meaning of the place, 8 blocks apart:
+        a tray on a gurney of the corridors and the morgue, a doll in a locker where people left their things, a phone on
+        the wall of a post, a motion sensor under the ceiling of a long way, a spring over a door between two ways or the
+        swing door of a canteen, a kitchen, a laundry, showers, the autopsy room. Chosen after the signs and plans of
+        wayfinding(), so that none of them comes to hang where a sensor or a phone was meant to be.
+        """
+        import dress
+        import maplib
+
+        m = self.m
+        ctx = dress.context(m)
+        slots = [tuple(slot) for group in m.slots.values() for slot in group]
+        edges = self.dressed_edges()
+
+        def creep_round(trap: str, pos) -> bool:
+            """A creeping body has a way round the trap's reach (maplib, the zones of the traps)."""
+            return maplib.zone_way_round(edges, maplib.trap_zone(m, trap, pos, edges), pos)
+
+        def spaced(pos, chosen: list, spacing: int = 8) -> bool:
+            return not any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < spacing and abs(pos[1] - c[1]) < 4 for c in chosen)
+
+        def by_slot(pos) -> bool:
+            return any(abs(pos[0] - s[0]) + abs(pos[2] - s[2]) <= 2 and abs(pos[1] - s[1]) <= 3 for s in slots)
+
+        def name(kind_name: str, chosen: list) -> None:
+            for number, pos in enumerate(chosen, start=1):
+                m.object(f"trap_{kind_name}_{number}", *pos)
+
+        def in_rooms(rooms: tuple[str, ...]):
+            for room in rooms:
+                base, x1, z1, x2, z2 = m.rooms[room]
+                cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+                yield room, base, sorted(((x, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)),
+                                         key=lambda c: ((c[0] - cx) ** 2 + (c[1] - cz) ** 2, c))
+
+        # A tray: on a gurney the plan put there (not by a slot, not before a door).
+        trays: list = []
+        for room, base, cells in in_rooms(self.TRAY_ROOMS):
+            for x, z in cells:
+                pos = (x, base + 1, z)
+                if split(m.get(*pos))[1] == "gurney" and spaced(pos, trays) and not by_slot(pos) and self.room_at(pos) == room:
+                    trays.append(pos)
+                    break
+        name("tray", trays)
+
+        # A doll in a locker: the lower half of a locker with the floor in front of it free.
+        lockers: list = []
+        for room, base, cells in in_rooms(self.DOLL_LOCKER_ROOMS):
+            for x, z in cells:
+                pos = (x, base + 1, z)
+                namespace, path, props = split(m.get(*pos))
+                if path != "locker" or props.get("half") != "lower" or self.room_at(pos) != room:
+                    continue
+                dx, dz = DIRS[props["facing"]]
+                front = (x + dx, base + 1, z + dz)
+                if m.get(*front) == AIR and self.walkable(*front) and spaced(pos, lockers) and not by_slot(pos):
+                    lockers.append(pos)
+                    break
+        name("doll_locker", lockers)
+
+        def wall_spot(pos, height: int) -> bool:
+            """Air on a whole wall on one side (whole from the floor up past the spot: no door, no window under it)."""
+            x, y, z = pos
+            if m.get(*pos) != AIR or pos in ctx.keep:
+                return False
+            walls = [(dx, dz) for dx, dz in DIRS.values() if kind(m.get(x + dx, y, z + dz)) == "full"]
+            if len(walls) != 1:
+                return False
+            dx, dz = walls[0]
+            base = y - height
+            if any(kind(m.get(x + dx, h, z + dz)) != "full" for h in range(base + 1, base + 4)):
+                return False
+            return m.get(x - dx, y, z - dz) == AIR and self.walkable(x - dx, base + 1, z - dz)
+
+        # A phone on the wall of a post, at the height of the eyes, over a free floor or a desk.
+        phones: list = []
+        for room, base, cells in in_rooms(self.PHONE_ROOMS):
+            for x, z in reversed(cells):
+                pos = (x, base + 2, z)
+                below = (x, base + 1, z)
+                if (wall_spot(pos, 2) and (m.get(*below) == AIR or split(m.get(*below))[1] in ("desk", "table", "counter"))
+                        and below not in ctx.keep and spaced(pos, phones) and not by_slot(pos) and self.room_at(below) == room
+                        and creep_round("phone", pos)):
+                    phones.append(pos)
+                    break
+        name("phone", phones)
+
+        # A motion sensor high on the wall of a long way, just under the ceiling the dressing lowers to three blocks (tools/
+        # dress.py), looking along its floor (never over a door: that is a bell's).
+        sensors: list = []
+        for room, base, cells in in_rooms(self.SENSOR_ROOMS):
+            for x, z in cells:
+                pos = (x, base + 2, z)
+                if (wall_spot(pos, 2) and spaced(pos, sensors, 10) and not by_slot(pos) and self.room_at((x, base + 1, z)) == room
+                        and creep_round("motion_sensor", pos)):
+                    sensors.append(pos)
+                    break
+        name("motion_sensor", sensors)
+
+        # A spring over a door: a door between two ways (or a way and stairs), or the swing door of a room that had one; on
+        # the side of the way, where no bell hangs.
+        bells = {tuple(entry["pos"]) for key, entry in m.objects.items() if key.startswith("trap_bell_")}
+        springs: list = []
+        for (x, y, z), state in sorted(m.cells.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2])):
+            namespace, path, props = split(state)
+            if path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none":
+                continue
+            if any(tuple(entry["pos"]) == (x, y, z) for entry in m.objects.values()):
+                continue
+            fx, fz = DIRS[props["facing"]]
+            sides = [((x + fx * sign, y, z + fz * sign), self.room_at((x + fx * sign, y, z + fz * sign))) for sign in (1, -1)]
+            if any(room is None for _, room in sides):
+                continue
+            rooms = [room for _, room in sides]
+            ways_or_stairs = [room.startswith(("corridor", "gallery", "arcade", "passage", "ward_gallery", "wing_", "stairs", "freight", "tunnel"))
+                              for room in rooms]
+            if not (all(ways_or_stairs) or any(ways_or_stairs) and any(room in self.SPRING_ROOMS for room in rooms)):
+                continue
+            for cell, room in sides:
+                spot = (cell[0], y + 2, cell[2])
+                if (m.get(*spot) == AIR and spot not in ctx.keep and spot not in bells and kind(m.get(x, y + 2, z)) == "full"
+                        and spaced(spot, springs) and not by_slot(spot)):
+                    springs.append(spot)
+                    break
+        name("spring_door", springs)
+
+    # v0.6.4 (stage 24, «варианты по сиду»): at most this many doors of the seed, and this far apart.
+    VARIANT_DOORS = 30
+    VARIANT_SPACING = 6
+
+    def variant_doors(self) -> None:
+        """
+        v0.6.4 (stage 24, «часть дверей заперта или заколочена по-разному, поэтому маршрут меняется от раунда к раунду»):
+        the doors a round may board up or lock by its seed (objects door_variant_<n>, the lower half). Only a plain door
+        inside one zone, a door of its own (not of a pair), not one the script names; and only one the map can do without:
+        with it and every door taken before it shut at once, the rooms of its zone and of the whole map are as joined as
+        before (the room graph), every department keeps the loops for a chase of the norm, no room becomes a dead end
+        without cover and no cell gets farther from a hiding place than the norm allows. So every door of the seed is a
+        short cut with a way round it, whichever of them a round shuts; check_seed_doors plays the whole plan again with
+        all of them shut.
+        """
+        import maplib
+
+        m = self.m
+        graph = maplib.room_graph(m)
+        want = m.norms
+        named = {tuple(entry["pos"]) for entry in m.objects.values()}
+        area_zone = {index: zone_of(next(iter(sorted(area.cells)))) for index, area in enumerate(graph.areas) if area.cells}
+        area_dept = {index: maplib.department_of(m, area.room) for index, area in enumerate(graph.areas)}
+        spots = maplib.hiding_spots(m)
+        fronts = [stand if stand is not None and stand in graph.edges else spot for _, spot, stand in spots]
+        hiding_areas = {graph.area_of[cell] for cell in fronts + [spot for _, spot, _ in spots] if cell in graph.area_of}
+        vents = [tuple(v) for v in m.vents]
+        floors_cells = [cell for cell in graph.area_of if not maplib.bare(graph.areas[graph.area_of[cell]].room).startswith(("stairs", "lift"))]
+
+        # A way round goes through plain doors, arches and stairs only: never through a door the script or a key opens
+        # (it may be shut yet), so that it is there from the first minute of the round.
+        unplain = {number for number, portal in enumerate(graph.portals)
+                   if any(split(m.get(*door))[2].get("lock", "none") != "none" for door in portal.doors)}
+
+        def joined(nodes: list[int], closed: set[int]) -> tuple[int, int]:
+            """Pieces of the areas and the portals that join two of them, over the open portals."""
+            closed = closed | unplain
+            parent = {index: index for index in nodes}
+
+            def root(i: int) -> int:
+                while parent[i] != i:
+                    parent[i] = parent[parent[i]]
+                    i = parent[i]
+                return i
+
+            links = 0
+            for number, portal in enumerate(graph.portals):
+                if number in closed:
+                    continue
+                inside = sorted({a for a in portal.areas if a in parent})
+                for a in inside[1:]:
+                    links += 1
+                    parent[root(a)] = root(inside[0])
+            return len({root(i) for i in nodes}), links
+
+        def loops(dept: str, closed: set[int]) -> int:
+            nodes = [index for index, d in area_dept.items() if d == dept]
+            pieces, links = joined(nodes, closed)
+            return links - len(nodes) + pieces
+
+        def dead_ends(closed: set[int]) -> set[int]:
+            """Areas with one way out and no cover (maplib.norms, «тупики»), over the open portals."""
+            near: dict[int, set[int]] = {}
+            doors_out: dict[int, int] = {}
+            for number, portal in enumerate(graph.portals):
+                if number in closed or len(portal.areas) < 2:
+                    continue
+                for a in portal.areas:
+                    near.setdefault(a, set()).update(b for b in portal.areas if b != a)
+                    doors_out[a] = doors_out.get(a, 0) + 1
+            bad = set()
+            for index, area in enumerate(graph.areas):
+                if (len(near.get(index, ())) != 1 or maplib.bare(area.room).startswith("lift") or len(area.cells) < 6
+                        or area_dept.get(index) == "exit" or doors_out.get(index, 0) >= 2 or index in hiding_areas):
+                    continue
+                if not any(abs(v[0] - c[0]) + abs(v[2] - c[2]) <= 2 and -1 <= v[1] - c[1] <= 3 for v in vents for c in area.cells):
+                    bad.add(index)
+            return bad
+
+        def hiding_reach(closed: set[int]) -> int:
+            shut = {cell for number in closed for cell in graph.portals[number].cells}
+            edges = {cell: [n for n in near if n not in shut] for cell, near in graph.edges.items() if cell not in shut}
+            steps = maplib.spread([cell for cell in fronts if cell in edges], edges)
+            return max((steps.get(cell, 999) for cell in floors_cells), default=0)
+
+        portal_of_door: dict[tuple[int, int, int], int] = {}
+        for number, portal in enumerate(graph.portals):
+            for cell in portal.doors:
+                portal_of_door[tuple(cell)] = number
+        patrolled = self.patrolled_doors()
+        by_zone: dict[str, list] = {}
+        for (x, y, z), state in sorted(m.cells.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
+            namespace, path, props = split(state)
+            if (path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none" or (x, y, z) in named
+                    or (x, y, z) in patrolled):
+                continue
+            number = portal_of_door.get((x, y, z), portal_of_door.get((x, y + 1, z)))
+            if number is None or len(graph.portals[number].doors) > 2 or len(graph.portals[number].areas) != 2:
+                continue
+            fx, fz = DIRS[props["facing"]]
+            sides = [(x + fx, y, z + fz), (x - fx, y, z - fz)]
+            zones = {zone_of(cell) for cell in sides}
+            rooms = [self.room_at(cell) for cell in sides]
+            if (len(zones) != 1 or "exit" in zones or any(room is None or room.startswith("lift") or self.departments.get(room) == "exit"
+                                                          for room in rooms)):
+                continue
+            by_zone.setdefault(zones.pop(), []).append(((x, y, z), number))
+        # Taken in turns from the zones, so that every zone gets doors of its own before the cap.
+        candidates = [candidate for row in zip_longest(*(by_zone[zone] for zone in sorted(by_zone))) for candidate in row if candidate is not None]
+
+        # v0.6.4: the ways round the traps' zones (maplib.zone_way_round) must not go through a door of the seed — on the
+        # floor as the dressing leaves it.
+        walks = self.dressed_edges()
+        trap_zones = []
+        for name, entry in sorted(m.objects.items()):
+            trap_kind = maplib.trap_place_kind(name)
+            if trap_kind in maplib.TRAP_CREEP:
+                place = tuple(entry["pos"])
+                trap_zones.append((place, maplib.trap_zone(m, trap_kind, place, walks)))
+
+        def traps_kept(doors: set) -> bool:
+            return all(maplib.zone_way_round(walks, zone, place, blocked=doors) for place, zone in trap_zones
+                       if any(abs(place[0] - d[0]) <= 11 and abs(place[2] - d[2]) <= 11 and abs(place[1] - d[1]) <= 4 for d in doors))
+
+        everything = list(area_zone)
+        pieces_before = joined(everything, set())[0]
+        zone_pieces = {zone: joined([i for i, z in area_zone.items() if z == zone], set())[0] for zone in set(area_zone.values())}
+        loops_need = {dept: min(loops(dept, set()), int(want.get("loops_per_department", 0))) for dept in set(area_dept.values()) if dept}
+        dead_before = dead_ends(set())
+        reach_limit = max(hiding_reach(set()), int(want.get("hiding_reach", 0)))
+
+        chosen: list[tuple[int, int, int]] = []
+        closed: set[int] = set()
+        for pos, number in candidates:
+            if len(chosen) >= self.VARIANT_DOORS:
+                break
+            if any(abs(pos[0] - c[0]) + abs(pos[2] - c[2]) < self.VARIANT_SPACING and abs(pos[1] - c[1]) < 4 for c in chosen):
+                continue
+            trial = closed | {number}
+            zone = area_zone[graph.portals[number].areas[0]]
+            if joined([i for i, z in area_zone.items() if z == zone], trial)[0] != zone_pieces[zone] or joined(everything, trial)[0] != pieces_before:
+                continue
+            if any(loops(dept, trial) < need for dept, need in loops_need.items()):
+                continue
+            if not dead_ends(trial) <= dead_before or hiding_reach(trial) > reach_limit:
+                continue
+            if not traps_kept(set(chosen) | {pos}):
+                continue
+            chosen.append(pos)
+            closed = trial
+        for index, pos in enumerate(chosen, start=1):
+            m.objects[f"door_variant_{index}"] = {"id": f"door_variant_{index}", "pos": list(pos)}
+
+    def dressed_edges(self) -> dict:
+        """
+        v0.6.4: the walk graph of the plan as the dressing will leave it (furniture stands where the dresser puts it) —
+        for the ways round the traps' zones, chosen before the dressing.
+        """
+        import copy
+
+        import dress
+        import maplib
+
+        shadow = copy.copy(self.m)
+        shadow.cells = dict(self.m.cells)
+        shadow.objects = dict(self.m.objects)
+        shadow.dressed = False
+        dress.dress(shadow)
+        graph = maplib.room_graph(shadow)
+        return graph.edges if graph is not None else {}
+
+    def patrolled_doors(self) -> set[tuple[int, int, int]]:
+        """
+        v0.6.4: the doors the patrols walk through — on the shortest way between each two points of a route, as a calm
+        orderly finds it (plain doors only). The seed shuts none of them: a patrol keeps the way it was made for (a way
+        round a shut door through furniture the orderly was not made to walk among — the screens of the recovery room —
+        left one stuck there in the first runs).
+        """
+        from collections import deque
+
+        import maplib
+
+        m = self.m
+        walker = maplib.Walker(m, {"none"})
+        doors: set[tuple[int, int, int]] = set()
+        for name, points in sorted(m.routes.items()):
+            if name.startswith("crawl"):
+                continue
+            for index, point in enumerate(points):
+                start, goal = tuple(point), tuple(points[(index + 1) % len(points)])
+                if walker.height(start) is None:
+                    continue
+                parent: dict = {start: None}
+                queue = deque([start])
+                while queue:
+                    cell = queue.popleft()
+                    if cell == goal:
+                        break
+                    x, y, z = cell
+                    for dx, dz in maplib.NEIGHBOURS:
+                        if dx and dz and (not walker.clear((x + dx, y, z)) or not walker.clear((x, y, z + dz))):
+                            continue
+                        nxt = walker.step(cell, dx, dz)
+                        if nxt is not None and nxt not in parent:
+                            parent[nxt] = cell
+                            queue.append(nxt)
+                cell = goal if goal in parent else None
+                while cell is not None:
+                    if split(m.get(*cell))[1] == "door":
+                        doors.add(cell)
+                    cell = parent[cell]
+        return doors
 
     def room_at(self, pos: tuple[int, int, int]) -> str | None:
         x, y, z = pos
@@ -2031,10 +2473,27 @@ class WhiteHospital(WhiteBlock):
         self.chases()
         self.trap_places()
         self.wayfinding()
+        self.hospital_trap_places()
         self.renumber_lamps()
         self.finishing()
+        self.variant_doors()
+        self.number_rooms()
         self.name_rooms()
         return self.m
+
+    def number_rooms(self) -> None:
+        """v0.6.4: the number of every room that has one (`numbered`), in its department: FIXED_NUMBERS first, then floor by
+        floor, from the north and the west."""
+        m = self.m
+        numbers: dict[str, int] = {}
+        for dept in sorted({d for d in m.departments.values() if d in DEPARTMENT_TAGS and d != "exit"}):
+            rooms = [room for room, d in m.departments.items() if d == dept and room in m.rooms and numbered(room)]
+            taken = {FIXED_NUMBERS[room] for room in rooms if room in FIXED_NUMBERS}
+            numbers.update({room: FIXED_NUMBERS[room] for room in rooms if room in FIXED_NUMBERS})
+            following = (n for n in range(1, 100) if n not in taken)
+            for room in sorted((room for room in rooms if room not in FIXED_NUMBERS), key=lambda r: (m.rooms[r][0], m.rooms[r][2], m.rooms[r][1], r)):
+                numbers[room] = next(following)
+        m.numbers = numbers
 
     def name_rooms(self) -> None:
         """
@@ -2049,7 +2508,11 @@ class WhiteHospital(WhiteBlock):
         for room in self.m.rooms:
             ru, en = DEPARTMENT_TAGS[self.m.departments[room]]
             body_ru, body_en = ROOM_NAMES[room]
-            names[room] = (f"{ru} · {body_ru}", f"{en} · {body_en}")
+            number = self.m.numbers.get(room)
+            if number is None:
+                names[room] = (f"{ru} · {body_ru}", f"{en} · {body_en}")
+            else:
+                names[room] = (f"{ru}-{number} · {unnumbered_name(body_ru)}", f"{en} {number} · {unnumbered_name(body_en)}")
         problems = []
         for index in (0, 1):
             seen: dict[str, str] = {}
@@ -2147,7 +2610,7 @@ def zone_of(cell: tuple[int, int, int]) -> str:
     return "c"
 
 
-def check_zones(plan: MapPlan) -> list[str]:
+def check_zones(plan: MapPlan, seeded: bool = True) -> list[str]:
     """
     The chain of the zones, played on the plan: what each stage of the scenario opens, and that a lock pick never
     opens the way forward.
@@ -2272,6 +2735,8 @@ def check_zones(plan: MapPlan) -> list[str]:
             problems.append(f"duct {name} comes out in zones {sorted(zones)}")
     if len(plan.slots.get("office_record", [])) < 2 or len(plan.slots.get("samples", [])) < 3:
         problems.append(f"too few slots: {dict((group, len(cells)) for group, cells in plan.slots.items())}")
+    if seeded:
+        problems.extend(check_seed_doors(plan))
     for door in ("lift_top_door", "lift_bottom_door"):
         x, y, z = plan.objects[door]["pos"]
         facing = split(plan.get(x, y, z))[2].get("facing", "east")
@@ -2287,6 +2752,39 @@ def check_zones(plan: MapPlan) -> list[str]:
                 ways += 1
         if ways < 2:
             problems.append(f"the landing of {door} at {list(landing)} has {ways} way(s) out")
+    return problems
+
+
+def check_seed_doors(plan: MapPlan) -> list[str]:
+    """
+    v0.6.4: the doors of the seed (door_variant_*) all shut at once — walled up here, harder than any lock — and the whole
+    plan checked again (maplib.validate: the chain of the zones, every task, slot and patrol in reach, the length of the
+    ways, the norms). Only the trap places over the walled doors are let be: a round hangs nothing over a door it shut.
+    """
+    import copy
+
+    import maplib
+
+    doors = [tuple(entry["pos"]) for name, entry in sorted(plan.objects.items()) if name.startswith("door_variant_")]
+    if not doors:
+        return []
+    shut = copy.copy(plan)
+    shut.cells = dict(plan.cells)
+    shut.checks = [lambda sealed: check_zones(sealed, seeded=False)]
+    over: set[tuple[int, int, int]] = set()
+    for x, y, z in doors:
+        namespace, path, props = split(plan.get(x, y, z))
+        if path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none":
+            return [f"the door of the seed at {[x, y, z]} is no plain door"]
+        shut.cells[(x, y, z)] = WALL_HIGH
+        shut.cells[(x, y + 1, z)] = WALL_HIGH
+        over.update((x + dx, y + 2, z + dz) for dx, dz in DIRS.values())
+    problems = []
+    for problem in maplib.validate(shut):
+        place = re.search(r"the (?:bell|spring_door)'s place \[(-?\d+), (-?\d+), (-?\d+)\] is not over a door", problem)
+        if place and tuple(int(v) for v in place.groups()) in over:
+            continue
+        problems.append(f"with every door of the seed shut: {problem}")
     return problems
 
 

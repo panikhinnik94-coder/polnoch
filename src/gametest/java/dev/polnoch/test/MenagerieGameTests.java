@@ -68,10 +68,12 @@ import dev.polnoch.trial.script.TrialEvent;
  * step. Every round is {@link RoundOptions#instant}: no enemy of the trial, a test brings its own.
  */
 public class MenagerieGameTests {
-	/** Three batches of at most seven rounds, each with a pavilion of its own (there are eight). */
+	/** Batches of at most seven rounds, each with a pavilion of its own (there are eight). */
 	static final String TRAPS = "polnoch-test:menagerie";
 	static final String ENEMIES = "polnoch-test:menagerie_enemies";
 	static final String SHOW = "polnoch-test:menagerie_show";
+	/** v0.6.5: the traps that take an enemy out — a batch of their own (the batch of the traps has six rounds already). */
+	static final String TURNED = "polnoch-test:menagerie_turned";
 	static final Identifier MENAGERIE = Polnoch.id("menagerie");
 	private static final float SOUTH = 0.0F;
 	private static final float WEST = 90.0F;
@@ -101,7 +103,14 @@ public class MenagerieGameTests {
 						helper.assertValueEqual(round.traps().placed(kind), 1, "one trap of kind " + kind.id());
 					}
 
-					helper.assertValueEqual(round.traps().hung(), 5, "five traps in all");
+					// v0.6.4: and the hospital's own, in the room south of the gallery.
+					helper.assertValueEqual(round.traps().hung(), TrapKind.values().length, "one trap of every kind in all");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.TRAY).pos()).getValue(dev.polnoch.prop.GurneyBlock.TRAY), "a tray on a gurney");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.SPRING_DOOR).pos()).is(PolnochBlocks.DOOR_SPRING), "a spring over a door");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.MOTION_SENSOR).pos()).is(PolnochBlocks.MOTION_SENSOR), "a sensor on a wall");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.PHONE).pos()).is(PolnochBlocks.WALL_PHONE), "a phone on a wall");
+					helper.assertTrue(trap(round, TrapKind.DOLL_LOCKER).mark().map(front -> round.level().getBlockState(front).is(PolnochBlocks.FLOOR_MARK)).orElse(false),
+							"a doll's leg out from under a locker");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.BEAR_TRAP).pos()).is(PolnochBlocks.BEAR_TRAP), "the jaws lie open");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.GAS).pos()).is(PolnochBlocks.GAS_VALVE), "the valve stands");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.DOLL).pos()).is(PolnochBlocks.SIGNAL_DOLL), "the doll sits");
@@ -402,6 +411,132 @@ public class MenagerieGameTests {
 					helper.assertTrue(player.hasEffect(MobEffects.SLOWNESS), "stunned: slowed");
 					helper.assertTrue(player.hasEffect(MobEffects.DARKNESS), "stunned: the eyes go dark");
 					helper.assertTrue(!round.traps().isWire(wire.get()), "the wire is gone");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * v0.6.5 (stage 24, «...а иногда и обратить против врага»): a calm enemy steps round an armed bear trap — but an enemy
+	 * whose feet land in its jaws (one that rushes on runs straight in) is held there for the trap's {@code enemy_seconds};
+	 * the snap is nobody's noise, the trap is spent, and nobody needs to step round it any more.
+	 */
+	@GameTest(environment = TURNED, maxTicks = 2400)
+	public void bearTrapHoldsAnEnemy(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "zoo_jaws_enemy");
+		Round round = start(helper, List.of(player), RoundOptions.instant(7021L));
+		AtomicReference<Traps.Trap> trap = new AtomicReference<>();
+		AtomicReference<EnemyBrain> orderly = new AtomicReference<>();
+		AtomicInteger noises = new AtomicInteger();
+		AtomicInteger mark = new AtomicInteger();
+
+		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
+				.diagnostics(() -> round + " trap " + trap.get() + " turned " + round.traps().turned() + " " + describe(orderly.get(), player))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					trap.set(trap(round, TrapKind.BEAR_TRAP));
+					helper.assertTrue(round.avoided(trap.get().pos()), "a calm enemy steps round an armed bear trap");
+					noises.set((int) round.noiseCount());
+					orderly.set(spawn(round, EnemyDefinition.ORDERLY, Vec3.atBottomCenterOf(trap.get().pos()), NORTH, Optional.empty()));
+				})
+				.then("caught", () -> orderly.get().immobilized(), () -> {
+					BlockPos jaws = trap.get().pos();
+					helper.assertTrue(!round.level().getBlockState(jaws).getValue(dev.polnoch.trap.BearTrapBlock.OPEN), "the jaws are shut");
+					helper.assertTrue(!round.traps().standing().contains(trap.get()), "the trap is spent");
+					helper.assertTrue(!round.avoided(jaws), "nothing to step round any more");
+					helper.assertValueEqual(round.traps().turned(), 1, "a trap took an enemy out");
+					helper.assertValueEqual(round.traps().triggered(), 0, "no player set it off");
+					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.TRAP && noise.source().isEmpty()),
+							"the snap is nobody's noise");
+					mark.set(round.playTicks());
+				})
+				.then("held a while", () -> round.playTicks() >= mark.get() + trap.get().definition().enemyTicks() - 20, () ->
+						helper.assertTrue(orderly.get().immobilized(), "still held, a second before its time"))
+				.then("let go", () -> !orderly.get().immobilized(), () -> {
+					helper.assertTrue(round.playTicks() - mark.get() <= trap.get().definition().enemyTicks() + 2, "let go in its time");
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/** v0.6.5: gas clouds an enemy too — in the cloud it loses everyone at once and goes at half its speed. */
+	@GameTest(environment = TURNED, maxTicks = 2400)
+	public void gasTakesAnEnemyOut(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "zoo_gas_enemy");
+		Round round = start(helper, List.of(player), RoundOptions.instant(7022L));
+		AtomicReference<Traps.Trap> gas = new AtomicReference<>();
+		AtomicReference<EnemyBrain> orderly = new AtomicReference<>();
+		AtomicReference<Vec3> away = new AtomicReference<>();
+
+		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
+				.diagnostics(() -> round + " gas " + gas.get() + " turned " + round.traps().turned() + " " + describe(orderly.get(), player))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					away.set(player.position());
+					gas.set(trap(round, TrapKind.GAS));
+					SliceGameTests.place(player, Vec3.atBottomCenterOf(gas.get().pos()).add(1.0, 0, 0));
+				})
+				.then("let out", () -> !gas.get().armed(), () -> {
+					// The player runs back where they came from; an orderly after them, held in the cloud where it stands.
+					SliceGameTests.place(player, away.get());
+					Vec3 at = Vec3.atBottomCenterOf(gas.get().pos()).add(1.0, 0, 0);
+					orderly.set(spawn(round, EnemyDefinition.ORDERLY, at, NORTH, Optional.empty()));
+					orderly.get().hunt(player, at);
+					orderly.get().immobilize(200);
+					helper.assertValueEqual(orderly.get().target(), Optional.of(player.getUUID()), "it is after the player");
+				})
+				.then("dazed", () -> orderly.get().slowed() && round.traps().turned() == 1, () -> {
+					helper.assertTrue(orderly.get().target().isEmpty(), "in the cloud it lost everyone: " + orderly.get().target());
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
+	/**
+	 * v0.6.5: a calm enemy steps over a firecracker's wire, as over a tripwire; one that rushes on sets it off — the bang
+	 * is nobody's, and the enemy is stunned for {@code stun_seconds}.
+	 */
+	@GameTest(environment = TURNED, maxTicks = 2400)
+	public void firecrackerStunsARushingEnemy(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "zoo_cracker_enemy");
+		Round round = start(helper, List.of(player), RoundOptions.instant(7023L));
+		AtomicReference<BlockPos> wire = new AtomicReference<>();
+		AtomicReference<EnemyBrain> orderly = new AtomicReference<>();
+		AtomicInteger noises = new AtomicInteger();
+		AtomicInteger mark = new AtomicInteger();
+
+		new Scenario(helper)
+				.cleanup(() -> round.finish(RoundOutcome.ABORTED))
+				.diagnostics(() -> round + " wire " + wire.get() + " turned " + round.traps().turned() + " " + describe(orderly.get(), player))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					wire.set(round.traps().wires().stream().filter(round.traps()::isFirecracker).findFirst()
+							.orElseThrow(() -> helper.assertionException("no firecracker wire")));
+					// The player where they came into the menagerie, well away; a calm orderly at its post on the wire.
+					orderly.set(spawn(round, EnemyDefinition.ORDERLY, Vec3.atBottomCenterOf(wire.get()), NORTH, Optional.empty()));
+					noises.set((int) round.noiseCount());
+					mark.set(round.playTicks());
+				})
+				.then("stepped over", () -> round.playTicks() >= mark.get() + 10, () -> {
+					helper.assertTrue(round.traps().isWire(wire.get()), "a calm enemy steps over the wire");
+					helper.assertValueEqual(round.traps().turned(), 0, "nothing went off");
+					// Now it rushes on from the wire, after the player.
+					orderly.get().hunt(player, Vec3.atBottomCenterOf(wire.get()));
+				})
+				.then("bang", () -> round.traps().turned() == 1, () -> {
+					helper.assertTrue(!round.traps().isWire(wire.get()), "the wire is gone");
+					helper.assertTrue(orderly.get().stunned(), "the enemy is stunned");
+					helper.assertTrue(round.noisesSince(noises.get()).stream().anyMatch(noise -> noise.kind() == NoiseKind.TRAP && noise.source().isEmpty()),
+							"the bang is nobody's noise");
+					helper.assertValueEqual(round.traps().triggered(), 0, "no player set it off");
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
