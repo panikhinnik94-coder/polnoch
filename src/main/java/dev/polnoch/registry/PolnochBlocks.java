@@ -203,7 +203,7 @@ public final class PolnochBlocks {
 			.noCollision()
 			.noOcclusion()
 			.sound(SoundType.WOOL)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	/**
 	 * «Лебёдка лифта» (v0.6.1): the gearbox with the shaft of the hand drive and the drum with the cable, in the machine
