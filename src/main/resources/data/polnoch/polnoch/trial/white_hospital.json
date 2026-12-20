@@ -563,11 +563,11 @@
 			"doll": {"base": 1, "per_player": 1},
 			"bell": {"base": 2, "per_player": 1},
 			"firecracker": {"base": 1, "per_player": 1},
-			"tray": {"base": 2, "per_player": 0},
-			"spring_door": {"base": 2, "per_player": 0},
-			"motion_sensor": {"base": 1, "per_player": 1},
-			"phone": {"base": 1, "per_player": 0},
-			"doll_locker": {"base": 1, "per_player": 1}
+			"tray": {"base": 0, "per_player": 0},
+			"spring_door": {"base": 0, "per_player": 0},
+			"motion_sensor": {"base": 0, "per_player": 0},
+			"phone": {"base": 0, "per_player": 0},
+			"doll_locker": {"base": 0, "per_player": 0}
 		}
 	},
 	"loot": {
