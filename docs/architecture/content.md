@@ -73,7 +73,9 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
 
 - `trap/<вид>.json` (`trap.TrapDefinition`): `kind` (`bear_trap`, `gas`, `doll`, `bell`, `firecracker`) и числа вида —
   `noise`, `range`, `crouch_range`, `radius`, `damage_percent`, `hold_seconds`, `lockpick_seconds`, `seconds`,
-  `cloud_seconds`, `stun_seconds`, `cooldown_seconds`. Какие поля нужны какому виду — в описании класса; нужного нет —
+  `cloud_seconds`, `stun_seconds`, `cooldown_seconds` (v0.5.1 — `self_release_seconds`, `struggle_noise`,
+  `hands_seconds`; v0.6.5 — `enemy_seconds`: сколько капкан держит врага, сколько враг, глотнувший газа, идёт медленно).
+  Какие поля нужны какому виду — в описании класса; нужного нет —
   `hold_seconds: a gas needs hold_seconds`, лишнее — `range: is not used by a bell`. Числа — в [BIBLE.md](../BIBLE.md)
   («Числа ловушек»), устройство — в [trial.md](trial.md#ловушки-этапа-7).
 - `difficulty/<id>.json` (`trial.DifficultyDefinition`): `name` (ключ lang), `enemies` (`extra`, `speed`, `sight`,

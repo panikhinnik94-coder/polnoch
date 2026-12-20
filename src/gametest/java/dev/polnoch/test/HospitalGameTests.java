@@ -573,9 +573,10 @@ public class HospitalGameTests {
 	}
 
 	/**
-	 * The other half of the rule: under a bed of ward № 1, the lamp of Доктор Шелест four blocks away makes the player out
-	 * (the rolls would hide them from anyone, 99) and he pulls them out. v0.6.5: the beds hang behind their curtains, and
-	 * his lamp sees no more through a curtain than an eye does — he looks along the row of beds, inside their curtain.
+	 * The other half of the rule: under a bed, the lamp of Доктор Шелест four blocks away makes the player out (the rolls
+	 * would hide them from anyone, 99) and he pulls them out. v0.6.5: the beds of the wards hang behind their curtains, and
+	 * his lamp sees no more through a curtain than an eye does — so the bed is one of the recovery ward by its west door,
+	 * which has none (a bed of ward № 1 until then).
 	 */
 	@GameTest(environment = ENVIRONMENT, maxTicks = 1200)
 	public void lampSeesUnderABed(GameTestHelper helper) {
@@ -583,7 +584,7 @@ public class HospitalGameTests {
 		ServerPlayer player = TestPlayers.join(server, "hosp_lamp_bed");
 		Round round = start(helper, List.of(player), RoundOptions.instant(15014L));
 		AtomicReference<EnemyBrain> host = new AtomicReference<>();
-		BlockPos bed = new BlockPos(54, G, 11);
+		BlockPos bed = new BlockPos(83, U, 7);
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " hiding " + SliceGameTests.participant(round, player).concealment().hiding() + " host "
@@ -594,8 +595,8 @@ public class HospitalGameTests {
 					round.enemies().forceRolls(0.99);
 					round.senses().getIn(player, HidingKind.UNDER_BED, round.toWorld(bed), Direction.EAST);
 					helper.assertValueEqual(SliceGameTests.participant(round, player).concealment().hiding(), HidingKind.UNDER_BED, "under the bed");
-					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(55, G, 15)));
-					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, NORTH).orElseThrow(() -> helper.assertionException("no host")));
+					Vec3 at = Vec3.atBottomCenterOf(round.toWorld(new BlockPos(87, U, 7)));
+					host.set(round.enemies().spawn(EnemyDefinition.SHELEST, List.of(), at, WEST).orElseThrow(() -> helper.assertionException("no host")));
 				})
 				.then("pulled out", () -> SliceGameTests.participant(round, player).concealment().hiding() == HidingKind.NONE, () -> {
 					helper.assertValueEqual(host.get().target(), Optional.of(player.getUUID()), "he has the player");
