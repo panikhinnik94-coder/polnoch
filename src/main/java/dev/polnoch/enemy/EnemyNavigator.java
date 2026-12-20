@@ -248,7 +248,7 @@ final class EnemyNavigator {
 			return this.status;
 		}
 
-		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), reach(this.index)) && cuts(mob, pos, this.index)) {
+		while (this.index < this.path.size() && passed(pos, this.path.get(this.index).pos(), reach(this.index))) {
 			this.index++;
 		}
 
