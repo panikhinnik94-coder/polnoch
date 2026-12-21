@@ -27,6 +27,7 @@ import dev.polnoch.foundry.FurnaceBlock;
 import dev.polnoch.foundry.LadleBlock;
 import dev.polnoch.foundry.MoldPartBlock;
 import dev.polnoch.foundry.SlagBlock;
+import dev.polnoch.foundry.SteamBlock;
 import dev.polnoch.foundry.SteamValveBlock;
 import dev.polnoch.gear.ContainerKind;
 import dev.polnoch.gear.LootContainerBlock;
@@ -702,7 +703,7 @@ public final class PolnochBlocks {
 			.lightLevel(EmbersBlock::light)
 			.emissiveRendering(state -> true)
 			.sound(SoundType.WOOL)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	/** «Шлак»: a glowing crust of slag on the floor; hot to stand in. */
 	public static final Block SLAG = register("slag", SlagBlock::new, BlockBehaviour.Properties.of()
@@ -713,7 +714,7 @@ public final class PolnochBlocks {
 			.lightLevel(state -> SlagBlock.LIGHT)
 			.emissiveRendering(state -> true)
 			.sound(SoundType.BASALT)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	/** «Ковш»: the pouring ladle; full, molten iron glows in it. */
 	public static final Block LADLE = register("ladle", LadleBlock::new, BlockBehaviour.Properties.of()
@@ -741,7 +742,7 @@ public final class PolnochBlocks {
 			.replaceable()
 			.noLootTable()
 			.sound(SoundType.WOOL)
-			.pushReaction(PushReaction.DESTROY));
+			.pushReaction(PushReaction.POPPED));
 
 	private PolnochBlocks() {
 	}
