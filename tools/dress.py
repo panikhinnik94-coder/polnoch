@@ -201,6 +201,82 @@ FINISHES: list[tuple[str, Finish]] = [
     ("rust_drying", F("paint", None, lamp="tube", wear=2.1, extras="pipes stains", sign="drying")),
     ("rust_shop_store", F("paint", None, lamp="tube", wear=1.6, extras="", sign="store")),
     ("rust_patterns", F("paint", None, lamp="tube", wear=1.4, extras="papers", sign="patterns")),
+    # Stage 17, the archive «Тишина» (the zone set silence; the walls are what the plan built: oak and whitewash upstairs, the
+    # vault below; the floor is the plan's — its parquet carries the boards that creak). Nothing underground has a window.
+    ("sil_vestibule", F("paint", None, lamp="plafond", wear=1.1, extras="posters clock")),
+    ("sil_coats", F("paint", None, lamp="tube", wear=1.2, extras="", sign="coats")),
+    ("sil_registration", F("paint", None, "grid", wear=1.0, extras="papers clock", sign="registration")),
+    ("sil_lavatory", F("tile", "floor_tile", lamp="tube", wear=1.8, extras="damp stains")),
+    ("sil_buffet", F("tile_low", "floor_tile", lamp="plafond", wear=1.3, extras="posters", sign="buffet")),
+    ("sil_smoking", F("paint", None, lamp="plafond", wear=1.5, extras="stains", sign="smoking")),
+    ("sil_newspapers", F("paint", None, lamp="plafond", wear=1.2, extras="papers", sign="newspapers")),
+    ("sil_corridor", F("paint", None, lamp="plafond", wear=1.0, extras="")),
+    ("sil_reading", F("paint", None, lamp="plafond", wear=1.0, extras="papers clock", sign="reading_hall")),
+    ("sil_gallery", F("paint", None, lamp="plafond", wear=1.1, extras="papers")),
+    ("sil_issue", F("paint", None, lamp="plafond", wear=1.0, extras="papers", sign="issue_desk")),
+    ("sil_periodicals", F("paint", None, lamp="tube", wear=1.1, extras="papers", sign="periodicals")),
+    ("sil_lecture", F("paint", None, lamp="plafond", wear=1.2, extras="posters clock", sign="lecture_hall")),
+    ("sil_exhibition", F("paint", None, lamp="plafond", wear=1.0, extras="posters", sign="exhibition")),
+    ("sil_head_reader", F("paint", None, "grid", wear=1.0, extras="papers clock", sign="head_reader")),
+    ("sil_method", F("paint", None, "grid", wear=1.1, extras="papers", sign="method_room")),
+    ("sil_radio", F("padded", None, lamp="tube", wear=1.3, extras="clock", sign="radio_room")),
+    ("sil_rest", F("paint", None, lamp="plafond", wear=1.2, extras="posters", sign="rest_room")),
+    ("sil_catalog", F("paint", None, lamp="plafond", wear=1.0, extras="papers clock", sign="catalog_hall")),
+    ("sil_corridor_b", F("paint", None, lamp="tube", wear=1.2, extras="posters")),
+    ("sil_cataloguing", F("paint", None, "grid", wear=1.1, extras="papers", sign="cataloguing")),
+    ("sil_bibliographer", F("paint", None, "grid", wear=1.0, extras="papers", sign="bibliographer")),
+    ("sil_typists", F("paint", None, "grid", wear=1.1, extras="papers clock", sign="typists")),
+    ("sil_copying", F("tile_low", None, lamp="tube", wear=1.4, extras="papers", sign="copying")),
+    ("sil_restoration", F("tile_low", None, lamp="tube", wear=1.2, extras="papers", sign="restoration")),
+    ("sil_bindery", F("plaster", None, lamp="tube", wear=1.4, extras="papers", sign="bindery")),
+    ("sil_microfilm", F("paint", None, lamp="tube", wear=1.2, extras="papers", sign="microfilm")),
+    ("sil_photo", F("tile_low", "floor_tile", lamp="tube", wear=1.6, extras="pipes damp stains", sign="photo_lab")),
+    ("sil_viewing", F("padded", None, lamp="plafond", wear=1.1, extras="", sign="viewing")),
+    ("sil_paper_store", F("plaster", None, lamp="tube", wear=1.4, extras="papers", sign="paper_store")),
+    ("sil_switch", F("paint", None, lamp="tube", wear=1.4, extras="pipes", sign="switch_room")),
+    ("sil_accession", F("paint", None, "grid", wear=1.1, extras="papers", sign="accession")),
+    ("sil_director", F("paint", None, lamp="plafond", wear=0.9, extras="papers clock", sign="director")),
+    ("sil_accounting", F("paint", None, "grid", wear=1.1, extras="papers", sign="accounting")),
+    ("sil_council", F("paint", None, lamp="plafond", wear=0.9, extras="posters clock", sign="council")),
+    ("sil_stacks", F("paint", None, lamp="tube", wear=1.4, extras="papers damp", sign="main_stacks")),
+    ("sil_mobile", F("paint", None, lamp="tube", wear=1.2, extras="papers", sign="mobile_stacks")),
+    ("sil_corridor_c", F("paint", None, lamp="tube", wear=1.4, extras="pipes damp")),
+    ("sil_passage", F("paint", None, lamp="tube", wear=1.6, extras="pipes damp")),
+    ("sil_keeper", F("paint", None, lamp="plafond", wear=1.6, extras="papers clock", sign="keeper")),
+    ("sil_special", F("concrete", None, lamp="tube", wear=1.3, extras="papers", sign="special_store")),
+    ("sil_maps", F("paint", None, lamp="tube", wear=1.2, extras="papers", sign="map_store")),
+    ("sil_films", F("tile", "floor_tile", lamp="tube", wear=1.3, extras="damp", sign="film_store")),
+    ("sil_disinfection", F("tile", "floor_tile", lamp="tube", wear=1.9, extras="pipes damp stains", sign="disinfection")),
+    ("sil_dusting", F("tile_low", None, lamp="tube", wear=1.5, extras="pipes papers", sign="dusting")),
+    ("sil_book_lift", F("concrete", None, lamp="tube", wear=1.6, extras="pipes", sign="book_lift")),
+    ("sil_post", F("paint", None, "grid", wear=1.2, extras="papers clock", sign="stack_post")),
+    ("sil_drawings", F("paint", None, lamp="tube", wear=1.3, extras="papers", sign="drawings_store")),
+    ("sil_stairs", F("paint", None, lamp="plafond", wear=1.2, extras="")),
+    ("sil_stairs_service", F("concrete", None, lamp="tube", wear=1.6, extras="pipes damp")),
+    ("sil_corridor_d", F("paint", None, lamp="tube", wear=1.6, extras="pipes")),
+    ("sil_post_hall", F("paint", None, lamp="tube", wear=1.2, extras="papers clock", sign="post_hall")),
+    ("sil_compressor", F("concrete", None, lamp="tube", wear=1.8, extras="pipes stains", sign="compressor")),
+    ("sil_sorting", F("paint", None, lamp="tube", wear=1.3, extras="papers", sign="sorting")),
+    ("sil_packing", F("paint", None, lamp="tube", wear=1.4, extras="papers", sign="packing")),
+    ("sil_dispatcher", F("paint", None, "grid", wear=1.2, extras="papers clock", sign="dispatcher")),
+    ("sil_crates", F("paint", None, lamp="tube", wear=1.6, extras="", sign="crates_store")),
+    ("sil_vent", F("concrete", None, lamp="tube", wear=1.9, extras="pipes damp", sign="vent_chamber")),
+    ("sil_drainage", F("concrete", None, lamp="tube", wear=2.2, extras="pipes damp stains", sign="drainage")),
+    ("sil_joinery", F("paint", None, lamp="tube", wear=1.6, extras="", sign="joinery")),
+    ("sil_projection", F("padded", None, lamp="tube", wear=1.3, extras="", sign="projection")),
+    ("sil_museum", F("paint", None, lamp="plafond", wear=0.9, extras="posters", sign="museum")),
+    ("sil_duplicates", F("plaster", None, lamp="tube", wear=1.4, extras="papers", sign="duplicates")),
+    ("sil_personnel", F("paint", None, "grid", wear=1.1, extras="papers clock", sign="personnel")),
+    ("sil_reserve", F("paint", None, lamp="tube", wear=1.7, extras="damp", sign="reserve")),
+    ("sil_phonotheque", F("padded", None, lamp="plafond", wear=1.2, extras="", sign="phonotheque")),
+    ("sil_bound", F("paint", None, lamp="tube", wear=1.3, extras="papers", sign="bound_papers")),
+    ("sil_negatives", F("tile", "floor_tile", lamp="tube", wear=1.2, extras="", sign="negatives")),
+    ("sil_manuscripts", F("plaster", None, lamp="plafond", wear=1.0, extras="papers", sign="manuscripts")),
+    ("sil_broadcast", F("paint", None, lamp="tube", wear=1.3, extras="papers", sign="broadcast_store")),
+    ("sil_evacuated", F("concrete", None, lamp="tube", wear=1.8, extras="damp drag", sign="evacuated")),
+    ("sil_conservation", F("tile_low", None, lamp="tube", wear=1.4, extras="pipes papers", sign="conservation")),
+    ("sil_tunnel", F("concrete", None, lamp="tube", wear=1.9, extras="pipes damp")),
+    ("sil_gatehouse", F("paint", None, "grid", wear=1.2, extras="clock", sign="gatehouse")),
 ]
 DEFAULT = F()
 
@@ -210,6 +286,8 @@ DEFAULT = F()
 POSTER_PLACES: list[tuple[str, str]] = [
     ("ward_gallery", "quiet"), ("gallery*", "quiet"), ("ward*", "rounds"), ("hall", "rules"), ("reception", "rules"),
     ("mezzanine", "rules"), ("canteen*", "safe"), ("lounge*", "safe"), ("staff_room", "safe"), ("lab_staff", "safe"),
+    # Stage 17: the archive asks for silence where people read and walk, and says that all is well where the staff rest.
+    ("sil_rest", "safe"), ("sil_buffet", "safe"), ("sil_*", "silence"),
 ]
 
 
@@ -294,8 +372,8 @@ def with_props(current: str, **changes) -> str:
 OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
 COUNTER = {value: key for key, value in CLOCKWISE.items()}
-WALLS = {"painted_wall", "tiled_wall", "plaster_wall", "concrete_wall", "brick_wall", "sheet_wall"}
-FLOORS = {"linoleum", "floor_tile", "terrazzo", "concrete_floor", "steel_floor", "cast_iron_floor"}
+WALLS = {"painted_wall", "tiled_wall", "plaster_wall", "concrete_wall", "brick_wall", "sheet_wall", "oak_panel", "vault_wall"}
+FLOORS = {"linoleum", "floor_tile", "terrazzo", "concrete_floor", "steel_floor", "cast_iron_floor", "parquet"}
 CLADDING = {"tile": "tile", "tile_low": "tile", "plaster": "plaster", "concrete": "concrete", "padded": "padded"}
 
 # Purposes of the dice.
@@ -362,6 +440,20 @@ CLUTTER: list[tuple[str, tuple[str, ...], float, str | None]] = [
     ("accounting", ("papers",), 0.05, "table"),
     ("design_office", ("papers",), 0.05, "table"),
     ("foreman", ("papers",), 0.04, "table"),
+    # Stage 17, the archive: papers everywhere, prints of shoes where somebody ran at last.
+    ("reading_hall", ("papers", "footprints"), 0.03, "table"),
+    ("catalog_hall", ("papers", "footprints"), 0.04, "any"),
+    ("main_stacks", ("papers", "debris", "footprints"), 0.035, "any"),
+    ("mobile_stacks", ("papers", "footprints"), 0.02, None),
+    ("issue_desk", ("papers",), 0.05, "table"),
+    ("cataloguing", ("papers",), 0.06, "table"),
+    ("typists", ("papers",), 0.06, "table"),
+    ("lecture_hall", ("papers", "footprints"), 0.03, None),
+    ("keeper_room", ("papers",), 0.08, "any"),
+    ("sorting", ("papers", "footprints"), 0.05, "table"),
+    ("post_hall", ("papers", "footprints"), 0.04, "any"),
+    ("packing", ("papers", "debris"), 0.04, "table"),
+    ("special_store", ("papers",), 0.05, "any"),
 ]
 # Next to these blocks of the plan an incident of the kind happens.
 INCIDENT_NEAR = {"bed": ("cot",), "table": ("table", "desk", "furniture"), "cabinet": ("medicine_cabinet",), "any": ()}
@@ -778,7 +870,9 @@ def details(ctx: Context) -> None:
                     continue
                 if ctx.dice.roll(POSTER, x, y, z) > 16000:
                     continue
-                poster = poster_for(name, ctx.dice.roll(POSTER + 1, x, y, z))
+                # Stage 17: a room of the archive is known by its finish (sil_*).
+                own = str(plan.finishes.get(name) or "")
+                poster = poster_for(own if own.startswith("sil_") else name, ctx.dice.roll(POSTER + 1, x, y, z))
                 # Part 0 top left, 1 top right, 2 bottom left, 3 bottom right as the reader sees it.
                 for cell, part in ((cells[2], 0), (cells[3], 1), (cells[0], 2), (cells[1], 3)):
                     plan.cells[cell] = state("poster", kind=poster, part=part, facing=facing)

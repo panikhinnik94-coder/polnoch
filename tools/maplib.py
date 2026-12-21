@@ -67,7 +67,9 @@ LIGHT = {
 }
 ALWAYS_LIT = {"lantern", "soul_lantern", "sea_lantern", "slag", "embers"}
 # Stage 16: the light of the fires of the foundry (dev.polnoch.foundry): a lit boiler or cupola, a full ladle, slag, embers.
-FIRE_LIGHT = {"boiler": 11, "cupola": 11, "ladle": 10, "slag": 9, "embers": 8}
+FIRE_LIGHT = {"boiler": 11, "cupola": 11, "ladle": 10, "slag": 9, "embers": 8,
+              # Stage 17: a lit reading lamp of the archive, the green lamp of a station of the post that is ready.
+              "reading_lamp": 10, "post_station": 4}
 # Blocks of objects only the script touches (lamps it lights, the bell of an alarm).
 SCRIPTED = {"waxed_copper_bulb", "waxed_exposed_copper_bulb", "waxed_weathered_copper_bulb", "waxed_oxidized_copper_bulb", "redstone_lamp",
             "note_block", "lamp", "signal_lamp"}
@@ -100,6 +102,13 @@ MOD = {
     # on like a slab; the hook, the valves, embers and slag stop nobody.
     "brick_wall": "full", "sheet_wall": "full", "cast_iron_floor": "full", "conveyor": "full", "boiler": "full", "cupola": "full",
     "mold_part": "part", "ladle": "part", "coal_heap": 0.5, "crane_hook": "none", "steam_valve": "none", "embers": "none", "slag": "none",
+    # Stage 17, the archive «Тишина» (dev.polnoch.archive): the oak and the vault, the parquet, the racks fixed and on
+    # rails, the cabinets of the catalogue, a station of the post, rubble and a plan chest are whole cubes; what stands on a
+    # table or on the floor blocks its cell; the tubes and a book on the floor stop nobody.
+    "oak_panel": "full", "vault_wall": "full", "parquet": "full", "stack_shelf": "full", "mobile_shelf": "full", "card_cabinet": "full",
+    "post_station": "full", "shelf_rubble": "full", "flat_file": "full", "reading_lamp": "part", "typewriter": "part", "globe": "part",
+    "bust": "part", "book_cart": "part", "microfilm_reader": "part", "paper_stack": "part", "newspaper_rack": "part", "post_tube": "none",
+    "noise_book": "none",
 }
 # v0.6.5: what stops the eye though it stops no body (dev.polnoch.stealth.Sight): curtains and sheets.
 SIGHT_STOPPERS = {"curtain"}
@@ -165,7 +174,7 @@ def light_of(state: str, power: bool) -> int:
     namespace, path, props = split(state)
     if not is_lamp(state):
         return 0
-    if path in ALWAYS_LIT or props.get("lit") == "true" or props.get("full") == "true":
+    if path in ALWAYS_LIT or props.get("lit") == "true" or props.get("full") == "true" or props.get("ready") == "true":
         return lamp_level(state)
     return 0
 
@@ -1198,7 +1207,9 @@ WAYS = ("corridor", "gallery", "arcade", "passage", "tunnel", "mezzanine", "brid
 # The kinds of the traps of stage 7 (trial.TrapKind) and how far apart two places of one kind stand at least.
 TRAP_KINDS = ("bear_trap", "gas", "doll", "bell", "firecracker")
 # v0.6.4 (stage 24): the hospital's own traps — a map that names places for one of them is held to the norms for it.
-HOSPITAL_TRAP_KINDS = ("tray", "spring_door", "motion_sensor", "phone", "doll_locker")
+HOSPITAL_TRAP_KINDS = ("tray", "spring_door", "motion_sensor", "phone", "doll_locker",
+                       # Stage 17: the archive's own — a book on the floor with a spring clapper in it.
+                       "noise_book")
 # What a player finds his way by: signs, posters, the stripes on the floor (and MapPlan.landmarks).
 MARKS = {"sign", "poster", "room_number"}
 
@@ -2005,6 +2016,12 @@ ISO_COLOURS = [
     ("brick_wall", (124, 74, 60)), ("sheet_wall", (96, 100, 90)), ("cast_iron_floor", (92, 90, 86)), ("conveyor", (54, 54, 54)),
     ("boiler", (60, 56, 52)), ("cupola", (120, 80, 60)), ("mold_part", (110, 108, 100)), ("ladle", (80, 76, 72)), ("coal_heap", (40, 40, 44)),
     ("steam_valve", (170, 50, 40)), ("embers", (230, 100, 40)), ("slag", (200, 90, 40)), ("crane_hook", (140, 140, 136)),
+    # Stage 17: the archive «Тишина».
+    ("oak_panel", (106, 76, 50)), ("vault_wall", (136, 140, 128)), ("parquet", (124, 90, 58)), ("stack_shelf", (120, 112, 92)),
+    ("mobile_shelf", (96, 116, 108)), ("card_cabinet", (140, 104, 62)), ("post_station", (170, 132, 60)), ("shelf_rubble", (90, 80, 70)),
+    ("flat_file", (118, 84, 56)), ("reading_lamp", (70, 150, 100)), ("typewriter", (50, 52, 52)), ("globe", (80, 110, 110)), ("bust", (190, 186, 172)),
+    ("book_cart", (130, 92, 60)), ("microfilm_reader", (120, 130, 122)), ("paper_stack", (180, 170, 140)), ("newspaper_rack", (190, 182, 158)),
+    ("post_tube", (170, 140, 70)), ("noise_book", (40, 100, 112)),
     ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)), ("fallen_gurney", (150, 154, 150)),
 ]
 
