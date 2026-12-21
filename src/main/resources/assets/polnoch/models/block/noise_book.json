@@ -1,0 +1,77 @@
+{
+	"textures": {
+		"particle": "polnoch:block/noise_book",
+		"all": "polnoch:block/noise_book"
+	},
+	"elements": [
+		{
+			"from": [
+				3,
+				0,
+				2
+			],
+			"to": [
+				13,
+				4,
+				14
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						3,
+						2,
+						13,
+						14
+					],
+					"texture": "#all"
+				},
+				"down": {
+					"uv": [
+						3,
+						2,
+						13,
+						14
+					],
+					"texture": "#all"
+				},
+				"north": {
+					"uv": [
+						3,
+						4,
+						13,
+						8
+					],
+					"texture": "#all"
+				},
+				"south": {
+					"uv": [
+						3,
+						4,
+						13,
+						8
+					],
+					"texture": "#all"
+				},
+				"east": {
+					"uv": [
+						11,
+						3,
+						13,
+						13
+					],
+					"texture": "#all"
+				},
+				"west": {
+					"uv": [
+						4,
+						3,
+						6,
+						13
+					],
+					"texture": "#all"
+				}
+			}
+		}
+	],
+	"ambientocclusion": false
+}

@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "polnoch:block/post_tube"
+		},
+		"axis=y": {
+			"model": "polnoch:block/post_tube",
+			"x": 90,
+			"y": 90
+		},
+		"axis=z": {
+			"model": "polnoch:block/post_tube",
+			"y": 90
+		}
+	}
+}

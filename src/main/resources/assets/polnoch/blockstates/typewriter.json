@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/typewriter"
+		},
+		"facing=east": {
+			"model": "polnoch:block/typewriter",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/typewriter",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/typewriter",
+			"y": 270
+		}
+	}
+}

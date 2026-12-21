@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/flat_file_side",
+		"north": "polnoch:block/flat_file_front",
+		"south": "polnoch:block/flat_file_side",
+		"east": "polnoch:block/flat_file_side",
+		"west": "polnoch:block/flat_file_side",
+		"up": "polnoch:block/flat_file_top",
+		"down": "polnoch:block/flat_file_side"
+	}
+}

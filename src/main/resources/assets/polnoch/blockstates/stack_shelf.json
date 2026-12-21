@@ -1,0 +1,212 @@
+{
+	"variants": {
+		"axis=x,cracked=false,fill=folders": [
+			{
+				"model": "polnoch:block/stack_folders_0"
+			},
+			{
+				"model": "polnoch:block/stack_folders_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/stack_folders_1"
+			},
+			{
+				"model": "polnoch:block/stack_folders_1",
+				"y": 180
+			}
+		],
+		"axis=x,cracked=true,fill=folders": [
+			{
+				"model": "polnoch:block/stack_cracked_0"
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1"
+			}
+		],
+		"axis=z,cracked=false,fill=folders": [
+			{
+				"model": "polnoch:block/stack_folders_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_folders_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/stack_folders_1",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_folders_1",
+				"y": 270
+			}
+		],
+		"axis=z,cracked=true,fill=folders": [
+			{
+				"model": "polnoch:block/stack_cracked_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1",
+				"y": 90
+			}
+		],
+		"axis=x,cracked=false,fill=boxes": [
+			{
+				"model": "polnoch:block/stack_boxes_0"
+			},
+			{
+				"model": "polnoch:block/stack_boxes_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/stack_boxes_1"
+			},
+			{
+				"model": "polnoch:block/stack_boxes_1",
+				"y": 180
+			}
+		],
+		"axis=x,cracked=true,fill=boxes": [
+			{
+				"model": "polnoch:block/stack_cracked_0"
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1"
+			}
+		],
+		"axis=z,cracked=false,fill=boxes": [
+			{
+				"model": "polnoch:block/stack_boxes_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_boxes_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/stack_boxes_1",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_boxes_1",
+				"y": 270
+			}
+		],
+		"axis=z,cracked=true,fill=boxes": [
+			{
+				"model": "polnoch:block/stack_cracked_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1",
+				"y": 90
+			}
+		],
+		"axis=x,cracked=false,fill=books": [
+			{
+				"model": "polnoch:block/stack_books_0"
+			},
+			{
+				"model": "polnoch:block/stack_books_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/stack_books_1"
+			},
+			{
+				"model": "polnoch:block/stack_books_1",
+				"y": 180
+			}
+		],
+		"axis=x,cracked=true,fill=books": [
+			{
+				"model": "polnoch:block/stack_cracked_0"
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1"
+			}
+		],
+		"axis=z,cracked=false,fill=books": [
+			{
+				"model": "polnoch:block/stack_books_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_books_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/stack_books_1",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_books_1",
+				"y": 270
+			}
+		],
+		"axis=z,cracked=true,fill=books": [
+			{
+				"model": "polnoch:block/stack_cracked_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1",
+				"y": 90
+			}
+		],
+		"axis=x,cracked=false,fill=empty": [
+			{
+				"model": "polnoch:block/stack_empty_0"
+			},
+			{
+				"model": "polnoch:block/stack_empty_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/stack_empty_1"
+			},
+			{
+				"model": "polnoch:block/stack_empty_1",
+				"y": 180
+			}
+		],
+		"axis=x,cracked=true,fill=empty": [
+			{
+				"model": "polnoch:block/stack_cracked_0"
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1"
+			}
+		],
+		"axis=z,cracked=false,fill=empty": [
+			{
+				"model": "polnoch:block/stack_empty_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_empty_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/stack_empty_1",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_empty_1",
+				"y": 270
+			}
+		],
+		"axis=z,cracked=true,fill=empty": [
+			{
+				"model": "polnoch:block/stack_cracked_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/stack_cracked_1",
+				"y": 90
+			}
+		]
+	}
+}

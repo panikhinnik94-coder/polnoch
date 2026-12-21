@@ -1,0 +1,46 @@
+{
+	"variants": {
+		"wear=intact": [
+			{
+				"model": "polnoch:block/institute/oak_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/oak_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/oak_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/oak_intact_3"
+			}
+		],
+		"wear=worn": [
+			{
+				"model": "polnoch:block/institute/oak_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/oak_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/oak_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/oak_worn_3"
+			}
+		],
+		"wear=ruined": [
+			{
+				"model": "polnoch:block/institute/oak_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/oak_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/oak_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/oak_ruined_3"
+			}
+		]
+	}
+}

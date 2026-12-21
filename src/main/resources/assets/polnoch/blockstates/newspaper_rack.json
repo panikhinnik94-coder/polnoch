@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/newspaper_rack"
+		},
+		"facing=east": {
+			"model": "polnoch:block/newspaper_rack",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/newspaper_rack",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/newspaper_rack",
+			"y": 270
+		}
+	}
+}

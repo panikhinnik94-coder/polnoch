@@ -1,0 +1,145 @@
+{
+	"textures": {
+		"particle": "polnoch:block/bust",
+		"all": "polnoch:block/bust",
+		"face": "polnoch:block/bust_face"
+	},
+	"elements": [
+		{
+			"from": [
+				3,
+				0,
+				4
+			],
+			"to": [
+				13,
+				4,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						2,
+						10,
+						12,
+						14
+					],
+					"texture": "#all"
+				},
+				"south": {
+					"uv": [
+						2,
+						10,
+						12,
+						14
+					],
+					"texture": "#all"
+				},
+				"east": {
+					"uv": [
+						2,
+						10,
+						12,
+						14
+					],
+					"texture": "#all"
+				},
+				"west": {
+					"uv": [
+						2,
+						10,
+						12,
+						14
+					],
+					"texture": "#all"
+				},
+				"up": {
+					"uv": [
+						2,
+						2,
+						12,
+						10
+					],
+					"texture": "#all"
+				},
+				"down": {
+					"uv": [
+						2,
+						2,
+						12,
+						10
+					],
+					"texture": "#all"
+				}
+			}
+		},
+		{
+			"from": [
+				4,
+				4,
+				4
+			],
+			"to": [
+				12,
+				14,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3,
+						3,
+						13,
+						15
+					],
+					"texture": "#face"
+				},
+				"south": {
+					"uv": [
+						3,
+						3,
+						13,
+						15
+					],
+					"texture": "#all"
+				},
+				"east": {
+					"uv": [
+						3,
+						3,
+						13,
+						15
+					],
+					"texture": "#all"
+				},
+				"west": {
+					"uv": [
+						3,
+						3,
+						13,
+						15
+					],
+					"texture": "#all"
+				},
+				"up": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#all"
+				},
+				"down": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#all"
+				}
+			}
+		}
+	]
+}

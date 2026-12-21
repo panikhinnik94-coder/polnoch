@@ -26,6 +26,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from polnoch_tools import ASSETS, BUILD, ROOT, annotate  # noqa: E402
+import archive_art  # noqa: E402
 import foundry_art  # noqa: E402
 
 RGBA = tuple[int, int, int, int]
@@ -1902,6 +1903,8 @@ TEXTURES = [
     Texture("icon.png", draw_icon, preview_scale=1),
     # Stage 16: the things of the foundry «Ржавчина» (tools/foundry_art.py).
     *[Texture(path, draw, preview_scale=preview) for path, draw, preview in foundry_art.TEXTURES],
+    # Stage 17: the things of the archive «Тишина» (tools/archive_art.py).
+    *[Texture(path, draw, preview_scale=preview) for path, draw, preview in archive_art.TEXTURES],
 ]
 
 
