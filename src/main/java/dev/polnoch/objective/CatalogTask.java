@@ -79,6 +79,11 @@ public final class CatalogTask extends TaskRuntime {
 		return this.files.stream().filter(file -> this.read.contains(file.number()) && !this.found.contains(file.number())).toList();
 	}
 
+	/** Whether the card of a file is found. */
+	public boolean found(CaseFile file) {
+		return isDone() || this.found.contains(file.number());
+	}
+
 	/** Drawers slammed for nothing. */
 	public int slams() {
 		return this.slams;

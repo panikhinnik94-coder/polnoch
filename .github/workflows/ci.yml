@@ -104,13 +104,15 @@ jobs:
           python tools/check_logs.py --rotated build/run/gameTest/logs/latest.log
           --crash-dir build/run/gameTest/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=7, enemy=10, behavior_tree=10, habit=12, consumable=9, module=6, loot=12, trap=10, difficulty=3, zone_set=3 \(0 errors\)"
+          --require "Content loaded: balance=1, trial=8, enemy=12, behavior_tree=12, habit=12, consumable=9, module=6, loot=16, trap=11, difficulty=3, zone_set=4 \(0 errors\)"
           --require "Enemy models loaded: 11 bodies, 15 models, 11 animation sets \(0 problems\)"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_block"
           --require "Tick budget with 4 players and 10 enemies on polnoch:white_hospital"
           --require "Tick budget with 4 players and 7 enemies on polnoch:rust_foundry"
+          --require "Tick budget with 4 players and 7 enemies on polnoch:silence_archive"
           --require "Bot run of polnoch:white_hospital: seed 15101, 1 bot"
           --require "Bot run of polnoch:rust_foundry: seed 16101, 1 bot"
+          --require "Bot run of polnoch:silence_archive: seed 17101, 1 bot"
           --require "The night of polnoch:white_annex: 3 rounds"
       # v0.6.3 (Issue #24, «займись плотно оптимизацией»): where the server thread spends the mod's time, what it did in the
       # slow ticks of the rounds (10 ms or more, marked by the mod), what the mod's code allocates, the collector's pauses.
@@ -321,8 +323,8 @@ jobs:
           python tools/check_logs.py --rotated build/smoke-server/*/logs/latest.log
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
-          --require "Content loaded: balance=1, trial=7, enemy=7, behavior_tree=7, habit=12, consumable=9, module=6, loot=12, trap=10, difficulty=3, zone_set=3 \(0 errors\)"
-          --require "network protocol 26"
+          --require "Content loaded: balance=1, trial=8, enemy=8, behavior_tree=8, habit=12, consumable=9, module=6, loot=16, trap=11, difficulty=3, zone_set=4 \(0 errors\)"
+          --require "network protocol 27"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

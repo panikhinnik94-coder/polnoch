@@ -178,13 +178,16 @@
 			"event": "stage_started", "id": "post",
 			"actions": [
 				{"type": "start_timer", "timer": "hint_post"},
-				{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_halls"}
+				{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_post"}
 			]
 		},
 		{
 			"event": "timer_fired", "id": "hint_post",
 			"conditions": [{"type": "task_completed", "task": "send", "value": false}],
-			"actions": [{"type": "say", "line": "announcer.silence_archive.hint_post"}]
+			"actions": [
+				{"type": "say", "line": "announcer.silence_archive.hint_post"},
+				{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_halls"}
+			]
 		},
 		{"event": "task_completed", "id": "send", "actions": [{"type": "play_scene", "scene": "closing"}]},
 		{

@@ -101,6 +101,12 @@ public class NightlyGameTests {
 		night(helper, FoundryGameTests.COURSE);
 	}
 
+	/** Stage 17: the archive, against its archivists and the Librarian, who hears every one of them. */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 2_000_000)
+	public void nightArchive(GameTestHelper helper) {
+		night(helper, ArchiveGameTests.COURSE);
+	}
+
 	/** Every manner on every seed of the map: the manners side by side, the seeds one after another; nothing when the map is not on the list. */
 	private static void night(GameTestHelper helper, BotGameTests.Course course) {
 		if (!maps().contains(course.trial().getPath())) {
