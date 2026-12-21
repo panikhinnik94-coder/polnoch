@@ -306,8 +306,12 @@ class States(unittest.TestCase):
 class NoSpeech(unittest.TestCase):
     """
     «Озвучку диктора и мобов вырежи и не добавляй» (the owner's playtest of 0.4.3): a line with words is text, marked by
-    a short sound of its speaker; an enemy makes sounds without words; no speech synthesizer is left in the tools.
+    a short sound of its speaker; an enemy makes sounds without words; no speech synthesizer is left in the tools. The
+    lead of a trial speaks his lines of the script as text with subtitles (the card of a trial): Доктор Шелест in the
+    hospital (stage 15), Кочегар in the foundry (stage 16).
     """
+
+    LEADS = ("shelest", "stoker")
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -328,7 +332,7 @@ class NoSpeech(unittest.TestCase):
 
     def test_the_enemies_have_no_words(self) -> None:
         for line in voice_lines.all_lines():
-            if voice_lines.SPEAKERS[line.speaker].positional and line.speaker != "shelest":
+            if voice_lines.SPEAKERS[line.speaker].positional and line.speaker not in self.LEADS:
                 self.assertFalse(line.words, f"{line.id}: an enemy says something in words")
 
     def test_a_line_of_text_stays_as_long_as_it_takes_to_read(self) -> None:

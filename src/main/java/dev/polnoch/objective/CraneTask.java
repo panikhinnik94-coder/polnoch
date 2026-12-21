@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.foundry.SteamBlock;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.sound.Sfx;
 import dev.polnoch.stealth.NoiseKind;
@@ -279,8 +280,8 @@ public final class CraneTask extends TaskRuntime {
 
 		BlockState there = level.getBlockState(to);
 
-		// The hook hangs where the load goes up to: it goes up before it.
-		if (!(there.isAir() || there.is(PolnochBlocks.CRANE_HOOK)) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(to)).isEmpty()) {
+		// The hook hangs where the load goes up to: it goes up before it; steam is no obstacle.
+		if (!(there.isAir() || there.is(PolnochBlocks.CRANE_HOOK) || SteamBlock.is(there)) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(to)).isEmpty()) {
 			if (this.round.playTicks() - this.lastBlocked >= BLOCKED_MESSAGE_EVERY) {
 				this.lastBlocked = this.round.playTicks();
 				this.round.actionBar(driver, Component.translatable("message.polnoch.trial.crane.blocked").withStyle(ChatFormatting.YELLOW));
@@ -340,7 +341,7 @@ public final class CraneTask extends TaskRuntime {
 			level.setBlock(old, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
 
-		if (level.getBlockState(to).isAir()) {
+		if (level.getBlockState(to).isAir() || SteamBlock.is(level.getBlockState(to))) {
 			level.setBlock(to, PolnochBlocks.CRANE_HOOK.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
 

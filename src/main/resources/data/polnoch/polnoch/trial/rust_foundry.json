@@ -1,0 +1,406 @@
+{
+	"map": "polnoch:rust_foundry",
+	"name": "trial.polnoch.rust_foundry.name",
+	"briefing": [
+		"trial.polnoch.rust_foundry.briefing.1",
+		"trial.polnoch.rust_foundry.briefing.2",
+		"trial.polnoch.rust_foundry.briefing.3",
+		"trial.polnoch.rust_foundry.briefing.4",
+		"trial.polnoch.rust_foundry.briefing.5",
+		"trial.polnoch.rust_foundry.briefing.6"
+	],
+	"timings": {
+		"waiting_seconds": 20,
+		"briefing_seconds": 12,
+		"finale_seconds": 6,
+		"results_seconds": 25,
+		"time_limit_minutes": 60,
+		"rating_s_minutes": 22,
+		"rating_a_minutes": 35
+	},
+	"power": [
+		{"id": "plant", "breaker": "breaker_plant", "lamps": "lamp_p_*", "name": "trial.polnoch.rust_foundry.power.plant"}
+	],
+	"atmosphere": {
+		"fog_color": "#120c08",
+		"fog_start": 5.0,
+		"fog_end": 30.0,
+		"sky_color": "#040302",
+		"light_tint": "#ffd3a2",
+		"ambient": "#170f09",
+		"darkness": 0.62,
+		"tint": "#e2cdb6",
+		"saturation": 0.7,
+		"flicker": 0.1,
+		"emergency": {"every": 5, "level": 5, "range": 6.0, "color": "#ff3612"},
+		"sight": {"floor": 0.5, "glints": 0.7, "edges": 0.4},
+		"department_light": {"a": "#e4ead2", "b": "#ffb576", "c": "#ffd09a", "d": "#d9dee2"},
+		"department_sounds": {
+			"a": {"wind": 4, "static": 3, "creak": 2, "buzz": 2, "phone": 1},
+			"b": {"pipe_groan": 5, "pipe_tick": 4, "boom": 2, "drip": 2, "creak": 2},
+			"c": {"scrape": 4, "boom": 3, "pipe_groan": 3, "creak": 2, "vent": 2},
+			"d": {"wind": 4, "creak": 3, "vent": 3, "drip": 2, "scrape": 1}
+		}
+	},
+	"stages": [
+		{
+			"id": "firing",
+			"title": "trial.polnoch.rust_foundry.stage.firing",
+			"tasks": [
+				{
+					"id": "coal",
+					"type": "haul",
+					"title": "trial.polnoch.rust_foundry.task.coal",
+					"objects": ["coal_1", "coal_2", "coal_3", "coal_4"],
+					"object": "boiler_1",
+					"item": "polnoch:coal_bucket",
+					"count": 5,
+					"hold_seconds": 1.0
+				}
+			]
+		},
+		{
+			"id": "mould",
+			"title": "trial.polnoch.rust_foundry.stage.mould",
+			"tasks": [
+				{
+					"id": "flasks",
+					"type": "crane",
+					"title": "trial.polnoch.rust_foundry.task.flasks",
+					"slots": "flask",
+					"count": 3,
+					"object": "crane_console",
+					"objects": ["pit_1", "pit_2", "pit_3"],
+					"seconds": 9,
+					"players": 2,
+					"hold_seconds": 1.5
+				}
+			]
+		},
+		{
+			"id": "pour",
+			"title": "trial.polnoch.rust_foundry.stage.pour",
+			"tasks": [
+				{
+					"id": "tap",
+					"type": "signal",
+					"title": "trial.polnoch.rust_foundry.task.tap",
+					"object": "pour_lever",
+					"objects": ["pour_lamp"],
+					"seconds": 1.6,
+					"count": 1
+				},
+				{
+					"id": "key",
+					"type": "collect",
+					"title": "trial.polnoch.rust_foundry.task.key",
+					"requires": ["tap"],
+					"slots": "key",
+					"count": 1,
+					"item": "polnoch:cast_key",
+					"hold_seconds": 1.0
+				}
+			]
+		},
+		{
+			"id": "airlock",
+			"title": "trial.polnoch.rust_foundry.stage.airlock",
+			"tasks": [
+				{
+					"id": "lock",
+					"type": "deliver",
+					"title": "trial.polnoch.rust_foundry.task.lock",
+					"object": "airlock_lock",
+					"item": "polnoch:cast_key",
+					"hold_seconds": 1.5
+				},
+				{
+					"id": "escape",
+					"type": "escape",
+					"title": "trial.polnoch.rust_foundry.task.escape",
+					"requires": ["lock"],
+					"zone": "exit"
+				}
+			]
+		}
+	],
+	"timers": [
+		{"id": "hint", "seconds": 180, "autostart": true},
+		{"id": "hint_crane", "seconds": 200},
+		{"id": "stoking", "seconds": 150, "repeat": true},
+		{"id": "stoker_back", "seconds": 45},
+		{"id": "hint_pour", "seconds": 120},
+		{"id": "hint_airlock", "seconds": 120}
+	],
+	"triggers": [
+		{"event": "state_changed", "id": "playing", "actions": [{"type": "play_scene", "scene": "intro"}]},
+		{
+			"event": "timer_fired", "id": "hint",
+			"conditions": [{"type": "stage_completed", "stage": "firing", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.rust_foundry.hint"}]
+		},
+		{
+			"event": "task_completed", "id": "coal",
+			"actions": [
+				{"type": "set_block", "object": "boiler_1", "block": "polnoch:boiler[facing=south,lit=true]"},
+				{"type": "sound", "sound": "polnoch:foundry.fire", "object": "boiler_1"},
+				{"type": "power", "section": "plant"},
+				{"type": "play_scene", "scene": "whistle"}
+			]
+		},
+		{"event": "power_on", "id": "plant", "once": false, "actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.msg.power_on.plant", "display": "actionbar"}]},
+		{"event": "power_off", "id": "plant", "once": false, "actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.msg.power_off.plant", "display": "actionbar"}]},
+		{"event": "stage_started", "id": "mould", "actions": [{"type": "start_timer", "timer": "hint_crane"}]},
+		{
+			"event": "timer_fired", "id": "hint_crane",
+			"conditions": [{"type": "stage_completed", "stage": "mould", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.rust_foundry.hint_crane"}]
+		},
+		{
+			"event": "timer_fired", "id": "stoking", "once": false,
+			"conditions": [{"type": "flag", "flag": "steam", "value": false}],
+			"actions": [{"type": "play_scene", "scene": "stoking"}]
+		},
+		{
+			"event": "timer_fired", "id": "stoker_back", "once": false,
+			"conditions": [{"type": "flag", "flag": "steam", "value": false}],
+			"actions": [
+				{"type": "enemy_route", "enemy": "polnoch:stoker", "route": "stoker_hall"},
+				{"type": "message", "text": "trial.polnoch.rust_foundry.msg.stoker_back", "display": "actionbar"}
+			]
+		},
+		{
+			"event": "stage_completed", "id": "mould",
+			"actions": [{"type": "say", "line": "announcer.rust_foundry.mould"}]
+		},
+		{
+			"event": "stage_started", "id": "pour",
+			"actions": [
+				{"type": "set_block", "object": "cupola", "block": "polnoch:cupola[facing=west,lit=true]"},
+				{"type": "sound", "sound": "polnoch:foundry.roar", "object": "cupola"},
+				{"type": "message", "text": "trial.polnoch.rust_foundry.msg.cupola", "display": "actionbar"},
+				{"type": "start_timer", "timer": "hint_pour"}
+			]
+		},
+		{
+			"event": "timer_fired", "id": "hint_pour",
+			"conditions": [{"type": "task_completed", "task": "tap", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.rust_foundry.hint_pour"}]
+		},
+		{"event": "task_completed", "id": "tap", "actions": [{"type": "play_scene", "scene": "pour"}]},
+		{"event": "task_completed", "id": "key", "actions": [{"type": "say", "line": "announcer.rust_foundry.key"}]},
+		{
+			"event": "stage_started", "id": "airlock",
+			"actions": [
+				{"type": "play_scene", "scene": "steam"},
+				{"type": "start_timer", "timer": "hint_airlock"}
+			]
+		},
+		{
+			"event": "timer_fired", "id": "hint_airlock",
+			"conditions": [{"type": "task_completed", "task": "lock", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.rust_foundry.hint_airlock"}]
+		},
+		{
+			"event": "task_completed", "id": "lock",
+			"actions": [
+				{"type": "set_block", "object": "airlock_lock", "block": "polnoch:signal_lamp[lit=true]"},
+				{"type": "door", "object": "airlock_inner"},
+				{"type": "door", "object": "airlock_outer"},
+				{"type": "sound", "sound": "polnoch:gate.open", "object": "airlock_lock"},
+				{"type": "say", "line": "announcer.rust_foundry.airlock"}
+			]
+		},
+		{
+			"event": "object_used", "id": "note_1", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.note.1"}]
+		},
+		{
+			"event": "object_used", "id": "note_2", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.note.2"}]
+		},
+		{
+			"event": "object_used", "id": "note_3", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.note.3"}]
+		},
+		{
+			"event": "object_used", "id": "note_4", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.note.4"}]
+		},
+		{
+			"event": "object_used", "id": "evac_a", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.evac.a", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_b", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.evac.b", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_c", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.evac.c", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_c2", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.evac.c2", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_d", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.rust_foundry.evac.d", "display": "reader"}]
+		},
+		{"event": "role_changed", "id": "downed", "actions": [{"type": "say", "line": "announcer.rust_foundry.downed"}]},
+		{"event": "noise", "id": "tripwire", "actions": [{"type": "say", "line": "announcer.rust_foundry.tripwire"}]},
+		{
+			"event": "noise", "id": "pipe",
+			"conditions": [{"type": "stage_completed", "stage": "firing"}],
+			"actions": [{"type": "say", "line": "announcer.rust_foundry.pipe"}]
+		}
+	],
+	"scenes": {
+		"intro": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "message", "text": "trial.polnoch.rust_foundry.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.rust_foundry.scene.intro.subtitle"},
+						{"type": "sound", "sound": "polnoch:pa.chime"}
+					]
+				},
+				{"at": 4, "actions": [{"type": "say", "line": "announcer.rust_foundry.scene_intro_speaker1"}]},
+				{"at": 11, "actions": [{"type": "say", "line": "announcer.rust_foundry.scene_intro_speaker2"}]}
+			]
+		},
+		"whistle": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "door", "object": "gate_*"},
+						{"type": "sound", "sound": "polnoch:foundry.whistle"},
+						{"type": "message", "text": "trial.polnoch.rust_foundry.scene.whistle.title", "display": "title", "subtitle": "trial.polnoch.rust_foundry.scene.whistle.subtitle"}
+					]
+				},
+				{"at": 4, "actions": [{"type": "say", "line": "announcer.rust_foundry.coal"}]},
+				{
+					"at": 8,
+					"actions": [
+						{"type": "sound", "sound": "polnoch:pa.chime"},
+						{"type": "say", "line": "pa.rust_foundry.scene_shift_1"}
+					]
+				},
+				{
+					"at": 12,
+					"actions": [
+						{"type": "spawn_enemy", "enemy": "polnoch:stoker", "route": "stoker_den"},
+						{"type": "sound", "sound": "polnoch:music.stoker"},
+						{"type": "say", "line": "stoker.rust_foundry.scene_whistle"},
+						{"type": "message", "text": "trial.polnoch.rust_foundry.msg.stoker_out", "display": "actionbar"}
+					]
+				},
+				{"at": 20, "actions": [{"type": "say", "line": "announcer.rust_foundry.whistle"}]},
+				{
+					"at": 40,
+					"actions": [
+						{"type": "enemy_route", "enemy": "polnoch:stoker", "route": "stoker_hall"},
+						{"type": "start_timer", "timer": "stoking"}
+					]
+				}
+			]
+		},
+		"stoking": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "say", "line": "stoker.rust_foundry.scene_stoking"},
+						{"type": "enemy_route", "enemy": "polnoch:stoker", "route": "stoker_boiler"},
+						{"type": "message", "text": "trial.polnoch.rust_foundry.msg.stoker_stoking", "display": "actionbar"}
+					]
+				},
+				{"at": 1, "actions": [{"type": "start_timer", "timer": "stoker_back"}]}
+			]
+		},
+		"pour": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "set_block", "object": "ladle", "block": "polnoch:ladle[facing=south,full=true]"},
+						{"type": "message", "text": "trial.polnoch.rust_foundry.scene.pour.title", "display": "title", "subtitle": "trial.polnoch.rust_foundry.scene.pour.subtitle"}
+					]
+				},
+				{
+					"at": 3,
+					"actions": [
+						{"type": "say", "line": "stoker.rust_foundry.scene_pour"},
+						{"type": "noise", "object": "ladle", "amount": 48},
+						{"type": "enemy_route", "enemy": "polnoch:stoker", "route": "stoker_hall"}
+					]
+				}
+			]
+		},
+		"steam": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "set_flag", "flag": "steam"},
+						{"type": "stop_timer", "timer": "stoking"},
+						{"type": "stop_timer", "timer": "stoker_back"},
+						{"type": "sound", "sound": "polnoch:music.stoker"},
+						{"type": "message", "text": "trial.polnoch.rust_foundry.scene.steam.title", "display": "title", "subtitle": "trial.polnoch.rust_foundry.scene.steam.subtitle"}
+					]
+				},
+				{"at": 2, "actions": [{"type": "say", "line": "stoker.rust_foundry.scene_steam"}, {"type": "set_block", "object": "steam_1", "block": "polnoch:steam_valve[facing=south,open=true]"}]},
+				{"at": 4, "actions": [{"type": "set_block", "object": "steam_6", "block": "polnoch:steam_valve[facing=east,open=true]"}]},
+				{
+					"at": 5,
+					"actions": [
+						{"type": "enemy_hunt", "enemy": "polnoch:stoker", "object": "airlock_lock"},
+						{"type": "message", "text": "trial.polnoch.rust_foundry.msg.hunt", "display": "actionbar"}
+					]
+				},
+				{"at": 6, "actions": [{"type": "set_block", "object": "steam_2", "block": "polnoch:steam_valve[facing=south,open=true]"}]},
+				{"at": 8, "actions": [{"type": "set_block", "object": "steam_5", "block": "polnoch:steam_valve[facing=north,open=true]"}]},
+				{"at": 10, "actions": [{"type": "set_block", "object": "steam_3", "block": "polnoch:steam_valve[facing=west,open=true]"}]},
+				{"at": 12, "actions": [{"type": "set_block", "object": "steam_4", "block": "polnoch:steam_valve[facing=north,open=true]"}]}
+			]
+		}
+	},
+	"enemies": [
+		{"type": "polnoch:orderly", "route": "ab_round"},
+		{"type": "polnoch:orderly", "route": "d_gallery"},
+		{"type": "polnoch:orderly", "route": "c_floor"},
+		{"type": "polnoch:orderly", "route": "b_boiler"},
+		{"type": "polnoch:orderly", "route": "d_store"},
+		{"type": "polnoch:orderly", "route": "c_upper"},
+		{"type": "polnoch:orderly", "route": "a_upper"}
+	],
+	"enemy_count": {"base": 2, "per_player": 1, "max": 5},
+	"tripwires": {"base": 5, "per_player": 1},
+	"doors": {
+		"boarded": {"base": 4, "per_player": 0},
+		"locked": {"base": 3, "per_player": 0}
+	},
+	"threat": {
+		"traps": {
+			"bear_trap": {"base": 2, "per_player": 0},
+			"gas": {"base": 2, "per_player": 0},
+			"doll": {"base": 1, "per_player": 1},
+			"bell": {"base": 2, "per_player": 1},
+			"firecracker": {"base": 1, "per_player": 1},
+			"spring_door": {"base": 2, "per_player": 0},
+			"motion_sensor": {"base": 1, "per_player": 1},
+			"phone": {"base": 1, "per_player": 0},
+			"doll_locker": {"base": 1, "per_player": 1}
+		}
+	},
+	"loot": {
+		"difficulty": "normal",
+		"tables": {
+			"supply_box": "polnoch:rust/supply_box",
+			"nightstand": "polnoch:rust/nightstand",
+			"medicine_cabinet": "polnoch:rust/medicine_cabinet",
+			"strongbox": "polnoch:rust/strongbox"
+		}
+	}
+}

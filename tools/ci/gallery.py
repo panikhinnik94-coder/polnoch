@@ -11,8 +11,11 @@ frames are not compared with references (tools/ci/compare_screenshots.py leaves 
 
   gallery-<light>.png  the frames of one light side by side, six in a row, the type of the place under each — what a
                        person looks through instead of the game («кадр каждого типа места на свету, в темноте и в ПНВ»);
+                       the places of another zone, their types marked with its prefix (stage 16: rust_, «Цех
+                       «Ржавчина»»), get sheets of their own: gallery-rust-<light>.png;
   alike.txt            the pairs of places whose lit frames look the most alike, and every pair closer than D — the
-                       roadmap asks that «кадры галереи не похожи друг на друга».
+                       roadmap asks that «кадры галереи не похожи друг на друга»; the zones are compared with each
+                       other too: a place of the foundry that looks like one of the hospital is named as well.
 
 How alike two frames are: both shrunk to 64x36 in grey (the average of each area), each brought to its own mean and
 contrast (a contrast of 6 of 255 at least: the faint grain of a dark frame is no picture), then the mean difference of
@@ -38,6 +41,8 @@ LIGHTS = ("dark", "nv", "lit")
 NAME = re.compile(r"(?:^|_)polnoch-(?P<variant>[a-z]+)-gallery-(?P<type>[a-z0-9_]+)-(?P<light>dark|nv|lit)\.(?:png|jpe?g)$")
 THUMB = (320, 180)
 COLUMNS = 6
+# Stage 16: the zones whose places are marked by a prefix of their type (the hospital's are not marked).
+ZONES = ("rust",)
 LABEL = 14
 SMALL = (64, 36)
 
@@ -55,7 +60,13 @@ def frames(directories: list[Path]) -> dict[str, dict[str, Path]]:
     return found
 
 
-def sheet(shots: dict[str, Path], light: str, out: Path) -> Path:
+def zone_of(place: str) -> str:
+    """The zone a type of place is marked with, or "" for the hospital's."""
+    head, _, rest = place.partition("_")
+    return head if head in ZONES and rest else ""
+
+
+def sheet(shots: dict[str, Path], light: str, out: Path, zone: str = "") -> Path:
     from PIL import Image, ImageDraw
 
     types = sorted(shots)
@@ -68,8 +79,9 @@ def sheet(shots: dict[str, Path], light: str, out: Path) -> Path:
         y = (index // COLUMNS) * (height + LABEL)
         with Image.open(shots[place]) as image:
             picture.paste(image.convert("RGB").resize(THUMB, Image.Resampling.BOX), (x, y))
-        pen.text((x + 4, y + height + 1), place.replace("_", " "), fill=(210, 235, 214))
-    target = out / f"gallery-{light}.png"
+        label = place[len(zone) + 1:] if zone else place
+        pen.text((x + 4, y + height + 1), label.replace("_", " "), fill=(210, 235, 214))
+    target = out / (f"gallery-{zone}-{light}.png" if zone else f"gallery-{light}.png")
     picture.save(target)
     return target
 
@@ -120,9 +132,10 @@ def main() -> int:
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
     for light in LIGHTS:
-        if found[light]:
-            target = sheet(found[light], light, args.out)
-            print(f"{light}: {len(found[light])} places -> {target}")
+        for zone in sorted({zone_of(place) for place in found[light]}):
+            shots = {place: path for place, path in found[light].items() if zone_of(place) == zone}
+            target = sheet(shots, light, args.out, zone)
+            print(f"{light}{' of ' + zone if zone else ''}: {len(shots)} places -> {target}")
     types = set().union(*(set(shots) for shots in found.values()))
     for light in LIGHTS:
         missing = sorted(types - set(found[light]))

@@ -43,3 +43,9 @@ prod/gallery-dressing-*
 pack/gallery-dressing-*
 prod/hospital-iv-stand
 pack/hospital-iv-stand
+# Stage 16 (v0.7.0): «Цех «Ржавчина»» — new frames: the coal store in the dark, the boiler hall with a boiler fired, the
+# casting hall from its west bay, the belts of the conveyor gallery, the bay from the crane's cab, a cloud of steam, the
+# Stoker under the bridge, the cupola fired by the pit, the airlock; the gallery of the foundry's places (gallery-rust_*,
+# laid out by tools/ci/gallery.py, not compared).
+prod/foundry-*
+pack/foundry-*

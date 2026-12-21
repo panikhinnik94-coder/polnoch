@@ -130,6 +130,7 @@ import dev.polnoch.map.MapTemplate;
 import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteBlock;
+import dev.polnoch.map.RustFoundry;
 import dev.polnoch.map.WhiteHospital;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.LobbyRequestPayload;
@@ -225,6 +226,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playGear(context, world.getServer(), world.getConnection(), variant);
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
+			playFoundry(context, world.getServer(), world.getConnection(), variant);
 			playSampleRooms(context, world.getServer(), world.getConnection(), variant);
 
 			// Stage 24, part 3: the gallery of every type of place — once, in the run of the mod alone.
@@ -1746,6 +1748,59 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		Polnoch.LOGGER.info("Hospital ({}): Доктор Шелест and his lamp in the dark, a gurney, a stand knocked over, the lift's machine room", variant);
 	}
 
+	/**
+	 * Stage 16, «Скриншоты ключевых мест и сцен в CI»: «Цех «Ржавчина»» — the coal store in the dark, the boiler hall with
+	 * its first boiler fired, the casting hall from its west bay, the cupola fired by the pit, the bay from the crane's cab,
+	 * the running belts of the gallery, a cloud of steam in the north aisle, the Stoker in the lit hall, the way to the
+	 * airlock.
+	 */
+	private static void playFoundry(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start rust_foundry @a 1601 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		String place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
+
+		if (!"map.polnoch.rust_foundry.room.checkpoint".equals(place)) {
+			throw new AssertionError("the foundry starts at the checkpoint, the team row says " + place);
+		}
+
+		look(context, server, dimension, me, variant, "foundry-coal", 9, RustFoundry.GROUND_Y, 9, 135.0F, 8.0F);
+		// «Растопка» done: the boiler fired, the lights and the belts on, the gates open.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "plant") && StealthClientChecks.round(s).foundry().running(), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		look(context, server, dimension, me, variant, "foundry-boiler", 25, RustFoundry.GROUND_Y, 9, 180.0F, 6.0F);
+		look(context, server, dimension, me, variant, "foundry-hall", 33, RustFoundry.GROUND_Y, 37, -90.0F, -6.0F);
+		look(context, server, dimension, me, variant, "foundry-gallery", 50, RustFoundry.GROUND_Y, 15, -78.0F, 12.0F);
+		look(context, server, dimension, me, variant, "foundry-crane", 58, RustFoundry.TOP_Y, 23, -50.0F, 30.0F);
+		// A cloud of steam out of the valve over the north aisle.
+		server.runOnServer(s -> FoundryClientChecks.valve(s, "steam_1"));
+		server.waitFor(s -> StealthClientChecks.round(s).foundry().steam() >= 40, TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "foundry-steam", 46, RustFoundry.GROUND_Y, 25, 114.0F, -4.0F);
+		// The Stoker in the lit hall, eight blocks away, coming.
+		server.runOnServer(s -> FoundryClientChecks.stoker(s, 60, 31, 90.0F));
+		context.waitFor(client -> FoundryClientChecks.stokerSeen(client), TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "foundry-stoker", 52, RustFoundry.GROUND_Y, 31, -90.0F, 2.0F);
+		server.runOnServer(EnemyClientChecks::clear);
+		// «Форма» done: the flasks in the pit, the cupola fired.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> StealthClientChecks.round(s).isStageDone("mould"), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		look(context, server, dimension, me, variant, "foundry-cupola", 78, RustFoundry.GROUND_Y, 30, -55.0F, 4.0F);
+		look(context, server, dimension, me, variant, "foundry-airlock", 48, RustFoundry.GROUND_Y, 46, 0.0F, 4.0F);
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+		Polnoch.LOGGER.info("Foundry ({}): the coal store, the boiler fired, the casting hall, the belts, the crane, steam, the Stoker, the cupola, the airlock", variant);
+	}
+
 	/** A room the look of the Institute is judged by (stage 23): where the camera stands on the map and where it looks. */
 	private record SampleRoom(String name, int x, int y, int z, float yaw, float pitch) {
 	}
@@ -1887,12 +1942,20 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	 * the spot of it that sees the most (maplib.gallery), in the dark before the power, through the night vision device
 	 * and with the power on, without the HUD, in the window of the test. Not compared with references: CI lays the frames
 	 * out in sheets, one a light, and names the pairs of places that look alike (tools/ci/gallery.py) — «кадры галереи не
-	 * похожи друг на друга» of the roadmap.
+	 * похожи друг на друга» of the roadmap. Stage 16: the places of «Цех «Ржавчина»» too, their types marked rust_ — in the
+	 * same sheets, so a place of the foundry that looks like one of the hospital is named as well («свой облик зоны»).
 	 */
 	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
-		List<GallerySpot> spots = gallery("white_hospital");
+		playGallery(context, server, connection, variant, "white_hospital", 2403, "", "lab");
+		playGallery(context, server, connection, variant, "rust_foundry", 1602, "rust_", "plant");
+	}
+
+	/** The gallery of one map: its types of places named with {@code prefix}, lit when the power section {@code lit} is. */
+	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant, String map,
+			long seed, String prefix, String lit) {
+		List<GallerySpot> spots = gallery(map);
 		String me = context.computeOnClient(client -> client.player.getName().getString());
-		server.runCommand("polnoch trial start white_hospital @a 2403 no_enemies");
+		server.runCommand("polnoch trial start " + map + " @a " + seed + " no_enemies");
 		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
 		enterInstance(context, server);
 		waitForWorld(context, connection, variant);
@@ -1903,7 +1966,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyToggleGui);
 
 		for (GallerySpot spot : spots) {
-			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-dark", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+			look(context, server, dimension, me, variant, "gallery-" + prefix + spot.type() + "-dark", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
 		}
 
 		context.getInput().pressKey(ClientGear.nightVisionKey());
@@ -1911,17 +1974,17 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 				&& ScreenEffects.active().contains(ScreenEffects.NIGHT_VISION), TIMEOUT_TICKS);
 
 		for (GallerySpot spot : spots) {
-			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-nv", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+			look(context, server, dimension, me, variant, "gallery-" + prefix + spot.type() + "-nv", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
 		}
 
 		context.getInput().pressKey(ClientGear.nightVisionKey());
 		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 		server.runCommand("polnoch trial next_stage");
-		server.waitFor(s -> HospitalClientChecks.lit(s, "lab"), TIMEOUT_TICKS);
+		server.waitFor(s -> HospitalClientChecks.lit(s, lit), TIMEOUT_TICKS);
 		server.runCommand("title @a clear");
 
 		for (GallerySpot spot : spots) {
-			look(context, server, dimension, me, variant, "gallery-" + spot.type() + "-lit", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+			look(context, server, dimension, me, variant, "gallery-" + prefix + spot.type() + "-lit", spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
 		}
 
 		context.getInput().pressKey(options -> options.keyToggleGui);
@@ -1929,7 +1992,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		returnHome(context, server);
 		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
 		waitForWorld(context, connection, variant);
-		Polnoch.LOGGER.info("Gallery ({}): {} types of places of the hospital in the dark, through the night vision device and lit", variant, spots.size());
+		Polnoch.LOGGER.info("Gallery ({}): {} types of places of {} in the dark, through the night vision device and lit", variant, spots.size(), map);
 	}
 
 	/** A frame of a sample room in Full HD (the HUD is hidden by the caller). */
@@ -3482,6 +3545,31 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 					.append(ClientVoice.onAir() ? " (on air)" : "").append(" subtitles ").append(ClientVoice.subtitles().size()).append(" | mic ")
 					.append(MicInput.status()).append(' ').append(MicInput.level()).append(" sent ").append(MicInput.payloads());
 			return text.toString();
+		}
+	}
+
+	/** Server-side checks of the foundry part (stage 16). */
+	static final class FoundryClientChecks {
+		private FoundryClientChecks() {
+		}
+
+		/** Opens a steam valve of the round by its object. */
+		static void valve(MinecraftServer server, String object) {
+			Round round = StealthClientChecks.round(server);
+			round.foundry().setValve(round.object(object).orElseThrow(() -> new AssertionError("no valve " + object)).pos(), true, Optional.empty());
+		}
+
+		/** The Stoker standing at map column (x, z) of the ground floor, looking along {@code yaw}. */
+		static void stoker(MinecraftServer server, int x, int z, float yaw) {
+			Round round = StealthClientChecks.round(server);
+			BlockPos at = round.toWorld(new BlockPos(x, RustFoundry.GROUND_Y, z));
+			round.enemies().spawn(EnemyDefinition.STOKER, List.of(), Vec3.atBottomCenterOf(at), yaw).orElseThrow(() -> new AssertionError("the Stoker did not appear"));
+		}
+
+		/** The client has the Stoker's entity. */
+		static boolean stokerSeen(Minecraft client) {
+			return client.level != null && client.player != null && client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(48.0))
+					.stream().anyMatch(entity -> entity.getType() == PolnochEntities.STOKER);
 		}
 	}
 

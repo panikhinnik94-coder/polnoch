@@ -36,6 +36,7 @@
 		{"id": "lamp_p_17", "pos": [19, 3, 43]},
 		{"id": "lamp_p_18", "pos": [19, 4, 37]},
 		{"id": "lamp_p_19", "pos": [19, 4, 50]},
+		{"id": "breaker_plant", "pos": [23, 2, 49], "label": "trial.polnoch.rust_foundry.object.breaker"},
 		{"id": "lamp_p_20", "pos": [12, 3, 28]},
 		{"id": "lamp_p_21", "pos": [12, 3, 46]},
 		{"id": "lamp_p_22", "pos": [12, 8, 30]},

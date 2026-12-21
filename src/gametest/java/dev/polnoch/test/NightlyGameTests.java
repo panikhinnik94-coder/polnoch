@@ -95,6 +95,12 @@ public class NightlyGameTests {
 		night(helper, HospitalGameTests.COURSE);
 	}
 
+	/** Stage 16: the foundry, against its orderlies and the Stoker. */
+	@GameTest(environment = ENVIRONMENT, maxTicks = 2_000_000)
+	public void nightFoundry(GameTestHelper helper) {
+		night(helper, FoundryGameTests.COURSE);
+	}
+
 	/** Every manner on every seed of the map: the manners side by side, the seeds one after another; nothing when the map is not on the list. */
 	private static void night(GameTestHelper helper, BotGameTests.Course course) {
 		if (!maps().contains(course.trial().getPath())) {
