@@ -799,6 +799,10 @@ def undrawn_states(plan: MapPlan) -> list[str]:
 def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
     problems.extend(undrawn_states(plan))
+    # The start zone the package names must be a zone of the map (MapPackage refuses the package otherwise: stage 16
+    # named the room "checkpoint" instead of its zone "room_checkpoint", and only the game found it).
+    if plan.start is not None and plan.start not in plan.zones:
+        problems.append(f"start: zone '{plan.start}' is not on the map (a room's zone is room_<name>)")
     start = tuple(plan.spawns[0][:3])
     enemy = Walker(plan, {"none", "boarded"}).reach(start)
     anyone = Walker(plan, ANY_LOCK).reach(start)

@@ -350,7 +350,7 @@ class RustFoundry(WhiteHospital):
         m = self.m
         g, u = L0, L1
         m.spawns = [[3, g + 1, 42, -90.0], [3, g + 1, 44, -90.0], [5, g + 1, 42, -90.0], [5, g + 1, 44, -90.0]]
-        m.start = "checkpoint"
+        m.start = "room_checkpoint"
         # The turnstiles of the checkpoint (bars across, a way past them on both ends) and the gatehouse window.
         self.railing(g, 7, 39, 7, 41)
         self.railing(g, 7, 45, 7, 45)

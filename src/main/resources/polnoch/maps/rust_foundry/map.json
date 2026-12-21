@@ -2,7 +2,7 @@
 	"format": 1,
 	"id": "polnoch:rust_foundry",
 	"size": [112, 16, 66],
-	"start": "checkpoint",
+	"start": "room_checkpoint",
 	"exit": "exit",
 	"spawns": [
 		[3, 1, 42, -90.0],

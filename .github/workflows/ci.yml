@@ -320,7 +320,7 @@ jobs:
           --crash-dir build/smoke-server/polnoch-server-*/crash-reports
           --require "Polnoch .* initialized"
           --require "Content loaded: balance=1, trial=7, enemy=7, behavior_tree=7, habit=12, consumable=9, module=6, loot=12, trap=10, difficulty=3, zone_set=3 \(0 errors\)"
-          --require "network protocol 25"
+          --require "network protocol 26"
       - name: Upload .mrpack
         uses: actions/upload-artifact@v7
         with:

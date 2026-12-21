@@ -367,13 +367,13 @@
 		}
 	},
 	"enemies": [
-		{"type": "polnoch:orderly", "route": "ab_round"},
-		{"type": "polnoch:orderly", "route": "d_gallery"},
-		{"type": "polnoch:orderly", "route": "c_floor"},
-		{"type": "polnoch:orderly", "route": "b_boiler"},
-		{"type": "polnoch:orderly", "route": "d_store"},
-		{"type": "polnoch:orderly", "route": "c_upper"},
-		{"type": "polnoch:orderly", "route": "a_upper"}
+		{"type": "polnoch:orderly", "route": "ab_round", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "d_gallery", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "c_floor", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "b_boiler", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "d_store", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "c_upper", "look": "rust"},
+		{"type": "polnoch:orderly", "route": "a_upper", "look": "rust"}
 	],
 	"enemy_count": {"base": 2, "per_player": 1, "max": 5},
 	"tripwires": {"base": 5, "per_player": 1},

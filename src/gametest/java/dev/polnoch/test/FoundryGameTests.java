@@ -103,6 +103,8 @@ public class FoundryGameTests {
 		helper.assertValueEqual(foundry.power().stream().map(TrialDefinition.PowerSection::id).toList(), List.of("plant"), "one power section: the plant");
 		helper.assertTrue(foundry.enemies().stream().allMatch(spawn -> spawn.type().equals(EnemyDefinition.ORDERLY)),
 				"the trial brings orderlies; the script brings the Stoker");
+		helper.assertTrue(foundry.enemies().stream().allMatch(spawn -> spawn.look().equals(Optional.of("rust"))),
+				"«санитар — в каждой зоне свой облик»: the orderlies of the foundry are its workers");
 
 		EnemyDefinition stoker = ContentManager.ENEMY.get(EnemyDefinition.STOKER).orElseThrow(() -> helper.assertionException("the Stoker is not loaded"));
 		helper.assertValueEqual(stoker.body(), EnemyDefinition.STOKER, "his own body");
