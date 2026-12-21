@@ -1187,6 +1187,45 @@ def check_wide_routes(plan: MapPlan) -> list[str]:
         for point in points[1:]:
             if tuple(point) not in seen:
                 problems.append(f"wide: the point {point} of {name} is not reached by a wide body from its first point")
+
+    # The scenario sends him from route to route (the den, the hall, the boilers, the store) and puts him in the airlock
+    # passage for the last chase: from his den, every route and that place are reached by a wide body through plain
+    # doors and the gates (open once the boiler is fired), with every door of the seed and the airlock shut — he opens
+    # no lock and breaks no boards on his rounds (v0.7.0: a seed that locked a leaf of the den's double door kept him in).
+    shut = set()
+    for name, entry in plan.objects.items():
+        if name.startswith("door_variant") or name in ("airlock_inner", "airlock_outer"):
+            x, y, z = entry["pos"]
+            shut.update({(x, y, z), (x, y + 1, z)})
+    rounds = Walker(plan, {"none", "sealed"})
+
+    def free_square(cell: tuple[int, int, int]) -> bool:
+        x, y, z = cell
+        for ox in (0, -1):
+            for oz in (0, -1):
+                cells = [(x + ox + a, y, z + oz + b) for a in (0, 1) for b in (0, 1)]
+                heights = [None if c in shut else rounds.height(c) for c in cells]
+                if all(h is not None for h in heights) and max(heights) - min(heights) <= 0.6:
+                    return True
+        return False
+
+    if "stoker_den" in plan.routes:
+        start = tuple(plan.routes["stoker_den"][0])
+        seen = {start}
+        queue = deque([start])
+        while queue:
+            cell = queue.popleft()
+            for dx, dz in DIRS.values():
+                nxt = rounds.step(cell, dx, dz)
+                if nxt is not None and nxt not in shut and nxt not in seen and free_square(nxt):
+                    seen.add(nxt)
+                    queue.append(nxt)
+        places = [(name, point) for name, points in sorted(plan.routes.items()) if name.startswith("stoker") for point in points]
+        if "stoker_hunt" in plan.objects:
+            places.append(("stoker_hunt", plan.objects["stoker_hunt"]["pos"]))
+        for name, point in places:
+            if tuple(point) not in seen:
+                problems.append(f"wide: {name} {point} is not reached from the den by a wide body with the doors of the seed shut")
     return problems
 
 
