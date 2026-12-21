@@ -89,11 +89,13 @@ import dev.polnoch.trial.TrialResults;
  */
 public class ArchiveGameTests {
 	static final String ENVIRONMENT = "polnoch-test:archive";
+	/** The Librarian's and the longer rounds: a batch of their own, a round takes one of the eight pavilions. */
+	static final String LIBRARIAN = "polnoch-test:archive_librarian";
 	/** The long runs (the bots, the walks, the tick budget). */
 	static final String BOTS = "polnoch-test:archive_bots";
 	static final Identifier ARCHIVE = SilenceArchive.ID;
 	static final String ROOM = "map.polnoch.silence_archive.room.";
-	/** The test's own Librarian: a book every 3 seconds (data/polnoch-test). */
+	/** The test's own Librarian: a book every 5 seconds (data/polnoch-test). */
 	static final Identifier BOOKKEEPER = Identifier.fromNamespaceAndPath("polnoch-test", "bookkeeper");
 	private static final int L = SilenceArchive.LOWER_Y;
 	private static final int M = SilenceArchive.MIDDLE_Y;
@@ -473,7 +475,7 @@ public class ArchiveGameTests {
 	}
 
 	/** «Инвентаризация»: the script moves every bay by itself, again and again, until the files are out. */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 6000)
+	@GameTest(environment = LIBRARIAN, maxTicks = 6000)
 	public void theInventoryMovesTheStacks(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "arch_inventory");
@@ -500,7 +502,7 @@ public class ArchiveGameTests {
 	 * noise fills it, of the noises of a moment the loudest counts, left alone it falls. Full, it sends an archivist while
 	 * she is not there, and then her — from the vault to the reading hall two levels up.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 6000)
+	@GameTest(environment = LIBRARIAN, maxTicks = 6000)
 	public void theSilenceCallsHer(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "arch_silence");
@@ -695,7 +697,7 @@ public class ArchiveGameTests {
 	 * «Раскидывает книги-шумелки»: on her round she leaves books behind her, armed, never on her own way in a passage nor
 	 * under anybody's feet; stepped on upright, a book rattles, crept over it does not, shut by hand it is gone.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 4000)
+	@GameTest(environment = LIBRARIAN, maxTicks = 4000)
 	public void sheLeavesBooksBehindHer(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "arch_books");
@@ -760,7 +762,7 @@ public class ArchiveGameTests {
 	 * «Библиотекарша слепа… если все замерли — бродит медленно… рядом слышно шиканье»: a player who stands still in the light
 	 * right in front of her is not seen, only hushed; a step upright is heard, and she comes for whoever made it.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	@GameTest(environment = LIBRARIAN, maxTicks = 3000)
 	public void sheIsBlindAndHushes(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer player = TestPlayers.join(server, "arch_blind");
@@ -899,7 +901,7 @@ public class ArchiveGameTests {
 	 * A softlock of the archive: the one who carries a file drops out of the round — the file falls where they stood, another
 	 * picks it up and sends it.
 	 */
-	@GameTest(environment = ENVIRONMENT, maxTicks = 3000)
+	@GameTest(environment = LIBRARIAN, maxTicks = 3000)
 	public void aFileIsNotLostWithItsCarrier(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer carrier = TestPlayers.join(server, "arch_carrier");

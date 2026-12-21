@@ -88,8 +88,9 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
 Этап 23. `zone_set/<зона>.json` (`institute.ZoneSet`): `maps` (карты набора, хотя бы одна), `palette` (роль → состояние
 блока в записи команд, порядок сохраняется: в нём редактор раздаёт палитру; роль — строчные буквы, цифры и `_`),
 `wear` (`worn`, `ruined` — доли от 0 до 1, вместе не больше 1). Мод несёт `polnoch:white` и `polnoch:polygon`, с этапа
-16 — `polnoch:rust` (цех: кирпич, листовое железо, чугунные плиты, конвейеры, топки); как ими строятся и отделываются
-карты — [maps.md](maps.md#набор-зоны-и-отделка).
+16 — `polnoch:rust` (цех: кирпич, листовое железо, чугунные плиты, конвейеры, топки), с этапа 17 — `polnoch:silence`
+(архив: дуб, стена хранилища, паркет, стеллажи); как ими строятся и отделываются карты —
+[maps.md](maps.md#набор-зоны-и-отделка).
 
 Поля врага этапа 7 (`enemy`): `look` (облик: `white`, `rust`, `silence`, `depth`, `pines`), `steal`
 (`battery_percent`, `min_battery_percent`), `senses.voice_multiplier`, `attacks.stun_slow_factor`, в `behavior` —
@@ -103,6 +104,13 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
 `haul`, `crane`, `signal` ([trial.md](trial.md#цели)); в `balance` — радиусы шумов `noise_radius.pipe` (8)
 и `noise_radius.bucket` (10). Лут цеха — `loot/rust/*.json` (как у больницы, в ящиках снабжения кирпичей и батареек
 чуть больше).
+
+Этап 17: в `behavior` врага — `hears_silence` (полная шкала тишины зовёт его с любого места карты, а его шаг на обходе
+зависит от неё) — у Библиотекарши (`polnoch:librarian`); её же лист дерева `scatter` (`cooldown_seconds`). Ловушка
+`trap/noise_book.json` (`noise`, `hold_seconds`). Задачи испытания `catalog`, `shelves`, `post`, действия скрипта
+`silence`, `collapse`, `stacks`, группа мест у `enemy_hunt` ([trial.md](trial.md#цели)); в `balance` — радиусы шумов
+`noise_radius.creak` (12), `drawer` (10), `stacks` (18), `collapse` (24), `post` (24). Лут архива — `loot/silence/*.json`:
+бутылок и кирпичей — приманок для слепой — больше, батареек меньше.
 
 ## Типы `habit`, `consumable`, `module`, `loot`
 

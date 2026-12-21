@@ -20,8 +20,8 @@
    сборки (`pack/build_pack.py --resolve-only`); `runPackClientGameTest`; проверка лога; с этапа 22 — сравнение
    скриншотов с эталонами (`tools/ci/compare_screenshots.py`, см. [testing.md](testing.md#эталонные-скриншоты));
    с этапа 24, часть 3 — галерея мест: `tools/ci/gallery.py` складывает кадры каждого типа места в листы по свету и
-   печатает их в лог, похожие пары — предупреждением (с этапа 16 — и места цеха, своими листами `gallery-rust-*`).
-   Шаг клиента в прогоне мода — до 25 минут (около 10, и 6 на галереи больницы и цеха). Артефакты: скриншоты, таблица
+   печатает их в лог, похожие пары — предупреждением (с этапа 16 — и места цеха, своими листами `gallery-rust-*`,
+   с этапа 17 — архива, `gallery-silence-*`). Шаг клиента в прогоне мода — до 33 минут (около 11, и 11 на галереи). Артефакты: скриншоты, таблица
    сравнения и листы галереи, логи.
 3. **package** (после build) — `pack/build_pack.py` собирает `.mrpack`, архив для игроков без Modrinth
    (`polnoch-client-<версия>.zip`, с v0.6.0) и серверный пакет из jar job build; `pack/smoke_server.py` запускает
@@ -36,12 +36,13 @@
 и прогон через полночь UTC оставлял там свою первую часть: ночь, начатая в 23:58, потеряла строку
 `Polnoch … initialized`, а первые минуты её лога никто не проверил. Кроме того, в логах обязаны быть строки: сервер GameTest
 и серверный пакет — `Content loaded: … (0 errors)` с числом записей каждого типа (у сервера GameTest с тестовым набором
-данных с этапа 16 `trial=7, enemy=10, behavior_tree=10` — с «Часовым», «Хирургом» и «Топочником» тестов, — у серверного
-пакета — `trial=7, enemy=7, behavior_tree=7`; лут `loot=12`, наборы зон `zone_set=3`); сервер GameTest — строки бюджета
+данных с этапа 17 `trial=8, enemy=12, behavior_tree=12` — с «Часовым», «Хирургом», «Топочником» и «Книжницей» тестов, —
+у серверного пакета — `trial=8, enemy=8, behavior_tree=8`; лут `loot=16`, ловушки `trap=11`, наборы зон `zone_set=4`); сервер GameTest — строки бюджета
 тика `Tick budget with 4 players and 10 enemies on polnoch:white_block`, (этап 15) `… on polnoch:white_hospital`
-и (этап 16) `Tick budget with 4 players and 7 enemies on polnoch:rust_foundry`, прогоны бота (этап 15) `Bot run of
-polnoch:white_hospital: seed 15101, 1 bot` и (этап 16) `Bot run of polnoch:rust_foundry: seed 16101, 1 bot` и (этап 12)
-итог ночного прогона `The night of polnoch:white_annex: 3 rounds`; серверный пакет — `network protocol 26` (v0.7.0; в v0.6.5 — 25, в v0.6.4 — 24, в v0.6.2 — 23, в v0.6.1 — 22, в v0.6.0 — 21, в v0.5.1 — 20, в v0.5.0 — 19, в v0.4.5 — 18, в v0.4.4 — 17, на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
+и (этапы 16, 17) `Tick budget with 4 players and 7 enemies on polnoch:rust_foundry`, `…silence_archive`, прогоны бота (этап 15) `Bot run of
+polnoch:white_hospital: seed 15101, 1 bot` (этап 16) `Bot run of polnoch:rust_foundry: seed 16101, 1 bot`, (этап 17) `Bot run of
+polnoch:silence_archive: seed 17101, 1 bot` и (этап 12)
+итог ночного прогона `The night of polnoch:white_annex: 3 rounds`; серверный пакет — `network protocol 27` (v0.8.0; в v0.7.0 — 26, в v0.6.5 — 25, в v0.6.4 — 24, в v0.6.2 — 23, в v0.6.1 — 22, в v0.6.0 — 21, в v0.5.1 — 20, в v0.5.0 — 19, в v0.4.5 — 18, в v0.4.4 — 17, на этапе 10 — 16); сервер GameTest и клиент (этап 8) — `Enemy models loaded:
 11 bodies, 15 models, 11 animation sets (0 problems)`; клиент — `Polnoch client gametest passed (variant prod|pack)`, с этапа 9 — `Polnoch post effects applied`, с этапа 10 — `Polnoch acoustics ready` (фильтр и реверберация OpenAL EFX завелись) и итог звуковой части теста `Sound (prod|pack): calm, the power, tension…`.
 
 `.github/workflows/api-probe.yml` — справка по API игры для песочницы Claude, у которой нет доступа к файлам Minecraft.
@@ -74,8 +75,8 @@ Minecraft. Иначе `setup-gradle` находит уже созданный `~
 `.github/workflows/nightly.yml` (этап 12) — каждую ночь в 02:47 UTC и кнопкой Actions → Nightly → Run workflow
 (поля: сидов на карту и манеру, по умолчанию 8; карты через запятую): `./gradlew runGameTest
 -Ppolnoch.nightly.seeds=N -Ppolnoch.nightly.maps=…` — все серверные GameTest, а с ними `NightlyGameTests`: пары ботов
-трёх манер против санитаров каждой карты на N сидах (8 сидов × 3 манеры × 5 карт = 120 раундов: с этапа 16 — и цех
-против рабочих и Кочегара; с v0.6.3 — минуты игры, раньше 2 ч 40 мин – 3 ч 30 мин: тики тестов идут через `TestTicks`, см.
+трёх манер против санитаров каждой карты на N сидах (8 сидов × 3 манеры × 6 карт = 144 раунда: с этапа 16 — и цех
+против рабочих и Кочегара, с этапа 17 — архив против архивариусов, слухача и Библиотекарши; с v0.6.3 — минуты игры, раньше 2 ч 40 мин – 3 ч 30 мин: тики тестов идут через `TestTicks`, см.
 [testing.md](testing.md)). Сводка
 `tools/nightly_report.py` — в отчёте job: доля пройденных раундов, обнаружения, растяжки, время раунда, бюджет тика
 (в среднем, 95 % тиков, худший тик против 15 мс дорожной карты), клетки пути и звука за тик, доля путей ботов по графу
