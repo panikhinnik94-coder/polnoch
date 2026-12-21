@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.polnoch.Polnoch;
 import dev.polnoch.foundry.SteamBlock;
 import dev.polnoch.registry.PolnochBlocks;
 import dev.polnoch.sound.Sfx;
@@ -36,7 +37,8 @@ import dev.polnoch.stealth.NoiseKind;
  * load, climbs to the cab and brings it over slowly; two do it quickly. The hook (the map object
  * {@value #HOOK_OBJECT}, if there is one) hangs a block over the load it carries. A body or a block in the way stops the
  * load until the way is free. The motor whines: a noise ({@code noise_radius.winch}) every {@link #NOISE_EVERY} ticks
- * the load moves.
+ * the load moves. While it is stopped the crane is silent: the noise is heard from the load, and whoever came to it and
+ * stands in its way would be called back to that very spot for as long as the driver holds on.
  */
 public final class CraneTask extends TaskRuntime {
 	/** How high over the floor of its place a load is carried (tools/map_rust_foundry.py, CRANE_HEIGHT). */
@@ -58,6 +60,8 @@ public final class CraneTask extends TaskRuntime {
 	private String hooked;
 	private List<BlockPos> path = List.of();
 	private int index;
+	/** Something was in the way of the last step. */
+	private boolean stopped;
 	private double progress;
 	private int placed;
 	private int movedTicks;
@@ -212,6 +216,7 @@ public final class CraneTask extends TaskRuntime {
 		this.hooked = object.id();
 		this.path = path(object.pos(), place.get());
 		this.index = 0;
+		this.stopped = false;
 		this.progress = 0.0;
 		hang(object.pos());
 		Sfx.play(this.round.level(), object.pos(), Sfx.FOUNDRY_HOOK, SoundSource.BLOCKS);
@@ -257,7 +262,9 @@ public final class CraneTask extends TaskRuntime {
 		this.progress += speed;
 
 		while (this.progress >= 1.0 && this.hooked != null) {
-			if (!step(drivers.getFirst())) {
+			this.stopped = !step(drivers.getFirst());
+
+			if (this.stopped) {
 				this.progress = 0.0;
 				break;
 			}
@@ -265,7 +272,7 @@ public final class CraneTask extends TaskRuntime {
 			this.progress -= 1.0;
 		}
 
-		if (++this.movedTicks % NOISE_EVERY == 0 && this.hooked != null) {
+		if (!this.stopped && ++this.movedTicks % NOISE_EVERY == 0 && this.hooked != null) {
 			Vec3 pos = Vec3.atCenterOf(this.round.object(this.hooked).map(RoundObject::pos).orElse(at));
 			Sfx.play(this.round.level(), pos, Sfx.FOUNDRY_CRANE, SoundSource.BLOCKS);
 			this.round.noise(pos, NoiseKind.WINCH, Optional.of(drivers.getFirst().getUUID()));
@@ -280,8 +287,15 @@ public final class CraneTask extends TaskRuntime {
 
 		BlockState there = level.getBlockState(to);
 
+		List<LivingEntity> bodies = level.getEntitiesOfClass(LivingEntity.class, new AABB(to));
+
 		// The hook hangs where the load goes up to: it goes up before it; steam is no obstacle.
-		if (!(there.isAir() || there.is(PolnochBlocks.CRANE_HOOK) || SteamBlock.is(there)) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(to)).isEmpty()) {
+		if (!(there.isAir() || there.is(PolnochBlocks.CRANE_HOOK) || SteamBlock.is(there)) || !bodies.isEmpty()) {
+			if (!this.stopped) {
+				Polnoch.LOGGER.info("The load of {} is stopped at {}: {}, bodies {}", this.definition.id(), to.toShortString(), there, bodies.stream()
+						.map(body -> body.getName().getString() + " at " + body.blockPosition().toShortString()).toList());
+			}
+
 			if (this.round.playTicks() - this.lastBlocked >= BLOCKED_MESSAGE_EVERY) {
 				this.lastBlocked = this.round.playTicks();
 				this.round.actionBar(driver, Component.translatable("message.polnoch.trial.crane.blocked").withStyle(ChatFormatting.YELLOW));
