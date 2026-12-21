@@ -8,8 +8,10 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.UUID;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -199,6 +201,7 @@ public final class MobileStacks implements Shelving {
 					this.blocked++;
 					bay.back = true;
 					Sfx.play(this.round.level(), centre(bay), Sfx.ARCHIVE_RAIL_STOP, SoundSource.BLOCKS);
+					tellBlocked(bay);
 
 					if (bay.gone == 0) {
 						bay.target = bay.open;
@@ -215,6 +218,17 @@ public final class MobileStacks implements Shelving {
 			roll(bay, way);
 			Sfx.play(this.round.level(), centre(bay), Sfx.ARCHIVE_RAIL, SoundSource.BLOCKS);
 			this.round.noise(centre(bay), NoiseKind.STACKS, Optional.ofNullable(bay.by));
+		}
+	}
+
+	/** Whoever stands in the bay, and whoever turned the wheel, is told why it went back. */
+	private void tellBlocked(Bay bay) {
+		AABB box = new AABB(Vec3.atLowerCornerOf(bay.min), Vec3.atLowerCornerOf(bay.max.offset(1, 1, 1)));
+
+		for (ServerPlayer player : this.round.playersInReach()) {
+			if (player.getUUID().equals(bay.by) || player.getBoundingBox().intersects(box)) {
+				this.round.actionBar(player, Component.translatable("message.polnoch.archive.blocked").withStyle(ChatFormatting.GOLD));
+			}
 		}
 	}
 
@@ -314,6 +328,12 @@ public final class MobileStacks implements Shelving {
 		}
 
 		return Optional.empty();
+	}
+
+	/** Whether one stands in front of an end of the bay, not in an aisle of it. */
+	boolean outside(int number, Vec3 feet) {
+		Bay bay = this.bays.get(number);
+		return bay != null && (feet.z < bay.min.getZ() || feet.z > bay.max.getZ() + 1);
 	}
 
 	/** The aisle the wheel of a carriage opens: the one on its other side than the aisle that stands open. */

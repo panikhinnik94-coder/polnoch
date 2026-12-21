@@ -300,7 +300,8 @@ public class BotGameTests {
 							steps.add(round.playTicks() + " " + shown(at.subtract(Vec3.atLowerCornerOf(round.toWorld(BlockPos.ZERO)))) + " " + walk);
 						}
 
-						if (brain.state() != EnemyState.PATROL && brain.state() != EnemyState.IDLE && strayed.isEmpty()) {
+						// Stage 17: the Librarian stops to lay a book, that is a part of her round.
+						if (brain.state() != EnemyState.PATROL && brain.state() != EnemyState.IDLE && brain.state() != EnemyState.SCATTER && strayed.isEmpty()) {
 							strayed.add(spawns.get(i).route() + " went into " + brain.state() + " at " + brain.mob().blockPosition().toShortString());
 						}
 					}

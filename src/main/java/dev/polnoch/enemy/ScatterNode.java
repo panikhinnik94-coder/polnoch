@@ -44,7 +44,7 @@ final class ScatterNode {
 		}
 
 		if (brain.stateTicks >= DONE_TICKS) {
-			brain.resumePatrol(now);
+			brain.goOn(now);
 		}
 
 		return true;

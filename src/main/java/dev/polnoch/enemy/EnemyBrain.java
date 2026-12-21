@@ -1314,6 +1314,16 @@ public final class EnemyBrain {
 		setState(EnemyState.PATROL, now);
 	}
 
+	/**
+	 * Stage 17: on along the route, to the point it was going to — after a halt of its own between two points (it listened,
+	 * the Librarian laid a book), not after a hunt that took it who knows where. Back to the nearest point it would turn
+	 * round half of the times and walk the same stretch for ever.
+	 */
+	void goOn(int now) {
+		this.nav.stop();
+		setState(EnemyState.PATROL, now);
+	}
+
 	// --- Moving and looking ------------------------------------------------------------------------------
 
 	/** v0.5.1: a step straight at a target close by looks this far ahead for where the body would go. */

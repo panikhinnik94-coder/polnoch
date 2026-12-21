@@ -96,7 +96,8 @@ public final class RoundArchive {
 	/** A noise this loud, this near (along the floor) and on its level brings a cracked rack down. */
 	public static final double SHAKE_NOISE = 12.0;
 	public static final double SHAKE_REACH = 6.0;
-	static final double SHAKE_HEIGHT = 3.5;
+	/** Up or down from the middle of the rack: the floor of the hall above the vault is farther. */
+	static final double SHAKE_HEIGHT = 2.5;
 	/** The rack groans this long before it comes down. */
 	public static final int FALL_TICKS = 24;
 	/** What it does to whoever stayed: a share of the health; an enemy is stunned this long. */
@@ -662,7 +663,8 @@ public final class RoundArchive {
 					}).optional();
 		}
 
-		return this.stacks.wheel(pos).flatMap(this::wheel);
+		// The wheel is on the end of the carriage: it is turned from in front of it, not from the aisle beside it.
+		return this.stacks.wheel(pos).filter(wheel -> this.stacks.outside(wheel.bay(), player.position())).flatMap(this::wheel);
 	}
 
 	private Optional<Interaction> wheel(MobileStacks.Wheel wheel) {
