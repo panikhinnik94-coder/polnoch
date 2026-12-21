@@ -355,7 +355,7 @@
 				{
 					"at": 5,
 					"actions": [
-						{"type": "enemy_hunt", "enemy": "polnoch:stoker", "object": "airlock_lock"},
+						{"type": "enemy_hunt", "enemy": "polnoch:stoker", "object": "stoker_hunt"},
 						{"type": "message", "text": "trial.polnoch.rust_foundry.msg.hunt", "display": "actionbar"}
 					]
 				},

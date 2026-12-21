@@ -85,6 +85,8 @@ public class FoundryGameTests {
 	private static final int U = RustFoundry.UPPER_Y;
 	private static final int T = RustFoundry.TOP_Y;
 	private static final List<BlockPos> EXITS = List.of(new BlockPos(47, G, 63), new BlockPos(48, G, 63), new BlockPos(49, G, 63), new BlockPos(48, G, 62));
+	/** Where the bots wait in the boiler hall once their buckets are in: out of the reach of the boilers' fire. */
+	private static final List<BlockPos> AWAY = List.of(new BlockPos(17, G, 8), new BlockPos(27, G, 8), new BlockPos(33, G, 8), new BlockPos(35, G, 9));
 	private static final int BUDGET_TICKS = 600;
 	/** The foundry as the night runs play it. */
 	static final BotGameTests.Course COURSE = new BotGameTests.Course(FOUNDRY, ROOM, "airlock_lock", List.of("lamp_p_1"), 4, count -> 5 + count,
@@ -158,7 +160,7 @@ public class FoundryGameTests {
 
 		for (String object : List.of("boiler_1", "boiler_2", "coal_1", "coal_4", "cupola", "pour_lever", "pour_lamp", "ladle", "crane_console", "crane_hook",
 				"pit_1", "pit_2", "pit_3", "airlock_lock", "airlock_inner", "airlock_outer", "gate_a_1", "gate_b_1", "gate_g_1", "gate_d_1", "breaker_plant",
-				"steam_1", "steam_12", "note_1", "note_4", "evac_a", "evac_d", "lamp_p_1")) {
+				"steam_1", "steam_12", "note_1", "note_4", "evac_a", "evac_d", "lamp_p_1", "stoker_hunt")) {
 			helper.assertTrue(map.object(object).isPresent(), "object " + object + " is missing on the foundry");
 		}
 
@@ -862,6 +864,14 @@ public class FoundryGameTests {
 			BooleanSupplier carries = () -> bot.player().getInventory().contains(new ItemStack(PolnochItems.COAL_BUCKET));
 			bot.use("scoop " + (k + 1), () -> object(round, heap), always, () -> fed.getAsBoolean() || carries.getAsBoolean());
 			bot.use("tip " + (k + 1), () -> object(round, "boiler_1"), always, () -> fed.getAsBoolean() || !carries.getAsBoolean());
+		}
+
+		// Out of the heat of the fired boiler: whoever has tipped their last bucket waits a few steps away from its front,
+		// not where they stood (in the first runs the bots that waited for the crane by the boiler were burnt every 5 s).
+		for (int i = 0; i < count; i++) {
+			Bot bot = bots.get(i);
+			BlockPos cell = round.toWorld(AWAY.get(i % AWAY.size()));
+			bot.go("away from the fire", () -> cell, always, () -> bot.player().blockPosition().closerThan(cell, 1.5) || round.isStageDone("mould"));
 		}
 
 		for (int k = 0; k < 3; k++) {

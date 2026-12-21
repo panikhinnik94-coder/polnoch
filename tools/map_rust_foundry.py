@@ -452,7 +452,7 @@ class RustFoundry(WhiteHospital):
         self.furnish("boiler_store", north="39:HH 44:C", south="40:I 45:HH", points=((42, 9), (46, 9)), lamps=[(43, 9)])
         self.furnish("corridor_boiler", north="", south="", points=((3, 14), (15, 14), (29, 14), (40, 14), (46, 13)), lamps=[(10, 13), (24, 13), (38, 13)])
         self.furnish("ash_room", north="2:oo", south="1:C 4:GG 8:L", points=((6, 18),), lamps=[(5, 17)])
-        self.furnish("passage_ab", points=((12, 17),), lamps=[])
+        self.furnish("passage_ab", points=((12, 17),), lamps=[(12, 18)])
         self.furnish("pump_room", north="16:I", south="15:L 17:GG 20:S", points=((19, 17),), lamps=[(18, 17)])
         self.furnish("boiler_office", north="23:I 27:D", south="23:L 26:DD", points=((25, 17),), lamps=[(26, 17)])
         self.furnish("water_room", north="31:GG 36:GG", south="31:L 34:C 38:S", points=((33, 17), (37, 17)), lamps=[(35, 17)])
@@ -717,6 +717,8 @@ class RustFoundry(WhiteHospital):
         m.zone("airlock_zone", 46, g + 1, 55, 50, g + 2, 58)
         # The lock of the airlock on the hall's side, by its door: the cast key goes in here.
         m.object("airlock_lock", 47, g + 2, 53, "polnoch:signal_lamp[lit=false]", "trial.polnoch.rust_foundry.object.airlock_lock")
+        # Where the Stoker stands up for the last chase (the scene steam: enemy_hunt): the floor of the airlock passage.
+        m.object("stoker_hunt", 48, g + 1, 50)
         self.furnish("airlock", north="", south="", points=((47, 56), (49, 57)), lamps=[(48, 56)])
         self.furnish("exit_tunnel", points=((48, 61),), lamps=[])
 

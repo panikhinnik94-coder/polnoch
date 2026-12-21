@@ -226,9 +226,11 @@ jobs:
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
       - name: Client gametests with every mod of the .mrpack
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        # About 11 minutes since stage 16 (the foundry's frames): the watchdog waits 15.
+        timeout-minutes: 18
         env:
           ALSOFT_DRIVERS: 'null'
+          HANG_AFTER_SECONDS: '900'
         run: tools/ci/client-test.sh runPackClientGameTest build/run/packClientGameTest
       - name: Check pack client log
         if: ${{ !cancelled() }}
