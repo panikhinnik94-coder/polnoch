@@ -34,7 +34,9 @@ public enum EnemyState {
 	/** «Бросок» (stage 7, «Ползун»): drops from the ceiling or a vent on a player below it. */
 	AMBUSH,
 	/** «Крадётся» (stage 7, «Шептун»): sneaks up on a player who is alone, takes something and runs. */
-	STEAL;
+	STEAL,
+	/** «Раскладывает книги» (stage 17, «Библиотекарша»): stops on her round and leaves a book with a clapper on the floor. */
+	SCATTER;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -46,10 +48,10 @@ public enum EnemyState {
 
 	/**
 	 * Already on edge: spots players faster than on patrol. A ward round is as calm as a patrol: its lamp is the danger;
-	 * so are listening, fleeing the light and sneaking up on someone (stage 7).
+	 * so are listening, fleeing the light and sneaking up on someone (stage 7), and laying out books (stage 17).
 	 */
 	public boolean alerted() {
-		return this != IDLE && this != PATROL && this != ROUND && this != LISTEN && this != FLEE && this != STEAL;
+		return this != IDLE && this != PATROL && this != ROUND && this != LISTEN && this != FLEE && this != STEAL && this != SCATTER;
 	}
 
 	/** Hunting a known target: bursts through doors instead of opening them. A drop on a player (stage 7) is a hunt too. */

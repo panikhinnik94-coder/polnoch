@@ -108,4 +108,9 @@ public interface RoundContext {
 	default Optional<HandLift> handLift(String zone) {
 		return Optional.empty();
 	}
+
+	/** Stage 17: the mobile stacks of the round, where the task «Дела» puts its files; empty on a map without them. */
+	default Optional<Shelving> shelving() {
+		return Optional.empty();
+	}
 }

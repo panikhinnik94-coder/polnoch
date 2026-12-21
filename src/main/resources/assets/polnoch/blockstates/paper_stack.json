@@ -1,0 +1,21 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "polnoch:block/paper_stack"
+			},
+			{
+				"model": "polnoch:block/paper_stack",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/paper_stack",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/paper_stack",
+				"y": 270
+			}
+		]
+	}
+}

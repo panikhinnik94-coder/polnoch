@@ -133,6 +133,25 @@ def floor(result: dict[str, Json], block: str, texture: str, prefix: dict[str, s
     result[f"items/{block}.json"] = item(f"{first}_intact_0")
 
 
+def parquet(result: dict[str, Json]) -> None:
+    """Stage 17: the parquet of the archive, and its boards that creak (the property `creaky`: the same drawing whatever the
+    wear — a board that creaks has to be told at a glance)."""
+    variants: Json = {}
+    for wear in WEARS:
+        names = []
+        for v in range(VARIANTS):
+            name = f"parquet_{wear}_{v}"
+            names.append(name)
+            result[f"models/block/institute/{name}.json"] = cube_bottom_top(T + name, T + f"ceiling_{wear}_{v}", T + f"concrete_{wear}_{(v + 1) % VARIANTS}")
+        variants[key(creaky="false", wear=wear)] = variants_of(names)
+        variants[key(creaky="true", wear=wear)] = variants_of([f"parquet_creaky_{v}" for v in range(VARIANTS)])
+    for v in range(VARIANTS):
+        result[f"models/block/institute/parquet_creaky_{v}.json"] = cube_bottom_top(T + f"parquet_creaky_{v}", T + f"ceiling_worn_{v}",
+                                                                                   T + f"concrete_worn_{(v + 1) % VARIANTS}")
+    result["blockstates/parquet.json"] = {"variants": variants}
+    result["items/parquet.json"] = item("parquet_intact_0")
+
+
 def ceiling_panel(result: dict[str, Json]) -> None:
     """The suspended ceiling: a plate one pixel thick at the top of the cell, seen from below."""
     variants: Json = {}
@@ -579,6 +598,10 @@ def files() -> dict[str, Json]:
     worn_cube(result, "brick_wall", "brick")
     worn_cube(result, "sheet_wall", "sheet")
     floor(result, "cast_iron_floor", "cast_iron")
+    # Stage 17: the walls and the floor of the archive (the zone set silence).
+    worn_cube(result, "oak_panel", "oak")
+    worn_cube(result, "vault_wall", "vault")
+    parquet(result)
     floor(result, "linoleum", "linoleum", {color: f"linoleum_{color}" for color in LINOLEUM}, turn=True)
     floor(result, "floor_tile", "floor_tile")
     floor(result, "terrazzo", "terrazzo")

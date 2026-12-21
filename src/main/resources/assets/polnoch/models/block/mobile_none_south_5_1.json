@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/mobile_end",
+		"north": "polnoch:block/mobile_end",
+		"south": "polnoch:block/mobile_wheel_5",
+		"east": "polnoch:block/mobile_front_1",
+		"west": "polnoch:block/mobile_front_2",
+		"up": "polnoch:block/mobile_top",
+		"down": "polnoch:block/mobile_end"
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/card_side",
+		"north": "polnoch:block/card_plate_5",
+		"south": "polnoch:block/card_side",
+		"east": "polnoch:block/card_side",
+		"west": "polnoch:block/card_side",
+		"up": "polnoch:block/card_side",
+		"down": "polnoch:block/card_side"
+	}
+}

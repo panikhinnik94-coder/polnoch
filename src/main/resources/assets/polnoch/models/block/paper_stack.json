@@ -1,0 +1,145 @@
+{
+	"textures": {
+		"particle": "polnoch:block/paper_stack_top",
+		"side": "polnoch:block/paper_stack_side",
+		"top": "polnoch:block/paper_stack_top"
+	},
+	"elements": [
+		{
+			"from": [
+				1,
+				0,
+				2
+			],
+			"to": [
+				9,
+				9,
+				14
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						7,
+						9,
+						16
+					],
+					"texture": "#side"
+				},
+				"south": {
+					"uv": [
+						1,
+						7,
+						9,
+						16
+					],
+					"texture": "#side"
+				},
+				"east": {
+					"uv": [
+						2,
+						7,
+						14,
+						16
+					],
+					"texture": "#side"
+				},
+				"west": {
+					"uv": [
+						2,
+						7,
+						14,
+						16
+					],
+					"texture": "#side"
+				},
+				"up": {
+					"uv": [
+						1,
+						2,
+						9,
+						14
+					],
+					"texture": "#top"
+				},
+				"down": {
+					"uv": [
+						1,
+						2,
+						9,
+						14
+					],
+					"texture": "#top"
+				}
+			}
+		},
+		{
+			"from": [
+				9,
+				0,
+				3
+			],
+			"to": [
+				15,
+				5,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						2,
+						11,
+						8,
+						16
+					],
+					"texture": "#side"
+				},
+				"south": {
+					"uv": [
+						2,
+						11,
+						8,
+						16
+					],
+					"texture": "#side"
+				},
+				"east": {
+					"uv": [
+						3,
+						11,
+						12,
+						16
+					],
+					"texture": "#side"
+				},
+				"west": {
+					"uv": [
+						3,
+						11,
+						12,
+						16
+					],
+					"texture": "#side"
+				},
+				"up": {
+					"uv": [
+						3,
+						3,
+						9,
+						12
+					],
+					"texture": "#top"
+				},
+				"down": {
+					"uv": [
+						3,
+						3,
+						9,
+						12
+					],
+					"texture": "#top"
+				}
+			}
+		}
+	]
+}

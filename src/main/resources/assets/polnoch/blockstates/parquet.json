@@ -1,0 +1,88 @@
+{
+	"variants": {
+		"creaky=false,wear=intact": [
+			{
+				"model": "polnoch:block/institute/parquet_intact_0"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_intact_1"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_intact_2"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_intact_3"
+			}
+		],
+		"creaky=true,wear=intact": [
+			{
+				"model": "polnoch:block/institute/parquet_creaky_0"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_1"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_2"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_3"
+			}
+		],
+		"creaky=false,wear=worn": [
+			{
+				"model": "polnoch:block/institute/parquet_worn_0"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_worn_1"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_worn_2"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_worn_3"
+			}
+		],
+		"creaky=true,wear=worn": [
+			{
+				"model": "polnoch:block/institute/parquet_creaky_0"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_1"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_2"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_3"
+			}
+		],
+		"creaky=false,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/parquet_ruined_0"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_ruined_1"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_ruined_2"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_ruined_3"
+			}
+		],
+		"creaky=true,wear=ruined": [
+			{
+				"model": "polnoch:block/institute/parquet_creaky_0"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_1"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_2"
+			},
+			{
+				"model": "polnoch:block/institute/parquet_creaky_3"
+			}
+		]
+	}
+}

@@ -42,7 +42,7 @@ final class ListenNode {
 		brain.activity = EnemyActivity.LISTEN;
 
 		if (now >= brain.listenUntil) {
-			brain.resumePatrol(now);
+			brain.goOn(now);
 		}
 
 		return true;

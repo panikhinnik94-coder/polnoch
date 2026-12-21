@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,sprung=false": {
+			"model": "polnoch:block/noise_book"
+		},
+		"facing=east,sprung=false": {
+			"model": "polnoch:block/noise_book",
+			"y": 90
+		},
+		"facing=south,sprung=false": {
+			"model": "polnoch:block/noise_book",
+			"y": 180
+		},
+		"facing=west,sprung=false": {
+			"model": "polnoch:block/noise_book",
+			"y": 270
+		},
+		"facing=north,sprung=true": {
+			"model": "polnoch:block/noise_book_sprung"
+		},
+		"facing=east,sprung=true": {
+			"model": "polnoch:block/noise_book_sprung",
+			"y": 90
+		},
+		"facing=south,sprung=true": {
+			"model": "polnoch:block/noise_book_sprung",
+			"y": 180
+		},
+		"facing=west,sprung=true": {
+			"model": "polnoch:block/noise_book_sprung",
+			"y": 270
+		}
+	}
+}

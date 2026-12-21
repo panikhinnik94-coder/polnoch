@@ -64,6 +64,7 @@ final class RoundInteractions implements InteractionProvider {
 			case InteractionTarget.OfBlock block -> round.traps().interaction(player, block.pos())
 					.or(() -> round.cameras().interaction(player, block.pos()))
 					.or(() -> round.foundry().interaction(player, block.pos()))
+					.or(() -> round.archive().interaction(player, block.pos()))
 					.or(() -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object)))
 					.or(() -> round.props().interaction(player, block.pos()))
 					.or(() -> round.senses().enter(player, block.pos()))

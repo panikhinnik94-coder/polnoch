@@ -67,7 +67,10 @@ public final class ClientAtmosphere {
 			new Ambient(Sfx.AMB_BUZZ, 1.0F, 0.96F, 1.04F, 2, false),
 			new Ambient(Sfx.AMB_WIND, 1.0F, 0.94F, 1.04F, 2, false),
 			new Ambient(Sfx.AMB_STATIC, 1.0F, 0.96F, 1.04F, 1, false),
-			new Ambient(Sfx.AMB_PHONE, 1.0F, 1.0F, 1.0F, 1, true));
+			new Ambient(Sfx.AMB_PHONE, 1.0F, 1.0F, 1.0F, 1, true),
+			// Stage 17: the archive's own — heard only where a department names them (a weight of nothing elsewhere).
+			new Ambient(Sfx.AMB_PAGES, 1.0F, 0.94F, 1.04F, 0, true),
+			new Ambient(Sfx.AMB_TUBE, 1.0F, 0.94F, 1.04F, 0, true));
 
 	/** v0.6.1: the sounds by the names a department weighs them by: {@code amb.drip} is {@code drip}. */
 	private static final Map<String, Ambient> BY_NAME = SOUNDS.stream().collect(Collectors.toUnmodifiableMap(

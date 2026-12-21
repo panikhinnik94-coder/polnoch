@@ -50,6 +50,10 @@ public final class TaskItemBlock extends Block {
 		HANDWHEEL("handwheel"),
 		/** Stage 16: the key cast in the foundry ({@code polnoch:cast_key}). */
 		CAST_KEY("cast_key"),
+		/** Stage 17: a slip of the reading hall with a shelf mark ({@code polnoch:request_slip}). */
+		REQUEST_SLIP("request_slip"),
+		/** Stage 17: a file of the archive ({@code polnoch:case_file}). */
+		CASE_FILE("case_file"),
 		/** Anything else: a cardboard box with the tag. */
 		GENERIC("");
 

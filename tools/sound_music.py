@@ -319,6 +319,40 @@ def music_stoker(rng, variant):
     return over(concert(body, rng, 2.4, 0.35, 0.4)[:len(body)] + roar, total, 3.0)
 
 
+def music_librarian(rng, variant):
+    """
+    Stage 17, «музыка ведущей»: the Librarian's theme, which the script of «Архив «Тишина»» plays when she comes out and in
+    the closing of the archive. It is made of silence: a wooden metronome in an empty hall that never quite keeps its time,
+    one violin holding a note by a hair and another a quarter-tone beside it, a page turned where a bar should end; the low
+    strings come in under them only at the close.
+    """
+    beat = 0.92
+    bars = 7
+    seconds = bars * 4 * beat
+    ticks, pages = [], []
+    at = 0.0
+    for step in range(bars * 4):
+        strong = step % 4 == 0
+        ticks.append((at, sl.pan(S("perc/wood_click_mp" if strong else "perc/wood_click_pp_1", -5.0 if strong else -2.0, 0.0 if strong else -6.0), 0.35 if step % 2 else -0.35)))
+        if step % 8 == 7:
+            pages.append((at + 0.3 * beat, sl.pan(S(f"paper/page_{1 + step // 8 % 3}", -3.0, 0.0, length=0.9, tail=0.3), 0.6 if step % 16 == 7 else -0.6)))
+        # The metronome limps: whoever counts along is always a little early.
+        at += beat * (1.0 + (0.09 if step % 4 == 2 else -0.03))
+    total = max(seconds, at) + 3.0
+    thread = sl.level(held("violin", "sus", D5 + 5, total, rng, pan=0.3, every=5.0, swell=0.6), -20.0) \
+        + sl.level(held("violin", "sus", D5 + 5.5, total, rng, pan=-0.35, every=6.0, swell=0.8), -23.0)
+    tremble = sl.level(held("viola", "trem", D4 + 6, total, rng, pan=-0.1, every=5.5, swell=0.9), -25.0)
+    swell = np.clip((np.arange(samples(total)) / SR - seconds * 0.5) / (seconds * 0.4), 0.0, 1.0)[:, None]
+    under = sl.level(held("cello", "trem", D2 + 1, total, rng, loud=True, pan=0.2, every=4.5) + held("bass", "sus", D1, total, rng, loud=True, pan=-0.2, every=5.5), -15.0)
+    glass = place(total, [(seconds * 0.48, sl.pan(S("cymbal/bow_4", -6.0, length=5.0, tail=2.5), 0.5))])[:samples(total)]
+    body = place(total, ticks)[:samples(total)] * sl.db(-9.0) + place(total, pages)[:samples(total)] * sl.db(-13.0)
+    n = min(len(body), len(thread), len(tremble), len(under), len(glass), len(swell))
+    body = body[:n] + thread[:n] + tremble[:n] + under[:n] * swell[:n] + sl.level(glass, -24.0)[:n]
+    hallway = sl.level(air("fan/vent", total, 1.0, 500.0), -27.0)
+    wet = concert(body, rng, 3.2, 0.42, 0.45)[:n]
+    return over(wet + hallway[:n], total, 3.0)
+
+
 add("music.calm", music_calm, "music", 1, 1.0, 0.0, stream=True)
 add("music.tension", music_tension, "music", 1, 1.0, 0.0, stream=True)
 add("music.search", music_search, "music", 1, 1.0, 0.0, stream=True)
@@ -326,6 +360,7 @@ add("music.chase", music_chase, "music", 1, 1.0, 0.0, stream=True)
 add("music.hiding", music_hiding, "music", 1, 1.0, 0.0, stream=True)
 add("music.downed", music_downed, "music", 1, 1.0, 0.0, stream=True)
 add("music.stoker", music_stoker, "music", 1, 1.0, 0.0, "Тема Кочегара", "The Stoker's theme", stream=True)
+add("music.librarian", music_librarian, "music", 1, 1.0, 0.0, "Тема Библиотекарши", "The Librarian's theme", stream=True)
 
 
 # --- Accents ----------------------------------------------------------------------------------------------------
@@ -581,6 +616,22 @@ def amb_scrape(rng, variant):
 
 # The beds are loaded whole, not streamed: the game has eight streams at once, and the six layers of the music may all
 # be fading at the same moment.
+def amb_pages(rng, variant):
+    """Stage 17: somebody reads in the stacks, a hall away: a page, a wait, two pages, a book shut."""
+    pages = [(S(f"paper/page_{1 + (variant + i) % 3}", -3.0 - i, -2.0 * i, length=0.9, tail=0.3), at) for i, at in enumerate((0.0, 1.3, 1.9)[:2 + variant % 2])]
+    if variant == 2:
+        pages.append((S("paper/book_close", -5.0, -4.0, length=0.7, tail=0.3), 2.6))
+    return sl.reverb(sl.lowpass(sl.mix(*pages), 3600.0), 2.6, 0.6, rng, bright=0.35, size=2.0)
+
+
+def amb_tube(rng, variant):
+    """Stage 17: the draught in the tubes of the pneumatic post carries something past, knocking at the joints."""
+    rush = sl.bandpass(S("fan/vent", 2.0, start=2.0 + 3.0 * variant, length=2.6, tail=1.0), 250.0, 2200.0)
+    rush = rush * sl.env_bell(len(rush), 0.45, 0.22)
+    knocks = [(S(of(variant + i, "metal/vs_hit_9", "metal/vs_hit_2"), 2.0, -12.0 - 2.0 * i, length=0.4, tail=0.2), 0.8 + 0.35 * i) for i in range(3)]
+    return sl.reverb(sl.mix(peak(rush, -3.0), *knocks), 2.6, 0.5, rng, bright=0.35, size=2.0)
+
+
 add("amb.lit", amb_lit, "bed", 1, 1.0, 0.0)
 add("amb.dark", amb_dark, "bed", 1, 1.0, 0.0)
 add("amb.drip", amb_drip, "amb", 4, 0.8, 16.0, "Капает вода", "Water drips")
@@ -594,6 +645,8 @@ add("amb.phone", amb_phone, "amb", 1, 0.8, 32.0, "Где-то звонит те�
 add("amb.buzz", amb_buzz, "amb", 2, 0.6, 16.0, "Гудит трансформатор", "A transformer hums")
 add("amb.boom", amb_boom, "amb", 3, 0.9, 32.0, "Где-то ухнуло", "Something booms far away")
 add("amb.scrape", amb_scrape, "amb", 2, 0.9, 32.0, "Скрежет в стенах", "Metal scrapes in the walls")
+add("amb.pages", amb_pages, "amb", 3, 0.8, 20.0, "Где-то листают страницы", "Somewhere pages are being turned")
+add("amb.tube", amb_tube, "amb", 2, 0.8, 28.0, "В трубе что-то пронеслось", "Something flies past in a tube")
 
 
 # --- Loops of the player's own state ---------------------------------------------------------------------------

@@ -1,0 +1,212 @@
+{
+	"textures": {
+		"particle": "polnoch:block/newspaper_rack",
+		"all": "polnoch:block/newspaper_rack"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				1,
+				6
+			],
+			"to": [
+				16,
+				16,
+				10
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						15
+					],
+					"texture": "#all"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						15
+					],
+					"texture": "#all"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						4,
+						15
+					],
+					"texture": "#all"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						4,
+						15
+					],
+					"texture": "#all"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#all"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						1
+					],
+					"texture": "#all"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				0,
+				3
+			],
+			"to": [
+				3,
+				1,
+				13
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				}
+			}
+		},
+		{
+			"from": [
+				13,
+				0,
+				3
+			],
+			"to": [
+				15,
+				1,
+				13
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						2,
+						1
+					],
+					"texture": "#all"
+				}
+			}
+		}
+	]
+}

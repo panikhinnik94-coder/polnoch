@@ -33,7 +33,9 @@
 		{"id": "trap_motion_sensor_2", "pos": [46, 3, 31]},
 		{"id": "trap_phone_1", "pos": [26, 2, 34]},
 		{"id": "trap_phone_2", "pos": [26, 2, 39]},
-		{"id": "trap_spring_door_1", "pos": [43, 3, 38]}
+		{"id": "trap_spring_door_1", "pos": [43, 3, 38]},
+		{"id": "trap_noise_book_1", "pos": [29, 1, 33]},
+		{"id": "trap_noise_book_2", "pos": [37, 1, 39]}
 	],
 	"slots": {},
 	"zones": {

@@ -1,0 +1,51 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "polnoch:block/shelf_rubble_0"
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_0",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_0",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_0",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_1"
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_1",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_1",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_1",
+				"y": 270
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_2"
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_2",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_2",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/shelf_rubble_2",
+				"y": 270
+			}
+		]
+	}
+}

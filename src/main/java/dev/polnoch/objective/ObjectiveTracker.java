@@ -318,10 +318,39 @@ public final class ObjectiveTracker {
 		return (int) this.tasks.values().stream().filter(task -> task.isDone() && task.cooperative()).count();
 	}
 
-	/** Item positions of a collect task still lying at their slots (tests, debug). */
+	/** Where the things of a task a player may pick up lie now: the items of a collect task, the slips, the files (stage 17). */
 	public List<BlockPos> pickupPositions(String taskId) {
 		TaskRuntime task = this.tasks.get(taskId);
-		return task instanceof CollectTask collect ? collect.pickupPositions() : List.of();
+		return task == null ? List.of() : task.pickups();
+	}
+
+	/** Stage 17: the files of a catalogue task or a task of the stacks, as the seed laid them out (tests, the bots). */
+	public List<CaseFile> caseFiles(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof CatalogTask catalog ? catalog.files() : task instanceof ShelvesTask shelves ? shelves.files() : List.of();
+	}
+
+	/** Stage 17: the files whose slip has been read but whose card is not found (the wheel's hint, tests, the bots). */
+	public List<CaseFile> wantedCards(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof CatalogTask catalog ? catalog.wanted() : List.of();
+	}
+
+	/** Stage 17: the files still in the stacks whose cards the team has found. */
+	public List<CaseFile> filesInStacks() {
+		for (TaskRuntime task : this.tasks.values()) {
+			if (task instanceof ShelvesTask shelves && !shelves.isDone()) {
+				return shelves.left();
+			}
+		}
+
+		return List.of();
+	}
+
+	/** Stage 17: whether a post task has pressure in the line — a capsule can go now (tests, the bots). */
+	public boolean postReady(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof PostTask post && post.ready();
 	}
 
 	/** Stage 16: where the loads of a crane task still lie (tests, the bots). */

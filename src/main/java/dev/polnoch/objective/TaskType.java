@@ -43,7 +43,23 @@ public enum TaskType {
 	 * Pull a lever while its signal lamp is lit (stage 16: the pour of the cupola). Fields: object (the lever), objects
 	 * (the lamps), seconds (how long a lamp stays lit), count (good pulls needed).
 	 */
-	SIGNAL;
+	SIGNAL,
+	/**
+	 * Find cards in a catalogue by the shelf marks of slips (stage 17): the slips lie at slots chosen by the seed, each has a
+	 * year (it finds the cabinet) and a letter (it finds the drawer). Fields: slots, count (slips and cards), item (what a slip
+	 * looks like), objects (the drawers, {@code drawer_<cabinet>_<letters>}).
+	 */
+	CATALOG,
+	/**
+	 * Take the files the cards name out of the mobile stacks (stage 17): each stands in an aisle that is shut until somebody
+	 * turns the wheel of a carriage. Fields: item, count.
+	 */
+	SHELVES,
+	/**
+	 * Send what the team carries by the pneumatic post (stage 17), a capsule at a time: after each the line gathers pressure
+	 * again. Fields: objects (the stations), item, count, seconds (the pressure).
+	 */
+	POST;
 
 	public static final Codec<TaskType> CODEC = PolnochCodecs.enumCodec(TaskType.class, TaskType::id);
 

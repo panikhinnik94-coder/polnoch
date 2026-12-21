@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/stack_side",
+		"north": "polnoch:block/stack_front_boxes_0",
+		"south": "polnoch:block/stack_front_boxes_1",
+		"east": "polnoch:block/stack_side",
+		"west": "polnoch:block/stack_side",
+		"up": "polnoch:block/stack_top",
+		"down": "polnoch:block/stack_side"
+	}
+}

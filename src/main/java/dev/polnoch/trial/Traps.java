@@ -70,6 +70,7 @@ import dev.polnoch.trap.BearTrapBlock;
 import dev.polnoch.trap.DoorBellBlock;
 import dev.polnoch.trap.DoorSpringBlock;
 import dev.polnoch.trap.MotionSensorBlock;
+import dev.polnoch.trap.NoiseBookBlock;
 import dev.polnoch.trap.SignalDollBlock;
 import dev.polnoch.trap.TrapDefinition;
 import dev.polnoch.trap.TrapKind;
@@ -131,7 +132,11 @@ import dev.polnoch.trial.script.TrialEvent;
  *     seen them get in); quiet for {@code cooldown_seconds} after. Taken out by hand from outside, the hands key, it is
  *     a locker again ({@code hands_seconds}).</li>
  * </ul>
- * v0.6.5 (stage 24, «...а иногда и обратить против врага»): some traps work on enemies too.
+ * Stage 17, the archive's own: a book with a clapper («книга-шумелка») lies on the floor by a rack or a table; a foot on it,
+ * walking or running, sets it off — a bang ({@code noise}, the noise of that player), then it lies open and harmless. Crept
+ * over or jumped, it stays shut; a hold eases the clapper out. The Librarian leaves more of them behind her ({@link #drop}).
+ *
+ * <p>v0.6.5 (stage 24, «...а иногда и обратить против врага»): some traps work on enemies too.
  * <ul>
  * <li>An armed bear trap holds an enemy whose feet land in its jaws for {@code enemy_seconds} (it snaps: the noise is
  *     nobody's) and is spent. A calm enemy steps round an armed bear trap ({@link #enemiesStepRound}), as round a snare it
@@ -497,6 +502,7 @@ public final class Traps {
 			case MOTION_SENSOR -> PolnochBlocks.MOTION_SENSOR.defaultBlockState().setValue(MotionSensorBlock.FACING, facing);
 			case PHONE -> PolnochBlocks.WALL_PHONE.defaultBlockState().setValue(WallPhoneBlock.FACING, facing);
 			case DOLL_LOCKER -> null;
+			case NOISE_BOOK -> PolnochBlocks.NOISE_BOOK.defaultBlockState().setValue(NoiseBookBlock.FACING, facing);
 			case FIRECRACKER -> throw new IllegalArgumentException("a firecracker hangs on a wire");
 		};
 
@@ -606,6 +612,7 @@ public final class Traps {
 				case MOTION_SENSOR -> tickSensor(trap, now);
 				case PHONE -> tickPhone(trap, now);
 				case DOLL_LOCKER -> tickDollLocker(trap, now);
+				case NOISE_BOOK -> tickBook(trap);
 				case FIRECRACKER -> {
 				}
 			}
@@ -1064,6 +1071,55 @@ public final class Traps {
 		}
 
 		return Optional.ofNullable(nearest);
+	}
+
+	// --- Stage 17: the book with a clapper ------------------------------------------------------------------------
+
+	private void tickBook(Trap trap) {
+		if (!trap.armed) {
+			return;
+		}
+
+		for (ServerPlayer player : this.round.playersInReach()) {
+			if (!player.blockPosition().equals(trap.pos) || player.getY() - trap.pos.getY() > CLEAR_HEIGHT || careful(player)
+					|| !this.round.onFeet(player.getUUID())) {
+				continue;
+			}
+
+			// It bangs shut and lies open: nothing more to go off.
+			trap.armed = false;
+			this.triggered++;
+			ServerLevel level = this.round.level();
+			BlockState state = level.getBlockState(trap.pos);
+
+			if (state.getBlock() instanceof NoiseBookBlock) {
+				level.setBlock(trap.pos, state.setValue(NoiseBookBlock.SPRUNG, true), Block.UPDATE_CLIENTS);
+			}
+
+			Vec3 where = Vec3.atBottomCenterOf(trap.pos).add(0.0, 0.2, 0.0);
+			Sfx.play(level, trap.pos, Sfx.ARCHIVE_BOOK, SoundSource.BLOCKS);
+			this.round.noise(player, NoiseKind.TRAP, trap.definition.noiseRadius(), where);
+			this.round.actionBar(player, Component.translatable("message.polnoch.trap.noise_book.triggered"));
+			setOff(TrapKind.NOISE_BOOK, player, where);
+			return;
+		}
+	}
+
+	/**
+	 * Stage 17: an enemy leaves a trap behind it (the Librarian, her books). It is no trap the round set: it does not count
+	 * among those hung at the start. False when the kind has no file.
+	 */
+	public boolean drop(TrapKind kind, BlockPos pos, Direction facing) {
+		Optional<TrapDefinition> definition = ContentManager.TRAP.get(Polnoch.id(kind.id()));
+
+		if (definition.isEmpty() || this.traps.containsKey(pos)) {
+			return false;
+		}
+
+		set(kind, definition.get(), pos.immutable(), facing, Optional.empty());
+		this.hung--;
+		this.placed.merge(kind, -1, Integer::sum);
+		return true;
 	}
 
 	// --- v0.6.4: the tray on a gurney ---------------------------------------------------------------------------
@@ -1592,7 +1648,7 @@ public final class Traps {
 				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			}
 			case GAS -> Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
-			case DOLL, BELL, SPRING_DOOR -> {
+			case DOLL, BELL, SPRING_DOOR, NOISE_BOOK -> {
 				level.setBlock(trap.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 				Sfx.play(level, trap.pos, Sfx.TRAP_DISARM, SoundSource.BLOCKS);
 			}
@@ -1750,7 +1806,7 @@ public final class Traps {
 			}
 
 			double reach = switch (trap.kind) {
-				case BEAR_TRAP -> cell.equals(trap.pos) ? Double.POSITIVE_INFINITY : -1.0;
+				case BEAR_TRAP, NOISE_BOOK -> cell.equals(trap.pos) ? Double.POSITIVE_INFINITY : -1.0;
 				case GAS -> trap.definition.range().orElse(1.5) + CAREFUL_MARGIN;
 				case DOLL, PHONE -> noisy ? -1.0 : trap.definition.crouchRange().orElse(1.25) + CAREFUL_MARGIN;
 				case MOTION_SENSOR -> noisy || !inSensorZone(trap, feet) ? -1.0 : Double.POSITIVE_INFINITY;

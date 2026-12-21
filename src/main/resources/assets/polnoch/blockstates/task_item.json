@@ -18,6 +18,12 @@
 		"kind=cast_key": {
 			"model": "polnoch:block/task_item_cast_key"
 		},
+		"kind=request_slip": {
+			"model": "polnoch:block/task_item_request_slip"
+		},
+		"kind=case_file": {
+			"model": "polnoch:block/task_item_case_file"
+		},
 		"kind=generic": {
 			"model": "polnoch:block/task_item_generic"
 		}

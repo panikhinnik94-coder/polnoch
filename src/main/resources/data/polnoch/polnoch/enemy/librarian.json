@@ -1,0 +1,57 @@
+{
+	"name": "entity.polnoch.librarian",
+	"voice": "librarian",
+	"body": "polnoch:librarian",
+	"tree": "polnoch:librarian",
+	"senses": {
+		"sight_multiplier": 0,
+		"field_of_view": 60,
+		"touch_range": 1.7,
+		"hearing_multiplier": 1.2,
+		"hearing_threshold": 0.15,
+		"voice_multiplier": 2.0
+	},
+	"speeds": {
+		"patrol": 1.9,
+		"search": 3.2,
+		"chase": 4.7
+	},
+	"suspicion": {
+		"alert": 0.3,
+		"investigate": 0.45,
+		"alert_seconds": 1.2,
+		"forget_seconds": 5
+	},
+	"memory": {
+		"chase_seconds": 2.5,
+		"lose_seconds": 9,
+		"search_seconds": 14,
+		"search_radius": 9,
+		"hiding_spots": 1
+	},
+	"doors": {
+		"open_seconds": 0.7,
+		"break_seconds": 2.5
+	},
+	"attacks": {
+		"reach": 1.8,
+		"windup_seconds": 0.45,
+		"hit_damage_percent": 35,
+		"hit_cooldown_seconds": 1.8,
+		"grab_cooldown_seconds": 12,
+		"grab_seconds": 2.8,
+		"struggle_per_press": 0.12,
+		"throw_speed": 0.9,
+		"throw_damage_percent": 30,
+		"stun_seconds": 2.2,
+		"grab_respite_seconds": 9,
+		"hit_respite_seconds": 2
+	},
+	"behavior": {
+		"shouts": false,
+		"follows_blood": false,
+		"hears_silence": true
+	},
+	"shout_radius": 0,
+	"patrol_pause_seconds": 2.5
+}

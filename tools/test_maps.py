@@ -227,6 +227,17 @@ class Stage24Rest(unittest.TestCase):
         empty.cells = {pos: state for pos, state in plan.cells.items() if maplib.split(state)[1] not in maplib.CONTAINERS}
         self.assertEqual(maplib.battery_stock(empty, maplib.flood_light(empty, False), 4)["expected"], 0.0)
 
+    def test_a_lamp_nobody_lights_is_found(self) -> None:
+        plan = build_white_block()
+        self.assertEqual(maplib.lamps_nobody_lights(plan), [])
+        name, entry = next((n, e) for n, e in plan.objects.items() if n.startswith("lamp_") and maplib.split(plan.get(*e["pos"]))[1] == "lamp")
+        x, y, z = entry["pos"]
+        # The object a block under its lamp, as in the corridors of the foundry of v0.7.0: both ends of it are missed.
+        entry["pos"] = [x, y - 1, z]
+        problems = maplib.lamps_nobody_lights(plan)
+        self.assertTrue(any(name in problem for problem in problems), problems)
+        self.assertTrue(any(f"the lamp at [{x}, {y}, {z}] has no object" in problem for problem in problems), problems)
+
     def test_every_numbered_room_has_its_plate(self) -> None:
         plan = build_white_annex()
         graph = room_graph(plan)

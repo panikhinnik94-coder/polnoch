@@ -1349,6 +1349,137 @@ add("foundry.belt", foundry_belt, "mid", 1, 1.0, 32.0, "Пошли конвей�
 add("foundry.burn", foundry_burn, "mid", 2, 1.0, 10.0, "Ожог", "A burn")
 
 
+# --- Stage 17: the archive «Тишина» ------------------------------------------------------------------------------
+
+def archive_board(rng, variant):
+    """A risen board of the parquet under a heel: old wood groans, and the empty hall gives it back."""
+    groan = S(of(variant, "creak/slow", "creak/pier", "creak/door", "creak/screws"), of(variant, -2.0, -4.0, -3.0, -5.0), -1.0,
+              start=of(variant, 0.15, 0.4, 0.1, 0.2), length=0.75, tail=0.25)
+    knock = S(of(variant, "wood/thing_1", "wood/thing_2", "wood/thing_3"), -6.0, -8.0, length=0.3)
+    return hall(sl.mix(peak(groan, -2.0), (knock, 0.02)), rng, 1.5, 0.28)
+
+
+def archive_board_soft(rng, variant):
+    """The same board under a sole put down slowly: a tick and a long thin creak."""
+    creep = peak(S(of(variant, "creak/slow", "creak/hinge_d", "creak/pier"), of(variant, 1.0, -5.0, -1.0), start=of(variant, 0.6, 0.1, 0.9), length=0.55, tail=0.25), -5.0)
+    return room(dark(creep, 3500.0), rng, 0.5, 0.18)
+
+
+def archive_book(rng, variant):
+    """A book with a clapper: the spring lets go, the covers bang like a slat, pages after them."""
+    bang = sl.mix(S(of(variant, "perc/slapstick1", "perc/slapstick2", "perc/slapstick3"), -3.0, length=0.6), (S("paper/book_close", -4.0, -2.0, length=0.6), 0.0),
+                  weight(-2.0, -8.0, hard=True))
+    spring = S(of(variant, "metal/spring_1", "metal/spring_2", "metal/spring_1"), 2.0 + variant, -10.0, length=0.5)
+    pages = S(of(variant, "paper/book_flip_1", "paper/book_flip_2", "paper/book_flip_3"), -1.0, -9.0, length=0.6)
+    return hall(sl.mix(bang, (spring, 0.01), (pages, 0.12)), rng, 1.6, 0.3)
+
+
+def archive_book_drop(rng, variant):
+    """She leaves a book on the floor: a cover on wood, no more."""
+    return room(sl.mix(S("paper/book_place_1", of(variant, -3.0, -5.0), length=0.5), (S(of(variant, "paper/soft_tap", "paper/tap_1"), -4.0, -6.0, length=0.3), 0.05)), rng, 0.4, 0.14)
+
+
+def archive_capsule(rng, variant):
+    """
+    A capsule of the pneumatic post: the brass flap, the valve lets the pressure in, and the case howls away down the tube,
+    knocking at every bend, farther and farther — the whole archive hears where it went from.
+    """
+    flap = sl.mix(S("door/latch", -3.0, -2.0, length=0.3), (S("metal/medium_1", -2.0, -8.0, length=0.4), 0.05))
+    blast = sl.bandpass(S("air/hiss_1", -5.0, length=1.6, tail=0.6), 500.0, 8000.0)
+    howl = sl.resonate(sl.bandpass(S("fan/blower", 0.0, start=1.0, length=3.2, tail=1.4), 200.0, 3000.0), 310.0, 14.0, 0.7)
+    howl = howl * sl.env_points(len(howl), [(0, 0), (0.25, 1), (1.4, 0.7), (3.2, 0)])
+    bends = [(S(of(i, "metal/vs_hit_5", "metal/vs_hit_9", "metal/vs_hit_2"), 3.0 - i, -7.0 - 3.5 * i, length=0.6, tail=0.3), 0.75 + 0.42 * i) for i in range(4)]
+    return sl.reverb(sl.mix(flap, (blast, 0.12), (peak(howl, -4.0), 0.15), *bends), 3.0, 0.42, rng, bright=0.4, predelay=0.03, size=2.4)
+
+
+def archive_case(rng, variant):
+    """A file pulled out of a tight shelf: cardboard on cardboard, the string on its tag."""
+    pull = S(of(variant, "hand/rummage_1", "hand/rummage_3", "hand/rummage_4"), -2.0, -2.0, length=0.6, tail=0.2)
+    return room(sl.mix(pull, (S("paper/riffle_2", -2.0, -8.0, length=0.6), 0.1)), rng, 0.4, 0.12)
+
+
+def archive_drawer(rng, variant):
+    """A long drawer of cards pulled right out, the cards leaning over in it."""
+    slide = S("wood/drawer_move", of(variant, -2.0, -4.0), length=0.8, tail=0.2)
+    return room(sl.mix(slide, (S(of(variant, "paper/riffle_2", "paper/flutter_3"), 1.0, -7.0, length=0.6), 0.35)), rng, 0.5, 0.15)
+
+
+def archive_drawer_shut(rng, variant):
+    """The wrong drawer: run back and slammed."""
+    slide = S("wood/drawer_move", of(variant, 1.0, -1.0, 2.0), -5.0, length=0.35)
+    slam = sl.mix(S(of(variant, "wood/slam_1", "wood/slam_2", "wood/slam_3"), -3.0, length=0.6), weight(-3.0, -8.0, hard=True))
+    return hall(sl.mix(slide, (slam, 0.28)), rng, 1.3, 0.24)
+
+
+def archive_lamp(rng, variant):
+    """The pull chain of a brass lamp."""
+    return room(sl.mix(S(of(variant, "hand/switch_4", "hand/switch_7"), 1.0, -2.0), (S("metal/keys_2", 4.0, -18.0, length=0.2), 0.02)), rng, 0.3, 0.1)
+
+
+def archive_page(rng, variant):
+    """A slip of paper taken off a table and turned to the light."""
+    return room(S(of(variant, "paper/page_1", "paper/page_2", "paper/page_3"), -1.0, length=0.7, tail=0.2), rng, 0.4, 0.12)
+
+
+def archive_post_ready(rng, variant):
+    """The line has its pressure again: the little bell of the station."""
+    return hall(sl.mix(S("bell/small_2", -5.0, -4.0, length=1.4, tail=0.6), (S("door/click", 0.0, -8.0, length=0.2), 0.0)), rng, 1.4, 0.26)
+
+
+def archive_rack_creak(rng, variant):
+    """A rack on a broken post begins to go: cracks running up the wood, the iron complaining."""
+    cracks = [(S(f"wood/crack_{1 + (variant + i) % 4}", -4.0 - i, -5.0 + 1.5 * i, length=0.5), 0.28 * i) for i in range(4)]
+    iron = peak(S(of(variant, "creak/pier", "creak/slow"), -7.0, length=1.4, tail=0.4), -4.0)
+    return hall(sl.mix(iron, *cracks), rng, 1.4, 0.24)
+
+
+def archive_rack_fall(rng, variant):
+    """It comes down: tons of files, boards breaking, sheets settling long after it."""
+    wood = sl.mix(S(of(variant, "wood/bfh_break_1", "wood/bfh_break_3"), -5.0, length=1.2, tail=0.4), (S(of(variant, "wood/fall_2", "wood/fall_4"), -5.0, -2.0, length=1.2, tail=0.4), 0.12),
+                  (S("wood/break_2", -6.0, -3.0, length=1.0), 0.3))
+    iron = S(of(variant, "metal/fall_1", "metal/fall_2"), -5.0, -4.0, length=1.4, tail=0.5)
+    books = [(S("paper/book_place_1", -4.0 - i % 3, -6.0 - i, length=0.4), 0.35 + 0.13 * i) for i in range(6)]
+    paper = S("paper/flutter_3", -2.0, -10.0, length=1.2, tail=0.5)
+    return hall(sl.mix(wood, (iron, 0.08), weight(-8.0, 0.0, hard=True), (weight(-6.0, -3.0, hard=True), 0.22), *books, (paper, 1.0)), rng, 2.2, 0.32)
+
+
+def archive_rail(rng, variant):
+    """A carriage goes its step over the rails: iron wheels grind, the shelves shiver."""
+    grind = sl.lowpass(S("machine/rolling", -5.0 - variant * 0.5, start=float(rng.uniform(0.0, 0.3)), length=0.75, tail=0.2), 2600.0)
+    howl = peak(S(of(variant, "metal/hinge_1", "metal/brake_3", "metal/hinge_2", "scrape/unpleasant_3"), -8.0 + variant, length=0.7, tail=0.25), -8.0)
+    shiver = S(of(variant, "metal/plate_light_0", "metal/plate_light_2", "metal/plate_light_3"), -4.0, -14.0, length=0.4)
+    return hall(sl.mix(grind, (howl, 0.05), (shiver, 0.2), weight(-7.0, -12.0)), rng, 1.6, 0.26)
+
+
+def archive_rail_stop(rng, variant):
+    """Something is in the way: the carriage knocks against it and rolls back."""
+    return hall(sl.mix(S(of(variant, "metal/heavy_1", "metal/heavy_4"), -5.0, -2.0, length=0.7), (S("metal/chain_3", -4.0, -10.0, length=0.5), 0.08)), rng, 1.4, 0.24)
+
+
+def archive_wheel(rng, variant):
+    """The big wheel at the end of a carriage: a pawl over its ratchet, the chain taking up."""
+    return hall(sl.mix(S(of(variant, "metal/ratchet_3", "metal/ratchet_harsh_3"), -5.0, -3.0, length=0.8, tail=0.2), (S("metal/chain_grind_loop", -4.0, -9.0, length=0.8, tail=0.3), 0.15)),
+                rng, 1.1, 0.2)
+
+
+add("archive.board", archive_board, "mid", 4, 1.0, 18.0, "Скрипит половица", "A floorboard creaks")
+add("archive.board_soft", archive_board_soft, "soft", 3, 1.0, 9.0, "Тихо скрипит половица", "A floorboard creaks softly")
+add("archive.book", archive_book, "loud", 3, 1.0, 24.0, "Хлопает книга-шумелка!", "A clapper book bangs!")
+add("archive.book_drop", archive_book_drop, "soft", 2, 1.0, 12.0, "Книгу положили на пол", "A book is laid on the floor")
+add("archive.capsule", archive_capsule, "loud", 1, 1.0, 64.0, "Воет пневмопочта", "The pneumatic post howls")
+add("archive.case", archive_case, "soft", 3, 1.0, 8.0, "Дело вынули с полки", "A file is taken off the shelf")
+add("archive.drawer", archive_drawer, "mid", 2, 1.0, 12.0, "Выдвинут ящик каталога", "A catalogue drawer slides out")
+add("archive.drawer_shut", archive_drawer_shut, "mid", 3, 1.0, 18.0, "Хлопнул ящик каталога", "A catalogue drawer slams")
+add("archive.lamp", archive_lamp, "soft", 2, 1.0, 8.0, "Щёлкает лампа", "A lamp clicks")
+add("archive.page", archive_page, "soft", 3, 1.0, 8.0, "Шелестит листок", "A slip of paper rustles")
+add("archive.post_ready", archive_post_ready, "mid", 1, 1.0, 32.0, "Звонок: пневмопочта готова", "A bell: the post is ready")
+add("archive.rack_creak", archive_rack_creak, "loud", 2, 1.0, 28.0, "Стеллаж трещит!", "A rack is cracking!")
+add("archive.rack_fall", archive_rack_fall, "loud", 2, 1.0, 64.0, "Рухнул стеллаж", "A rack comes down")
+add("archive.rail", archive_rail, "loud", 4, 1.0, 32.0, "Едет стеллаж", "A carriage rolls")
+add("archive.rail_stop", archive_rail_stop, "mid", 2, 1.0, 24.0, "Стеллаж упёрся", "The carriage is blocked")
+add("archive.wheel", archive_wheel, "mid", 2, 1.0, 16.0, "Скрежещет штурвал", "The wheel grates")
+
+
 # --- The interface ----------------------------------------------------------------------------------------------
 
 def ui_ping(rng, variant):

@@ -1,0 +1,21 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "polnoch:block/globe"
+			},
+			{
+				"model": "polnoch:block/globe",
+				"y": 90
+			},
+			{
+				"model": "polnoch:block/globe",
+				"y": 180
+			},
+			{
+				"model": "polnoch:block/globe",
+				"y": 270
+			}
+		]
+	}
+}

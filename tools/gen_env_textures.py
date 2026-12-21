@@ -1266,9 +1266,98 @@ SIGNS: dict[str, tuple[str, RGB, RGB]] = {
     "note_crane": ("КРАН — ВДВОЁМ", (176, 168, 146), (52, 50, 58)),
     "note_heat": ("У ПЕЧИ НЕ СТОЙ", (176, 168, 146), (52, 50, 58)),
     "note_pour": ("ЖДИ ЛАМПУ", (176, 168, 146), (52, 50, 58)),
+    # Stage 17, the archive «Тишина»: the plates of its departments (А the green of the reading lamps, Б the ochre of the
+    # catalogue, В the blue-grey of the vault, Г the brown of the dispatch), the pointers, the plates of its rooms, the years
+    # over the cabinets of the catalogue, the numbers of the bays of the mobile stacks, the notes of the subjects before.
+    "dept_silence_a": ("А — ЧИТАЛЬНЯ", (46, 84, 62), (214, 222, 206)),
+    "dept_silence_b": ("Б — КАТАЛОГ", (124, 94, 44), (232, 222, 196)),
+    "dept_silence_c": ("В — ХРАНИЛИЩЕ", (58, 72, 88), (214, 220, 228)),
+    "dept_silence_d": ("Г — ЭКСПЕДИЦИЯ", (92, 66, 48), (226, 214, 194)),
+    "way_catalog_r": ("КАТАЛОГ →", (40, 52, 70), (188, 186, 170)),
+    "way_catalog_l": ("← КАТАЛОГ", (40, 52, 70), (188, 186, 170)),
+    "way_reading_r": ("ЧИТАЛЬНЯ →", (40, 52, 70), (188, 186, 170)),
+    "way_reading_l": ("← ЧИТАЛЬНЯ", (40, 52, 70), (188, 186, 170)),
+    "way_stacks_r": ("ХРАНИЛИЩЕ →", (40, 52, 70), (188, 186, 170)),
+    "way_stacks_l": ("← ХРАНИЛИЩЕ", (40, 52, 70), (188, 186, 170)),
+    "way_post_r": ("ПОЧТА →", (40, 52, 70), (188, 186, 170)),
+    "way_post_l": ("← ПОЧТА", (40, 52, 70), (188, 186, 170)),
+    "way_service_r": ("ВЫХОД →", (40, 84, 52), (210, 220, 200)),
+    "way_service_l": ("← ВЫХОД", (40, 84, 52), (210, 220, 200)),
+    "coats": ("ГАРДЕРОБ", (40, 52, 70), (188, 186, 170)),
+    "registration": ("ЗАПИСЬ", (40, 52, 70), (188, 186, 170)),
+    "buffet": ("БУФЕТ", (40, 52, 70), (188, 186, 170)),
+    "smoking": ("КУРИТЕЛЬНАЯ", (40, 52, 70), (188, 186, 170)),
+    "newspapers": ("ГАЗЕТНЫЙ ЗАЛ", (40, 52, 70), (188, 186, 170)),
+    "reading_hall": ("ЧИТАЛЬНЫЙ ЗАЛ", (46, 84, 62), (214, 222, 206)),
+    "issue_desk": ("ВЫДАЧА", (40, 52, 70), (188, 186, 170)),
+    "periodicals": ("ПЕРИОДИКА", (40, 52, 70), (188, 186, 170)),
+    "lecture_hall": ("ЛЕКТОРИЙ", (40, 52, 70), (188, 186, 170)),
+    "exhibition": ("ВЫСТАВКА", (40, 52, 70), (188, 186, 170)),
+    "head_reader": ("ЗАВЕДУЮЩАЯ", (40, 52, 70), (188, 186, 170)),
+    "method_room": ("МЕТОДКАБИНЕТ", (40, 52, 70), (188, 186, 170)),
+    "radio_room": ("РАДИОУЗЕЛ", (110, 34, 30), (222, 200, 170)),
+    "rest_room": ("КОМНАТА ОТДЫХА", (40, 52, 70), (188, 186, 170)),
+    "catalog_hall": ("КАТАЛОГ", (124, 94, 44), (232, 222, 196)),
+    "cataloguing": ("ОБРАБОТКА", (40, 52, 70), (188, 186, 170)),
+    "bibliographer": ("БИБЛИОГРАФ", (40, 52, 70), (188, 186, 170)),
+    "typists": ("МАШБЮРО", (40, 52, 70), (188, 186, 170)),
+    "copying": ("СВЕТОКОПИЯ", (40, 52, 70), (188, 186, 170)),
+    "restoration": ("РЕСТАВРАЦИЯ", (40, 52, 70), (188, 186, 170)),
+    "bindery": ("ПЕРЕПЛЁТНАЯ", (40, 52, 70), (188, 186, 170)),
+    "microfilm": ("МИКРОФИЛЬМЫ", (40, 52, 70), (188, 186, 170)),
+    "photo_lab": ("ФОТОЛАБОРАТОРИЯ", (40, 52, 70), (188, 186, 170)),
+    "viewing": ("ПРОСМОТРОВАЯ", (40, 52, 70), (188, 186, 170)),
+    "paper_store": ("СКЛАД БУМАГИ", (40, 52, 70), (188, 186, 170)),
+    "accession": ("КОМПЛЕКТОВАНИЕ", (40, 52, 70), (188, 186, 170)),
+    "director": ("ДИРЕКТОР", (40, 52, 70), (188, 186, 170)),
+    "council": ("УЧЁНЫЙ СОВЕТ", (40, 52, 70), (188, 186, 170)),
+    "main_stacks": ("ОСНОВНОЙ ФОНД", (58, 72, 88), (214, 220, 228)),
+    "mobile_stacks": ("ПОДВИЖНОЙ ФОНД", (58, 72, 88), (214, 220, 228)),
+    "keeper": ("ХРАНИТЕЛЬ", (120, 116, 104), (40, 38, 34)),
+    "special_store": ("СПЕЦХРАН", (110, 34, 30), (222, 200, 170)),
+    "map_store": ("КАРТЫ И ПЛАНЫ", (40, 52, 70), (188, 186, 170)),
+    "film_store": ("ФИЛЬМОТЕКА", (40, 52, 70), (188, 186, 170)),
+    "disinfection": ("ДЕЗКАМЕРА", (120, 116, 104), (110, 30, 26)),
+    "dusting": ("ОБЕСПЫЛИВАНИЕ", (40, 52, 70), (188, 186, 170)),
+    "book_lift": ("КНИЖНЫЙ ЛИФТ", (40, 52, 70), (188, 186, 170)),
+    "stack_post": ("ПОСТ", (40, 52, 70), (188, 186, 170)),
+    "drawings_store": ("ЧЕРТЕЖИ", (40, 52, 70), (188, 186, 170)),
+    "post_hall": ("ПНЕВМОПОЧТА", (92, 66, 48), (226, 214, 194)),
+    "compressor": ("КОМПРЕССОРНАЯ", (40, 52, 70), (188, 186, 170)),
+    "sorting": ("СОРТИРОВОЧНАЯ", (40, 52, 70), (188, 186, 170)),
+    "dispatcher": ("ДИСПЕТЧЕР", (40, 52, 70), (188, 186, 170)),
+    "crates_store": ("СКЛАД ТАРЫ", (40, 52, 70), (188, 186, 170)),
+    "vent_chamber": ("ВЕНТКАМЕРА", (40, 52, 70), (188, 186, 170)),
+    "drainage": ("ДРЕНАЖНАЯ", (40, 52, 70), (188, 186, 170)),
+    "joinery": ("СТОЛЯРНАЯ", (40, 52, 70), (188, 186, 170)),
+    "projection": ("КИНОБУДКА", (40, 52, 70), (188, 186, 170)),
+    "museum": ("МУЗЕЙ", (40, 52, 70), (188, 186, 170)),
+    "duplicates": ("ДУБЛЕТЫ", (40, 52, 70), (188, 186, 170)),
+    "personnel": ("ОТДЕЛ КАДРОВ", (40, 52, 70), (188, 186, 170)),
+    "reserve": ("ЗАПАСНИК", (40, 52, 70), (188, 186, 170)),
+    "phonotheque": ("ФОНОТЕКА", (40, 52, 70), (188, 186, 170)),
+    "bound_papers": ("ПОДШИВКИ", (40, 52, 70), (188, 186, 170)),
+    "negatives": ("НЕГАТИВЫ", (40, 52, 70), (188, 186, 170)),
+    "manuscripts": ("РУКОПИСИ", (40, 52, 70), (188, 186, 170)),
+    "evacuated": ("ЭВАКОФОНД", (40, 52, 70), (188, 186, 170)),
+    "conservation": ("КОНСЕРВАЦИЯ", (40, 52, 70), (188, 186, 170)),
+    "broadcast_store": ("ПЛЁНКИ ЭФИРА", (110, 34, 30), (222, 200, 170)),
+    "gatehouse": ("ПРОПУСКНОЙ ПУНКТ", (40, 84, 52), (210, 220, 200)),
+    "years_1": ("1948-1952", (176, 166, 138), (56, 44, 34)),
+    "years_2": ("1953-1957", (176, 166, 138), (56, 44, 34)),
+    "years_3": ("1958-1962", (176, 166, 138), (56, 44, 34)),
+    "bay_1": ("ОТСЕК 1", (58, 72, 88), (214, 220, 228)),
+    "bay_2": ("ОТСЕК 2", (58, 72, 88), (214, 220, 228)),
+    "bay_3": ("ОТСЕК 3", (58, 72, 88), (214, 220, 228)),
+    "note_hush": ("ОНА СЛЫШИТ ВСЁ", (176, 168, 146), (52, 50, 58)),
+    "note_boards": ("СМОТРИ ПОД НОГИ", (176, 168, 146), (52, 50, 58)),
+    "note_still": ("ЗАМРИ. УЙДЁТ", (176, 168, 146), (52, 50, 58)),
+    "note_books": ("КНИГИ НЕ ТРОГАЙ", (176, 168, 146), (52, 50, 58)),
+    "note_racks": ("ТРЕСНУЛ — ПАДАЕТ", (176, 168, 146), (52, 50, 58)),
 }
 # The signs drawn as paper, not enamel.
-PAPER_SIGNS = frozenset({"note_quiet", "note_light", "note_lift", "note_pipes", "note_crane", "note_heat", "note_pour"})
+PAPER_SIGNS = frozenset({"note_quiet", "note_light", "note_lift", "note_pipes", "note_crane", "note_heat", "note_pour",
+                         "note_hush", "note_boards", "note_still", "note_books", "note_racks"})
 
 
 # The most blocks a sign takes (SignBlock.MAX_PARTS: its property `part` is 0..4).
@@ -1388,7 +1477,8 @@ for _digit in "0123456789":
         add(f"room_number_single_{_digit}", "signs", lambda d=_digit: draw_room_number_digit(d, "single"))
 
 
-POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual", "safety", "crane_manual")
+POSTERS = ("quiet", "rules", "rounds", "safe", "evacuation", "clock", "lift_manual", "safety", "crane_manual",
+           "silence", "catalog_manual", "stacks_manual", "post_manual")
 # The posters dress.py hangs by chance (stage 23); the plan, not the dice, hangs the evacuation plans and the clock.
 DRESS_POSTERS = ("quiet", "rules", "rounds", "safe")
 
@@ -1485,6 +1575,44 @@ def draw_poster_sheet(name: str) -> np.ndarray:
         # Stage 16: the instruction of the crane — the hook on the flask, the cab, drive; a red arrow between the steps.
         draw_text(image, "КРАН", 8, 2, red)
         for row, word in enumerate(("КРЮК", "КАБИНА", "ВЕЗТИ")):
+            y = 9 + row * 7
+            draw_text(image, word, (size - text_width(word)) // 2, y, ink)
+            if row < 2:
+                put(image, 16, y + 6, red)
+    elif name == "silence":
+        # Stage 17: «ТИШИНА» of the archive — a pale face with a finger at its lips, no eyes: she does not need them.
+        draw_text(image, "ТИШИНА", (size - text_width("ТИШИНА")) // 2, 2, red)
+        ys, xs = np.mgrid[0:size, 0:size]
+        hair = ((xs - 15.5) / 8.4) ** 2 + ((ys - 16.0) / 9.0) ** 2 <= 1.0
+        tint_mask(image, hair & (ys < 24), ink, 256)
+        face = ((xs - 15.5) / 6.2) ** 2 + ((ys - 17.5) / 7.6) ** 2 <= 1.0
+        tint_mask(image, face, (206, 196, 172), 256)
+        # Where the eyes should be: two smudges of ink rubbed out.
+        for cx in (12, 19):
+            tint_mask(image, (np.abs(xs - cx) <= 2) & (np.abs(ys - 16) <= 1), (116, 104, 92), 200)
+        rect(image, 13, 22, 19, 23, red)
+        rect(image, 15, 18, 17, 29, (190, 178, 152))
+        rect(image, 15, 18, 16, 29, (150, 138, 116))
+    elif name == "catalog_manual":
+        # Stage 17: how a card is found — the year finds the cabinet, the letter the drawer.
+        draw_text(image, "КАТАЛОГ", (size - text_width("КАТАЛОГ")) // 2, 2, red)
+        for row, word in enumerate(('ГОД', 'БУКВА', 'ЯЩИК')):
+            y = 9 + row * 7
+            draw_text(image, word, (size - text_width(word)) // 2, y, ink)
+            if row < 2:
+                put(image, 16, y + 6, red)
+    elif name == "stacks_manual":
+        # Stage 17: the mobile stacks — look into the aisle, turn the wheel.
+        draw_text(image, "СТЕЛЛАЖ", (size - text_width("СТЕЛЛАЖ")) // 2, 2, red)
+        for row, word in enumerate(('ПРОВЕРЬ', 'ПРОХОД', 'КРУТИ')):
+            y = 9 + row * 7
+            draw_text(image, word, (size - text_width(word)) // 2, y, ink)
+            if row < 2:
+                put(image, 16, y + 6, red)
+    elif name == "post_manual":
+        # Stage 17: the pneumatic post — the file into the capsule, the green lamp, send.
+        draw_text(image, "ПОЧТА", (size - text_width("ПОЧТА")) // 2, 2, red)
+        for row, word in enumerate(('ДЕЛО', 'ЛАМПА', 'ПУСК')):
             y = 9 + row * 7
             draw_text(image, word, (size - text_width(word)) // 2, y, ink)
             if row < 2:
@@ -2078,6 +2206,167 @@ for _wear in WEARS:
         add(f"brick_{_wear}_{_v}", "walls: brick (rust)", lambda w=_wear, v=_v: draw_brick(w, v))
         add(f"sheet_{_wear}_{_v}", "walls: sheet steel (rust)", lambda w=_wear, v=_v: draw_sheet(w, v))
         add(f"cast_iron_{_wear}_{_v}", "floors: cast iron (rust)", lambda w=_wear, v=_v: draw_cast_iron(w, v))
+
+
+# --- Stage 17: «Архив «Тишина»» — the walls and the floor of the archive (the zone set silence) -------------------------
+# A state archive dug under the city: the readers' floors in oak and parquet, as solemn as a library was meant to be, the
+# vault under them limewashed concrete with the seams of its formwork. Everything is a little too neat: nobody ran here,
+# they were asked to be quiet. Browns and grey-greens, muted; the dust is lighter than what it lies on.
+
+OAK: RGB = (106, 76, 50)
+OAK_DRY: RGB = (142, 118, 88)    # where the varnish is gone
+VAULT: RGB = (136, 140, 128)     # limewash over concrete, a breath of green in it
+PARQUET: RGB = (124, 90, 58)
+BITUMEN: RGB = (40, 34, 30)      # under a strip that came out
+
+
+def draw_oak(wear_name: str, variant: int) -> np.ndarray:
+    """
+    Oak wainscot, a framed panel a block: stiles and rails round a bevelled field, dark varnish; worn — the varnish dulled
+    and scratched, dry wood showing at the edges; ruined — the field split, a board of it gone, the dark behind.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("oak", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(OAK)
+    ys, xs = np.mgrid[0:S, 0:S]
+    grain = value_noise(S, S, 3, seed)
+    everywhere = np.ones((S, S), dtype=bool)
+    shade_mask(image, (grain > 150) & (xs % 3 == variant % 3), 232)
+    unevenness(image, seed + 1, 10 + 4 * wear, 8)
+    frame = (xs <= 1) | (xs >= S - 2) | (ys <= 1) | (ys >= S - 2)
+    shade_mask(image, frame, 268)
+    # The joint of the frame and the bevel of the field: a dark line, a light one inside it.
+    shade_mask(image, ((xs == 2) | (xs == S - 3)) & (ys >= 2) & (ys <= S - 3), 176)
+    shade_mask(image, ((ys == 2) | (ys == S - 3)) & (xs >= 2) & (xs <= S - 3), 176)
+    shade_mask(image, (ys == 3) & (xs >= 3) & (xs <= S - 4), 300)
+    shade_mask(image, (xs == 3) & (ys >= 3) & (ys <= S - 4), 288)
+    shade_mask(image, (xs == 0) | (ys == S - 1), 190)
+    mottle(image, seed + 2, 262, 238, 120 + 120 * wear, everywhere, size=1)
+    if wear >= 1:
+        dry = value_noise(S, S, 4, seed + 3) > 214 - 22 * wear
+        tint_mask(image, dry, OAK_DRY, 80 + 30 * wear)
+        for _ in range(2 + wear):
+            x, y = rand.between(3, 12), rand.between(3, 11)
+            for step in range(rand.between(2, 4)):
+                put(image, x + step, y + step // 2, OAK_DRY, 180)
+    if wear == 2:
+        crack(image, rand, rand.between(5, 10), 3, 11, (52, 36, 26), True)
+        x = rand.between(4, 9)
+        gone = (xs >= x) & (xs <= x + 2) & (ys >= 5 + rand.below(3)) & (ys <= 12)
+        tint_mask(image, gone, (34, 26, 22), 256)
+        shade_mask(image, (xs == x + 3) & (ys >= 5) & (ys <= 12), 300)
+    return finish(image)
+
+
+def draw_vault(wear_name: str, variant: int) -> np.ndarray:
+    """
+    The vault: limewashed concrete with the seams of its formwork every 8 px, tie holes in a row; worn — the wash rubbed
+    off in patches, damp climbing; ruined — the concrete spalled down to a rusted bar.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("vault", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(VAULT)
+    ys, xs = np.mgrid[0:S, 0:S]
+    everywhere = np.ones((S, S), dtype=bool)
+    unevenness(image, seed, 14 + 4 * wear, 4)
+    shade_mask(image, ys % 8 == 7, 206)
+    shade_mask(image, ys % 8 == 0, 270)
+    shade_mask(image, (xs == (variant * 5 + 3) % S) & (ys < 8), 224)
+    for x in (4, 12):
+        put(image, x, 3, scale(VAULT, 150))
+        put(image, x, 4, scale(VAULT, 286))
+    mottle(image, seed + 1, 262, 240, 140 + 120 * wear, everywhere, size=2)
+    if wear >= 1:
+        bare = value_noise(S, S, 5, seed + 2) > 206 - 24 * wear
+        tint_mask(image, bare, CONCRETE, 170)
+        damp = value_noise(S, S, 6, seed + 3) + ys * 6 > 250 - 20 * wear
+        tint_mask(image, damp, DAMP, 50 + 20 * wear)
+    if wear == 2:
+        cx, cy = rand.between(4, 11), rand.between(4, 10)
+        hole = blob(rand, S, S, cx, cy, rand.between(3, 4), rand.between(2, 3), 3)
+        tint_mask(image, hole, (84, 80, 74), 256)
+        speckle(image, seed + 4, [((112, 108, 100), 160), ((60, 58, 54), 120)], hole)
+        tint_mask(image, hole & (xs == cx), RUST, 230)
+        crack(image, rand, cx, cy + 2, rand.between(4, 7), (70, 70, 64), True)
+    return finish(image)
+
+
+def parquet_strips(xs: np.ndarray, ys: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The strips of the parquet: squares of 8 px, four strips each, the grain turned from square to square. Gives the
+    number of each pixel's strip and the joints between the strips."""
+    square = (xs // 8) + 2 * (ys // 8)
+    along_x = ((xs // 8) + (ys // 8)) % 2 == 0
+    strip = np.where(along_x, ys % 8 // 2, xs % 8 // 2)
+    joint = np.where(along_x, (ys % 2 == 1) & (ys % 8 != 7), (xs % 2 == 1) & (xs % 8 != 7))
+    return square * 4 + strip, joint
+
+
+def draw_parquet(wear_name: str, variant: int) -> np.ndarray:
+    """
+    Oak parquet in squares of four strips, waxed; worn — the wax trodden off along the middle, grey dust in the joints;
+    ruined — strips come up and gone, black bitumen under them.
+    """
+    wear = wear_index(wear_name)
+    seed = seed_of("parquet", wear_name, variant)
+    rand = Rand(seed)
+    image = canvas(PARQUET)
+    ys, xs = np.mgrid[0:S, 0:S]
+    strips, joint = parquet_strips(xs, ys)
+    for number in range(16):
+        shade_mask(image, strips == number, 226 + rand.below(50))
+    shade_mask(image, joint, 226)
+    shade_mask(image, (xs % 8 == 7) | (ys % 8 == 7), 206)
+    grain = value_noise(S, S, 2, seed + 1)
+    shade_mask(image, grain > 190, 240)
+    mottle(image, seed + 2, 262, 240, 100 + 120 * wear, None, size=1)
+    if wear >= 1:
+        trodden = value_noise(S, S, 5, seed + 3) > 190 - 22 * wear
+        tint_mask(image, trodden, (132, 120, 102), 80 + 30 * wear)
+    if wear == 2:
+        for number in sorted({rand.below(16) for _ in range(3)}):
+            tint_mask(image, strips == number, BITUMEN, 256)
+        speckle(image, seed + 4, [((92, 80, 64), 40)])
+    return finish(image)
+
+
+def draw_parquet_creaky(variant: int) -> np.ndarray:
+    """
+    A board of the parquet that creaks: a long pale plank laid in by a repair, sprung up from its bed — a black gap all
+    round it, its raised edge catching the light, two nail heads working out. It has to be seen from three steps away in a
+    dim light: it is the lightest and the darkest thing on the floor.
+    """
+    seed = seed_of("parquet_creaky", variant)
+    rand = Rand(seed)
+    image = draw_parquet("worn", variant).astype(np.int32)
+    ys, xs = np.mgrid[0:S, 0:S]
+    along_x = variant % 2 == 0
+    u, v = (xs, ys) if along_x else (ys, xs)
+    low = 4 + variant // 2 * 3
+    plank = (v >= low) & (v <= low + 5) & (u >= 1) & (u <= S - 2)
+    gap = (v >= low - 1) & (v <= low + 6) & ~plank
+    tint_mask(image, gap, (26, 20, 16), 256)
+    tint_mask(image, plank, (166, 134, 94), 256)
+    grain = value_noise(S, S, 3, seed)
+    shade_mask(image, plank & (grain > 168), 232)
+    shade_mask(image, plank & (v == low), 300)
+    shade_mask(image, plank & (v == low + 5), 196)
+    crack_at = rand.between(5, 10)
+    tint_mask(image, plank & (u == crack_at) & (v >= low + 1) & (v <= low + 3), (70, 52, 38), 256)
+    for nail in (3, S - 4):
+        tint_mask(image, plank & (u == nail) & (v == low + 2), (58, 56, 54), 256)
+        shade_mask(image, plank & (u == nail + 1) & (v == low + 2), 300)
+    return finish(image)
+
+
+for _wear in WEARS:
+    for _v in range(VARIANTS):
+        add(f"oak_{_wear}_{_v}", "walls: oak (silence)", lambda w=_wear, v=_v: draw_oak(w, v))
+        add(f"vault_{_wear}_{_v}", "walls: vault (silence)", lambda w=_wear, v=_v: draw_vault(w, v))
+        add(f"parquet_{_wear}_{_v}", "floors: parquet (silence)", lambda w=_wear, v=_v: draw_parquet(w, v))
+for _v in range(VARIANTS):
+    add(f"parquet_creaky_{_v}", "floors: parquet (silence)", lambda v=_v: draw_parquet_creaky(v))
 
 
 # --- Output ------------------------------------------------------------------------------------------------------

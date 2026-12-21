@@ -1,0 +1,598 @@
+{
+	"variants": {
+		"case=none,end=none,row=0": [
+			{
+				"model": "polnoch:block/mobile_none_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_2"
+			}
+		],
+		"case=none,end=none,row=1": [
+			{
+				"model": "polnoch:block/mobile_none_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_2"
+			}
+		],
+		"case=none,end=none,row=2": [
+			{
+				"model": "polnoch:block/mobile_none_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_2"
+			}
+		],
+		"case=none,end=none,row=3": [
+			{
+				"model": "polnoch:block/mobile_none_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_2"
+			}
+		],
+		"case=none,end=none,row=4": [
+			{
+				"model": "polnoch:block/mobile_none_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_2"
+			}
+		],
+		"case=none,end=none,row=5": [
+			{
+				"model": "polnoch:block/mobile_none_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_none_0_2"
+			}
+		],
+		"case=none,end=north,row=0": [
+			{
+				"model": "polnoch:block/mobile_none_north_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_0_2"
+			}
+		],
+		"case=none,end=north,row=1": [
+			{
+				"model": "polnoch:block/mobile_none_north_1_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_1_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_1_2"
+			}
+		],
+		"case=none,end=north,row=2": [
+			{
+				"model": "polnoch:block/mobile_none_north_2_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_2_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_2_2"
+			}
+		],
+		"case=none,end=north,row=3": [
+			{
+				"model": "polnoch:block/mobile_none_north_3_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_3_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_3_2"
+			}
+		],
+		"case=none,end=north,row=4": [
+			{
+				"model": "polnoch:block/mobile_none_north_4_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_4_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_4_2"
+			}
+		],
+		"case=none,end=north,row=5": [
+			{
+				"model": "polnoch:block/mobile_none_north_5_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_5_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_north_5_2"
+			}
+		],
+		"case=none,end=south,row=0": [
+			{
+				"model": "polnoch:block/mobile_none_south_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_0_2"
+			}
+		],
+		"case=none,end=south,row=1": [
+			{
+				"model": "polnoch:block/mobile_none_south_1_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_1_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_1_2"
+			}
+		],
+		"case=none,end=south,row=2": [
+			{
+				"model": "polnoch:block/mobile_none_south_2_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_2_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_2_2"
+			}
+		],
+		"case=none,end=south,row=3": [
+			{
+				"model": "polnoch:block/mobile_none_south_3_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_3_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_3_2"
+			}
+		],
+		"case=none,end=south,row=4": [
+			{
+				"model": "polnoch:block/mobile_none_south_4_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_4_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_4_2"
+			}
+		],
+		"case=none,end=south,row=5": [
+			{
+				"model": "polnoch:block/mobile_none_south_5_0"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_5_1"
+			},
+			{
+				"model": "polnoch:block/mobile_none_south_5_2"
+			}
+		],
+		"case=west,end=none,row=0": [
+			{
+				"model": "polnoch:block/mobile_west_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_2"
+			}
+		],
+		"case=west,end=none,row=1": [
+			{
+				"model": "polnoch:block/mobile_west_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_2"
+			}
+		],
+		"case=west,end=none,row=2": [
+			{
+				"model": "polnoch:block/mobile_west_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_2"
+			}
+		],
+		"case=west,end=none,row=3": [
+			{
+				"model": "polnoch:block/mobile_west_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_2"
+			}
+		],
+		"case=west,end=none,row=4": [
+			{
+				"model": "polnoch:block/mobile_west_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_2"
+			}
+		],
+		"case=west,end=none,row=5": [
+			{
+				"model": "polnoch:block/mobile_west_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_none_0_2"
+			}
+		],
+		"case=west,end=north,row=0": [
+			{
+				"model": "polnoch:block/mobile_west_north_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_0_2"
+			}
+		],
+		"case=west,end=north,row=1": [
+			{
+				"model": "polnoch:block/mobile_west_north_1_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_1_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_1_2"
+			}
+		],
+		"case=west,end=north,row=2": [
+			{
+				"model": "polnoch:block/mobile_west_north_2_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_2_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_2_2"
+			}
+		],
+		"case=west,end=north,row=3": [
+			{
+				"model": "polnoch:block/mobile_west_north_3_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_3_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_3_2"
+			}
+		],
+		"case=west,end=north,row=4": [
+			{
+				"model": "polnoch:block/mobile_west_north_4_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_4_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_4_2"
+			}
+		],
+		"case=west,end=north,row=5": [
+			{
+				"model": "polnoch:block/mobile_west_north_5_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_5_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_north_5_2"
+			}
+		],
+		"case=west,end=south,row=0": [
+			{
+				"model": "polnoch:block/mobile_west_south_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_0_2"
+			}
+		],
+		"case=west,end=south,row=1": [
+			{
+				"model": "polnoch:block/mobile_west_south_1_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_1_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_1_2"
+			}
+		],
+		"case=west,end=south,row=2": [
+			{
+				"model": "polnoch:block/mobile_west_south_2_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_2_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_2_2"
+			}
+		],
+		"case=west,end=south,row=3": [
+			{
+				"model": "polnoch:block/mobile_west_south_3_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_3_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_3_2"
+			}
+		],
+		"case=west,end=south,row=4": [
+			{
+				"model": "polnoch:block/mobile_west_south_4_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_4_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_4_2"
+			}
+		],
+		"case=west,end=south,row=5": [
+			{
+				"model": "polnoch:block/mobile_west_south_5_0"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_5_1"
+			},
+			{
+				"model": "polnoch:block/mobile_west_south_5_2"
+			}
+		],
+		"case=east,end=none,row=0": [
+			{
+				"model": "polnoch:block/mobile_east_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_2"
+			}
+		],
+		"case=east,end=none,row=1": [
+			{
+				"model": "polnoch:block/mobile_east_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_2"
+			}
+		],
+		"case=east,end=none,row=2": [
+			{
+				"model": "polnoch:block/mobile_east_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_2"
+			}
+		],
+		"case=east,end=none,row=3": [
+			{
+				"model": "polnoch:block/mobile_east_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_2"
+			}
+		],
+		"case=east,end=none,row=4": [
+			{
+				"model": "polnoch:block/mobile_east_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_2"
+			}
+		],
+		"case=east,end=none,row=5": [
+			{
+				"model": "polnoch:block/mobile_east_none_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_none_0_2"
+			}
+		],
+		"case=east,end=north,row=0": [
+			{
+				"model": "polnoch:block/mobile_east_north_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_0_2"
+			}
+		],
+		"case=east,end=north,row=1": [
+			{
+				"model": "polnoch:block/mobile_east_north_1_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_1_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_1_2"
+			}
+		],
+		"case=east,end=north,row=2": [
+			{
+				"model": "polnoch:block/mobile_east_north_2_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_2_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_2_2"
+			}
+		],
+		"case=east,end=north,row=3": [
+			{
+				"model": "polnoch:block/mobile_east_north_3_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_3_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_3_2"
+			}
+		],
+		"case=east,end=north,row=4": [
+			{
+				"model": "polnoch:block/mobile_east_north_4_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_4_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_4_2"
+			}
+		],
+		"case=east,end=north,row=5": [
+			{
+				"model": "polnoch:block/mobile_east_north_5_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_5_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_north_5_2"
+			}
+		],
+		"case=east,end=south,row=0": [
+			{
+				"model": "polnoch:block/mobile_east_south_0_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_0_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_0_2"
+			}
+		],
+		"case=east,end=south,row=1": [
+			{
+				"model": "polnoch:block/mobile_east_south_1_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_1_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_1_2"
+			}
+		],
+		"case=east,end=south,row=2": [
+			{
+				"model": "polnoch:block/mobile_east_south_2_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_2_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_2_2"
+			}
+		],
+		"case=east,end=south,row=3": [
+			{
+				"model": "polnoch:block/mobile_east_south_3_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_3_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_3_2"
+			}
+		],
+		"case=east,end=south,row=4": [
+			{
+				"model": "polnoch:block/mobile_east_south_4_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_4_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_4_2"
+			}
+		],
+		"case=east,end=south,row=5": [
+			{
+				"model": "polnoch:block/mobile_east_south_5_0"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_5_1"
+			},
+			{
+				"model": "polnoch:block/mobile_east_south_5_2"
+			}
+		]
+	}
+}

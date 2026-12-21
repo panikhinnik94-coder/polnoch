@@ -16,7 +16,7 @@ on:
         default: '8'
       maps:
         description: Maps, comma separated
-        default: 'white_wing,white_block,white_annex,white_hospital,rust_foundry'
+        default: 'white_wing,white_block,white_annex,white_hospital,rust_foundry,silence_archive'
 
 concurrency:
   group: nightly-${{ github.ref }}
@@ -63,7 +63,7 @@ jobs:
         run: >
           ./gradlew runGameTest --stacktrace
           -Ppolnoch.nightly.seeds=${{ inputs.seeds || '8' }}
-          -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex,white_hospital,rust_foundry' }}
+          -Ppolnoch.nightly.maps=${{ inputs.maps || 'white_wing,white_block,white_annex,white_hospital,rust_foundry,silence_archive' }}
           -Ppolnoch.profile=normal
       # Stage 24, part 3: the share of rounds won against the target of each manner, the hot spots of the detections and a
       # heat map of each map (printed into the log, readable through the GitHub API).

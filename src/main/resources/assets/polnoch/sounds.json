@@ -13,6 +13,23 @@
 		],
 		"subtitle": "subtitles.polnoch.air.announcer"
 	},
+	"air.librarian": {
+		"sounds": [
+			{
+				"name": "polnoch:air/librarian_1",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:air/librarian_2",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:air/librarian_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.air.librarian"
+	},
 	"air.pa": {
 		"sounds": [
 			{
@@ -172,6 +189,26 @@
 			}
 		]
 	},
+	"amb.pages": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/pages_1",
+				"volume": 0.8,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:amb/pages_2",
+				"volume": 0.8,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:amb/pages_3",
+				"volume": 0.8,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.pages"
+	},
 	"amb.phone": {
 		"sounds": [
 			{
@@ -251,6 +288,21 @@
 		],
 		"subtitle": "subtitles.polnoch.amb.static"
 	},
+	"amb.tube": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/tube_1",
+				"volume": 0.8,
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:amb/tube_2",
+				"volume": 0.8,
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.tube"
+	},
 	"amb.vent": {
 		"sounds": [
 			{
@@ -290,6 +342,240 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.amb.wind"
+	},
+	"archive.board": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/board_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:archive/board_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:archive/board_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:archive/board_4",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.board"
+	},
+	"archive.board_soft": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/board_soft_1",
+				"attenuation_distance": 9
+			},
+			{
+				"name": "polnoch:archive/board_soft_2",
+				"attenuation_distance": 9
+			},
+			{
+				"name": "polnoch:archive/board_soft_3",
+				"attenuation_distance": 9
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.board_soft"
+	},
+	"archive.book": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/book_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:archive/book_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:archive/book_3",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.book"
+	},
+	"archive.book_drop": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/book_drop_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:archive/book_drop_2",
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.book_drop"
+	},
+	"archive.capsule": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/capsule_1",
+				"attenuation_distance": 64
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.capsule"
+	},
+	"archive.case": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/case_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:archive/case_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:archive/case_3",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.case"
+	},
+	"archive.drawer": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/drawer_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "polnoch:archive/drawer_2",
+				"attenuation_distance": 12
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.drawer"
+	},
+	"archive.drawer_shut": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/drawer_shut_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:archive/drawer_shut_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "polnoch:archive/drawer_shut_3",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.drawer_shut"
+	},
+	"archive.lamp": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/lamp_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:archive/lamp_2",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.lamp"
+	},
+	"archive.page": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/page_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:archive/page_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "polnoch:archive/page_3",
+				"attenuation_distance": 8
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.page"
+	},
+	"archive.post_ready": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/post_ready_1",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.post_ready"
+	},
+	"archive.rack_creak": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/rack_creak_1",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:archive/rack_creak_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.rack_creak"
+	},
+	"archive.rack_fall": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/rack_fall_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "polnoch:archive/rack_fall_2",
+				"attenuation_distance": 64
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.rack_fall"
+	},
+	"archive.rail": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/rail_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:archive/rail_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:archive/rail_3",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "polnoch:archive/rail_4",
+				"attenuation_distance": 32
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.rail"
+	},
+	"archive.rail_stop": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/rail_stop_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "polnoch:archive/rail_stop_2",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.rail_stop"
+	},
+	"archive.wheel": {
+		"sounds": [
+			{
+				"name": "polnoch:archive/wheel_1"
+			},
+			{
+				"name": "polnoch:archive/wheel_2"
+			}
+		],
+		"subtitle": "subtitles.polnoch.archive.wheel"
 	},
 	"beartrap.open": {
 		"sounds": [
@@ -2094,6 +2380,15 @@
 			}
 		]
 	},
+	"music.librarian": {
+		"sounds": [
+			{
+				"name": "polnoch:music/librarian_1",
+				"stream": true
+			}
+		],
+		"subtitle": "subtitles.polnoch.music.librarian"
+	},
 	"music.search": {
 		"sounds": [
 			{
@@ -3604,6 +3899,294 @@
 			}
 		],
 		"subtitle": "voice.polnoch.crawler.spotted.2"
+	},
+	"voice.librarian.alert.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/alert_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.alert.1"
+	},
+	"voice.librarian.alert.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/alert_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.alert.2"
+	},
+	"voice.librarian.chase.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/chase_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.chase.1"
+	},
+	"voice.librarian.chase.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/chase_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.chase.2"
+	},
+	"voice.librarian.chase.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/chase_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.chase.3"
+	},
+	"voice.librarian.found.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/found_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.found.1"
+	},
+	"voice.librarian.found.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/found_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.found.2"
+	},
+	"voice.librarian.give_up.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/give_up_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.give_up.1"
+	},
+	"voice.librarian.give_up.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/give_up_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.give_up.2"
+	},
+	"voice.librarian.grab.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/grab_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.grab.1"
+	},
+	"voice.librarian.grab.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/grab_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.grab.2"
+	},
+	"voice.librarian.hiding_search.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/hiding_search_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.hiding_search.1"
+	},
+	"voice.librarian.hiding_search.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/hiding_search_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.hiding_search.2"
+	},
+	"voice.librarian.hush.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/hush_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.hush.1"
+	},
+	"voice.librarian.hush.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/hush_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.hush.2"
+	},
+	"voice.librarian.hush.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/hush_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.hush.3"
+	},
+	"voice.librarian.hush.4": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/hush_4",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.hush.4"
+	},
+	"voice.librarian.idle.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/idle_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.idle.1"
+	},
+	"voice.librarian.idle.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/idle_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.idle.2"
+	},
+	"voice.librarian.idle.3": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/idle_3",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.idle.3"
+	},
+	"voice.librarian.investigate.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/investigate_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.investigate.1"
+	},
+	"voice.librarian.investigate.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/investigate_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.investigate.2"
+	},
+	"voice.librarian.lost.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/lost_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.lost.1"
+	},
+	"voice.librarian.lost.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/lost_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.lost.2"
+	},
+	"voice.librarian.scatter.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/scatter_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.scatter.1"
+	},
+	"voice.librarian.scatter.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/scatter_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.scatter.2"
+	},
+	"voice.librarian.search.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/search_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.search.1"
+	},
+	"voice.librarian.search.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/search_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.search.2"
+	},
+	"voice.librarian.spotted.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/spotted_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.spotted.1"
+	},
+	"voice.librarian.spotted.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/spotted_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.spotted.2"
+	},
+	"voice.librarian.stunned.1": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/stunned_1",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.stunned.1"
+	},
+	"voice.librarian.stunned.2": {
+		"sounds": [
+			{
+				"name": "polnoch:voice/librarian/stunned_2",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "voice.polnoch.librarian.stunned.2"
 	},
 	"voice.listener.alert.1": {
 		"sounds": [

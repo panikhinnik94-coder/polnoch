@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "polnoch:block/book_cart"
+		},
+		"facing=east": {
+			"model": "polnoch:block/book_cart",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "polnoch:block/book_cart",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "polnoch:block/book_cart",
+			"y": 270
+		}
+	}
+}

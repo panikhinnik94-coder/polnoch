@@ -111,6 +111,7 @@ public class MenagerieGameTests {
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.PHONE).pos()).is(PolnochBlocks.WALL_PHONE), "a phone on a wall");
 					helper.assertTrue(trap(round, TrapKind.DOLL_LOCKER).mark().map(front -> round.level().getBlockState(front).is(PolnochBlocks.FLOOR_MARK)).orElse(false),
 							"a doll's leg out from under a locker");
+					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.NOISE_BOOK).pos()).is(PolnochBlocks.NOISE_BOOK), "a book on the floor");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.BEAR_TRAP).pos()).is(PolnochBlocks.BEAR_TRAP), "the jaws lie open");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.GAS).pos()).is(PolnochBlocks.GAS_VALVE), "the valve stands");
 					helper.assertTrue(round.level().getBlockState(trap(round, TrapKind.DOLL).pos()).is(PolnochBlocks.SIGNAL_DOLL), "the doll sits");

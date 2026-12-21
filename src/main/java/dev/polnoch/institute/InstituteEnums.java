@@ -346,7 +346,97 @@ public final class InstituteEnums {
 		NOTE_PIPES,
 		NOTE_CRANE,
 		NOTE_HEAT,
-		NOTE_POUR;
+		NOTE_POUR,
+		/** Stage 17, the archive «Тишина»: the plates of its departments, «А — ЧИТАЛЬНЯ»… */
+		DEPT_SILENCE_A,
+		DEPT_SILENCE_B,
+		DEPT_SILENCE_C,
+		DEPT_SILENCE_D,
+		/** Stage 17: the pointers of the archive. */
+		WAY_CATALOG_R,
+		WAY_CATALOG_L,
+		WAY_READING_R,
+		WAY_READING_L,
+		WAY_STACKS_R,
+		WAY_STACKS_L,
+		WAY_POST_R,
+		WAY_POST_L,
+		WAY_SERVICE_R,
+		WAY_SERVICE_L,
+		/** Stage 17: the years of the cabinets of the catalogue, the numbers of the bays of the mobile stacks. */
+		YEARS_1,
+		YEARS_2,
+		YEARS_3,
+		BAY_1,
+		BAY_2,
+		BAY_3,
+		/** Stage 17: the plates of the rooms of the archive. */
+		COATS,
+		REGISTRATION,
+		BUFFET,
+		SMOKING,
+		NEWSPAPERS,
+		READING_HALL,
+		ISSUE_DESK,
+		PERIODICALS,
+		LECTURE_HALL,
+		EXHIBITION,
+		HEAD_READER,
+		METHOD_ROOM,
+		RADIO_ROOM,
+		REST_ROOM,
+		CATALOG_HALL,
+		CATALOGUING,
+		BIBLIOGRAPHER,
+		TYPISTS,
+		COPYING,
+		RESTORATION,
+		BINDERY,
+		MICROFILM,
+		PHOTO_LAB,
+		VIEWING,
+		PAPER_STORE,
+		ACCESSION,
+		DIRECTOR,
+		COUNCIL,
+		MAIN_STACKS,
+		MOBILE_STACKS,
+		KEEPER,
+		SPECIAL_STORE,
+		MAP_STORE,
+		FILM_STORE,
+		DISINFECTION,
+		DUSTING,
+		BOOK_LIFT,
+		STACK_POST,
+		DRAWINGS_STORE,
+		POST_HALL,
+		COMPRESSOR,
+		SORTING,
+		DISPATCHER,
+		CRATES_STORE,
+		VENT_CHAMBER,
+		DRAINAGE,
+		JOINERY,
+		PROJECTION,
+		MUSEUM,
+		DUPLICATES,
+		PERSONNEL,
+		RESERVE,
+		PHONOTHEQUE,
+		BOUND_PAPERS,
+		NEGATIVES,
+		MANUSCRIPTS,
+		EVACUATED,
+		CONSERVATION,
+		BROADCAST_STORE,
+		GATEHOUSE,
+		/** Stage 17: the notes of the subjects before in the archive (they read: her ears, the boards, standing still, the books, the racks). */
+		NOTE_HUSH,
+		NOTE_BOARDS,
+		NOTE_STILL,
+		NOTE_BOOKS,
+		NOTE_RACKS;
 
 		@Override
 		public String getSerializedName() {
@@ -369,7 +459,15 @@ public final class InstituteEnums {
 		/** Stage 16: the foundry's safety poster — at a fire five seconds at most. */
 		SAFETY,
 		/** Stage 16: the instruction of the crane — the hook, the cab, drive. */
-		CRANE_MANUAL;
+		CRANE_MANUAL,
+		/** Stage 17: «СОБЛЮДАЙТЕ ТИШИНУ» — the archive's rule. */
+		SILENCE,
+		/** Stage 17: how to find a card — the year is the cabinet, the letter the drawer. */
+		CATALOG_MANUAL,
+		/** Stage 17: how to move a carriage — the wheel, the row, look who stands in the aisle. */
+		STACKS_MANUAL,
+		/** Stage 17: how to send a file by the post — the green lamp, one capsule at a time. */
+		POST_MANUAL;
 
 		@Override
 		public String getSerializedName() {

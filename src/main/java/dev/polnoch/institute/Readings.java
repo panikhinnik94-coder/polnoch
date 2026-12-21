@@ -43,6 +43,10 @@ public final class Readings {
 			case LIFT_MANUAL -> "hud.polnoch.read.poster.lift_manual";
 			case SAFETY -> "hud.polnoch.read.poster.safety";
 			case CRANE_MANUAL -> "hud.polnoch.read.poster.crane_manual";
+			case SILENCE -> "hud.polnoch.read.poster.silence";
+			case CATALOG_MANUAL -> "hud.polnoch.read.poster.catalog_manual";
+			case STACKS_MANUAL -> "hud.polnoch.read.poster.stacks_manual";
+			case POST_MANUAL -> "hud.polnoch.read.poster.post_manual";
 		};
 	}
 
@@ -61,6 +65,11 @@ public final class Readings {
 			case NOTE_HEAT -> Optional.of("hud.polnoch.read.sign.note_heat");
 			case NOTE_POUR -> Optional.of("hud.polnoch.read.sign.note_pour");
 			case FLAMMABLE -> Optional.of("hud.polnoch.read.sign.flammable");
+			case NOTE_HUSH -> Optional.of("hud.polnoch.read.sign.note_hush");
+			case NOTE_BOARDS -> Optional.of("hud.polnoch.read.sign.note_boards");
+			case NOTE_STILL -> Optional.of("hud.polnoch.read.sign.note_still");
+			case NOTE_BOOKS -> Optional.of("hud.polnoch.read.sign.note_books");
+			case NOTE_RACKS -> Optional.of("hud.polnoch.read.sign.note_racks");
 			default -> Optional.empty();
 		};
 	}

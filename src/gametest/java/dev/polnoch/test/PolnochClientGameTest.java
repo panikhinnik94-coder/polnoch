@@ -102,6 +102,7 @@ import dev.polnoch.client.sound.SoundHud;
 import dev.polnoch.client.sound.SoundSettings;
 import dev.polnoch.client.sound.SoundSettingsScreen;
 import dev.polnoch.client.sound.StateSounds;
+import dev.polnoch.client.stealth.ClientSilence;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.client.ui.InterfaceSettingsScreen;
 import dev.polnoch.client.ui.Notices;
@@ -131,6 +132,7 @@ import dev.polnoch.map.PolygonZero;
 import dev.polnoch.map.WhiteAnnex;
 import dev.polnoch.map.WhiteBlock;
 import dev.polnoch.map.RustFoundry;
+import dev.polnoch.map.SilenceArchive;
 import dev.polnoch.map.WhiteHospital;
 import dev.polnoch.net.GearKeyPayload;
 import dev.polnoch.net.LobbyRequestPayload;
@@ -151,6 +153,7 @@ import dev.polnoch.stealth.HidingKind;
 import dev.polnoch.stealth.Noise;
 import dev.polnoch.stealth.NoiseKind;
 import dev.polnoch.stealth.StealthState;
+import dev.polnoch.trap.TrapKind;
 import dev.polnoch.trial.Participant;
 import dev.polnoch.trial.Round;
 import dev.polnoch.trial.RoundSound;
@@ -227,6 +230,7 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 			playSlice(context, world.getServer(), world.getConnection(), variant);
 			playHospital(context, world.getServer(), world.getConnection(), variant);
 			playFoundry(context, world.getServer(), world.getConnection(), variant);
+			playArchive(context, world.getServer(), world.getConnection(), variant);
 			playSampleRooms(context, world.getServer(), world.getConnection(), variant);
 
 			// Stage 24, part 3: the gallery of every type of place — once, in the run of the mod alone.
@@ -1148,8 +1152,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
 
 		// The lobby: its key opens the screen; outside debug mode it offers the campaign: the whole hospital (stage 15), then
-		// the foundry (stage 16). The slice walks the block of v0.2, a developers' trial now: its room is asked for as the
-		// screen's button would ask.
+		// the foundry (stage 16), then the archive (stage 17). The slice walks the block of v0.2, a developers' trial now: its
+		// room is asked for as the screen's button would ask.
 		context.getInput().pressKey(ClientLobby.lobbyKey());
 		context.waitForScreen(LobbyScreen.class);
 		context.getInput().setCursorPos(0.0, 0.0);
@@ -1157,8 +1161,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-slice-lobby");
 		List<String> offered = context.computeOnClient(client -> ClientLobby.state().trials().stream().map(LobbyStatePayload.Trial::id).toList());
 
-		if (!offered.equals(List.of("polnoch:white_hospital", "polnoch:rust_foundry"))) {
-			throw new AssertionError("outside debug mode the lobby offers the hospital and the foundry, in this order; offers " + offered);
+		if (!offered.equals(List.of("polnoch:white_hospital", "polnoch:rust_foundry", "polnoch:silence_archive"))) {
+			throw new AssertionError("outside debug mode the lobby offers the hospital, the foundry and the archive, in this order; offers " + offered);
 		}
 
 		context.runOnClient(client -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, "polnoch:white_block"));
@@ -1802,6 +1806,88 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		Polnoch.LOGGER.info("Foundry ({}): the coal store, the boiler fired, the casting hall, the belts, the crane, steam, the Stoker, the cupola, the airlock", variant);
 	}
 
+	/**
+	 * Stage 17, «Скриншоты ключевых мест и сцен в CI»: «Архив «Тишина»» — the reading hall in the dark with its islands of
+	 * lamplight, the cabinets of the catalogue and the hint of a drawer, the Librarian in the dark of the stacks, only her
+	 * lenses glowing; the vault opened — the reading hall lit from its gallery, the creaky boards and a rattle book under the
+	 * scale of silence, the Librarian with a finger to her lips, the labyrinth, a rack come down, the mobile stacks with the
+	 * hint of a wheel; the hall of the post; the service passage as the lights go out.
+	 */
+	private static void playArchive(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
+		String me = context.computeOnClient(client -> client.player.getName().getString());
+		server.runCommand("polnoch trial start silence_archive @a 1701 no_enemies");
+		context.waitFor(client -> ClientTrialState.inRound(), TIMEOUT_TICKS);
+		enterInstance(context, server);
+		waitForWorld(context, connection, variant);
+		context.waitFor(client -> ClientTrialState.hud().state() == RoundState.PLAYING.ordinal(), TIMEOUT_TICKS);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+		server.runCommand("title @a clear");
+		String dimension = server.computeOnServer(StealthClientChecks::dimension);
+		String place = context.computeOnClient(client -> ClientTrialState.hud().team().getFirst().place());
+
+		if (!"map.polnoch.silence_archive.room.vestibule".equals(place)) {
+			throw new AssertionError("the archive starts in the vestibule, the team row says " + place);
+		}
+
+		context.waitFor(client -> ClientSilence.state().shown(), TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "archive-reading", 16, SilenceArchive.MIDDLE_Y, 24, -90.0F, 3.0F);
+		look(context, server, dimension, me, variant, "archive-catalogue", 58, SilenceArchive.MIDDLE_Y, 29, 180.0F, 6.0F);
+		// A slip read: the drawer says what is wanted.
+		server.runOnServer(ArchiveClientChecks::readSlip);
+		look(context, server, dimension, me, variant, "archive-drawer", 58, SilenceArchive.MIDDLE_Y, 26, 180.0F, 4.0F);
+		// By the one lamp that burns in the clearing of the stacks: what there is to see of her before the vault has light.
+		server.runOnServer(s -> ArchiveClientChecks.librarian(s, 31, SilenceArchive.LOWER_Y, 20, -90.0F, "idle@1.0"));
+		context.waitFor(client -> ArchiveClientChecks.librarianSeen(client), TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "archive-librarian-dark", 35, SilenceArchive.LOWER_Y, 20, 90.0F, -2.0F);
+		server.runOnServer(EnemyClientChecks::clear);
+		// «Каталог» done: the seals are off, three departments have light.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "vault"), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		look(context, server, dimension, me, variant, "archive-gallery", 17, SilenceArchive.UPPER_Y, 24, -90.0F, 26.0F);
+		// The risen boards by the south tables, a rattle book open among them, the scale of silence two thirds full.
+		server.runOnServer(s -> ArchiveClientChecks.book(s, 39, SilenceArchive.MIDDLE_Y, 32));
+		server.runOnServer(s -> StealthClientChecks.round(s).archive().setFloor(0.7));
+		look(context, server, dimension, me, variant, "archive-silence", 39, SilenceArchive.MIDDLE_Y, 30, 0.0F, 42.0F);
+		int scale = context.computeOnClient(client -> ClientSilence.state().percent());
+
+		if (scale < 65 || context.computeOnClient(client -> ClientSilence.shown()) < 0.6F) {
+			throw new AssertionError("the client shows the scale of silence as the server has it (70 %): " + scale);
+		}
+
+		server.runOnServer(s -> StealthClientChecks.round(s).archive().setFloor(0.0));
+		// Two steps from the reading lamp of the table at x 33..38, z 20.
+		server.runOnServer(s -> ArchiveClientChecks.librarian(s, 35, SilenceArchive.MIDDLE_Y, 22, 90.0F, "hush@0.8"));
+		context.waitFor(client -> ArchiveClientChecks.librarianSeen(client), TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "archive-librarian", 32, SilenceArchive.MIDDLE_Y, 22, -90.0F, -2.0F);
+		server.runOnServer(EnemyClientChecks::clear);
+		look(context, server, dimension, me, variant, "archive-stacks", 45, SilenceArchive.LOWER_Y, 20, 90.0F, 2.0F);
+		server.runOnServer(s -> StealthClientChecks.round(s).archive().collapse("collapse_3"));
+		server.waitFor(s -> StealthClientChecks.round(s).archive().collapsed() == 1, TIMEOUT_TICKS);
+		look(context, server, dimension, me, variant, "archive-collapse", 28, SilenceArchive.LOWER_Y, 20, 90.0F, 10.0F);
+		look(context, server, dimension, me, variant, "archive-mobile", 59, SilenceArchive.LOWER_Y, 29, 180.0F, 2.0F);
+		// «Дела» done: the dispatch.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> HospitalClientChecks.lit(s, "dispatch"), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		look(context, server, dimension, me, variant, "archive-post", 107, SilenceArchive.LOWER_Y, 47, 160.0F, -4.0F);
+		// «Пневмопочта» done: hall after hall goes dark, the way out is by the red line.
+		server.runCommand("polnoch trial next_stage");
+		server.waitFor(s -> StealthClientChecks.round(s).isStageDone("post"), TIMEOUT_TICKS);
+		server.runCommand("title @a clear");
+		look(context, server, dimension, me, variant, "archive-service", 98, SilenceArchive.MIDDLE_Y, 6, 0.0F, 6.0F);
+		server.runCommand("polnoch trial finish");
+		returnHome(context, server);
+		context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.FULL));
+		waitForWorld(context, connection, variant);
+
+		if (context.computeOnClient(client -> ClientSilence.state().shown())) {
+			throw new AssertionError("the scale of silence is put away with the round");
+		}
+
+		Polnoch.LOGGER.info("Archive ({}): the reading hall, the catalogue, the Librarian, the scale of silence, the stacks, the post, the service passage", variant);
+	}
+
 	/** A room the look of the Institute is judged by (stage 23): where the camera stands on the map and where it looks. */
 	private record SampleRoom(String name, int x, int y, int z, float yaw, float pitch) {
 	}
@@ -1944,16 +2030,22 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	 * and with the power on, without the HUD, in the window of the test. Not compared with references: CI lays the frames
 	 * out in sheets, one a light, and names the pairs of places that look alike (tools/ci/gallery.py) — «кадры галереи не
 	 * похожи друг на друга» of the roadmap. Stage 16: the places of «Цех «Ржавчина»» too, their types marked rust_ — in the
-	 * same sheets, so a place of the foundry that looks like one of the hospital is named as well («свой облик зоны»).
+	 * same sheets, so a place of the foundry that looks like one of the hospital is named as well («свой облик зоны»);
+	 * stage 17: and those of «Архив «Тишина»», marked silence_.
 	 */
 	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
-		playGallery(context, server, connection, variant, "white_hospital", 2403, "", "lab");
-		playGallery(context, server, connection, variant, "rust_foundry", 1602, "rust_", "plant");
+		playGallery(context, server, connection, variant, "white_hospital", 2403, "", "lab", false);
+		playGallery(context, server, connection, variant, "rust_foundry", 1602, "rust_", "plant", false);
+		// The script gives the dispatch its light a stage later: here it burns with the rest.
+		playGallery(context, server, connection, variant, "silence_archive", 1702, "silence_", "vault", true);
 	}
 
-	/** The gallery of one map: its types of places named with {@code prefix}, lit when the power section {@code lit} is. */
+	/**
+	 * The gallery of one map: its types of places named with {@code prefix}, lit when the power section {@code lit} is;
+	 * {@code everything} — with every other section switched on by hand.
+	 */
 	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant, String map,
-			long seed, String prefix, String lit) {
+			long seed, String prefix, String lit, boolean everything) {
 		List<GallerySpot> spots = gallery(map);
 		String me = context.computeOnClient(client -> client.player.getName().getString());
 		server.runCommand("polnoch trial start " + map + " @a " + seed + " no_enemies");
@@ -1982,6 +2074,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 		server.runCommand("polnoch trial next_stage");
 		server.waitFor(s -> HospitalClientChecks.lit(s, lit), TIMEOUT_TICKS);
+
+		if (everything) {
+			server.runOnServer(s -> StealthClientChecks.round(s).power().set("*", true));
+		}
+
 		server.runCommand("title @a clear");
 
 		for (GallerySpot spot : spots) {
@@ -3571,6 +3668,41 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		static boolean stokerSeen(Minecraft client) {
 			return client.level != null && client.player != null && client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(48.0))
 					.stream().anyMatch(entity -> entity.getType() == PolnochEntities.STOKER);
+		}
+	}
+
+	/** Server-side checks of the archive part (stage 17). */
+	static final class ArchiveClientChecks {
+		private ArchiveClientChecks() {
+		}
+
+		/** The first request slip of the round is read by the first player. */
+		static void readSlip(MinecraftServer server) {
+			Round round = StealthClientChecks.round(server);
+			round.onUseBlock(round.playersInPlay().getFirst(), round.objectives().pickupPositions("cards").getFirst());
+		}
+
+		/** A rattle book of the Librarian on the floor of a cell of the map. */
+		static void book(MinecraftServer server, int x, int y, int z) {
+			Round round = StealthClientChecks.round(server);
+
+			if (!round.traps().drop(TrapKind.NOISE_BOOK, round.toWorld(new BlockPos(x, y, z)), Direction.NORTH)) {
+				throw new AssertionError("no book at " + x + " " + y + " " + z);
+			}
+		}
+
+		/** The Librarian standing in a cell of the map, looking along {@code yaw}, held in a pose of hers. */
+		static void librarian(MinecraftServer server, int x, int y, int z, float yaw, String pose) {
+			Round round = StealthClientChecks.round(server);
+			BlockPos at = round.toWorld(new BlockPos(x, y, z));
+			round.enemies().spawn(EnemyDefinition.LIBRARIAN, List.of(), Vec3.atBottomCenterOf(at), yaw)
+					.orElseThrow(() -> new AssertionError("the Librarian did not appear")).mob().setShow(pose);
+		}
+
+		/** The client has the Librarian's entity. */
+		static boolean librarianSeen(Minecraft client) {
+			return client.level != null && client.player != null && client.level.getEntitiesOfClass(EnemyEntity.class, client.player.getBoundingBox().inflate(64.0))
+					.stream().anyMatch(entity -> entity.getType() == PolnochEntities.LIBRARIAN);
 		}
 	}
 

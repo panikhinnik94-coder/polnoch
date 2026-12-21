@@ -1,0 +1,64 @@
+{
+	"variants": {
+		"facing=north,half=lower,ready=false": {
+			"model": "polnoch:block/post_base"
+		},
+		"facing=east,half=lower,ready=false": {
+			"model": "polnoch:block/post_base",
+			"y": 90
+		},
+		"facing=south,half=lower,ready=false": {
+			"model": "polnoch:block/post_base",
+			"y": 180
+		},
+		"facing=west,half=lower,ready=false": {
+			"model": "polnoch:block/post_base",
+			"y": 270
+		},
+		"facing=north,half=upper,ready=false": {
+			"model": "polnoch:block/post_mouth"
+		},
+		"facing=east,half=upper,ready=false": {
+			"model": "polnoch:block/post_mouth",
+			"y": 90
+		},
+		"facing=south,half=upper,ready=false": {
+			"model": "polnoch:block/post_mouth",
+			"y": 180
+		},
+		"facing=west,half=upper,ready=false": {
+			"model": "polnoch:block/post_mouth",
+			"y": 270
+		},
+		"facing=north,half=lower,ready=true": {
+			"model": "polnoch:block/post_base"
+		},
+		"facing=east,half=lower,ready=true": {
+			"model": "polnoch:block/post_base",
+			"y": 90
+		},
+		"facing=south,half=lower,ready=true": {
+			"model": "polnoch:block/post_base",
+			"y": 180
+		},
+		"facing=west,half=lower,ready=true": {
+			"model": "polnoch:block/post_base",
+			"y": 270
+		},
+		"facing=north,half=upper,ready=true": {
+			"model": "polnoch:block/post_mouth_ready"
+		},
+		"facing=east,half=upper,ready=true": {
+			"model": "polnoch:block/post_mouth_ready",
+			"y": 90
+		},
+		"facing=south,half=upper,ready=true": {
+			"model": "polnoch:block/post_mouth_ready",
+			"y": 180
+		},
+		"facing=west,half=upper,ready=true": {
+			"model": "polnoch:block/post_mouth_ready",
+			"y": 270
+		}
+	}
+}

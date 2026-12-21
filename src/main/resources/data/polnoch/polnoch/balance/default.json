@@ -41,7 +41,12 @@
 		"winch": 14,
 		"breaker": 8,
 		"pipe": 8,
-		"bucket": 10
+		"bucket": 10,
+		"creak": 12,
+		"drawer": 10,
+		"stacks": 18,
+		"collapse": 24,
+		"post": 24
 	},
 	"visibility": {
 		"range_full_light": 24,

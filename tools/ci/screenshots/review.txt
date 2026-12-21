@@ -52,3 +52,10 @@ pack/foundry-*
 # The lobby offers the campaign: the hospital, then the foundry (slice-lobby; ui-lobby-* is listed above).
 prod/slice-lobby
 pack/slice-lobby
+# Stage 17 (v0.8.0): «Архив «Тишина»» — new frames: the reading hall in the dark and from its gallery, the catalogue and the
+# hint of a drawer, the Librarian in the dark and with a finger to her lips, the boards, a rattle book and the scale of
+# silence, the labyrinth, a rack come down, the mobile stacks, the hall of the post, the service passage; the gallery of the
+# archive's places (gallery-silence_*, laid out by tools/ci/gallery.py, not compared). The lobby (slice-lobby and ui-lobby-*,
+# listed above) offers a third trial.
+prod/archive-*
+pack/archive-*

@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"lit=false": {
+			"model": "polnoch:block/reading_lamp"
+		},
+		"lit=true": {
+			"model": "polnoch:block/reading_lamp_lit"
+		}
+	}
+}

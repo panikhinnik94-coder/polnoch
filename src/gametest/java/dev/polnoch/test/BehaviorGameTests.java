@@ -70,14 +70,15 @@ public class BehaviorGameTests {
 
 		for (EnemyState state : EnemyState.values()) {
 			// The states of a host (stage 15: «гасит свет», «обход палат») and of the enemies of stage 7 are not an orderly's.
-			boolean other = state == EnemyState.BREAKER || state == EnemyState.ROUND || STAGE_7_STATES.contains(state);
+			boolean other = state == EnemyState.BREAKER || state == EnemyState.ROUND || state == EnemyState.SCATTER || STAGE_7_STATES.contains(state);
 			helper.assertValueEqual(tree.serves(state), !other, "the orderly's tree does the state " + state);
 		}
 
 		BehaviorTree shelest = ContentManager.BEHAVIOR_TREE.get(Polnoch.id("shelest")).orElseThrow(() -> helper.assertionException("no tree of Доктор Шелест"));
 
 		for (EnemyState state : EnemyState.values()) {
-			helper.assertValueEqual(shelest.serves(state), !STAGE_7_STATES.contains(state), "Доктор Шелест's tree does the state " + state);
+			helper.assertValueEqual(shelest.serves(state), state != EnemyState.SCATTER && !STAGE_7_STATES.contains(state),
+					"Доктор Шелест's tree does the state " + state);
 		}
 
 		EnemyDefinition sentry = ContentManager.ENEMY.get(SENTRY).orElseThrow(() -> helper.assertionException("no sentry in the test data pack"));

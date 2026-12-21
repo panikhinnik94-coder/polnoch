@@ -1,0 +1,953 @@
+{
+	"map": "polnoch:silence_archive",
+	"spots": [
+		{
+			"type": "accession",
+			"room": "accession",
+			"feet": [
+				76,
+				6,
+				8
+			],
+			"yaw": -118.5,
+			"pitch": 8.6,
+			"sees": 0.98
+		},
+		{
+			"type": "accounting",
+			"room": "accounting",
+			"feet": [
+				68,
+				11,
+				20
+			],
+			"yaw": 141.4,
+			"pitch": 9.6,
+			"sees": 0.99
+		},
+		{
+			"type": "bibliographer",
+			"room": "bibliographer",
+			"feet": [
+				70,
+				6,
+				8
+			],
+			"yaw": 131.1,
+			"pitch": 10.8,
+			"sees": 0.98
+		},
+		{
+			"type": "bindery",
+			"room": "bindery",
+			"feet": [
+				66,
+				6,
+				52
+			],
+			"yaw": 146.9,
+			"pitch": 17.8,
+			"sees": 0.99
+		},
+		{
+			"type": "book_lift",
+			"room": "book_lift",
+			"feet": [
+				46,
+				1,
+				1
+			],
+			"yaw": 56.0,
+			"pitch": 11.4,
+			"sees": 0.98
+		},
+		{
+			"type": "bound_papers",
+			"room": "bound_papers",
+			"feet": [
+				84,
+				1,
+				40
+			],
+			"yaw": 146.9,
+			"pitch": 15.8,
+			"sees": 0.75
+		},
+		{
+			"type": "broadcast_store",
+			"room": "broadcast_store",
+			"feet": [
+				67,
+				1,
+				50
+			],
+			"yaw": -90.3,
+			"pitch": 9.9,
+			"sees": 0.81
+		},
+		{
+			"type": "buffet",
+			"room": "buffet",
+			"feet": [
+				13,
+				6,
+				57
+			],
+			"yaw": 63.8,
+			"pitch": 9.4,
+			"sees": 0.99
+		},
+		{
+			"type": "catalog_hall",
+			"room": "catalog_hall",
+			"feet": [
+				68,
+				6,
+				26
+			],
+			"yaw": 117.0,
+			"pitch": 9.5,
+			"sees": 0.68
+		},
+		{
+			"type": "cataloguing",
+			"room": "cataloguing",
+			"feet": [
+				59,
+				6,
+				6
+			],
+			"yaw": 105.7,
+			"pitch": 11.0,
+			"sees": 0.98
+		},
+		{
+			"type": "cloakroom",
+			"room": "cloakroom",
+			"feet": [
+				9,
+				6,
+				42
+			],
+			"yaw": 82.9,
+			"pitch": 13.0,
+			"sees": 0.98
+		},
+		{
+			"type": "compressor_room",
+			"room": "compressor",
+			"feet": [
+				109,
+				1,
+				53
+			],
+			"yaw": 32.0,
+			"pitch": 10.0,
+			"sees": 0.99
+		},
+		{
+			"type": "conservation",
+			"room": "conservation",
+			"feet": [
+				78,
+				1,
+				6
+			],
+			"yaw": -140.6,
+			"pitch": 14.8,
+			"sees": 0.99
+		},
+		{
+			"type": "copying",
+			"room": "copying",
+			"feet": [
+				80,
+				6,
+				44
+			],
+			"yaw": 136.2,
+			"pitch": 10.2,
+			"sees": 0.99
+		},
+		{
+			"type": "council_room",
+			"room": "council",
+			"feet": [
+				60,
+				11,
+				35
+			],
+			"yaw": 131.1,
+			"pitch": 8.9,
+			"sees": 0.99
+		},
+		{
+			"type": "crate_store",
+			"room": "crates_store",
+			"feet": [
+				95,
+				1,
+				55
+			],
+			"yaw": -1.8,
+			"pitch": 15.3,
+			"sees": 0.87
+		},
+		{
+			"type": "director",
+			"room": "director",
+			"feet": [
+				49,
+				11,
+				20
+			],
+			"yaw": -141.6,
+			"pitch": 9.3,
+			"sees": 0.99
+		},
+		{
+			"type": "directors_corridor",
+			"room": "corridor_b_upper",
+			"feet": [
+				67,
+				11,
+				22
+			],
+			"yaw": 71.4,
+			"pitch": 15.1,
+			"sees": 0.95
+		},
+		{
+			"type": "disinfection",
+			"room": "disinfection",
+			"feet": [
+				36,
+				1,
+				1
+			],
+			"yaw": 58.5,
+			"pitch": 11.3,
+			"sees": 0.98
+		},
+		{
+			"type": "dispatch_corridor",
+			"room": "corridor_d",
+			"feet": [
+				100,
+				1,
+				9
+			],
+			"yaw": 6.1,
+			"pitch": 7.6,
+			"sees": 0.95
+		},
+		{
+			"type": "dispatcher",
+			"room": "dispatcher",
+			"feet": [
+				96,
+				1,
+				28
+			],
+			"yaw": 133.8,
+			"pitch": 12.1,
+			"sees": 0.97
+		},
+		{
+			"type": "drainage",
+			"room": "drainage",
+			"feet": [
+				110,
+				1,
+				26
+			],
+			"yaw": 34.6,
+			"pitch": 8.9,
+			"sees": 0.99
+		},
+		{
+			"type": "drawings_store",
+			"room": "drawings_store",
+			"feet": [
+				2,
+				1,
+				6
+			],
+			"yaw": -115.5,
+			"pitch": 10.3,
+			"sees": 0.99
+		},
+		{
+			"type": "duplicates",
+			"room": "duplicates",
+			"feet": [
+				92,
+				6,
+				13
+			],
+			"yaw": -16.3,
+			"pitch": 15.2,
+			"sees": 0.94
+		},
+		{
+			"type": "dusting_room",
+			"room": "dusting",
+			"feet": [
+				26,
+				1,
+				6
+			],
+			"yaw": 114.7,
+			"pitch": 10.0,
+			"sees": 0.98
+		},
+		{
+			"type": "evacuated_fund",
+			"room": "evacuated",
+			"feet": [
+				41,
+				1,
+				50
+			],
+			"yaw": 72.3,
+			"pitch": 15.1,
+			"sees": 0.92
+		},
+		{
+			"type": "exhibition_hall",
+			"room": "exhibition",
+			"feet": [
+				1,
+				11,
+				6
+			],
+			"yaw": -95.1,
+			"pitch": 6.1,
+			"sees": 0.98
+		},
+		{
+			"type": "exit_tunnel",
+			"room": "exit_tunnel",
+			"feet": [
+				103,
+				11,
+				47
+			],
+			"yaw": -6.8,
+			"pitch": 8.1,
+			"sees": 0.98
+		},
+		{
+			"type": "film_store",
+			"room": "film_store",
+			"feet": [
+				13,
+				1,
+				27
+			],
+			"yaw": 95.3,
+			"pitch": 11.1,
+			"sees": 0.72
+		},
+		{
+			"type": "gallery",
+			"room": "gallery_south",
+			"feet": [
+				46,
+				11,
+				36
+			],
+			"yaw": 81.8,
+			"pitch": 6.3,
+			"sees": 0.88
+		},
+		{
+			"type": "gatehouse",
+			"room": "gatehouse",
+			"feet": [
+				98,
+				11,
+				44
+			],
+			"yaw": -112.6,
+			"pitch": 9.5,
+			"sees": 0.99
+		},
+		{
+			"type": "head_reader",
+			"room": "head_reader",
+			"feet": [
+				9,
+				11,
+				18
+			],
+			"yaw": 135.1,
+			"pitch": 10.4,
+			"sees": 0.99
+		},
+		{
+			"type": "issue_desk",
+			"room": "issue_desk",
+			"feet": [
+				42,
+				6,
+				44
+			],
+			"yaw": 88.0,
+			"pitch": 10.0,
+			"sees": 0.97
+		},
+		{
+			"type": "joinery",
+			"room": "joinery",
+			"feet": [
+				96,
+				1,
+				30
+			],
+			"yaw": 36.0,
+			"pitch": 11.1,
+			"sees": 0.98
+		},
+		{
+			"type": "keeper_room",
+			"room": "keeper_room",
+			"feet": [
+				70,
+				1,
+				6
+			],
+			"yaw": 116.4,
+			"pitch": 10.4,
+			"sees": 0.96
+		},
+		{
+			"type": "lavatory",
+			"room": "lavatory",
+			"feet": [
+				9,
+				6,
+				53
+			],
+			"yaw": 117.7,
+			"pitch": 11.9,
+			"sees": 0.98
+		},
+		{
+			"type": "lecture_hall",
+			"room": "lecture_hall",
+			"feet": [
+				25,
+				6,
+				61
+			],
+			"yaw": -112.5,
+			"pitch": 7.1,
+			"sees": 1.0
+		},
+		{
+			"type": "main_stacks",
+			"room": "main_stacks",
+			"feet": [
+				39,
+				1,
+				23
+			],
+			"yaw": 93.1,
+			"pitch": 7.6,
+			"sees": 0.26
+		},
+		{
+			"type": "manuscripts",
+			"room": "manuscripts",
+			"feet": [
+				84,
+				1,
+				11
+			],
+			"yaw": -9.8,
+			"pitch": 10.9,
+			"sees": 0.98
+		},
+		{
+			"type": "map_store",
+			"room": "map_store",
+			"feet": [
+				13,
+				1,
+				40
+			],
+			"yaw": 124.4,
+			"pitch": 9.0,
+			"sees": 0.99
+		},
+		{
+			"type": "method_room",
+			"room": "method_room",
+			"feet": [
+				46,
+				6,
+				8
+			],
+			"yaw": 124.0,
+			"pitch": 9.8,
+			"sees": 0.99
+		},
+		{
+			"type": "microfilm",
+			"room": "microfilm",
+			"feet": [
+				79,
+				6,
+				54
+			],
+			"yaw": 144.3,
+			"pitch": 10.9,
+			"sees": 0.99
+		},
+		{
+			"type": "mobile_stacks",
+			"room": "mobile_stacks",
+			"feet": [
+				65,
+				1,
+				10
+			],
+			"yaw": 39.6,
+			"pitch": 9.4,
+			"sees": 0.45
+		},
+		{
+			"type": "museum",
+			"room": "museum",
+			"feet": [
+				25,
+				11,
+				51
+			],
+			"yaw": -110.4,
+			"pitch": 7.2,
+			"sees": 1.0
+		},
+		{
+			"type": "negatives",
+			"room": "negatives",
+			"feet": [
+				78,
+				1,
+				32
+			],
+			"yaw": -122.4,
+			"pitch": 11.9,
+			"sees": 0.76
+		},
+		{
+			"type": "newspaper_hall",
+			"room": "newspapers",
+			"feet": [
+				2,
+				6,
+				8
+			],
+			"yaw": -111.6,
+			"pitch": 7.8,
+			"sees": 0.99
+		},
+		{
+			"type": "packing_room",
+			"room": "packing_room",
+			"feet": [
+				96,
+				1,
+				20
+			],
+			"yaw": 143.7,
+			"pitch": 11.0,
+			"sees": 0.98
+		},
+		{
+			"type": "paper_store",
+			"room": "paper_store",
+			"feet": [
+				93,
+				6,
+				40
+			],
+			"yaw": 91.1,
+			"pitch": 12.7,
+			"sees": 0.79
+		},
+		{
+			"type": "periodicals",
+			"room": "periodicals",
+			"feet": [
+				34,
+				6,
+				4
+			],
+			"yaw": 79.1,
+			"pitch": 11.4,
+			"sees": 0.73
+		},
+		{
+			"type": "personnel",
+			"room": "personnel",
+			"feet": [
+				80,
+				11,
+				31
+			],
+			"yaw": 89.6,
+			"pitch": 8.4,
+			"sees": 1.0
+		},
+		{
+			"type": "phonotheque",
+			"room": "phonotheque",
+			"feet": [
+				18,
+				1,
+				53
+			],
+			"yaw": -119.8,
+			"pitch": 12.6,
+			"sees": 0.99
+		},
+		{
+			"type": "photo_lab",
+			"room": "photo_lab",
+			"feet": [
+				92,
+				6,
+				48
+			],
+			"yaw": 64.6,
+			"pitch": 11.9,
+			"sees": 0.99
+		},
+		{
+			"type": "post_hall",
+			"room": "post_hall",
+			"feet": [
+				93,
+				1,
+				50
+			],
+			"yaw": -124.5,
+			"pitch": 8.1,
+			"sees": 0.99
+		},
+		{
+			"type": "projection_booth",
+			"room": "projection",
+			"feet": [
+				22,
+				6,
+				62
+			],
+			"yaw": 124.4,
+			"pitch": 13.4,
+			"sees": 0.99
+		},
+		{
+			"type": "radio_room",
+			"room": "radio_room",
+			"feet": [
+				9,
+				11,
+				30
+			],
+			"yaw": 49.8,
+			"pitch": 10.7,
+			"sees": 0.98
+		},
+		{
+			"type": "readers_corridor",
+			"room": "corridor_a",
+			"feet": [
+				12,
+				6,
+				44
+			],
+			"yaw": 179.2,
+			"pitch": 13.0,
+			"sees": 0.61
+		},
+		{
+			"type": "reading_hall",
+			"room": "reading_hall",
+			"feet": [
+				16,
+				6,
+				19
+			],
+			"yaw": -71.3,
+			"pitch": 6.1,
+			"sees": 1.0
+		},
+		{
+			"type": "registration",
+			"room": "registration",
+			"feet": [
+				9,
+				6,
+				18
+			],
+			"yaw": 46.3,
+			"pitch": 10.6,
+			"sees": 0.98
+		},
+		{
+			"type": "reserve",
+			"room": "reserve",
+			"feet": [
+				11,
+				1,
+				53
+			],
+			"yaw": 117.2,
+			"pitch": 12.3,
+			"sees": 0.87
+		},
+		{
+			"type": "rest_room",
+			"room": "rest_room",
+			"feet": [
+				9,
+				11,
+				22
+			],
+			"yaw": 61.5,
+			"pitch": 11.9,
+			"sees": 0.99
+		},
+		{
+			"type": "restoration",
+			"room": "restoration",
+			"feet": [
+				65,
+				6,
+				37
+			],
+			"yaw": 8.2,
+			"pitch": 15.6,
+			"sees": 0.99
+		},
+		{
+			"type": "service_passage",
+			"room": "passage_service",
+			"feet": [
+				98,
+				6,
+				29
+			],
+			"yaw": -179.8,
+			"pitch": 8.0,
+			"sees": 0.96
+		},
+		{
+			"type": "smoking_room",
+			"room": "smoking",
+			"feet": [
+				9,
+				6,
+				10
+			],
+			"yaw": 50.7,
+			"pitch": 11.1,
+			"sees": 0.98
+		},
+		{
+			"type": "sorting_room",
+			"room": "sorting",
+			"feet": [
+				91,
+				1,
+				10
+			],
+			"yaw": -154.2,
+			"pitch": 11.0,
+			"sees": 0.98
+		},
+		{
+			"type": "special_store",
+			"room": "special_store",
+			"feet": [
+				13,
+				1,
+				15
+			],
+			"yaw": 99.7,
+			"pitch": 13.7,
+			"sees": 0.51
+		},
+		{
+			"type": "stair_passage",
+			"room": "passage_b",
+			"feet": [
+				82,
+				6,
+				30
+			],
+			"yaw": -161.0,
+			"pitch": 14.3,
+			"sees": 0.95
+		},
+		{
+			"type": "stairs",
+			"room": "stairs_a_lower",
+			"feet": [
+				15,
+				6,
+				52
+			],
+			"yaw": -146.8,
+			"pitch": 11.8,
+			"sees": 0.73
+		},
+		{
+			"type": "stairs_fire",
+			"room": "stairs_stack_lower",
+			"feet": [
+				72,
+				1,
+				23
+			],
+			"yaw": -146.8,
+			"pitch": 11.8,
+			"sees": 0.73
+		},
+		{
+			"type": "stairs_service",
+			"room": "stairs_b_lower",
+			"feet": [
+				82,
+				6,
+				21
+			],
+			"yaw": -146.8,
+			"pitch": 11.8,
+			"sees": 0.73
+		},
+		{
+			"type": "switch_room",
+			"room": "switch_room",
+			"feet": [
+				86,
+				6,
+				26
+			],
+			"yaw": -76.2,
+			"pitch": 12.3,
+			"sees": 0.98
+		},
+		{
+			"type": "typists",
+			"room": "typists",
+			"feet": [
+				57,
+				6,
+				36
+			],
+			"yaw": 48.4,
+			"pitch": 9.9,
+			"sees": 0.99
+		},
+		{
+			"type": "upper_corridor",
+			"room": "corridor_a_upper",
+			"feet": [
+				13,
+				11,
+				40
+			],
+			"yaw": 22.2,
+			"pitch": 17.2,
+			"sees": 0.54
+		},
+		{
+			"type": "vault_corridor",
+			"room": "corridor_c",
+			"feet": [
+				2,
+				1,
+				43
+			],
+			"yaw": -91.1,
+			"pitch": 7.0,
+			"sees": 0.33
+		},
+		{
+			"type": "vault_passage",
+			"room": "passage_c",
+			"feet": [
+				72,
+				1,
+				32
+			],
+			"yaw": -43.7,
+			"pitch": 18.0,
+			"sees": 0.98
+		},
+		{
+			"type": "vault_post",
+			"room": "stack_post",
+			"feet": [
+				58,
+				1,
+				6
+			],
+			"yaw": 116.6,
+			"pitch": 10.3,
+			"sees": 0.97
+		},
+		{
+			"type": "vent_chamber",
+			"room": "vent_chamber",
+			"feet": [
+				102,
+				1,
+				21
+			],
+			"yaw": -88.7,
+			"pitch": 13.5,
+			"sees": 0.88
+		},
+		{
+			"type": "vestibule",
+			"room": "vestibule",
+			"feet": [
+				9,
+				6,
+				37
+			],
+			"yaw": 140.9,
+			"pitch": 9.5,
+			"sees": 0.99
+		},
+		{
+			"type": "viewing_room",
+			"room": "viewing",
+			"feet": [
+				80,
+				11,
+				19
+			],
+			"yaw": 129.0,
+			"pitch": 9.5,
+			"sees": 0.99
+		},
+		{
+			"type": "workshop_corridor",
+			"room": "corridor_b",
+			"feet": [
+				64,
+				6,
+				32
+			],
+			"yaw": 77.5,
+			"pitch": 11.3,
+			"sees": 0.48
+		}
+	]
+}

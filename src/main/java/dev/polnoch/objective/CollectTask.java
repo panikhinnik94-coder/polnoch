@@ -54,7 +54,8 @@ final class CollectTask extends TaskRuntime {
 	}
 
 	/** World positions of the items still lying at their slots. */
-	List<BlockPos> pickupPositions() {
+	@Override
+	public List<BlockPos> pickups() {
 		return this.pickups.stream().map(this.round::object).flatMap(Optional::stream).map(RoundObject::pos).toList();
 	}
 

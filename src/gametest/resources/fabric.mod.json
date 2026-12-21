@@ -29,7 +29,8 @@
 			"dev.polnoch.test.InterfaceGameTests",
 			"dev.polnoch.test.SoftlockGameTests",
 			"dev.polnoch.test.HospitalTrapGameTests",
-			"dev.polnoch.test.FoundryGameTests"
+			"dev.polnoch.test.FoundryGameTests",
+			"dev.polnoch.test.ArchiveGameTests"
 		],
 		"fabric-client-gametest": [
 			"dev.polnoch.test.PolnochClientGameTest"

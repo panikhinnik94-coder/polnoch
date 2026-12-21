@@ -1,0 +1,184 @@
+{
+	"variants": {
+		"facing=north,open=false,plate=0": {
+			"model": "polnoch:block/card_cabinet"
+		},
+		"facing=east,open=false,plate=0": {
+			"model": "polnoch:block/card_cabinet",
+			"y": 90
+		},
+		"facing=south,open=false,plate=0": {
+			"model": "polnoch:block/card_cabinet",
+			"y": 180
+		},
+		"facing=west,open=false,plate=0": {
+			"model": "polnoch:block/card_cabinet",
+			"y": 270
+		},
+		"facing=north,open=true,plate=0": {
+			"model": "polnoch:block/card_cabinet"
+		},
+		"facing=east,open=true,plate=0": {
+			"model": "polnoch:block/card_cabinet",
+			"y": 90
+		},
+		"facing=south,open=true,plate=0": {
+			"model": "polnoch:block/card_cabinet",
+			"y": 180
+		},
+		"facing=west,open=true,plate=0": {
+			"model": "polnoch:block/card_cabinet",
+			"y": 270
+		},
+		"facing=north,open=false,plate=1": {
+			"model": "polnoch:block/card_cabinet_1"
+		},
+		"facing=east,open=false,plate=1": {
+			"model": "polnoch:block/card_cabinet_1",
+			"y": 90
+		},
+		"facing=south,open=false,plate=1": {
+			"model": "polnoch:block/card_cabinet_1",
+			"y": 180
+		},
+		"facing=west,open=false,plate=1": {
+			"model": "polnoch:block/card_cabinet_1",
+			"y": 270
+		},
+		"facing=north,open=true,plate=1": {
+			"model": "polnoch:block/card_cabinet_1_open"
+		},
+		"facing=east,open=true,plate=1": {
+			"model": "polnoch:block/card_cabinet_1_open",
+			"y": 90
+		},
+		"facing=south,open=true,plate=1": {
+			"model": "polnoch:block/card_cabinet_1_open",
+			"y": 180
+		},
+		"facing=west,open=true,plate=1": {
+			"model": "polnoch:block/card_cabinet_1_open",
+			"y": 270
+		},
+		"facing=north,open=false,plate=2": {
+			"model": "polnoch:block/card_cabinet_2"
+		},
+		"facing=east,open=false,plate=2": {
+			"model": "polnoch:block/card_cabinet_2",
+			"y": 90
+		},
+		"facing=south,open=false,plate=2": {
+			"model": "polnoch:block/card_cabinet_2",
+			"y": 180
+		},
+		"facing=west,open=false,plate=2": {
+			"model": "polnoch:block/card_cabinet_2",
+			"y": 270
+		},
+		"facing=north,open=true,plate=2": {
+			"model": "polnoch:block/card_cabinet_2_open"
+		},
+		"facing=east,open=true,plate=2": {
+			"model": "polnoch:block/card_cabinet_2_open",
+			"y": 90
+		},
+		"facing=south,open=true,plate=2": {
+			"model": "polnoch:block/card_cabinet_2_open",
+			"y": 180
+		},
+		"facing=west,open=true,plate=2": {
+			"model": "polnoch:block/card_cabinet_2_open",
+			"y": 270
+		},
+		"facing=north,open=false,plate=3": {
+			"model": "polnoch:block/card_cabinet_3"
+		},
+		"facing=east,open=false,plate=3": {
+			"model": "polnoch:block/card_cabinet_3",
+			"y": 90
+		},
+		"facing=south,open=false,plate=3": {
+			"model": "polnoch:block/card_cabinet_3",
+			"y": 180
+		},
+		"facing=west,open=false,plate=3": {
+			"model": "polnoch:block/card_cabinet_3",
+			"y": 270
+		},
+		"facing=north,open=true,plate=3": {
+			"model": "polnoch:block/card_cabinet_3_open"
+		},
+		"facing=east,open=true,plate=3": {
+			"model": "polnoch:block/card_cabinet_3_open",
+			"y": 90
+		},
+		"facing=south,open=true,plate=3": {
+			"model": "polnoch:block/card_cabinet_3_open",
+			"y": 180
+		},
+		"facing=west,open=true,plate=3": {
+			"model": "polnoch:block/card_cabinet_3_open",
+			"y": 270
+		},
+		"facing=north,open=false,plate=4": {
+			"model": "polnoch:block/card_cabinet_4"
+		},
+		"facing=east,open=false,plate=4": {
+			"model": "polnoch:block/card_cabinet_4",
+			"y": 90
+		},
+		"facing=south,open=false,plate=4": {
+			"model": "polnoch:block/card_cabinet_4",
+			"y": 180
+		},
+		"facing=west,open=false,plate=4": {
+			"model": "polnoch:block/card_cabinet_4",
+			"y": 270
+		},
+		"facing=north,open=true,plate=4": {
+			"model": "polnoch:block/card_cabinet_4_open"
+		},
+		"facing=east,open=true,plate=4": {
+			"model": "polnoch:block/card_cabinet_4_open",
+			"y": 90
+		},
+		"facing=south,open=true,plate=4": {
+			"model": "polnoch:block/card_cabinet_4_open",
+			"y": 180
+		},
+		"facing=west,open=true,plate=4": {
+			"model": "polnoch:block/card_cabinet_4_open",
+			"y": 270
+		},
+		"facing=north,open=false,plate=5": {
+			"model": "polnoch:block/card_cabinet_5"
+		},
+		"facing=east,open=false,plate=5": {
+			"model": "polnoch:block/card_cabinet_5",
+			"y": 90
+		},
+		"facing=south,open=false,plate=5": {
+			"model": "polnoch:block/card_cabinet_5",
+			"y": 180
+		},
+		"facing=west,open=false,plate=5": {
+			"model": "polnoch:block/card_cabinet_5",
+			"y": 270
+		},
+		"facing=north,open=true,plate=5": {
+			"model": "polnoch:block/card_cabinet_5_open"
+		},
+		"facing=east,open=true,plate=5": {
+			"model": "polnoch:block/card_cabinet_5_open",
+			"y": 90
+		},
+		"facing=south,open=true,plate=5": {
+			"model": "polnoch:block/card_cabinet_5_open",
+			"y": 180
+		},
+		"facing=west,open=true,plate=5": {
+			"model": "polnoch:block/card_cabinet_5_open",
+			"y": 270
+		}
+	}
+}

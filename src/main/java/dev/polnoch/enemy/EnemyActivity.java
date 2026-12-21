@@ -33,7 +33,9 @@ public enum EnemyActivity {
 	/** Dragging a player into its duct (stage 7, «Ползун»). */
 	DRAG,
 	/** Taking a battery or a thing from a player (stage 7, «Шептун»). */
-	STEAL;
+	STEAL,
+	/** Leaving a book on the floor (stage 17, «Библиотекарша»). */
+	SCATTER;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);

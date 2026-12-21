@@ -241,7 +241,7 @@ public final class Lobby {
 		});
 
 		// The trials players come for first, the developers' ones after them; stage 16: the campaign in the order of its
-		// zones (the hospital, then the foundry).
+		// zones (the hospital, the foundry, the archive).
 		trials.sort(java.util.Comparator.comparing((LobbyStatePayload.Trial trial) -> isDebug(trial.id())).thenComparingInt(trial -> campaignIndex(trial.id())));
 		List<LobbyStatePayload.Room> rooms = new ArrayList<>();
 
@@ -258,8 +258,11 @@ public final class Lobby {
 		return new LobbyStatePayload(open, List.copyOf(trials), List.copyOf(rooms), inside, message);
 	}
 
-	/** Stage 16: the trials of the campaign in the order of the zones of the Bible (1 «Корпус «Белый»», 2 «Цех «Ржавчина»»). */
-	static final List<Identifier> CAMPAIGN = List.of(dev.polnoch.map.WhiteHospital.ID, dev.polnoch.map.RustFoundry.ID);
+	/**
+	 * Stage 16: the trials of the campaign in the order of the zones of the Bible — 1 «Корпус «Белый»», 2 «Цех «Ржавчина»»,
+	 * stage 17: 3 «Архив «Тишина»».
+	 */
+	static final List<Identifier> CAMPAIGN = List.of(dev.polnoch.map.WhiteHospital.ID, dev.polnoch.map.RustFoundry.ID, dev.polnoch.map.SilenceArchive.ID);
 
 	/** Where a trial stands in the campaign; trials out of it come after, in the order of the content. */
 	private static int campaignIndex(String trial) {

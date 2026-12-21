@@ -28,8 +28,9 @@ import dev.polnoch.map.MapTemplate;
  * @param optional an optional task does not hold back the stage
  * @param object   map object: the switch (interact), the receiver (deliver, haul), the load (carry_together), the console
  *                 (crane), the lever (signal)
- * @param objects  map objects: the buttons (puzzle), the heaps (haul), the places of the loads (crane), the lamps (signal)
- * @param slots    slot group of the map where the items appear (collect)
+ * @param objects  map objects: the buttons (puzzle), the heaps (haul), the places of the loads (crane), the lamps (signal),
+ *                 the drawers (catalog), the stations (post)
+ * @param slots    slot group of the map where the items appear (collect, catalog)
  * @param count    how many items (collect, deliver) or how long the code is (puzzle; 0 = every button)
  * @param item     the key item (collect gives it, deliver takes it)
  * @param block    block that shows an item lying at its slot (collect); by default (v0.5.1) the task item
@@ -121,20 +122,7 @@ public record TaskDefinition(
 			case COLLECT -> {
 				used.addAll(List.of("slots", "count", "item", "block"));
 
-				if (this.slots.isEmpty()) {
-					checks.problem(path, "type 'collect' needs field 'slots'");
-				} else {
-					List<?> group = map.slots().get(this.slots.get());
-
-					if (group == null) {
-						checks.problem(path + ".slots", "slot group '" + this.slots.get() + "' is not on map " + map.id()
-								+ " (groups: " + String.join(", ", map.slots().keySet()) + ")");
-					} else {
-						checks.require(this.count >= 1 && this.count <= group.size(), path + ".count",
-								"must be between 1 and the " + group.size() + " slots of group '" + this.slots.get() + "', got " + this.count);
-					}
-				}
-
+				requireSlots(path, map, checks);
 				requireItem(path, checks);
 			}
 			case DELIVER -> {
@@ -189,21 +177,7 @@ public record TaskDefinition(
 			case CRANE -> {
 				used.addAll(List.of("slots", "count", "object", "objects", "block", "seconds", "players"));
 				requireObject(path, "object", this.object, map, checks);
-
-				if (this.slots.isEmpty()) {
-					checks.problem(path, "type 'crane' needs field 'slots'");
-				} else {
-					List<?> group = map.slots().get(this.slots.get());
-
-					if (group == null) {
-						checks.problem(path + ".slots", "slot group '" + this.slots.get() + "' is not on map " + map.id()
-								+ " (groups: " + String.join(", ", map.slots().keySet()) + ")");
-					} else {
-						checks.require(this.count >= 1 && this.count <= group.size(), path + ".count",
-								"must be between 1 and the " + group.size() + " slots of group '" + this.slots.get() + "', got " + this.count);
-					}
-				}
-
+				requireSlots(path, map, checks);
 				requireObjects(path, 1, map, checks);
 				checks.require(this.objects.size() == this.count, path + ".objects", "one place for every load: " + this.count + " loads, "
 						+ this.objects.size() + " places");
@@ -216,6 +190,33 @@ public record TaskDefinition(
 				requireObjects(path, 1, map, checks);
 				checks.require(this.seconds > 0 && this.seconds <= 10, path + ".seconds", "must be between 0 and 10 (exclusive of 0), got " + Checks.format(this.seconds));
 				checks.require(this.count >= 1 && this.count <= 10, path + ".count", "must be between 1 and 10, got " + this.count);
+			}
+			case CATALOG -> {
+				used.addAll(List.of("slots", "count", "item", "objects"));
+				requireSlots(path, map, checks);
+				requireItem(path, checks);
+				requireObjects(path, 1, map, checks);
+
+				for (String drawer : this.objects) {
+					checks.require(CaseFile.DRAWER.matcher(drawer).matches(), path + ".objects",
+							"a drawer is called drawer_<cabinet 1-3>_<letters 1-5>, got '" + drawer + "'");
+				}
+
+				checks.require(this.count <= this.objects.size(), path + ".count", "a card in a drawer of its own: " + this.count + " cards, "
+						+ this.objects.size() + " drawers");
+				requireStacks(path, map, checks);
+			}
+			case SHELVES -> {
+				used.addAll(List.of("item", "count"));
+				requireItem(path, checks);
+				requireStacks(path, map, checks);
+			}
+			case POST -> {
+				used.addAll(List.of("objects", "item", "count", "seconds"));
+				requireObjects(path, 1, map, checks);
+				requireItem(path, checks);
+				checks.require(this.count >= 1 && this.count <= 16, path + ".count", "must be between 1 and 16, got " + this.count);
+				checks.require(this.seconds > 0 && this.seconds <= 120, path + ".seconds", "must be between 0 and 120 (exclusive of 0), got " + Checks.format(this.seconds));
 			}
 		}
 
@@ -265,8 +266,8 @@ public record TaskDefinition(
 			present.add("hint");
 		}
 
-		if (this.holdSeconds != 0 && !List.of(TaskType.INTERACT, TaskType.COLLECT, TaskType.DELIVER, TaskType.CARRY_TOGETHER, TaskType.HAUL, TaskType.CRANE)
-				.contains(this.type)) {
+		if (this.holdSeconds != 0 && !List.of(TaskType.INTERACT, TaskType.COLLECT, TaskType.DELIVER, TaskType.CARRY_TOGETHER, TaskType.HAUL, TaskType.CRANE,
+				TaskType.CATALOG, TaskType.SHELVES, TaskType.POST).contains(this.type)) {
 			present.add("hold_seconds");
 			used.remove("hold_seconds");
 		}
@@ -285,6 +286,33 @@ public record TaskDefinition(
 			checks.problem(path + "." + field, "object '" + objectId.get() + "' is not on map " + map.id()
 					+ " (objects: " + String.join(", ", map.objects().keySet()) + ")");
 		}
+	}
+
+	/** A slot group of the map with a place for each of {@code count} things. */
+	private void requireSlots(String path, MapTemplate map, Checks checks) {
+		if (this.slots.isEmpty()) {
+			checks.problem(path, "type '" + this.type.id() + "' needs field 'slots'");
+			return;
+		}
+
+		List<?> group = map.slots().get(this.slots.get());
+
+		if (group == null) {
+			checks.problem(path + ".slots", "slot group '" + this.slots.get() + "' is not on map " + map.id()
+					+ " (groups: " + String.join(", ", map.slots().keySet()) + ")");
+			return;
+		}
+
+		checks.require(this.count >= 1 && this.count <= group.size(), path + ".count",
+				"must be between 1 and the " + group.size() + " slots of group '" + this.slots.get() + "', got " + this.count);
+	}
+
+	/** Stage 17: the mobile stacks of the map (zones {@code bay_<n>}) have an aisle for each of {@code count} files. */
+	private void requireStacks(String path, MapTemplate map, Checks checks) {
+		int aisles = CaseFile.aisles(map).size();
+		checks.require(aisles > 0, path, "type '" + this.type.id() + "' needs mobile stacks on map " + map.id() + " (zones bay_<n>)");
+		checks.require(aisles == 0 || this.count >= 1 && this.count <= aisles, path + ".count", "must be between 1 and the " + aisles
+				+ " inner aisles of the mobile stacks, got " + this.count);
 	}
 
 	/** At least {@code least} objects in {@code objects}, each on the map, none twice. */

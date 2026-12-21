@@ -1,5 +1,6 @@
 package dev.polnoch.test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -279,6 +280,7 @@ public class SliceGameTests {
 		helper.assertValueEqual(offered.name(), hospital.name(), "the trial's name");
 		helper.assertValueEqual(before.trials().getFirst().id(), HospitalGameTests.HOSPITAL.toString(), "the hospital comes first");
 		helper.assertValueEqual(before.trials().get(1).id(), FoundryGameTests.FOUNDRY.toString(), "the foundry comes second (stage 16)");
+		helper.assertValueEqual(before.trials().get(2).id(), ArchiveGameTests.ARCHIVE.toString(), "the archive comes third (stage 17)");
 		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals(BlockGameTests.BLOCK.toString())), DebugMode.isEnabled(),
 				"the block of v0.2 is listed only in debug mode");
 		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals("polnoch:polygon_0")), DebugMode.isEnabled(),
@@ -595,6 +597,32 @@ public class SliceGameTests {
 	static boolean lit(Round round, String object) {
 		BlockState state = round.level().getBlockState(object(round, object));
 		return state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT);
+	}
+
+	/**
+	 * v0.8.0: the lamps of the map that do not burn, by their cells on it. With every section of the power on there is none
+	 * (the corridors of the foundry stayed dark in v0.7.0: their lamps hung a block over the objects the power switches).
+	 */
+	static List<BlockPos> darkLamps(Round round) {
+		List<BlockPos> dark = new ArrayList<>();
+
+		for (int y = 0; y < round.map().sizeY(); y++) {
+			for (int z = 0; z < round.map().sizeZ(); z++) {
+				for (int x = 0; x < round.map().sizeX(); x++) {
+					BlockPos cell = new BlockPos(x, y, z);
+
+					if (round.map().getState(x, y, z).is(PolnochBlocks.LAMP)) {
+						BlockState state = round.level().getBlockState(round.toWorld(cell));
+
+						if (!state.hasProperty(BlockStateProperties.LIT) || !state.getValue(BlockStateProperties.LIT)) {
+							dark.add(cell);
+						}
+					}
+				}
+			}
+		}
+
+		return dark;
 	}
 
 	static void place(ServerPlayer player, Vec3 pos) {
