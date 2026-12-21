@@ -3424,38 +3424,38 @@
 			"kind": "mid"
 		},
 		"voice/librarian/chase_1": {
-			"seconds": 1.51,
+			"seconds": 1.501,
 			"channels": 1,
-			"lufs": -21.07,
-			"peak": -8.51,
+			"lufs": -20.97,
+			"peak": -10.48,
 			"kind": "mid"
 		},
 		"voice/librarian/chase_2": {
 			"seconds": 1.595,
 			"channels": 1,
-			"lufs": -20.95,
-			"peak": -8.27,
+			"lufs": -20.98,
+			"peak": -9.73,
 			"kind": "mid"
 		},
 		"voice/librarian/chase_3": {
-			"seconds": 1.471,
+			"seconds": 1.477,
 			"channels": 1,
-			"lufs": -20.99,
-			"peak": -5.81,
+			"lufs": -20.96,
+			"peak": -10.37,
 			"kind": "mid"
 		},
 		"voice/librarian/found_1": {
-			"seconds": 1.057,
+			"seconds": 1.127,
 			"channels": 1,
-			"lufs": -20.98,
-			"peak": -8.93,
+			"lufs": -21.02,
+			"peak": -10.2,
 			"kind": "mid"
 		},
 		"voice/librarian/found_2": {
 			"seconds": 1.132,
 			"channels": 1,
-			"lufs": -20.99,
-			"peak": -9.52,
+			"lufs": -21.02,
+			"peak": -9.35,
 			"kind": "mid"
 		},
 		"voice/librarian/give_up_1": {
@@ -3487,45 +3487,45 @@
 			"kind": "loud"
 		},
 		"voice/librarian/hiding_search_1": {
-			"seconds": 1.54,
+			"seconds": 1.769,
 			"channels": 1,
-			"lufs": -21.05,
-			"peak": -6.89,
+			"lufs": -20.99,
+			"peak": -7.24,
 			"kind": "mid"
 		},
 		"voice/librarian/hiding_search_2": {
-			"seconds": 1.521,
+			"seconds": 1.82,
 			"channels": 1,
-			"lufs": -21.0,
-			"peak": -6.55,
+			"lufs": -20.98,
+			"peak": -8.16,
 			"kind": "mid"
 		},
 		"voice/librarian/hush_1": {
-			"seconds": 0.815,
+			"seconds": 1.036,
 			"channels": 1,
-			"lufs": -20.92,
-			"peak": -7.63,
+			"lufs": -20.99,
+			"peak": -11.04,
 			"kind": "mid"
 		},
 		"voice/librarian/hush_2": {
-			"seconds": 0.792,
+			"seconds": 1.502,
 			"channels": 1,
-			"lufs": -21.05,
-			"peak": -9.69,
+			"lufs": -20.99,
+			"peak": -11.66,
 			"kind": "mid"
 		},
 		"voice/librarian/hush_3": {
-			"seconds": 0.8,
+			"seconds": 1.678,
 			"channels": 1,
-			"lufs": -20.97,
-			"peak": -8.26,
+			"lufs": -21.04,
+			"peak": -10.89,
 			"kind": "mid"
 		},
 		"voice/librarian/hush_4": {
-			"seconds": 0.852,
+			"seconds": 1.153,
 			"channels": 1,
-			"lufs": -21.0,
-			"peak": -9.25,
+			"lufs": -21.02,
+			"peak": -10.53,
 			"kind": "mid"
 		},
 		"voice/librarian/idle_1": {
@@ -3550,17 +3550,17 @@
 			"kind": "soft"
 		},
 		"voice/librarian/investigate_1": {
-			"seconds": 1.269,
+			"seconds": 1.268,
 			"channels": 1,
-			"lufs": -20.98,
-			"peak": -7.64,
+			"lufs": -21.02,
+			"peak": -11.36,
 			"kind": "mid"
 		},
 		"voice/librarian/investigate_2": {
-			"seconds": 1.279,
+			"seconds": 1.248,
 			"channels": 1,
-			"lufs": -21.11,
-			"peak": -7.92,
+			"lufs": -20.98,
+			"peak": -10.83,
 			"kind": "mid"
 		},
 		"voice/librarian/lost_1": {

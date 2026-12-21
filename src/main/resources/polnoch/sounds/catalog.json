@@ -1648,7 +1648,7 @@
 			"speaker": "librarian",
 			"words": false,
 			"ticks": [
-				22,
+				23,
 				23
 			]
 		},
@@ -1672,18 +1672,18 @@
 			"speaker": "librarian",
 			"words": false,
 			"ticks": [
-				31,
-				31
+				36,
+				37
 			]
 		},
 		"librarian.hush": {
 			"speaker": "librarian",
 			"words": false,
 			"ticks": [
-				17,
-				16,
-				16,
-				18
+				21,
+				31,
+				34,
+				24
 			]
 		},
 		"librarian.idle": {
@@ -1700,7 +1700,7 @@
 			"words": false,
 			"ticks": [
 				26,
-				26
+				25
 			]
 		},
 		"librarian.lost": {

@@ -662,7 +662,7 @@ def stoker_stunned(rng, variant):
 
 def shush(rng: np.random.Generator, seconds: float, sharp: float = 1.0, gain: float = 0.0) -> np.ndarray:
     """«Тс-с-с»: a tongue against the teeth, then the air let out between them, for as long as she pleases."""
-    air = sl.bandpass(S("air/hiss_3", -1.0, start=float(rng.uniform(0.0, 0.1)), length=seconds, tail=seconds * 0.5), 2200.0, 9500.0)
+    air = sl.bandpass(S("air/hiss_1", of(int(rng.integers(0, 3)), 2.0, 0.5, 3.5), start=float(rng.uniform(0.1, 0.4)), length=seconds, tail=seconds * 0.5), 2200.0, 9500.0)
     air = air * sl.env_points(len(air), [(0, 0), (0.05, 1), (seconds * 0.4, 0.75), (seconds, 0)])
     tick = S("hand/pop_1", 6.0, -14.0 + 4.0 * sharp, length=0.06)
     return sl.mix(tick, (air * sl.db(gain - 2.0), 0.02))
@@ -684,7 +684,10 @@ def librarian_idle(rng, variant):
 
 
 def librarian_hush(rng, variant):
-    return hall(shush(rng, of(variant, 0.9, 1.3, 0.7, 1.6), of(variant, 1.0, 0.4, 1.4, 0.0)), rng, 1.8, 0.34)
+    """Short and sharp; long and patient; twice, the second a warning; hardly a breath, right behind you."""
+    if variant % 4 == 2:
+        return hall(sl.mix(shush(rng, 0.35, 1.4), (shush(rng, 0.95, 1.0, 1.0), 0.5)), rng, 1.8, 0.34)
+    return hall(shush(rng, of(variant, 0.75, 1.5, 0.0, 1.1), of(variant, 1.2, 0.5, 0.0, 0.2)), rng, 1.8, of(variant, 0.34, 0.4, 0.34, 0.2))
 
 
 def librarian_alert(rng, variant):
