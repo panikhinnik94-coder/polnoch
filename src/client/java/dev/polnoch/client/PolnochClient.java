@@ -46,6 +46,7 @@ import dev.polnoch.client.lobby.ClientLobby;
 import dev.polnoch.client.ping.ClientPings;
 import dev.polnoch.client.sound.ClientSound;
 import dev.polnoch.client.stealth.ClientStealth;
+import dev.polnoch.client.stealth.ClientSilence;
 import dev.polnoch.client.stealth.ClientWatchers;
 import dev.polnoch.client.ui.Hints;
 import dev.polnoch.client.ui.Notices;
@@ -92,6 +93,7 @@ public final class PolnochClient implements ClientModInitializer {
 		ConveyorClient.init();
 		// Stage 11: who sees the player (the «eyes» around the crosshair), the notices of the round, the hints.
 		ClientWatchers.init();
+		ClientSilence.init();
 		Notices.init();
 		Hints.init();
 		EntityRendererRegistry.register(PolnochEntities.THROWN_ITEM, ThrownItemRenderer::new);

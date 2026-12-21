@@ -82,6 +82,7 @@ SPEAKERS: dict[str, Speaker] = {
     "listener": Speaker("Слухач", "Listener", 24.0, True),
     "crawler": Speaker("Ползун", "Crawler", 20.0, True),
     "stoker": Speaker("Кочегар", "Stoker", 32.0, True, "air.stoker"),
+    "librarian": Speaker("Библиотекарша", "Librarian", 28.0, True, "air.librarian"),
 }
 
 # How long a line of text stays: a moment to notice it, then as fast as subtitles are read, within sane bounds.
@@ -271,6 +272,57 @@ SCRIPT = scripted((
      "A pour without me? I hear it running. I'm coming"),
     ("stoker.rust_foundry.scene_steam", "Пар. Пусть будет пар. Вы не видите — а я слышу",
      "Steam. Let there be steam. You can't see — and I can hear"),
+    # Stage 17: «Архив «Тишина»» and the Librarian.
+    ("announcer.silence_archive.scene_intro_speaker1",
+     "Добрый вечер. В эфире — „Полночный эфир“. Мы под городом, в архиве Института. Здесь соблюдают тишину. Все, кто не соблюдал, — тоже здесь",
+     "Good evening. You are watching The Midnight Broadcast. We are under the city, in the archive of the Institute. Silence is kept here. "
+     "Those who did not keep it are kept here too"),
+    ("announcer.silence_archive.scene_intro_speaker2",
+     "На столах читален лежат требования с шифрами. Год — это шкаф каталога, буква — ящик. Найдите четыре карточки. Хранилище откроется тому, кто знает, что ищет",
+     "Request slips with shelf marks lie on the tables of the reading rooms. The year is the cabinet of the catalogue, the letter is the drawer. "
+     "Find four cards. The vault opens to those who know what they are looking for"),
+    ("announcer.silence_archive.hint",
+     "Каталожный зал — к востоку от читального, по охристой линии. Требования — на столах: в читальнях, у стойки выдачи, в мастерских",
+     "The catalogue hall is east of the reading hall, along the ochre line. The slips are on the tables: in the reading rooms, at the issue desk, "
+     "in the workshops"),
+    ("announcer.silence_archive.cards", "Карточки найдены. В хранилище включают свет и снимают печати. Библиотекарша уже слышит вас",
+     "The cards are found. The vault gets its light, the seals come off. The Librarian can hear you already"),
+    ("announcer.silence_archive.vault",
+     "Она слепа. Полоска под прицелом — это ваша тишина: полная — и она придёт на последний звук, где бы ни была. Ковры и линолеум глушат шаг",
+     "She is blind. The line under your crosshair is your silence: when it is full, she comes to the last sound, wherever she is. Runners and "
+     "linoleum soften a step"),
+    ("announcer.silence_archive.hint_files",
+     "Подвижной фонд — в восточной части хранилища. Штурвал ряда сдвигает стеллажи и открывает проход. Дела — с красными ярлыками",
+     "The mobile stacks are in the east of the vault. The wheel of a row moves the carriages and opens an aisle. The files have red tags"),
+    ("announcer.silence_archive.files", "Все дела у вас. Экспедиция открыта: пневмопочта ждёт. Капсула — одна на всю линию, и её слышно везде",
+     "You have all the files. The dispatch is open: the pneumatic post is waiting. One capsule for the whole line — and it is heard everywhere"),
+    ("announcer.silence_archive.hint_post",
+     "Станции пневмопочты — у стойки выдачи, в отделе обработки и в экспедиции. После каждой капсулы линия набирает давление. Отправили — уходите",
+     "The stations of the post are at the issue desk, in the cataloguing room and in the dispatch. After every capsule the line gathers "
+     "pressure. Send — and leave"),
+    ("announcer.silence_archive.closing", "Дела отправлены. Архив закрывается. Гаснет зал за залом — служебная лестница, красная линия",
+     "The files are gone. The archive is closing. The lights go out hall after hall — take the service stairs, the red line"),
+    ("announcer.silence_archive.hint_exit",
+     "Служебная лестница — из коридора экспедиции, на восток. Наверх, по проходу на юг, снова наверх — и в тоннель",
+     "The service stairs are off the dispatch corridor, to the east. Up, south along the passage, up again — and into the tunnel"),
+    ("announcer.silence_archive.downed", "Испытуемый без сознания. Поднимите его — и, пожалуйста, тихо",
+     "A subject is unconscious. Get them up — and quietly, please"),
+    ("announcer.silence_archive.tripwire", "Растяжка в архиве. Бутылки слышно до самого хранилища. Присев — перешагнёте",
+     "A tripwire in the archive. The bottles are heard as far as the vault. Crouch to step over"),
+    ("announcer.silence_archive.board", "Половица. Светлая, приподнятая — вы её видели. Обходите или ступайте присев",
+     "A floorboard. Pale, risen — you saw it. Walk round it or crouch over it"),
+    ("announcer.silence_archive.collapse", "Рухнул стеллаж. Треснувший держится, пока рядом тихо",
+     "A rack has come down. A cracked one stands as long as it is quiet beside it"),
+    ("pa.silence_archive.scene_inventory", "Внимание. Инвентаризация подвижного фонда. Просьба читателям оставаться на местах",
+     "Attention. Inventory of the mobile stacks. Readers are kindly asked to stay where they are"),
+    ("pa.silence_archive.scene_closing", "Архив закрывается. Просьба соблюдать тишину",
+     "The archive is closing. Please keep silent"),
+    ("librarian.silence_archive.scene_vault", "Тише… В хранилище — тише… Кто-то дышит в хранилище…",
+     "Quiet… In the vault — quiet… Somebody is breathing in the vault…"),
+    ("librarian.silence_archive.scene_inventory", "Всё на своих местах. А вы — не на своём",
+     "Everything is in its place. And you are not in yours"),
+    ("librarian.silence_archive.scene_closing", "Читальный зал закрыт. Верните всё, что взяли. Верните голос",
+     "The reading hall is closed. Return everything you took. Return your voice"),
     # «Диктор» on the air (the threat director, stage 7).
     ("announcer.on_air.lull", "Скучно. Зрители переключают канал — добавим огоньку",
      "Boring. The viewers are switching channels — let's liven things up"),
@@ -319,6 +371,15 @@ def air_stoker(rng, variant):
 
 
 add("air.stoker", air_stoker, "mid", 3, 1.0, 32.0, "Кочегар говорит", "The Stoker speaks")
+
+
+def air_librarian(rng, variant):
+    """The Librarian is about to say something: a breath drawn in through the teeth, a page put down."""
+    draw = sl.bandpass(S(of(variant, "breath/woman", "breath/female", "breath/woman"), -4.0, start=of(variant, 0.2, 0.3, 0.9), length=1.1, tail=0.4), 400.0, 7000.0)
+    return hall(sl.mix(draw, (S(of(variant, "paper/page_1", "paper/page_3", "paper/page_2"), -3.0, -6.0, length=0.7), 0.5)), rng, 1.8, 0.35)
+
+
+add("air.librarian", air_librarian, "mid", 3, 1.0, 28.0, "Библиотекарша говорит", "The Librarian speaks")
 
 
 # --- What the enemies' throats do -------------------------------------------------------------------------------
@@ -599,6 +660,91 @@ def stoker_stunned(rng, variant):
     return hall(sl.saturate(pig(of(variant, "pig_squeal_a", "pig_squeal_c"), of(variant, 0.0, 0.62), 1.2, -13.0), 1.6), rng, 1.4, 0.26)
 
 
+def shush(rng: np.random.Generator, seconds: float, sharp: float = 1.0, gain: float = 0.0) -> np.ndarray:
+    """«Тс-с-с»: a tongue against the teeth, then the air let out between them, for as long as she pleases."""
+    air = sl.bandpass(S("air/hiss_3", -1.0, start=float(rng.uniform(0.0, 0.1)), length=seconds, tail=seconds * 0.5), 2200.0, 9500.0)
+    air = air * sl.env_points(len(air), [(0, 0), (0.05, 1), (seconds * 0.4, 0.75), (seconds, 0)])
+    tick = S("hand/pop_1", 6.0, -14.0 + 4.0 * sharp, length=0.06)
+    return sl.mix(tick, (air * sl.db(gain - 2.0), 0.02))
+
+
+def beads(rng: np.random.Generator, count: int, gain: float = -14.0) -> np.ndarray:
+    """Her keys and her spectacles on their chain, as she turns her head."""
+    parts, at = [], 0.0
+    for i in range(count):
+        parts.append((S(f"metal/keys_{1 + i % 3}", 3.0 + float(rng.uniform(-0.5, 0.5)), gain, length=0.25, tail=0.1), at))
+        at += float(rng.uniform(0.12, 0.3))
+    return sl.mix(*parts)
+
+
+def librarian_idle(rng, variant):
+    """She goes her round: pages turned over without looking, a breath now and then."""
+    pages = S(of(variant, "paper/page_2", "paper/page_1", "paper/book_flip_2"), -3.0, -4.0, length=0.9, tail=0.3)
+    return hall(sl.mix(pages, (breath(of(variant, "slow_a", "slow_b", "woman"), of(variant, 0.3, 0.6, 0.4), 1.1, -4.0, -10.0), 0.5)), rng, 1.6, 0.3)
+
+
+def librarian_hush(rng, variant):
+    return hall(shush(rng, of(variant, 0.9, 1.3, 0.7, 1.6), of(variant, 1.0, 0.4, 1.4, 0.0)), rng, 1.8, 0.34)
+
+
+def librarian_alert(rng, variant):
+    return hall(sl.mix(beads(rng, 2), (breath(of(variant, "scared_a", "frightened"), of(variant, 0.1, 0.2), 0.5, -5.0, -4.0), 0.15)), rng, 1.4, 0.28)
+
+
+def librarian_investigate(rng, variant):
+    return hall(sl.mix(shush(rng, 0.6, 1.4), (S("cloth/move_1", -3.0, -6.0, length=0.6), 0.2), (beads(rng, 2, -17.0), 0.35)), rng, 1.4, 0.28)
+
+
+def librarian_spotted(rng, variant):
+    """She has you: the hush torn into a scream."""
+    scream = sl.mix(S(of(variant, "beast/cat_howl", "beast/cat_mad_c"), -7.0, length=1.3, tail=0.5), (S("breath/girl", -3.0, -6.0, length=1.0, tail=0.4), 0.0),
+                    (cluster_scream(rng, variant), 0.02))
+    return hall(sl.saturate(scream, 1.8), rng, 2.0, 0.34)
+
+
+def cluster_scream(rng: np.random.Generator, variant: int) -> np.ndarray:
+    """Glass and a drawn bow over her scream: what silence sounds like when it breaks."""
+    return sl.mix(S(of(variant, "cymbal/bow_3", "cymbal/bow_4"), 3.0, -8.0, start=0.5, length=1.2, tail=0.5), (S(of(variant, "glass/bfh_fall_2", "glass/bfh_fall_3"), 2.0, -12.0, length=0.9), 0.1))
+
+
+def librarian_chase(rng, variant):
+    return hall(sl.mix(shush(rng, 0.5, 1.4, 1.0), (shush(rng, 0.8, 1.0), 0.45), (breath(of(variant, "sport", "scared_b", "girl"), of(variant, 0.5, 0.4, 0.8), 0.9, -3.0, -5.0), 0.2)), rng, 1.4, 0.28)
+
+
+def librarian_lost(rng, variant):
+    return hall(sl.mix(breath(of(variant, "slow_b", "long_b"), of(variant, 0.9, 0.4), 1.0, -4.0, -4.0), (beads(rng, 3, -16.0), 0.3)), rng, 1.6, 0.3)
+
+
+def librarian_search(rng, variant):
+    """Her hands go over the spines of the books, one after another."""
+    spines = sl.mix(*[(S(f"paper/tap_{1 + i % 2}", -2.0 + (i % 3), -4.0, length=0.15), 0.13 * i) for i in range(6 + variant)])
+    return hall(sl.mix(spines, (S("throat/nose", -2.0, -8.0), 0.9)), rng, 1.5, 0.28)
+
+
+def librarian_hiding_search(rng, variant):
+    """Knuckles on a locker, politely."""
+    return hall(sl.mix(*[(S("knock/large", 3.0, -4.0 - i, length=0.35), 0.24 * i) for i in range(3)], (shush(rng, 0.7, 0.4, -4.0), 0.9)), rng, 1.5, 0.28)
+
+
+def librarian_found(rng, variant):
+    return hall(sl.mix(breath(of(variant, "frightened", "scared_a"), of(variant, 0.0, 0.3), 0.7, -7.0, -2.0), (shush(rng, 0.5, 1.2), 0.3)), rng, 1.5, 0.3)
+
+
+def librarian_give_up(rng, variant):
+    return hall(sl.mix(breath(of(variant, "long_a", "slow_a"), of(variant, 0.6, 0.2), 1.6, -4.0, -4.0), (S(of(variant, "paper/book_close", "paper/book_place_1"), -3.0, -8.0, length=0.5), 1.1)),
+                rng, 1.7, 0.32)
+
+
+def librarian_scatter(rng, variant):
+    """A book out of her armful, the covers eased open."""
+    return hall(sl.mix(S(of(variant, "cloth/move_2", "cloth/move_4"), -2.0, -8.0, length=0.6), (S(of(variant, "paper/book_flip_3", "paper/book_flip_1"), -2.0, -3.0, length=0.6), 0.3)),
+                rng, 1.4, 0.26)
+
+
+def librarian_stunned(rng, variant):
+    return hall(sl.mix(S(of(variant, "beast/cat_mad_b", "beast/cat_howl"), -5.0, -2.0, length=1.0, tail=0.4), (beads(rng, 4, -12.0), 0.1)), rng, 1.6, 0.3)
+
+
 def sounds(voice: str, table: dict[str, tuple[Callable, int, str, str, str]]) -> list[Line]:
     """The cues of an enemy's throat: cue → (what draws it, how many variants, how loud, what it means in ru and en)."""
     return [Line(f"{voice}.{cue}", voice, tuple((ru, en) for _ in range(variants)), make, kind) for cue, (make, variants, kind, ru, en) in table.items()]
@@ -681,8 +827,26 @@ STOKER = sounds("stoker", {
 })
 
 
+LIBRARIAN = sounds("librarian", {
+    "idle": (librarian_idle, 3, "soft", "Библиотекарша листает страницы на ходу", "The Librarian turns pages as she walks"),
+    "hush": (librarian_hush, 4, "mid", "Тс-с-с… Библиотекарша рядом", "Shhh… The Librarian is near"),
+    "alert": (librarian_alert, 2, "mid", "Библиотекарша замерла и слушает", "The Librarian stands still and listens"),
+    "investigate": (librarian_investigate, 2, "mid", "Библиотекарша идёт на звук", "The Librarian goes towards the sound"),
+    "spotted": (librarian_spotted, 2, "loud", "Библиотекарша кричит: нашла!", "The Librarian screams: she has found someone!"),
+    "chase": (librarian_chase, 3, "mid", "Библиотекарша шипит — она бежит за вами", "The Librarian hisses — she runs after you"),
+    "lost": (librarian_lost, 2, "mid", "Библиотекарша потеряла звук", "The Librarian lost the sound"),
+    "search": (librarian_search, 2, "mid", "Библиотекарша ощупывает корешки", "The Librarian feels along the spines"),
+    "hiding_search": (librarian_hiding_search, 2, "mid", "Библиотекарша стучит в дверцы", "The Librarian knocks on the doors"),
+    "found": (librarian_found, 2, "mid", "Библиотекарша нашла спрятавшегося", "The Librarian found someone hiding"),
+    "give_up": (librarian_give_up, 2, "soft", "Библиотекарша закрыла книгу и уходит", "The Librarian shuts her book and goes"),
+    "scatter": (librarian_scatter, 2, "soft", "Библиотекарша кладёт книгу на пол", "The Librarian lays a book on the floor"),
+    "grab": (librarian_spotted, 2, "loud", "Библиотекарша хватает", "The Librarian grabs"),
+    "stunned": (librarian_stunned, 2, "mid", "Библиотекарша оглушена", "The Librarian is stunned"),
+})
+
+
 def all_lines() -> list[Line]:
-    return SCRIPT + ORDERLY + SHELEST + WHISPERER + BRUTE + LISTENER + CRAWLER + STOKER
+    return SCRIPT + ORDERLY + SHELEST + WHISPERER + BRUTE + LISTENER + CRAWLER + STOKER + LIBRARIAN
 
 
 def ids() -> set[str]:

@@ -11,7 +11,8 @@ package dev.polnoch.enemy;
  *     the hit does;</li>
  * <li>{@link #THROW} and {@link #SMASH} the server sends ahead of the event, by the {@code strike} of the clip;</li>
  * <li>{@link #STEAL} comes with the theft: the client starts it just before its {@code strike};</li>
- * <li>{@link #SCREAM} and {@link #PULL} start with the event.</li>
+ * <li>{@link #SCREAM} and {@link #PULL} start with the event, so do the Librarian's (stage 17) — {@link #HUSH}, a finger to
+ *     her lips, and {@link #SCATTER}, whose {@code strike} the server waits for before the book lies on the floor.</li>
  * </ul>
  */
 public enum EnemyGesture {
@@ -20,7 +21,9 @@ public enum EnemyGesture {
 	THROW("throw"),
 	PULL("pull"),
 	SMASH("smash"),
-	STEAL("steal");
+	STEAL("steal"),
+	HUSH("hush"),
+	SCATTER("scatter");
 
 	private final String clip;
 

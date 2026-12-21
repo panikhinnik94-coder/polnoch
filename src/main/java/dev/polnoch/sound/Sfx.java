@@ -28,6 +28,8 @@ public final class Sfx {
 
 	/** What marks a line of text of the script ({@link SoundCatalog.Line#sound}): nobody speaks in the mod. */
 	public static final SoundEvent AIR_ANNOUNCER = PolnochSounds.require("air.announcer");
+	/** Stage 17: the Librarian is about to say something (a breath through her teeth, a page put down). */
+	public static final SoundEvent AIR_LIBRARIAN = PolnochSounds.require("air.librarian");
 	public static final SoundEvent AIR_PA = PolnochSounds.require("air.pa");
 	public static final SoundEvent AIR_POLYGON = PolnochSounds.require("air.polygon");
 	public static final SoundEvent AIR_SHELEST = PolnochSounds.require("air.shelest");
@@ -49,6 +51,24 @@ public final class Sfx {
 	public static final SoundEvent AMB_STATIC = PolnochSounds.require("amb.static");
 	public static final SoundEvent AMB_VENT = PolnochSounds.require("amb.vent");
 	public static final SoundEvent AMB_WIND = PolnochSounds.require("amb.wind");
+
+	/** Stage 17, «Архив «Тишина»»: the archive's sounds ({@code tools/sound_designs.py}, «the archive»). */
+	public static final SoundEvent ARCHIVE_BOARD = PolnochSounds.require("archive.board");
+	public static final SoundEvent ARCHIVE_BOARD_SOFT = PolnochSounds.require("archive.board_soft");
+	public static final SoundEvent ARCHIVE_BOOK = PolnochSounds.require("archive.book");
+	public static final SoundEvent ARCHIVE_BOOK_DROP = PolnochSounds.require("archive.book_drop");
+	public static final SoundEvent ARCHIVE_CAPSULE = PolnochSounds.require("archive.capsule");
+	public static final SoundEvent ARCHIVE_CASE = PolnochSounds.require("archive.case");
+	public static final SoundEvent ARCHIVE_DRAWER = PolnochSounds.require("archive.drawer");
+	public static final SoundEvent ARCHIVE_DRAWER_SHUT = PolnochSounds.require("archive.drawer_shut");
+	public static final SoundEvent ARCHIVE_LAMP = PolnochSounds.require("archive.lamp");
+	public static final SoundEvent ARCHIVE_PAGE = PolnochSounds.require("archive.page");
+	public static final SoundEvent ARCHIVE_POST_READY = PolnochSounds.require("archive.post_ready");
+	public static final SoundEvent ARCHIVE_RACK_CREAK = PolnochSounds.require("archive.rack_creak");
+	public static final SoundEvent ARCHIVE_RACK_FALL = PolnochSounds.require("archive.rack_fall");
+	public static final SoundEvent ARCHIVE_RAIL = PolnochSounds.require("archive.rail");
+	public static final SoundEvent ARCHIVE_RAIL_STOP = PolnochSounds.require("archive.rail_stop");
+	public static final SoundEvent ARCHIVE_WHEEL = PolnochSounds.require("archive.wheel");
 
 	public static final SoundEvent BEARTRAP_OPEN = PolnochSounds.require("beartrap.open");
 	public static final SoundEvent BEARTRAP_SNAP = PolnochSounds.require("beartrap.snap");
@@ -217,6 +237,8 @@ public final class Sfx {
 	public static final SoundEvent MUSIC_CHASE = PolnochSounds.require("music.chase");
 	public static final SoundEvent MUSIC_DOWNED = PolnochSounds.require("music.downed");
 	public static final SoundEvent MUSIC_HIDING = PolnochSounds.require("music.hiding");
+	/** Stage 17: the Librarian's theme, played by the script of «Архив «Тишина»». */
+	public static final SoundEvent MUSIC_LIBRARIAN = PolnochSounds.require("music.librarian");
 	public static final SoundEvent MUSIC_SEARCH = PolnochSounds.require("music.search");
 	/** Stage 16: the Stoker's theme, played by the script of «Цех «Ржавчина»». */
 	public static final SoundEvent MUSIC_STOKER = PolnochSounds.require("music.stoker");

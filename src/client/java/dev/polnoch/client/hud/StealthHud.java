@@ -19,6 +19,7 @@ import dev.polnoch.Polnoch;
 import dev.polnoch.client.ClientTrialState;
 import dev.polnoch.client.body.ClientBody;
 import dev.polnoch.client.fx.ScreenEffects;
+import dev.polnoch.client.stealth.ClientSilence;
 import dev.polnoch.client.stealth.ClientStealth;
 import dev.polnoch.client.stealth.ClientWatchers;
 import dev.polnoch.client.ui.Ui;
@@ -34,6 +35,9 @@ import dev.polnoch.stealth.StealthState;
  *     right corner): five dots under it, lit by how easy the player is to see — grey, amber, red; a noise of theirs is a
  *     ring going out from the crosshair as far as it carried; in a hiding spot the breath left is a bar there instead
  *     (the microphone's meter is on the line over the kit);</li>
+ *     <li><b>the scale of silence</b> (stage 17, the archive) under that, while anything has broken it: a thin bar that
+ *     fills with every noise of the team and falls in silence; full, to the mark at its end, it calls the Librarian and
+ *     flashes ({@link ClientSilence});</li>
  *     <li><b>«глаза»</b> around the crosshair: an arc on the side of every enemy that is noticing the player, filling as
  *     it becomes sure, red when it sees or hunts them (stage 11, {@link ClientWatchers});</li>
  *     <li><b>the view from a hiding spot</b>: in a locker the world shows only through its louvres, in a crate between
@@ -103,12 +107,49 @@ public final class StealthHud {
 				graphics.fill(x, y, x + 2, y + 2, i < lit ? color : Ui.withAlpha(color, 0.22F));
 			}
 		}
+
+		silence(graphics, cx, cy + SILENCE_Y);
+	}
+
+	/** Stage 17: the scale of silence — nothing while all is quiet. */
+	private static void silence(GuiGraphicsExtractor graphics, int cx, int y) {
+		if (!ClientSilence.state().shown()) {
+			return;
+		}
+
+		float fill = ClientSilence.shown();
+		boolean called = ClientSilence.sinceCall() < SILENCE_FLASH;
+
+		if (fill < 0.01F && !called) {
+			return;
+		}
+
+		int left = cx - SILENCE / 2;
+		int color = called ? Ui.RED : silenceColor(fill);
+		graphics.fill(left, y, left + SILENCE, y + 1, Ui.withAlpha(color, 0.25F));
+
+		if (!called || Ui.blink(80)) {
+			graphics.fill(left, y, left + Math.round(SILENCE * (called ? 1.0F : fill)), y + 1, color);
+		}
+
+		// The mark she comes at.
+		graphics.fill(left + SILENCE, y - 1, left + SILENCE + 1, y + 2, called || fill > 0.75F ? Ui.RED : Ui.DIM);
+	}
+
+	/** Pale while it hardly stirs, amber from half of it, red when one more noise is too many. */
+	static int silenceColor(float fill) {
+		return fill < 0.5F ? SILENCE_PALE : fill < 0.8F ? Ui.AMBER : Ui.RED;
 	}
 
 	/** v0.6.2: how far under the crosshair the dots of visibility (or the breath in a hiding spot) are. */
 	static final int VISIBILITY_Y = 9;
 	/** v0.6.2: the bar of the breath under the crosshair. */
 	private static final int BREATH = 24;
+	/** Stage 17: the scale of silence — how far under the crosshair, how long, how long it flashes (ms), its quiet colour. */
+	static final int SILENCE_Y = 15;
+	private static final int SILENCE = 36;
+	private static final long SILENCE_FLASH = 900L;
+	private static final int SILENCE_PALE = 0xFFB9C4B4;
 	/** v0.6.2: the ring of a noise goes out for this long, ticks, and is widest for a noise carrying this far, blocks. */
 	private static final float NOISE_TICKS = 24.0F;
 	private static final float NOISE_BLOCKS = 24.0F;

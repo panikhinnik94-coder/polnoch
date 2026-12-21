@@ -40,7 +40,9 @@ import dev.polnoch.data.PolnochCodecs;
  *     {@code cooldown_seconds} (before it can ring again), {@code hold_seconds} (the receiver taken off the hook: it rings
  *     no more);</li>
  * <li>{@code doll_locker}: {@code noise} (the scream), {@code cooldown_seconds} (between screams), {@code hands_seconds}
- *     (the doll taken out of the locker by hand, the hands key).</li>
+ *     (the doll taken out of the locker by hand, the hands key);</li>
+ * <li>stage 17, the archive's own — {@code noise_book}: {@code noise} (the bang), {@code hold_seconds} (the clapper eased
+ *     out).</li>
  * </ul>
  * A field the kind does not use is an error, as is a missing one it needs.
  */
@@ -82,6 +84,7 @@ public record TrapDefinition(TrapKind kind, Optional<Double> noise, Optional<Dou
 			case MOTION_SENSOR -> List.of("range", "crouch_range", "seconds", "radius", "hold_seconds");
 			case PHONE -> List.of("noise", "range", "crouch_range", "seconds", "radius", "cooldown_seconds", "hold_seconds");
 			case DOLL_LOCKER -> List.of("noise", "cooldown_seconds", "hands_seconds");
+			case NOISE_BOOK -> List.of("noise", "hold_seconds");
 		};
 		field(checks, needed, "noise", this.noise, 0, 128);
 		field(checks, needed, "range", this.range, 0.5, 16);

@@ -308,10 +308,10 @@ class NoSpeech(unittest.TestCase):
     «Озвучку диктора и мобов вырежи и не добавляй» (the owner's playtest of 0.4.3): a line with words is text, marked by
     a short sound of its speaker; an enemy makes sounds without words; no speech synthesizer is left in the tools. The
     lead of a trial speaks his lines of the script as text with subtitles (the card of a trial): Доктор Шелест in the
-    hospital (stage 15), Кочегар in the foundry (stage 16).
+    hospital (stage 15), Кочегар in the foundry (stage 16), Библиотекарша in the archive (stage 17).
     """
 
-    LEADS = ("shelest", "stoker")
+    LEADS = ("shelest", "stoker", "librarian")
 
     @classmethod
     def setUpClass(cls) -> None:

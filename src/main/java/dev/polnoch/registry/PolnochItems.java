@@ -116,6 +116,15 @@ public final class PolnochItems {
 	/** Stage 16: «Ключ» — the key cast in the foundry («Отливка»); it opens the airlock («Шлюз»). */
 	public static final Item CAST_KEY = register("cast_key", properties -> new Item(properties.stacksTo(1)));
 
+	/**
+	 * Stage 17, «Архив «Тишина»»: «Требование» — a slip of the reading hall with a shelf mark on it. It is what lies on the
+	 * tables («Каталог»); read, its mark is known to the whole team, nobody carries it.
+	 */
+	public static final Item REQUEST_SLIP = register("request_slip", properties -> new Item(properties.stacksTo(1)));
+
+	/** Stage 17: «Дело» — a file with a red tag out of the mobile stacks («Дела»); the pneumatic post takes it away. */
+	public static final Item CASE_FILE = register("case_file", properties -> new Item(properties.stacksTo(4)));
+
 	/** The lift's machinery of v0.6.1, for building maps. */
 	public static final Item WINCH = registerBlock(PolnochBlocks.WINCH, BlockItem::new);
 	public static final Item LIFT_BRAKE = registerBlock(PolnochBlocks.LIFT_BRAKE, BlockItem::new);
@@ -194,6 +203,27 @@ public final class PolnochItems {
 	public static final Item SLAG = registerBlock(PolnochBlocks.SLAG, BlockItem::new);
 	public static final Item LADLE = registerBlock(PolnochBlocks.LADLE, BlockItem::new);
 	public static final Item COAL_HEAP = registerBlock(PolnochBlocks.COAL_HEAP, BlockItem::new);
+
+	// Stage 17: «Архив «Тишина»» — the walls, the parquet and the things of the archive.
+	public static final Item OAK_PANEL = registerBlock(PolnochBlocks.OAK_PANEL, BlockItem::new);
+	public static final Item VAULT_WALL = registerBlock(PolnochBlocks.VAULT_WALL, BlockItem::new);
+	public static final Item PARQUET = registerBlock(PolnochBlocks.PARQUET, BlockItem::new);
+	public static final Item STACK_SHELF = registerBlock(PolnochBlocks.STACK_SHELF, BlockItem::new);
+	public static final Item MOBILE_SHELF = registerBlock(PolnochBlocks.MOBILE_SHELF, BlockItem::new);
+	public static final Item CARD_CABINET = registerBlock(PolnochBlocks.CARD_CABINET, BlockItem::new);
+	public static final Item READING_LAMP = registerBlock(PolnochBlocks.READING_LAMP, BlockItem::new);
+	public static final Item POST_STATION = registerBlock(PolnochBlocks.POST_STATION, BlockItem::new);
+	public static final Item POST_TUBE = registerBlock(PolnochBlocks.POST_TUBE, BlockItem::new);
+	public static final Item NOISE_BOOK = registerBlock(PolnochBlocks.NOISE_BOOK, BlockItem::new);
+	public static final Item SHELF_RUBBLE = registerBlock(PolnochBlocks.SHELF_RUBBLE, BlockItem::new);
+	public static final Item TYPEWRITER = registerBlock(PolnochBlocks.TYPEWRITER, BlockItem::new);
+	public static final Item GLOBE = registerBlock(PolnochBlocks.GLOBE, BlockItem::new);
+	public static final Item BUST = registerBlock(PolnochBlocks.BUST, BlockItem::new);
+	public static final Item BOOK_CART = registerBlock(PolnochBlocks.BOOK_CART, BlockItem::new);
+	public static final Item MICROFILM_READER = registerBlock(PolnochBlocks.MICROFILM_READER, BlockItem::new);
+	public static final Item PAPER_STACK = registerBlock(PolnochBlocks.PAPER_STACK, BlockItem::new);
+	public static final Item NEWSPAPER_RACK = registerBlock(PolnochBlocks.NEWSPAPER_RACK, BlockItem::new);
+	public static final Item FLAT_FILE = registerBlock(PolnochBlocks.FLAT_FILE, BlockItem::new);
 
 	private PolnochItems() {
 	}

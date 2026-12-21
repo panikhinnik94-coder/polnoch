@@ -17,6 +17,14 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.archive.ArchiveThingBlock;
+import dev.polnoch.archive.CardCabinetBlock;
+import dev.polnoch.archive.MobileShelfBlock;
+import dev.polnoch.archive.ParquetBlock;
+import dev.polnoch.archive.PostStationBlock;
+import dev.polnoch.archive.PostTubeBlock;
+import dev.polnoch.archive.ReadingLampBlock;
+import dev.polnoch.archive.StackShelfBlock;
 import dev.polnoch.camera.CameraBlock;
 import dev.polnoch.camera.CameraPanelBlock;
 import dev.polnoch.door.InstituteDoorBlock;
@@ -71,6 +79,7 @@ import dev.polnoch.trap.DoorBellBlock;
 import dev.polnoch.trap.DoorSpringBlock;
 import dev.polnoch.trap.GasValveBlock;
 import dev.polnoch.trap.MotionSensorBlock;
+import dev.polnoch.trap.NoiseBookBlock;
 import dev.polnoch.trap.SignalDollBlock;
 import dev.polnoch.trap.TripwireBlock;
 import dev.polnoch.trap.WallPhoneBlock;
@@ -743,6 +752,146 @@ public final class PolnochBlocks {
 			.noLootTable()
 			.sound(SoundType.WOOL)
 			.pushReaction(PushReaction.POPPED));
+
+	// --- Stage 17: «Архив «Тишина»» — the walls, the parquet and the things of the archive (dev.polnoch.archive). The walls
+	// and the floor: tools/env_models.py and tools/gen_env_textures.py (the zone set silence); the things: tools/archive_art.py.
+
+	/** «Дубовая панель»: the oak wainscot of the reading halls; varnish gone and panels split where it is worn. */
+	public static final Block OAK_PANEL = register("oak_panel", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.PODZOL)
+			.strength(3.0F)
+			.sound(SoundType.WOOD));
+
+	/** «Свод»: limewashed brick of the vault under the halls, damp coming through it. */
+	public static final Block VAULT_WALL = register("vault_wall", WornBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.CLAY)
+			.strength(4.0F)
+			.sound(SoundType.STONE));
+
+	/** «Паркет»: herringbone parquet; a risen board creaks under a foot (stage 17). */
+	public static final Block PARQUET = register("parquet", ParquetBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD)
+			.strength(2.5F)
+			.sound(SoundType.WOOD));
+
+	/** «Стеллаж»: a rack of the stacks, its shelves full; a cracked one comes down at a noise beside it. */
+	public static final Block STACK_SHELF = register("stack_shelf", StackShelfBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_LIGHT_GRAY)
+			.strength(3.0F)
+			.sound(SoundType.METAL));
+
+	/** «Передвижной стеллаж»: a carriage of the mobile stacks, moved by the wheels at its ends. */
+	public static final Block MOBILE_SHELF = register("mobile_shelf", MobileShelfBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GREEN)
+			.strength(5.0F)
+			.sound(SoundType.METAL));
+
+	/** «Каталожный шкаф»: a cabinet of drawers with cards. */
+	public static final Block CARD_CABINET = register("card_cabinet", CardCabinetBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_ORANGE)
+			.strength(2.5F)
+			.sound(SoundType.WOOD));
+
+	/** «Читальная лампа»: a brass lamp with a green shade; a click lights it. */
+	public static final Block READING_LAMP = register("reading_lamp", ReadingLampBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GREEN)
+			.strength(1.0F)
+			.noOcclusion()
+			.lightLevel(ReadingLampBlock::light)
+			.sound(SoundType.METAL)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Станция пневмопочты»: the desk and the brass mouth of the pneumatic post. */
+	public static final Block POST_STATION = register("post_station", PostStationBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.GOLD)
+			.strength(5.0F)
+			.lightLevel(PostStationBlock::light)
+			.sound(SoundType.METAL));
+
+	/** «Труба пневмопочты»: a brass tube from station to station. */
+	public static final Block POST_TUBE = register("post_tube", PostTubeBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.GOLD)
+			.strength(2.0F)
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.METAL));
+
+	/** «Книга-шумелка»: a book with a spring clapper on the floor; a foot on it bangs (stage 17, a trap). */
+	public static final Block NOISE_BOOK = register("noise_book", NoiseBookBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_CYAN)
+			.instabreak()
+			.noCollision()
+			.noOcclusion()
+			.sound(SoundType.CHISELED_BOOKSHELF)
+			.pushReaction(PushReaction.POPPED));
+
+	/** «Обрушенный стеллаж»: broken shelves and files over an aisle, a whole block high. */
+	public static final Block SHELF_RUBBLE = register("shelf_rubble", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_LIGHT_GRAY)
+			.strength(4.0F)
+			.sound(SoundType.WOOD));
+
+	/** «Печатная машинка». */
+	public static final Block TYPEWRITER = register("typewriter", properties -> new ArchiveThingBlock(properties, 1, 0, 3, 15, 8, 13),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.COLOR_BLACK)
+					.strength(2.0F)
+					.noOcclusion()
+					.sound(SoundType.METAL));
+
+	/** «Глобус»: the globe of the reading hall on its stand. */
+	public static final Block GLOBE = register("globe", properties -> new ShapedBlock(properties, 3, 0, 3, 13, 14, 13),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WATER)
+					.strength(1.5F)
+					.noOcclusion()
+					.sound(SoundType.WOOD));
+
+	/** «Бюст»: the plaster founder of the Institute. */
+	public static final Block BUST = register("bust", properties -> new ArchiveThingBlock(properties, 3, 0, 4, 13, 14, 12),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.QUARTZ)
+					.strength(1.5F)
+					.noOcclusion()
+					.sound(SoundType.CALCITE));
+
+	/** «Тележка с книгами». */
+	public static final Block BOOK_CART = register("book_cart", properties -> new ArchiveThingBlock(properties, 0, 0, 3, 16, 15, 13),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.strength(2.0F)
+					.noOcclusion()
+					.sound(SoundType.WOOD));
+
+	/** «Аппарат для чтения микрофильмов». */
+	public static final Block MICROFILM_READER = register("microfilm_reader", properties -> new ArchiveThingBlock(properties, 1, 0, 3, 15, 13, 15),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.COLOR_LIGHT_GRAY)
+					.strength(2.0F)
+					.noOcclusion()
+					.sound(SoundType.METAL));
+
+	/** «Связки бумаг»: bundles of files tied with string, on the floor. */
+	public static final Block PAPER_STACK = register("paper_stack", properties -> new ShapedBlock(properties, 1, 0, 2, 15, 9, 14),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.SAND)
+					.strength(1.0F)
+					.noOcclusion()
+					.sound(SoundType.WOOL));
+
+	/** «Газетная стойка»: newspapers on their sticks. */
+	public static final Block NEWSPAPER_RACK = register("newspaper_rack", properties -> new ArchiveThingBlock(properties, 0, 0, 3, 16, 16, 13),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.strength(1.5F)
+					.noOcclusion()
+					.sound(SoundType.WOOD));
+
+	/** «Картохранилище»: a chest of flat drawers for maps and drawings. */
+	public static final Block FLAT_FILE = register("flat_file", FurnitureBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.PODZOL)
+			.strength(2.5F)
+			.sound(SoundType.WOOD));
 
 	private PolnochBlocks() {
 	}

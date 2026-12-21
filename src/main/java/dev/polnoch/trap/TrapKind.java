@@ -35,9 +35,11 @@ public enum TrapKind {
 	/** v0.6.4: «телефон на посту» — a wall phone of a nurses' post: rings when somebody comes near, and calls an orderly. */
 	PHONE,
 	/** v0.6.4: «шкаф с сигнальной куклой внутри» — a locker with a doll in it: whoever hides there sets it screaming. */
-	DOLL_LOCKER;
+	DOLL_LOCKER,
+	/** Stage 17, the archive's own: «книга-шумелка» — a book on the floor with a spring clapper in it, it bangs under a foot. */
+	NOISE_BOOK;
 
-	/** The traps of the Bible (stage 7): every map of a zone may hang them; the rest are the hospital's own. */
+	/** The traps of the Bible (stage 7): every map of a zone may hang them; the rest are the zones' own. */
 	public static final List<TrapKind> BIBLE = List.of(BEAR_TRAP, GAS, DOLL, BELL, FIRECRACKER);
 
 	public static final Codec<TrapKind> CODEC = PolnochCodecs.enumCodec(TrapKind.class, TrapKind::id);

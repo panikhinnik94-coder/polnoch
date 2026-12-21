@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import dev.polnoch.Polnoch;
 import dev.polnoch.data.Checks;
 import dev.polnoch.data.PolnochCodecs;
+import dev.polnoch.objective.CaseFile;
 import dev.polnoch.sound.SoundCatalog;
 
 /**
@@ -73,6 +74,11 @@ import dev.polnoch.sound.SoundCatalog;
  *                                                            cabin: the door shuts (a body in the doorway holds it for at
  *                                                            most its jam_seconds), the shut cabin is safe for the ride,
  *                                                            its landing below is cleared, its door opens (lift_arrived)
+ * Stage 17, the archive:
+ * {"type": "silence", "amount": 40}                          the scale of silence does not fall under so many percent from
+ *                                                            now on (0 — it falls to nothing again)
+ * {"type": "collapse", "object": "collapse_2"}               a cracked rack groans and comes down across its aisle
+ * {"type": "stacks", "zone": "bay_1"}                        a bay of the mobile stacks opens another aisle by itself
  * </pre>
  * Messages (but those for the reader) and sounds go to every player of the round.
  */
@@ -242,6 +248,25 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 				used.add("zone");
 				required(path, "zone", zone(), checks).ifPresent(id -> refs.lift(path + ".zone", id, checks));
 			}
+			case SILENCE -> {
+				used.add("amount");
+				checks.range(path + ".amount", this.amount, 0, 95);
+			}
+			case COLLAPSE -> {
+				used.add("object");
+				required(path, "object", this.object, checks).ifPresent(id -> {
+					refs.object(path + ".object", id, checks);
+					checks.require(id.startsWith("collapse_") && refs.map().zone(id).isPresent(), path + ".object", "'" + id + "' is no rack that comes down"
+							+ " (an object and a zone collapse_<n>)");
+				});
+			}
+			case STACKS -> {
+				used.add("zone");
+				required(path, "zone", zone(), checks).ifPresent(id -> {
+					refs.zone(path + ".zone", id, checks);
+					checks.require(CaseFile.BAY.matcher(id).matches(), path + ".zone", "'" + id + "' is no bay of the mobile stacks (bay_<n>)");
+				});
+			}
 			case MOVE_PLAYERS -> {
 				used.addAll(List.of("zone", "to"));
 				required(path, "zone", zone(), checks).ifPresent(id -> refs.zone(path + ".zone", id, checks));
@@ -311,7 +336,10 @@ public record ActionDefinition(Type type, Optional<String> text, Display display
 		ENEMY_ROUND,
 		ENEMY_HUNT,
 		MOVE_PLAYERS,
-		LIFT;
+		LIFT,
+		SILENCE,
+		COLLAPSE,
+		STACKS;
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

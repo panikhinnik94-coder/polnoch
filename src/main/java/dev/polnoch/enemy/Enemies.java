@@ -249,6 +249,15 @@ public final class Enemies {
 		default void embers(BlockPos pos) {
 		}
 
+		/** Stage 17: how full the scale of silence of the round is, 0–1 (0 — a round without one). */
+		default double silence() {
+			return 0.0;
+		}
+
+		/** Stage 17: an enemy (its entity id) leaves a book with a clapper on the floor near this cell, where one may lie. */
+		default void scatter(BlockPos near, int enemy) {
+		}
+
 		/** Stage 16: the noises of the round since {@code count} (the Stoker hears the knocks on the pipes in them). */
 		default List<Noise> noisesSince(long count) {
 			return List.of();
@@ -488,6 +497,31 @@ public final class Enemies {
 		}
 
 		return called;
+	}
+
+	/**
+	 * Stage 17, «каждый звук сверх порога притягивает её»: the scale of silence is full — every enemy that hears the silence
+	 * ({@code behavior.hears_silence}) comes running to the noise, from anywhere on the map, unless it runs at somebody it
+	 * sees. How many set out; -1 when there is none like that in the round.
+	 */
+	public int call(Vec3 at, UUID who) {
+		int hearing = 0;
+		int called = 0;
+
+		for (EnemyBrain brain : this.brains) {
+			if (!brain.definition().behavior().hearsSilence()) {
+				continue;
+			}
+
+			hearing++;
+
+			if (brain.state() != EnemyState.CHASE && !holding(brain) && !brain.stunned() && brain.serves(EnemyState.INVESTIGATE)) {
+				brain.onAlarm(new Alarm(null, who, at, now()), now());
+				called++;
+			}
+		}
+
+		return hearing == 0 ? -1 : called;
 	}
 
 	/** Stage 7, «Шептун»: it took something from a player who was alone. */

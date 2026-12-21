@@ -64,7 +64,17 @@ public enum NoiseKind {
 	 */
 	PIPE,
 	/** A bucket of coal clanking as its carrier walks, scooped or thrown into a firebox (stage 16). */
-	BUCKET;
+	BUCKET,
+	/** A risen board of the parquet under a foot (stage 17): upright it groans, creeping half as loud. */
+	CREAK,
+	/** A drawer of the catalogue slammed: the card is not in it (stage 17). */
+	DRAWER,
+	/** A carriage of the mobile stacks rolling on its rails (stage 17). */
+	STACKS,
+	/** A cracked rack coming down across its aisle (stage 17). */
+	COLLAPSE,
+	/** A capsule of the pneumatic post going (stage 17). */
+	POST;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -93,6 +103,11 @@ public enum NoiseKind {
 			case BREAKER -> radii.breaker();
 			case PIPE -> radii.pipe();
 			case BUCKET -> radii.bucket();
+			case CREAK -> radii.creak();
+			case DRAWER -> radii.drawer();
+			case STACKS -> radii.stacks();
+			case COLLAPSE -> radii.collapse();
+			case POST -> radii.post();
 		};
 	}
 

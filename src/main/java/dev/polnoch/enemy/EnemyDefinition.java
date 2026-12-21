@@ -68,7 +68,8 @@ public record EnemyDefinition(
 	public static final Identifier WHISPERER = Polnoch.id("whisperer");
 	/**
 	 * Stage 8: the bodies of the hosts of stages 16–19 — Кочегар of «Ржавчина», Библиотекарша of «Тишина», Машинист of
-	 * «Глубина», Егерь of «Сосны» and his dogs. Their models are ready; their behaviour comes with their zones.
+	 * «Глубина», Егерь of «Сосны» and his dogs. Their models are ready; their behaviour comes with their zones (Кочегар —
+	 * stage 16, Библиотекарша — stage 17).
 	 */
 	public static final Identifier STOKER = Polnoch.id("stoker");
 	public static final Identifier LIBRARIAN = Polnoch.id("librarian");
@@ -327,10 +328,13 @@ public record EnemyDefinition(
 	 * @param hearsPipes         stage 16, «Кочегар»: hears a knock on a pipe ({@code NoiseKind.PIPE}) wherever it is — «удар
 	 *                           по трубе слышен ему по всей сети»
 	 * @param embers             stage 16, «Кочегар»: its red-hot poker leaves burning embers on the floor behind it
+	 * @param hearsSilence       stage 17, «Библиотекарша»: the full scale of silence calls it to the noise from anywhere on the
+	 *                           map; while all is quiet it wanders slowly, the louder it is the faster; it hushes whoever is
+	 *                           near
 	 */
 	public record Behavior(boolean opensDoors, boolean breaksBoards, boolean searchesHidingSpots, boolean shouts, boolean followsBlood, boolean grabs,
-			boolean wide, boolean breaksHidingSpots, boolean climbs, boolean drags, boolean hearsPipes, boolean embers) {
-		public static final Behavior ALL = new Behavior(true, true, true, true, true, true, false, false, false, false, false, false);
+			boolean wide, boolean breaksHidingSpots, boolean climbs, boolean drags, boolean hearsPipes, boolean embers, boolean hearsSilence) {
+		public static final Behavior ALL = new Behavior(true, true, true, true, true, true, false, false, false, false, false, false, false);
 
 		public static final Codec<Behavior> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Behavior>mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("opens_doors", Codec.BOOL, true).forGetter(Behavior::opensDoors),
@@ -344,7 +348,8 @@ public record EnemyDefinition(
 				PolnochCodecs.optional("climbs", Codec.BOOL, false).forGetter(Behavior::climbs),
 				PolnochCodecs.optional("drags", Codec.BOOL, false).forGetter(Behavior::drags),
 				PolnochCodecs.optional("hears_pipes", Codec.BOOL, false).forGetter(Behavior::hearsPipes),
-				PolnochCodecs.optional("embers", Codec.BOOL, false).forGetter(Behavior::embers)
+				PolnochCodecs.optional("embers", Codec.BOOL, false).forGetter(Behavior::embers),
+				PolnochCodecs.optional("hears_silence", Codec.BOOL, false).forGetter(Behavior::hearsSilence)
 		).apply(instance, Behavior::new)));
 	}
 

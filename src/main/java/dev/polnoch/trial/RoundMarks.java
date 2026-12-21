@@ -13,7 +13,6 @@ import dev.polnoch.net.ObjectiveMarksPayload;
 import dev.polnoch.net.PolnochNetwork;
 import dev.polnoch.objective.RoundObject;
 import dev.polnoch.objective.StageRuntime;
-import dev.polnoch.objective.TaskDefinition;
 import dev.polnoch.objective.TaskRuntime;
 
 /**
@@ -78,17 +77,11 @@ public final class RoundMarks {
 				continue;
 			}
 
-			TaskDefinition definition = task.definition();
-
 			for (BlockPos pos : this.round.objectives().pickupPositions(task.id())) {
 				marks.add(new ObjectiveMarksPayload.Mark(pos, ObjectiveMarksPayload.ITEM));
 			}
 
-			List<String> objects = new ArrayList<>(definition.objects());
-			definition.object().ifPresent(objects::add);
-			definition.hint().ifPresent(objects::add);
-
-			for (String name : objects) {
+			for (String name : task.markedObjects()) {
 				for (RoundObject object : this.round.objectsNamed(name)) {
 					marks.add(new ObjectiveMarksPayload.Mark(object.pos(), ObjectiveMarksPayload.OBJECT));
 				}

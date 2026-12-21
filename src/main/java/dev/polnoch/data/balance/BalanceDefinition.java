@@ -3,6 +3,7 @@ package dev.polnoch.data.balance;
 import java.util.List;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.resources.Identifier;
@@ -95,6 +96,11 @@ public record BalanceDefinition(
 				.range("noise_radius.thrown_item", noise.thrownItem(), 0, 128)
 				.range("noise_radius.voice_min", noise.voiceMin(), 0, 128)
 				.range("noise_radius.voice_max", noise.voiceMax(), 0, 128)
+				.range("noise_radius.creak", noise.creak(), 0, 128)
+				.range("noise_radius.drawer", noise.drawer(), 0, 128)
+				.range("noise_radius.stacks", noise.stacks(), 0, 128)
+				.range("noise_radius.collapse", noise.collapse(), 0, 128)
+				.range("noise_radius.post", noise.post(), 0, 128)
 				.atMost("noise_radius.voice_min", noise.voiceMin(), "noise_radius.voice_max", noise.voiceMax());
 
 		Visibility visibility = this.visibility;
@@ -242,7 +248,7 @@ public record BalanceDefinition(
 	/** How far each sound carries, in blocks. Voice scales between voice_min and voice_max with loudness. */
 	public record NoiseRadius(double crouchStep, double walk, double run, double landing, double door, double doorSlam,
 			double glassUnderfoot, double thrownItem, double voiceMin, double voiceMax, double ivStand, double gurney, double winch, double breaker,
-			double pipe, double bucket) {
+			Zones zones) {
 		/** Stage 15: the noises of the hospital's things, when a balance file does not give its own. */
 		public static final double IV_STAND = 16;
 		public static final double GURNEY = 8;
@@ -251,6 +257,59 @@ public record BalanceDefinition(
 		/** Stage 16: a knock on a pipe (around it; the Stoker hears it through the pipes anywhere), a bucket of coal. */
 		public static final double PIPE = 8;
 		public static final double BUCKET = 10;
+		/**
+		 * Stage 17: a creaky board under an upright step (creeping: half of it), a drawer of the catalogue slammed for nothing,
+		 * a carriage of the mobile stacks rolling, a rack coming down, a capsule of the pneumatic post going.
+		 */
+		public static final double CREAK = 12;
+		public static final double DRAWER = 10;
+		public static final double STACKS = 18;
+		public static final double COLLAPSE = 24;
+		public static final double POST = 24;
+
+		/**
+		 * The noises of the things of the zones since stage 16, in the same object of the file: a record codec takes sixteen
+		 * fields at most, so they are a group of their own.
+		 */
+		public record Zones(double pipe, double bucket, double creak, double drawer, double stacks, double collapse, double post) {
+			public static final MapCodec<Zones> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+					PolnochCodecs.optional("pipe", Codec.DOUBLE, PIPE).forGetter(Zones::pipe),
+					PolnochCodecs.optional("bucket", Codec.DOUBLE, BUCKET).forGetter(Zones::bucket),
+					PolnochCodecs.optional("creak", Codec.DOUBLE, CREAK).forGetter(Zones::creak),
+					PolnochCodecs.optional("drawer", Codec.DOUBLE, DRAWER).forGetter(Zones::drawer),
+					PolnochCodecs.optional("stacks", Codec.DOUBLE, STACKS).forGetter(Zones::stacks),
+					PolnochCodecs.optional("collapse", Codec.DOUBLE, COLLAPSE).forGetter(Zones::collapse),
+					PolnochCodecs.optional("post", Codec.DOUBLE, POST).forGetter(Zones::post)
+			).apply(instance, Zones::new));
+		}
+
+		public double pipe() {
+			return this.zones.pipe();
+		}
+
+		public double bucket() {
+			return this.zones.bucket();
+		}
+
+		public double creak() {
+			return this.zones.creak();
+		}
+
+		public double drawer() {
+			return this.zones.drawer();
+		}
+
+		public double stacks() {
+			return this.zones.stacks();
+		}
+
+		public double collapse() {
+			return this.zones.collapse();
+		}
+
+		public double post() {
+			return this.zones.post();
+		}
 
 		public static final Codec<NoiseRadius> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<NoiseRadius>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("crouch_step", Codec.DOUBLE).forGetter(NoiseRadius::crouchStep),
@@ -267,8 +326,7 @@ public record BalanceDefinition(
 				PolnochCodecs.optional("gurney", Codec.DOUBLE, GURNEY).forGetter(NoiseRadius::gurney),
 				PolnochCodecs.optional("winch", Codec.DOUBLE, WINCH).forGetter(NoiseRadius::winch),
 				PolnochCodecs.optional("breaker", Codec.DOUBLE, BREAKER).forGetter(NoiseRadius::breaker),
-				PolnochCodecs.optional("pipe", Codec.DOUBLE, PIPE).forGetter(NoiseRadius::pipe),
-				PolnochCodecs.optional("bucket", Codec.DOUBLE, BUCKET).forGetter(NoiseRadius::bucket)
+				Zones.MAP_CODEC.forGetter(NoiseRadius::zones)
 		).apply(instance, NoiseRadius::new)));
 	}
 

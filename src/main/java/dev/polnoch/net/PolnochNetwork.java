@@ -25,7 +25,7 @@ import dev.polnoch.Polnoch;
  * <p>Bump {@link #PROTOCOL_VERSION} whenever a payload is added, removed or changes its wire format.
  */
 public final class PolnochNetwork {
-	public static final int PROTOCOL_VERSION = 26;
+	public static final int PROTOCOL_VERSION = 27;
 	public static final Identifier PROTOCOL_ID = Polnoch.id("network");
 	public static final String PROTOCOL_NAME = "Протокол «Полночь»";
 
@@ -63,6 +63,8 @@ public final class PolnochNetwork {
 		// Stage 11: «глаза» (who is noticing the player) and the round in two dimensions for the replay of the results.
 		PayloadTypeRegistry.clientboundPlay().register(WatchersPayload.TYPE, WatchersPayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ReplayPayload.TYPE, ReplayPayload.STREAM_CODEC);
+		// Stage 17: the scale of silence of the archive.
+		PayloadTypeRegistry.clientboundPlay().register(SilencePayload.TYPE, SilencePayload.STREAM_CODEC);
 
 		// Client → server
 		PayloadTypeRegistry.serverboundPlay().register(MovePayload.TYPE, MovePayload.STREAM_CODEC);

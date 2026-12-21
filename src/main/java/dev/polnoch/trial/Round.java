@@ -3,6 +3,7 @@ package dev.polnoch.trial;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,6 +75,7 @@ import dev.polnoch.objective.HandLift;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundContext;
 import dev.polnoch.objective.RoundObject;
+import dev.polnoch.objective.Shelving;
 import dev.polnoch.objective.TaskDefinition;
 import dev.polnoch.objective.TaskType;
 import dev.polnoch.objective.UseResult;
@@ -111,6 +113,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	static final long PLACEMENT_BUDGET_NANOS = 6_000_000L;
 	/** When nobody in play is on their feet and nobody can get up alone, the unconscious drop out after this. */
 	static final int ALL_DOWN_TICKS = 60;
+	/** The tasks whose item somebody who leaves the round drops where they stand: the others need it. */
+	private static final Set<TaskType> KEY_ITEM_TASKS = Set.of(TaskType.COLLECT, TaskType.DELIVER, TaskType.SHELVES, TaskType.POST);
+	/** Stage 17: a host sent after the players by a group of places comes out of the one about this far from the nearest. */
+	private static final double HUNT_DISTANCE = 32.0;
 
 	private final int id;
 	private final Identifier trialId;
@@ -156,6 +162,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	private final RoundProps props;
 	/** Stage 16: the plant's things — heat, belts, steam, pipes, embers. */
 	private final RoundFoundry foundry;
+	/** Stage 17: the archive's things — the scale of silence, creaky boards, mobile stacks, racks that come down, lamps, books. */
+	private final RoundArchive archive;
 	private final RoundRecorder record;
 	/** Stage 10: the sound of the round — the moods of its players, the accents, the voices. */
 	private final RoundSound sound;
@@ -213,6 +221,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.power = new RoundPower(this);
 		this.props = new RoundProps(this);
 		this.foundry = new RoundFoundry(this);
+		this.archive = new RoundArchive(this);
 		this.atmosphere = new RoundAtmosphere(this);
 		this.sound = new RoundSound(this);
 		this.record = new RoundRecorder(this);
@@ -223,7 +232,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.history.add(RoundState.WAITING);
 
 		for (TaskDefinition task : definition.allTasks()) {
-			if (task.type() == TaskType.COLLECT || task.type() == TaskType.DELIVER) {
+			if (KEY_ITEM_TASKS.contains(task.type())) {
 				task.item().ifPresent(this.keyItems::add);
 			}
 		}
@@ -248,6 +257,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("cameras", this.cameras::tick).onPrepare(this.cameras::setUp).onStop(this.cameras::clear),
 				RoundSystem.of("props", this.props::tick),
 				RoundSystem.of("foundry", this.foundry::tick).onPrepare(this.foundry::setUp).onStop(this.foundry::clear),
+				RoundSystem.of("archive", this.archive::tick).onPrepare(this.archive::setUp).onStop(this.archive::clear),
 				RoundSystem.of("atmosphere", this.atmosphere::tick).onStop(this.atmosphere::clear),
 				RoundSystem.of("threat", this.threat::tick).onStart(this.threat::start).onStop(this.threat::stop),
 				RoundSystem.of("sound", this.sound::tick).onStart(this.sound::start).onStop(this.sound::stop),
@@ -497,11 +507,37 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return this.power;
 	}
 
-	/** IV stands and gurneys (stage 15). */
+	/** The plant's things (stage 16): heat, belts, steam, pipes, embers. */
 	public RoundFoundry foundry() {
 		return this.foundry;
 	}
 
+	/** The archive's things (stage 17): the scale of silence, creaky boards, mobile stacks, racks, lamps, books. */
+	public RoundArchive archive() {
+		return this.archive;
+	}
+
+	/** Stage 17: the mobile stacks of the archive, for the task «Дела». */
+	@Override
+	public Optional<Shelving> shelving() {
+		return this.archive.stacks().bays().isEmpty() ? Optional.empty() : Optional.of(this.archive.stacks());
+	}
+
+	/** Stage 17: how full the scale of silence is (the Librarian goes her round by it). */
+	@Override
+	public double silence() {
+		return this.archive.silence();
+	}
+
+	/** Stage 17: the Librarian leaves a book on the floor. */
+	@Override
+	public void scatter(BlockPos near, int enemy) {
+		if (this.instance != null) {
+			this.archive.scatter(near);
+		}
+	}
+
+	/** IV stands and gurneys (stage 15). */
 	public RoundProps props() {
 		return this.props;
 	}
@@ -581,10 +617,17 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		return brain.get().orderRound(this.enemies.bedsIn(zoneBox(zone), brain.get().mob().position()));
 	}
 
-	/** The enemy of a kind is put at an object (spawned there if it is not in the round) and runs at the nearest able player. */
+	/**
+	 * The enemy of a kind is put at an object (spawned there if it is not in the round) and runs at the nearest able player.
+	 * Stage 17: of a group ({@code librarian_hunt_*}) — at the object some {@value #HUNT_DISTANCE} blocks from the nearest
+	 * player: the team may be anywhere when the scene comes, and nobody has her at their back at once.
+	 */
 	public void enemyHunt(Identifier kind, String objectId) {
-		Optional<RoundObject> object = object(objectId);
 		List<ServerPlayer> able = playersAble();
+		Optional<RoundObject> object = objectsNamed(objectId).stream().min(Comparator.comparingDouble(place -> {
+			Vec3 at = Vec3.atBottomCenterOf(place.pos());
+			return Math.abs(able.stream().mapToDouble(player -> player.position().distanceTo(at)).min().orElse(0.0) - HUNT_DISTANCE);
+		}));
 
 		if (object.isEmpty() || able.isEmpty() || !this.enemiesOn) {
 			return;
@@ -592,7 +635,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 
 		Vec3 at = Vec3.atBottomCenterOf(object.get().pos());
 		Optional<EnemyBrain> brain = this.enemies.first(kind).or(() -> this.enemies.spawn(kind, List.of(), at, 0.0F));
-		ServerPlayer nearest = able.stream().min(java.util.Comparator.comparingDouble(player -> player.position().distanceToSqr(at))).orElseThrow();
+		ServerPlayer nearest = able.stream().min(Comparator.comparingDouble(player -> player.position().distanceToSqr(at))).orElseThrow();
 		brain.ifPresent(enemy -> enemy.hunt(nearest, at));
 	}
 
@@ -1274,6 +1317,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.atmosphere.enter(player);
 		this.marks.enter(player);
 		this.sound.enter(player);
+		this.archive.enter(player);
 	}
 
 	private void teleportToSpawn(ServerPlayer player, int spawnIndex) {
@@ -1395,6 +1439,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.atmosphere.enter(player);
 		this.marks.enter(player);
 		this.sound.enter(player);
+		this.archive.enter(player);
 		post(TrialEvent.of(EventKind.PLAYER_REJOINED, participant.name(), player.getUUID()));
 		broadcast(Component.translatable("message.polnoch.trial.rejoined", player.getName()).withStyle(ChatFormatting.GREEN));
 		Polnoch.LOGGER.info("Round #{}: {} came back (role {})", this.id, participant.name(), participant.role().id());

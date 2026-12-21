@@ -80,6 +80,12 @@ public final class EnemyBrain {
 	/** Stage 16: the Stoker's poker leaves embers this often, in blocks walked. */
 	static final double EMBER_STEP = 1.6;
 	static final double WHISPER_RANGE = 10.0;
+	/** Stage 17, «Библиотекарша»: she hushes whoever is within {@link #HUSH_RANGE} this often. */
+	static final int HUSH_EVERY = 110;
+	static final double HUSH_RANGE = 12.0;
+	/** Stage 17: the share of her patrol speed she wanders at in silence, and how much of it the full scale adds. */
+	static final double SILENT_PACE = 0.6;
+	static final double LOUD_PACE = 0.9;
 
 	final Enemies enemies;
 	final EnemyEntity mob;
@@ -150,6 +156,8 @@ public final class EnemyBrain {
 	Enemies.Valve valve;
 	/** Stage 16: where its poker last left embers. */
 	private Vec3 lastEmbers;
+	/** Stage 17, «Библиотекарша»: when she last left a book on the floor. */
+	int lastScatter;
 
 	/** The tree of the last tick (a reload may change it) and its leaf that ran. */
 	private BehaviorTree tree;
@@ -185,6 +193,7 @@ public final class EnemyBrain {
 		this.lastHeardTick = now - 100_000;
 		this.stateStart = now;
 		this.lastBreaker = now;
+		this.lastScatter = now;
 		this.spawnTick = now;
 		this.whisperAt = now + WHISPER_EVERY;
 		this.tree = lookUpTree();
@@ -685,6 +694,10 @@ public final class EnemyBrain {
 			whisper(now);
 		}
 
+		if (this.definition.behavior().hearsSilence() && now >= this.whisperAt) {
+			hush(now);
+		}
+
 		if (this.definition.behavior().embers()) {
 			trail();
 		}
@@ -718,6 +731,24 @@ public final class EnemyBrain {
 		if (playerNear(WHISPER_RANGE)) {
 			this.enemies.host().bark(this, "whisper");
 		}
+	}
+
+	/** Stage 17, «рядом слышно шиканье»: a player near her is hushed — a finger to her lips, whether she knows of them or not. */
+	private void hush(int now) {
+		this.whisperAt = now + HUSH_EVERY + this.enemies.random().nextInt(HUSH_EVERY / 2);
+
+		if (this.state != EnemyState.SCATTER && !this.state.hunting() && playerNear(HUSH_RANGE)) {
+			this.enemies.host().bark(this, "hush");
+			this.mob.gesture(EnemyGesture.HUSH, 0);
+		}
+	}
+
+	/**
+	 * Stage 17, «если все замерли — бродит медленно»: the share of its patrol speed it goes its round at — one that hears the
+	 * silence by the scale of the round, everybody else at all of it.
+	 */
+	double pace() {
+		return this.definition.behavior().hearsSilence() ? SILENT_PACE + LOUD_PACE * this.enemies.host().silence() : 1.0;
 	}
 
 	/** A grabbed player broke free: stunned for {@code attacks.stun_seconds}. */

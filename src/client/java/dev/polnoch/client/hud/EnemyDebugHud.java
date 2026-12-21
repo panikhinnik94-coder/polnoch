@@ -70,6 +70,7 @@ public final class EnemyDebugHud {
 			case FLEE -> 0xFFB0B0B0;
 			case AMBUSH -> 0xFFFF2E8A;
 			case STEAL -> 0xFF9F7FD6;
+			case SCATTER -> 0xFF2F9FB0;
 		};
 	}
 

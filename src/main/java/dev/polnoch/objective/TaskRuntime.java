@@ -1,9 +1,11 @@
 package dev.polnoch.objective;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -40,6 +42,9 @@ public abstract class TaskRuntime {
 			case HAUL -> new HaulTask(definition, round, stage);
 			case CRANE -> new CraneTask(definition, round, stage);
 			case SIGNAL -> new SignalTask(definition, round, stage);
+			case CATALOG -> new CatalogTask(definition, round, stage);
+			case SHELVES -> new ShelvesTask(definition, round, stage);
+			case POST -> new PostTask(definition, round, stage);
 		};
 	}
 
@@ -74,6 +79,22 @@ public abstract class TaskRuntime {
 
 	/** Whether this task reacts to the object (to explain why a locked object does nothing). */
 	public abstract boolean ownsObject(String objectId);
+
+	/**
+	 * The things that glow for the task while it is active ({@code trial.RoundMarks}), besides the items it has laid out:
+	 * by default every object of its definition (stage 17: a catalogue keeps its drawers to itself).
+	 */
+	public List<String> markedObjects() {
+		List<String> objects = new ArrayList<>(this.definition.objects());
+		this.definition.object().ifPresent(objects::add);
+		this.definition.hint().ifPresent(objects::add);
+		return objects;
+	}
+
+	/** Where the things of the task a player may pick up lie now, in the world (they glow, the bots go there). */
+	public List<BlockPos> pickups() {
+		return List.of();
+	}
 
 	/** A task done by several players at once (counted for teamwork in the results). */
 	public boolean cooperative() {
