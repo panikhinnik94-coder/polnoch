@@ -1147,8 +1147,9 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	private static void playSlice(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
 		String me = context.computeOnClient(client -> client.player.getName().getString());
 
-		// The lobby: its key opens the screen; it offers the whole hospital (stage 15), the only trial outside debug mode. The
-		// slice walks the block of v0.2, a developers' trial now: its room is asked for as the screen's button would ask.
+		// The lobby: its key opens the screen; outside debug mode it offers the campaign: the whole hospital (stage 15), then
+		// the foundry (stage 16). The slice walks the block of v0.2, a developers' trial now: its room is asked for as the
+		// screen's button would ask.
 		context.getInput().pressKey(ClientLobby.lobbyKey());
 		context.waitForScreen(LobbyScreen.class);
 		context.getInput().setCursorPos(0.0, 0.0);
@@ -1156,8 +1157,8 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("polnoch-" + variant + "-slice-lobby");
 		List<String> offered = context.computeOnClient(client -> ClientLobby.state().trials().stream().map(LobbyStatePayload.Trial::id).toList());
 
-		if (!offered.equals(List.of("polnoch:white_hospital"))) {
-			throw new AssertionError("outside debug mode the lobby offers the hospital alone, offers " + offered);
+		if (!offered.equals(List.of("polnoch:white_hospital", "polnoch:rust_foundry"))) {
+			throw new AssertionError("outside debug mode the lobby offers the hospital and the foundry, in this order; offers " + offered);
 		}
 
 		context.runOnClient(client -> ClientLobby.request(LobbyRequestPayload.Action.CREATE, "polnoch:white_block"));

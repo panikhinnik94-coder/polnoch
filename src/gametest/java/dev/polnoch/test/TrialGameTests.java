@@ -85,8 +85,10 @@ public class TrialGameTests {
 		helper.assertValueEqual(definition.stages().size(), 3, "stages of Полигон-0");
 		helper.assertValueEqual(definition.allTasks().size(), 8, "tasks of Полигон-0");
 		Set<TaskType> types = definition.allTasks().stream().map(TaskDefinition::type).collect(Collectors.toCollection(() -> EnumSet.noneOf(TaskType.class)));
-		// Every kind of task but the winch of the hospital (stage 15, HospitalGameTests).
-		helper.assertValueEqual(types, EnumSet.complementOf(EnumSet.of(TaskType.CRANK)), "task types of Полигон-0");
+		// Every kind of task but the winch of the hospital (stage 15, HospitalGameTests) and the buckets, the crane and the
+		// signal of the foundry (stage 16, FoundryGameTests).
+		helper.assertValueEqual(types, EnumSet.complementOf(EnumSet.of(TaskType.CRANK, TaskType.HAUL, TaskType.CRANE, TaskType.SIGNAL)),
+				"task types of Полигон-0");
 
 		MapTemplate map = definition.mapTemplate();
 		helper.assertTrue(map.spawns().size() >= 4, "Полигон-0 needs a spawn point for each of 4 players, has " + map.spawns().size());

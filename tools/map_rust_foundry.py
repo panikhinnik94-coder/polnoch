@@ -155,6 +155,9 @@ class RustFoundry(WhiteHospital):
     # At most this many doors of the seed (WhiteHospital.variant_doors), this far apart.
     VARIANT_DOORS = 16
     VARIANT_SPACING = 6
+    # The door from the boiler corridor into the boiler hall is the cover of the corridor's long straight run (the norm
+    # open_run): shut, the run is 18 blocks.
+    KEEP_DOORS = ((18, 1, 12),)
 
     def __init__(self) -> None:  # noqa: D107 — not the hospital's constructor: a plan of its own
         WhiteBlock.__init__(self)

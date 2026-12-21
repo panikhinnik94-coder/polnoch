@@ -49,3 +49,6 @@ pack/hospital-iv-stand
 # laid out by tools/ci/gallery.py, not compared).
 prod/foundry-*
 pack/foundry-*
+# The lobby offers the campaign: the hospital, then the foundry (slice-lobby; ui-lobby-* is listed above).
+prod/slice-lobby
+pack/slice-lobby

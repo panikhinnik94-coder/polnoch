@@ -2146,6 +2146,8 @@ class WhiteHospital(WhiteBlock):
     # v0.6.4 (stage 24, «варианты по сиду»): at most this many doors of the seed, and this far apart.
     VARIANT_DOORS = 30
     VARIANT_SPACING = 6
+    # Stage 16: doors a plan keeps out of the seed whatever the checks below say (a door that is the cover of a long way).
+    KEEP_DOORS: tuple[tuple[int, int, int], ...] = ()
 
     def variant_doors(self) -> None:
         """
@@ -2237,7 +2239,9 @@ class WhiteHospital(WhiteBlock):
         for (x, y, z), state in sorted(m.cells.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
             namespace, path, props = split(state)
             if (path != "door" or props.get("half") != "lower" or props.get("lock", "none") != "none" or (x, y, z) in named
-                    or (x, y, z) in patrolled):
+                    or (x, y, z) in patrolled or self.door_leaves((x, y, z)) or (x, y, z) in self.KEEP_DOORS):
+                # Stage 16: a leaf of a double door is not a door of its own (the docstring above always said so; the
+                # den of the Stoker had one, and a seed that locked it kept him in there).
                 continue
             number = portal_of_door.get((x, y, z), portal_of_door.get((x, y + 1, z)))
             if number is None or len(graph.portals[number].doors) > 2 or len(graph.portals[number].areas) != 2:
@@ -2353,8 +2357,20 @@ class WhiteHospital(WhiteBlock):
                 while cell is not None:
                     if split(m.get(*cell))[1] == "door":
                         doors.add(cell)
+                        # Stage 16: a door of a pair goes with its other leaf — a body wider than a block (the Stoker)
+                        # needs both, and the walk above may have taken either.
+                        doors.update(self.door_leaves(cell))
                     cell = parent[cell]
         return doors
+
+    def door_leaves(self, cell: tuple[int, int, int]) -> list[tuple[int, int, int]]:
+        """Stage 16: the other leaf of a double door (a door beside it in its plane), if the door at the cell has one."""
+        x, y, z = cell
+        namespace, path, props = split(self.m.get(x, y, z) or AIR)
+        if path != "door" or "facing" not in props:
+            return []
+        fx, fz = DIRS[props["facing"]]
+        return [side for side in ((x + fz, y, z + fx), (x - fz, y, z - fx)) if split(self.m.get(*side) or AIR)[1] == "door"]
 
     def zone_of(self, cell: tuple[int, int, int]) -> str:
         """The zone of the chain a cell belongs to (variant_doors keeps a door of the seed inside one)."""

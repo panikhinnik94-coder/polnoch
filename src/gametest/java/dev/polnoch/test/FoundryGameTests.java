@@ -867,9 +867,13 @@ public class FoundryGameTests {
 		for (int k = 0; k < 3; k++) {
 			int placed = k;
 			BooleanSupplier set = () -> round.isStageDone("mould") || round.objectives().task("flasks").map(task -> task.progress() > placed).orElse(false);
+			// The k-th flask is taken once the flasks in the pit and the one on the hook are more than k: the first bot's hooks
+			// follow one another, and a hook must wait until the last flask has gone into the pit.
+			BooleanSupplier taken = () -> round.isStageDone("mould") || round.objectives().task("flasks").map(task -> task.progress()).orElse(0)
+					+ (round.objectives().craneHooked("flasks") ? 1 : 0) > placed;
 			leader.use("hook " + (k + 1), () -> round.objectives().loadPositions("flasks").getFirst(),
 					() -> round.isStageDone("firing") && !round.objectives().craneHooked("flasks") && !round.objectives().loadPositions("flasks").isEmpty(),
-					() -> set.getAsBoolean() || round.objectives().craneHooked("flasks"));
+					taken);
 			driver.use("drive " + (k + 1), () -> object(round, "crane_console"), () -> round.objectives().craneHooked("flasks") || set.getAsBoolean(), set);
 		}
 

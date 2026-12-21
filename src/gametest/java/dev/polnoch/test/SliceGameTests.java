@@ -278,6 +278,7 @@ public class SliceGameTests {
 		helper.assertTrue(offered.allowed() && offered.minPlayers() == 1 && offered.maxPlayers() == 4, "everyone may make a room for 1–4: " + offered);
 		helper.assertValueEqual(offered.name(), hospital.name(), "the trial's name");
 		helper.assertValueEqual(before.trials().getFirst().id(), HospitalGameTests.HOSPITAL.toString(), "the hospital comes first");
+		helper.assertValueEqual(before.trials().get(1).id(), FoundryGameTests.FOUNDRY.toString(), "the foundry comes second (stage 16)");
 		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals(BlockGameTests.BLOCK.toString())), DebugMode.isEnabled(),
 				"the block of v0.2 is listed only in debug mode");
 		helper.assertValueEqual(before.trials().stream().anyMatch(trial -> trial.id().equals("polnoch:polygon_0")), DebugMode.isEnabled(),
