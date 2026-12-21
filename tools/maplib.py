@@ -110,8 +110,9 @@ MOD = {
     "bust": "part", "book_cart": "part", "microfilm_reader": "part", "paper_stack": "part", "newspaper_rack": "part", "post_tube": "none",
     "noise_book": "none",
 }
-# v0.6.5: what stops the eye though it stops no body (dev.polnoch.stealth.Sight): curtains and sheets.
-SIGHT_STOPPERS = {"curtain"}
+# What stops the eye of the gallery's camera besides whole blocks and doors: curtains and sheets, which stop no body
+# (v0.6.5, dev.polnoch.stealth.Sight), and lockers, taller than the eye.
+SIGHT_STOPPERS = {"curtain", "locker"}
 # Stage 23: the light of a lamp of the Institute by its power (dev.polnoch.institute.InstituteEnums.LampPower) and of a
 # lit signal lamp (SignalLampBlock.LIGHT).
 LAMP_POWER = {"bright": 15, "normal": 12, "soft": 10, "dim": 8, "faint": 4}
@@ -2106,7 +2107,8 @@ GALLERY_TARGETS = 72
 def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, float]) -> bool:
     """
     Whether nothing whole stands between two points (a full block stops the sight; glass, bars and furniture do not; v0.6.5:
-    a curtain or a sheet does).
+    a curtain or a sheet does; v0.8.0: a door does and a locker, taller than the eye: cameras of the gallery filmed them
+    point-blank in the corridors with a partition).
     """
     ax, ay, az = a
     bx, by, bz = b
@@ -2119,7 +2121,7 @@ def _sees(plan: MapPlan, a: tuple[float, float, float], b: tuple[float, float, f
             continue
         last = cell
         state = plan.get(*cell)
-        if state != AIR and (kind(state) == "full" or split(state)[1] in SIGHT_STOPPERS):
+        if state != AIR and (kind(state) in ("full", "door") or split(state)[1] in SIGHT_STOPPERS):
             return False
     return True
 

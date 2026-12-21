@@ -9,9 +9,9 @@
 				6,
 				8
 			],
-			"yaw": -117.7,
-			"pitch": 8.5,
-			"sees": 0.99
+			"yaw": -118.5,
+			"pitch": 8.6,
+			"sees": 0.98
 		},
 		{
 			"type": "accounting",
@@ -19,10 +19,10 @@
 			"feet": [
 				68,
 				11,
-				10
+				20
 			],
-			"yaw": 37.8,
-			"pitch": 9.5,
+			"yaw": 141.4,
+			"pitch": 9.6,
 			"sees": 0.99
 		},
 		{
@@ -41,12 +41,12 @@
 			"type": "bindery",
 			"room": "bindery",
 			"feet": [
-				60,
+				66,
 				6,
-				49
+				52
 			],
-			"yaw": -78.9,
-			"pitch": 11.4,
+			"yaw": 146.9,
+			"pitch": 17.8,
 			"sees": 0.99
 		},
 		{
@@ -69,9 +69,9 @@
 				1,
 				40
 			],
-			"yaw": 144.7,
-			"pitch": 15.7,
-			"sees": 0.76
+			"yaw": 146.9,
+			"pitch": 15.8,
+			"sees": 0.75
 		},
 		{
 			"type": "broadcast_store",
@@ -89,12 +89,12 @@
 			"type": "buffet",
 			"room": "buffet",
 			"feet": [
-				1,
+				13,
 				6,
-				63
+				57
 			],
-			"yaw": -116.9,
-			"pitch": 9.0,
+			"yaw": 63.8,
+			"pitch": 9.4,
 			"sees": 0.99
 		},
 		{
@@ -113,13 +113,13 @@
 			"type": "cataloguing",
 			"room": "cataloguing",
 			"feet": [
-				57,
+				59,
 				6,
-				8
+				6
 			],
-			"yaw": 139.5,
-			"pitch": 11.8,
-			"sees": 0.99
+			"yaw": 105.7,
+			"pitch": 11.0,
+			"sees": 0.98
 		},
 		{
 			"type": "cloakroom",
@@ -127,34 +127,34 @@
 			"feet": [
 				9,
 				6,
-				46
+				42
 			],
-			"yaw": 132.7,
-			"pitch": 10.7,
+			"yaw": 82.9,
+			"pitch": 13.0,
 			"sees": 0.98
 		},
 		{
 			"type": "compressor_room",
 			"room": "compressor",
 			"feet": [
-				102,
+				109,
 				1,
-				52
+				53
 			],
-			"yaw": -33.4,
-			"pitch": 8.9,
+			"yaw": 32.0,
+			"pitch": 10.0,
 			"sees": 0.99
 		},
 		{
 			"type": "conservation",
 			"room": "conservation",
 			"feet": [
-				72,
+				78,
 				1,
 				6
 			],
-			"yaw": -107.2,
-			"pitch": 8.2,
+			"yaw": -140.6,
+			"pitch": 14.8,
 			"sees": 0.99
 		},
 		{
@@ -173,13 +173,13 @@
 			"type": "council_room",
 			"room": "council",
 			"feet": [
-				52,
+				60,
 				11,
-				27
+				35
 			],
-			"yaw": -38.6,
-			"pitch": 10.3,
-			"sees": 1.0
+			"yaw": 131.1,
+			"pitch": 8.9,
+			"sees": 0.99
 		},
 		{
 			"type": "crate_store",
@@ -209,13 +209,13 @@
 			"type": "directors_corridor",
 			"room": "corridor_b_upper",
 			"feet": [
-				48,
+				67,
 				11,
 				22
 			],
-			"yaw": -86.4,
-			"pitch": 6.2,
-			"sees": 0.99
+			"yaw": 71.4,
+			"pitch": 15.1,
+			"sees": 0.95
 		},
 		{
 			"type": "disinfection",
@@ -235,11 +235,11 @@
 			"feet": [
 				100,
 				1,
-				38
+				9
 			],
-			"yaw": 176.9,
-			"pitch": 5.9,
-			"sees": 0.99
+			"yaw": 6.1,
+			"pitch": 7.6,
+			"sees": 0.95
 		},
 		{
 			"type": "dispatcher",
@@ -257,24 +257,24 @@
 			"type": "drainage",
 			"room": "drainage",
 			"feet": [
-				102,
+				110,
 				1,
-				38
+				26
 			],
-			"yaw": -147.2,
-			"pitch": 8.8,
+			"yaw": 34.6,
+			"pitch": 8.9,
 			"sees": 0.99
 		},
 		{
 			"type": "drawings_store",
 			"room": "drawings_store",
 			"feet": [
-				13,
+				2,
 				1,
-				1
+				6
 			],
-			"yaw": 66.5,
-			"pitch": 9.3,
+			"yaw": -115.5,
+			"pitch": 10.3,
 			"sees": 0.99
 		},
 		{
@@ -285,20 +285,20 @@
 				6,
 				13
 			],
-			"yaw": -16.4,
-			"pitch": 14.9,
-			"sees": 0.97
+			"yaw": -16.3,
+			"pitch": 15.2,
+			"sees": 0.94
 		},
 		{
 			"type": "dusting_room",
 			"room": "dusting",
 			"feet": [
-				15,
+				26,
 				1,
 				6
 			],
-			"yaw": -113.1,
-			"pitch": 9.6,
+			"yaw": 114.7,
+			"pitch": 10.0,
 			"sees": 0.98
 		},
 		{
@@ -321,9 +321,9 @@
 				11,
 				6
 			],
-			"yaw": -95.0,
+			"yaw": -95.1,
 			"pitch": 6.1,
-			"sees": 0.99
+			"sees": 0.98
 		},
 		{
 			"type": "exit_tunnel",
@@ -341,25 +341,25 @@
 			"type": "film_store",
 			"room": "film_store",
 			"feet": [
-				12,
+				13,
 				1,
-				22
+				27
 			],
-			"yaw": 52.8,
-			"pitch": 10.6,
-			"sees": 0.73
+			"yaw": 95.3,
+			"pitch": 11.1,
+			"sees": 0.72
 		},
 		{
 			"type": "gallery",
 			"room": "gallery_south",
 			"feet": [
-				17,
+				46,
 				11,
 				36
 			],
-			"yaw": -80.3,
-			"pitch": 6.7,
-			"sees": 0.92
+			"yaw": 81.8,
+			"pitch": 6.3,
+			"sees": 0.88
 		},
 		{
 			"type": "gatehouse",
@@ -389,13 +389,13 @@
 			"type": "issue_desk",
 			"room": "issue_desk",
 			"feet": [
-				37,
+				42,
 				6,
-				42
+				44
 			],
-			"yaw": 24.5,
-			"pitch": 18.0,
-			"sees": 0.99
+			"yaw": 88.0,
+			"pitch": 10.0,
+			"sees": 0.97
 		},
 		{
 			"type": "joinery",
@@ -413,13 +413,13 @@
 			"type": "keeper_room",
 			"room": "keeper_room",
 			"feet": [
-				61,
+				70,
 				1,
-				4
+				6
 			],
-			"yaw": -94.9,
-			"pitch": 12.5,
-			"sees": 0.98
+			"yaw": 116.4,
+			"pitch": 10.4,
+			"sees": 0.96
 		},
 		{
 			"type": "lavatory",
@@ -427,10 +427,10 @@
 			"feet": [
 				9,
 				6,
-				48
+				53
 			],
-			"yaw": 53.0,
-			"pitch": 11.1,
+			"yaw": 117.7,
+			"pitch": 11.9,
 			"sees": 0.98
 		},
 		{
@@ -545,12 +545,12 @@
 			"type": "newspaper_hall",
 			"room": "newspapers",
 			"feet": [
-				1,
+				2,
 				6,
-				2
+				8
 			],
-			"yaw": -74.9,
-			"pitch": 7.5,
+			"yaw": -111.6,
+			"pitch": 7.8,
 			"sees": 0.99
 		},
 		{
@@ -617,12 +617,12 @@
 			"type": "photo_lab",
 			"room": "photo_lab",
 			"feet": [
-				94,
+				92,
 				6,
-				46
+				48
 			],
-			"yaw": 57.0,
-			"pitch": 8.9,
+			"yaw": 64.6,
+			"pitch": 11.9,
 			"sees": 0.99
 		},
 		{
@@ -667,11 +667,11 @@
 			"feet": [
 				12,
 				6,
-				23
+				44
 			],
-			"yaw": 0.1,
-			"pitch": 7.8,
-			"sees": 0.98
+			"yaw": 179.2,
+			"pitch": 13.0,
+			"sees": 0.61
 		},
 		{
 			"type": "reading_hall",
@@ -679,10 +679,10 @@
 			"feet": [
 				16,
 				6,
-				37
+				19
 			],
-			"yaw": -131.7,
-			"pitch": 5.7,
+			"yaw": -71.3,
+			"pitch": 6.1,
 			"sees": 1.0
 		},
 		{
@@ -705,7 +705,7 @@
 				1,
 				53
 			],
-			"yaw": 116.6,
+			"yaw": 117.2,
 			"pitch": 12.3,
 			"sees": 0.87
 		},
@@ -715,35 +715,35 @@
 			"feet": [
 				9,
 				11,
-				20
+				22
 			],
-			"yaw": 43.4,
-			"pitch": 10.2,
+			"yaw": 61.5,
+			"pitch": 11.9,
 			"sees": 0.99
 		},
 		{
 			"type": "restoration",
 			"room": "restoration",
 			"feet": [
-				60,
+				65,
 				6,
-				42
+				37
 			],
-			"yaw": -114.2,
-			"pitch": 11.0,
+			"yaw": 8.2,
+			"pitch": 15.6,
 			"sees": 0.99
 		},
 		{
 			"type": "service_passage",
 			"room": "passage_service",
 			"feet": [
-				96,
+				98,
 				6,
-				35
+				29
 			],
-			"yaw": -172.5,
-			"pitch": 6.3,
-			"sees": 1.0
+			"yaw": -179.8,
+			"pitch": 8.0,
+			"sees": 0.96
 		},
 		{
 			"type": "smoking_room",
@@ -761,12 +761,12 @@
 			"type": "sorting_room",
 			"room": "sorting",
 			"feet": [
-				96,
+				91,
 				1,
-				1
+				10
 			],
-			"yaw": 32.0,
-			"pitch": 10.5,
+			"yaw": -154.2,
+			"pitch": 11.0,
 			"sees": 0.98
 		},
 		{
@@ -835,10 +835,10 @@
 			"feet": [
 				86,
 				6,
-				30
+				26
 			],
-			"yaw": -126.4,
-			"pitch": 10.9,
+			"yaw": -76.2,
+			"pitch": 12.3,
 			"sees": 0.98
 		},
 		{
@@ -857,25 +857,25 @@
 			"type": "upper_corridor",
 			"room": "corridor_a_upper",
 			"feet": [
-				12,
+				13,
 				11,
-				29
+				40
 			],
-			"yaw": -0.0,
-			"pitch": 15.6,
-			"sees": 0.98
+			"yaw": 22.2,
+			"pitch": 17.2,
+			"sees": 0.54
 		},
 		{
 			"type": "vault_corridor",
 			"room": "corridor_c",
 			"feet": [
-				28,
+				2,
 				1,
 				43
 			],
-			"yaw": -89.5,
-			"pitch": 12.0,
-			"sees": 0.72
+			"yaw": -91.1,
+			"pitch": 7.0,
+			"sees": 0.33
 		},
 		{
 			"type": "vault_passage",
@@ -883,23 +883,23 @@
 			"feet": [
 				72,
 				1,
-				26
+				32
 			],
-			"yaw": -8.2,
-			"pitch": 8.8,
+			"yaw": -43.7,
+			"pitch": 18.0,
 			"sees": 0.98
 		},
 		{
 			"type": "vault_post",
 			"room": "stack_post",
 			"feet": [
-				48,
+				58,
 				1,
-				2
+				6
 			],
-			"yaw": -72.4,
-			"pitch": 10.6,
-			"sees": 0.98
+			"yaw": 116.6,
+			"pitch": 10.3,
+			"sees": 0.97
 		},
 		{
 			"type": "vent_chamber",
@@ -941,13 +941,13 @@
 			"type": "workshop_corridor",
 			"room": "corridor_b",
 			"feet": [
-				70,
+				64,
 				6,
-				33
+				32
 			],
-			"yaw": -90.0,
-			"pitch": 18.0,
-			"sees": 0.98
+			"yaw": 77.5,
+			"pitch": 11.3,
+			"sees": 0.48
 		}
 	]
 }

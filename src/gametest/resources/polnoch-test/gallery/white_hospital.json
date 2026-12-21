@@ -41,13 +41,13 @@
 			"type": "basement_corridor",
 			"room": "corridor_morgue",
 			"feet": [
-				119,
+				118,
 				1,
-				31
+				13
 			],
-			"yaw": -180.0,
-			"pitch": 12.5,
-			"sees": 0.81
+			"yaw": -6.3,
+			"pitch": 7.8,
+			"sees": 0.43
 		},
 		{
 			"type": "boiler_room",
@@ -77,12 +77,12 @@
 			"type": "canteen",
 			"room": "canteen",
 			"feet": [
-				61,
+				47,
 				6,
-				54
+				55
 			],
-			"yaw": 111.9,
-			"pitch": 8.1,
+			"yaw": -121.2,
+			"pitch": 8.2,
 			"sees": 1.0
 		},
 		{
@@ -113,13 +113,13 @@
 			"type": "cloister",
 			"room": "arcade_south",
 			"feet": [
-				72,
+				54,
 				6,
 				43
 			],
-			"yaw": 99.6,
+			"yaw": 132.9,
 			"pitch": 18.0,
-			"sees": 0.8
+			"sees": 0.39
 		},
 		{
 			"type": "cold_store",
@@ -137,13 +137,13 @@
 			"type": "corridor",
 			"room": "corridor_lab",
 			"feet": [
-				119,
+				118,
 				16,
-				30
+				13
 			],
-			"yaw": -180.0,
-			"pitch": 14.9,
-			"sees": 0.81
+			"yaw": -6.6,
+			"pitch": 8.1,
+			"sees": 0.4
 		},
 		{
 			"type": "courtyard",
@@ -185,12 +185,12 @@
 			"type": "doctors",
 			"room": "surgeons",
 			"feet": [
-				27,
+				26,
 				11,
-				48
+				47
 			],
-			"yaw": -151.2,
-			"pitch": 9.6,
+			"yaw": -138.0,
+			"pitch": 9.9,
 			"sees": 0.99
 		},
 		{
@@ -223,9 +223,9 @@
 			"feet": [
 				63,
 				6,
-				46
+				56
 			],
-			"yaw": -49.9,
+			"yaw": -129.6,
 			"pitch": 8.5,
 			"sees": 0.99
 		},
@@ -245,13 +245,13 @@
 			"type": "glazed_gallery",
 			"room": "gallery_north",
 			"feet": [
-				72,
+				57,
 				11,
-				19
+				21
 			],
-			"yaw": 75.3,
-			"pitch": 18.0,
-			"sees": 0.82
+			"yaw": -112.8,
+			"pitch": 13.4,
+			"sees": 0.47
 		},
 		{
 			"type": "icu",
@@ -305,13 +305,13 @@
 			"type": "laundry",
 			"room": "laundry",
 			"feet": [
-				89,
+				69,
 				6,
 				64
 			],
-			"yaw": 91.0,
-			"pitch": 8.9,
-			"sees": 0.42
+			"yaw": -88.8,
+			"pitch": 8.1,
+			"sees": 0.41
 		},
 		{
 			"type": "lift",
@@ -353,36 +353,36 @@
 			"type": "mezzanine",
 			"room": "mezzanine",
 			"feet": [
-				24,
+				19,
 				11,
-				48
+				18
 			],
-			"yaw": 175.2,
-			"pitch": 6.1,
-			"sees": 0.99
+			"yaw": -15.1,
+			"pitch": 6.5,
+			"sees": 0.96
 		},
 		{
 			"type": "morgue",
 			"room": "morgue",
 			"feet": [
-				116,
+				115,
 				1,
-				13
+				17
 			],
-			"yaw": 30.5,
-			"pitch": 7.8,
+			"yaw": 42.9,
+			"pitch": 10.5,
 			"sees": 1.0
 		},
 		{
 			"type": "morgue_receiving",
 			"room": "morgue_receiving",
 			"feet": [
-				130,
+				123,
 				1,
-				24
+				23
 			],
-			"yaw": 53.2,
-			"pitch": 10.8,
+			"yaw": -35.7,
+			"pitch": 11.0,
 			"sees": 0.99
 		},
 		{
@@ -461,12 +461,12 @@
 			"type": "preop",
 			"room": "preop",
 			"feet": [
-				53,
+				52,
 				11,
-				1
+				14
 			],
-			"yaw": 24.4,
-			"pitch": 8.2,
+			"yaw": 156.0,
+			"pitch": 9.9,
 			"sees": 0.99
 		},
 		{
@@ -509,13 +509,13 @@
 			"type": "service_passage",
 			"room": "service_passage",
 			"feet": [
-				90,
+				82,
 				6,
 				2
 			],
 			"yaw": 90.0,
-			"pitch": 5.6,
-			"sees": 0.98
+			"pitch": 7.7,
+			"sees": 0.42
 		},
 		{
 			"type": "service_stairs",
@@ -545,12 +545,12 @@
 			"type": "staff_room",
 			"room": "staff_room",
 			"feet": [
-				46,
+				47,
 				11,
-				65
+				66
 			],
-			"yaw": -121.5,
-			"pitch": 9.6,
+			"yaw": -135.5,
+			"pitch": 9.8,
 			"sees": 0.99
 		},
 		{
@@ -605,13 +605,13 @@
 			"type": "ward_corridor",
 			"room": "ward_gallery",
 			"feet": [
-				64,
+				51,
 				6,
-				19
+				21
 			],
-			"yaw": -79.4,
-			"pitch": 18.0,
-			"sees": 0.73
+			"yaw": -121.7,
+			"pitch": 15.8,
+			"sees": 0.38
 		},
 		{
 			"type": "washroom",
