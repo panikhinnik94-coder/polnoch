@@ -21,6 +21,27 @@
 			"peak": -5.28,
 			"kind": "soft"
 		},
+		"air/librarian_1": {
+			"seconds": 1.631,
+			"channels": 1,
+			"lufs": -21.06,
+			"peak": -9.5,
+			"kind": "mid"
+		},
+		"air/librarian_2": {
+			"seconds": 1.559,
+			"channels": 1,
+			"lufs": -20.93,
+			"peak": -7.45,
+			"kind": "mid"
+		},
+		"air/librarian_3": {
+			"seconds": 1.722,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -10.29,
+			"kind": "mid"
+		},
 		"air/pa_1": {
 			"seconds": 1.429,
 			"channels": 1,
@@ -328,6 +349,279 @@
 			"lufs": -24.98,
 			"peak": -10.9,
 			"kind": "amb"
+		},
+		"archive/board_1": {
+			"seconds": 1.256,
+			"channels": 1,
+			"lufs": -21.02,
+			"peak": -8.94,
+			"kind": "mid"
+		},
+		"archive/board_2": {
+			"seconds": 1.067,
+			"channels": 1,
+			"lufs": -21.09,
+			"peak": -9.05,
+			"kind": "mid"
+		},
+		"archive/board_3": {
+			"seconds": 1.221,
+			"channels": 1,
+			"lufs": -21.08,
+			"peak": -5.48,
+			"kind": "mid"
+		},
+		"archive/board_4": {
+			"seconds": 0.913,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -2.26,
+			"kind": "mid"
+		},
+		"archive/board_soft_1": {
+			"seconds": 0.736,
+			"channels": 1,
+			"lufs": -26.97,
+			"peak": -15.95,
+			"kind": "soft"
+		},
+		"archive/board_soft_2": {
+			"seconds": 0.766,
+			"channels": 1,
+			"lufs": -26.98,
+			"peak": -17.97,
+			"kind": "soft"
+		},
+		"archive/board_soft_3": {
+			"seconds": 0.734,
+			"channels": 1,
+			"lufs": -27.05,
+			"peak": -11.59,
+			"kind": "soft"
+		},
+		"archive/book_1": {
+			"seconds": 1.103,
+			"channels": 1,
+			"lufs": -15.11,
+			"peak": -1.81,
+			"kind": "loud"
+		},
+		"archive/book_2": {
+			"seconds": 0.99,
+			"channels": 1,
+			"lufs": -15.09,
+			"peak": -2.44,
+			"kind": "loud"
+		},
+		"archive/book_3": {
+			"seconds": 0.885,
+			"channels": 1,
+			"lufs": -15.08,
+			"peak": -1.7,
+			"kind": "loud"
+		},
+		"archive/book_drop_1": {
+			"seconds": 0.389,
+			"channels": 1,
+			"lufs": -27.1,
+			"peak": -7.66,
+			"kind": "soft"
+		},
+		"archive/book_drop_2": {
+			"seconds": 0.393,
+			"channels": 1,
+			"lufs": -27.1,
+			"peak": -8.45,
+			"kind": "soft"
+		},
+		"archive/capsule_1": {
+			"seconds": 3.724,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -4.25,
+			"kind": "loud"
+		},
+		"archive/case_1": {
+			"seconds": 0.762,
+			"channels": 1,
+			"lufs": -27.12,
+			"peak": -7.19,
+			"kind": "soft"
+		},
+		"archive/case_2": {
+			"seconds": 0.774,
+			"channels": 1,
+			"lufs": -27.12,
+			"peak": -5.57,
+			"kind": "soft"
+		},
+		"archive/case_3": {
+			"seconds": 0.776,
+			"channels": 1,
+			"lufs": -27.04,
+			"peak": -7.98,
+			"kind": "soft"
+		},
+		"archive/drawer_1": {
+			"seconds": 1.057,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -3.54,
+			"kind": "mid"
+		},
+		"archive/drawer_2": {
+			"seconds": 1.155,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -3.12,
+			"kind": "mid"
+		},
+		"archive/drawer_shut_1": {
+			"seconds": 1.153,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -3.86,
+			"kind": "mid"
+		},
+		"archive/drawer_shut_2": {
+			"seconds": 1.135,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -5.33,
+			"kind": "mid"
+		},
+		"archive/drawer_shut_3": {
+			"seconds": 1.158,
+			"channels": 1,
+			"lufs": -20.94,
+			"peak": -1.48,
+			"kind": "mid"
+		},
+		"archive/lamp_1": {
+			"seconds": 0.279,
+			"channels": 1,
+			"lufs": -27.04,
+			"peak": -3.06,
+			"kind": "soft"
+		},
+		"archive/lamp_2": {
+			"seconds": 0.267,
+			"channels": 1,
+			"lufs": -26.96,
+			"peak": -1.84,
+			"kind": "soft"
+		},
+		"archive/page_1": {
+			"seconds": 0.709,
+			"channels": 1,
+			"lufs": -26.9,
+			"peak": -2.3,
+			"kind": "soft"
+		},
+		"archive/page_2": {
+			"seconds": 0.801,
+			"channels": 1,
+			"lufs": -26.99,
+			"peak": -13.13,
+			"kind": "soft"
+		},
+		"archive/page_3": {
+			"seconds": 0.804,
+			"channels": 1,
+			"lufs": -26.96,
+			"peak": -13.59,
+			"kind": "soft"
+		},
+		"archive/post_ready_1": {
+			"seconds": 0.653,
+			"channels": 1,
+			"lufs": -21.14,
+			"peak": -2.53,
+			"kind": "mid"
+		},
+		"archive/rack_creak_1": {
+			"seconds": 1.622,
+			"channels": 1,
+			"lufs": -15.07,
+			"peak": -3.76,
+			"kind": "loud"
+		},
+		"archive/rack_creak_2": {
+			"seconds": 1.767,
+			"channels": 1,
+			"lufs": -15.0,
+			"peak": -4.04,
+			"kind": "loud"
+		},
+		"archive/rack_fall_1": {
+			"seconds": 2.507,
+			"channels": 1,
+			"lufs": -15.09,
+			"peak": -3.87,
+			"kind": "loud"
+		},
+		"archive/rack_fall_2": {
+			"seconds": 2.539,
+			"channels": 1,
+			"lufs": -14.98,
+			"peak": -2.51,
+			"kind": "loud"
+		},
+		"archive/rail_1": {
+			"seconds": 1.375,
+			"channels": 1,
+			"lufs": -15.01,
+			"peak": -2.51,
+			"kind": "loud"
+		},
+		"archive/rail_2": {
+			"seconds": 1.393,
+			"channels": 1,
+			"lufs": -15.01,
+			"peak": -2.34,
+			"kind": "loud"
+		},
+		"archive/rail_3": {
+			"seconds": 1.324,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -1.96,
+			"kind": "loud"
+		},
+		"archive/rail_4": {
+			"seconds": 1.387,
+			"channels": 1,
+			"lufs": -15.03,
+			"peak": -3.35,
+			"kind": "loud"
+		},
+		"archive/rail_stop_1": {
+			"seconds": 0.795,
+			"channels": 1,
+			"lufs": -21.14,
+			"peak": -1.75,
+			"kind": "mid"
+		},
+		"archive/rail_stop_2": {
+			"seconds": 0.776,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -2.03,
+			"kind": "mid"
+		},
+		"archive/wheel_1": {
+			"seconds": 1.084,
+			"channels": 1,
+			"lufs": -20.93,
+			"peak": -1.46,
+			"kind": "mid"
+		},
+		"archive/wheel_2": {
+			"seconds": 1.122,
+			"channels": 1,
+			"lufs": -20.95,
+			"peak": -6.03,
+			"kind": "mid"
 		},
 		"beartrap/open_1": {
 			"seconds": 2.277,
@@ -2254,6 +2548,13 @@
 			"peak": -6.29,
 			"kind": "music"
 		},
+		"music/librarian_1": {
+			"seconds": 28.76,
+			"channels": 2,
+			"lufs": -21.03,
+			"peak": -6.37,
+			"kind": "music"
+		},
 		"music/search_1": {
 			"seconds": 20.0,
 			"channels": 2,
@@ -3107,6 +3408,230 @@
 			"lufs": -15.03,
 			"peak": -3.47,
 			"kind": "loud"
+		},
+		"voice/librarian/alert_1": {
+			"seconds": 1.144,
+			"channels": 1,
+			"lufs": -20.99,
+			"peak": -5.15,
+			"kind": "mid"
+		},
+		"voice/librarian/alert_2": {
+			"seconds": 1.078,
+			"channels": 1,
+			"lufs": -20.98,
+			"peak": -4.87,
+			"kind": "mid"
+		},
+		"voice/librarian/chase_1": {
+			"seconds": 1.51,
+			"channels": 1,
+			"lufs": -21.07,
+			"peak": -8.51,
+			"kind": "mid"
+		},
+		"voice/librarian/chase_2": {
+			"seconds": 1.595,
+			"channels": 1,
+			"lufs": -20.95,
+			"peak": -8.27,
+			"kind": "mid"
+		},
+		"voice/librarian/chase_3": {
+			"seconds": 1.471,
+			"channels": 1,
+			"lufs": -20.99,
+			"peak": -5.81,
+			"kind": "mid"
+		},
+		"voice/librarian/found_1": {
+			"seconds": 1.057,
+			"channels": 1,
+			"lufs": -20.98,
+			"peak": -8.93,
+			"kind": "mid"
+		},
+		"voice/librarian/found_2": {
+			"seconds": 1.132,
+			"channels": 1,
+			"lufs": -20.99,
+			"peak": -9.52,
+			"kind": "mid"
+		},
+		"voice/librarian/give_up_1": {
+			"seconds": 2.166,
+			"channels": 1,
+			"lufs": -26.91,
+			"peak": -15.61,
+			"kind": "soft"
+		},
+		"voice/librarian/give_up_2": {
+			"seconds": 2.108,
+			"channels": 1,
+			"lufs": -27.15,
+			"peak": -14.17,
+			"kind": "soft"
+		},
+		"voice/librarian/grab_1": {
+			"seconds": 2.07,
+			"channels": 1,
+			"lufs": -14.97,
+			"peak": -3.94,
+			"kind": "loud"
+		},
+		"voice/librarian/grab_2": {
+			"seconds": 1.804,
+			"channels": 1,
+			"lufs": -14.97,
+			"peak": -6.27,
+			"kind": "loud"
+		},
+		"voice/librarian/hiding_search_1": {
+			"seconds": 1.54,
+			"channels": 1,
+			"lufs": -21.05,
+			"peak": -6.89,
+			"kind": "mid"
+		},
+		"voice/librarian/hiding_search_2": {
+			"seconds": 1.521,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -6.55,
+			"kind": "mid"
+		},
+		"voice/librarian/hush_1": {
+			"seconds": 0.815,
+			"channels": 1,
+			"lufs": -20.92,
+			"peak": -7.63,
+			"kind": "mid"
+		},
+		"voice/librarian/hush_2": {
+			"seconds": 0.792,
+			"channels": 1,
+			"lufs": -21.05,
+			"peak": -9.69,
+			"kind": "mid"
+		},
+		"voice/librarian/hush_3": {
+			"seconds": 0.8,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -8.26,
+			"kind": "mid"
+		},
+		"voice/librarian/hush_4": {
+			"seconds": 0.852,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -9.25,
+			"kind": "mid"
+		},
+		"voice/librarian/idle_1": {
+			"seconds": 2.235,
+			"channels": 1,
+			"lufs": -26.95,
+			"peak": -12.74,
+			"kind": "soft"
+		},
+		"voice/librarian/idle_2": {
+			"seconds": 1.901,
+			"channels": 1,
+			"lufs": -27.0,
+			"peak": -8.31,
+			"kind": "soft"
+		},
+		"voice/librarian/idle_3": {
+			"seconds": 2.118,
+			"channels": 1,
+			"lufs": -27.04,
+			"peak": -4.46,
+			"kind": "soft"
+		},
+		"voice/librarian/investigate_1": {
+			"seconds": 1.269,
+			"channels": 1,
+			"lufs": -20.98,
+			"peak": -7.64,
+			"kind": "mid"
+		},
+		"voice/librarian/investigate_2": {
+			"seconds": 1.279,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -7.92,
+			"kind": "mid"
+		},
+		"voice/librarian/lost_1": {
+			"seconds": 1.589,
+			"channels": 1,
+			"lufs": -20.94,
+			"peak": -8.35,
+			"kind": "mid"
+		},
+		"voice/librarian/lost_2": {
+			"seconds": 1.589,
+			"channels": 1,
+			"lufs": -21.07,
+			"peak": -9.47,
+			"kind": "mid"
+		},
+		"voice/librarian/scatter_1": {
+			"seconds": 0.873,
+			"channels": 1,
+			"lufs": -27.03,
+			"peak": -5.43,
+			"kind": "soft"
+		},
+		"voice/librarian/scatter_2": {
+			"seconds": 1.332,
+			"channels": 1,
+			"lufs": -27.11,
+			"peak": -7.53,
+			"kind": "soft"
+		},
+		"voice/librarian/search_1": {
+			"seconds": 1.691,
+			"channels": 1,
+			"lufs": -20.96,
+			"peak": -3.77,
+			"kind": "mid"
+		},
+		"voice/librarian/search_2": {
+			"seconds": 1.722,
+			"channels": 1,
+			"lufs": -20.98,
+			"peak": -3.49,
+			"kind": "mid"
+		},
+		"voice/librarian/spotted_1": {
+			"seconds": 2.101,
+			"channels": 1,
+			"lufs": -14.98,
+			"peak": -5.53,
+			"kind": "loud"
+		},
+		"voice/librarian/spotted_2": {
+			"seconds": 1.816,
+			"channels": 1,
+			"lufs": -14.99,
+			"peak": -6.2,
+			"kind": "loud"
+		},
+		"voice/librarian/stunned_1": {
+			"seconds": 1.378,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -4.5,
+			"kind": "mid"
+		},
+		"voice/librarian/stunned_2": {
+			"seconds": 1.526,
+			"channels": 1,
+			"lufs": -21.01,
+			"peak": -10.5,
+			"kind": "mid"
 		},
 		"voice/listener/alert_1": {
 			"seconds": 0.622,
