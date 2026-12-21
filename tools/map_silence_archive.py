@@ -314,7 +314,7 @@ class SilenceArchive(RustFoundry):
         m.start = "room_vestibule"
         for x, _, z, _ in m.spawns:
             self.keep_free.add((x, c, z))
-        self.furnish("vestibule", north="1:Y 8:N", south="1:S 8:Y", west="29:b 35:b", inside=(), points=((7, 29), (7, 36)), lamps=[(5, 32)])
+        self.furnish("vestibule", north="1:h 8:N", south="1:S 8:j", west="29:b 35:b", inside=(), points=((7, 29), (7, 36)), lamps=[(5, 32)])
         self.furnish("registration", north="1:wwww", south="1:L 8:S", inside=((3, 22, "KKqK", "south"),), points=((3, 20), (8, 23)), lamps=[(5, 21)])
         self.furnish("smoking", north="1:bbb 6:c", south="1:S 7:L", inside=((4, 13, "TT", "south"),), points=((2, 13), (8, 11)), lamps=[(5, 13)])
         self.furnish("newspapers", north="1:hh 5:hh 9:L 13:hh 17:hh", south="1:F 4:S 7:C 14:hh", inside=((3, 5, "aTq", "south"), (9, 5, "TaT", "south"), (15, 5, "TTa", "south")),

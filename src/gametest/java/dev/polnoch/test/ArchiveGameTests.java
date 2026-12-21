@@ -662,7 +662,8 @@ public class ArchiveGameTests {
 					TestPlayers.acceptTeleport(player);
 					helper.assertValueEqual(round.archive().standingRacks().size(), 8, "eight cracked racks");
 					round.objectives().completeTask("cards");
-					List<BlockPos> aisle = round.archive().rackAisle("collapse_3");
+					// The second rack stands alone: a noise by the first or the third brings both of them down.
+					List<BlockPos> aisle = round.archive().rackAisle("collapse_2");
 					helper.assertTrue(!aisle.isEmpty(), "the aisle of the rack");
 					// Crouching: put there from another hall in one tick, an upright player would count as running.
 					player.setShiftKeyDown(true);
@@ -687,7 +688,7 @@ public class ArchiveGameTests {
 					helper.assertTrue(player.getHealth() < health.get(), "whoever stayed is hurt: " + player.getHealth());
 					helper.assertTrue(player.position().distanceTo(stood.get()) > 0.7 && round.level().noCollision(player, player.getBoundingBox()),
 							"and thrown out of it, not buried: " + player.position());
-					helper.assertTrue(round.archive().rackAisle("collapse_3").stream().allMatch(cell -> round.level().getBlockState(cell).is(PolnochBlocks.SHELF_RUBBLE)),
+					helper.assertTrue(round.archive().rackAisle("collapse_2").stream().allMatch(cell -> round.level().getBlockState(cell).is(PolnochBlocks.SHELF_RUBBLE)),
 							"the aisle is full of files");
 					helper.assertTrue(round.noises().stream().anyMatch(noise -> noise.kind() == NoiseKind.COLLAPSE), "heard over half the archive");
 					SliceGameTests.stand(player, round, 45, L, 9);
@@ -1167,6 +1168,7 @@ public class ArchiveGameTests {
 		BooleanSupplier always = () -> true;
 		CatalogTask catalog = (CatalogTask) round.objectives().task("cards").orElseThrow();
 		ShelvesTask shelves = (ShelvesTask) round.objectives().task("files").orElseThrow();
+		PostTask post = (PostTask) round.objectives().task("send").orElseThrow();
 		List<BlockPos> slips = round.objectives().pickupPositions("cards");
 		List<CaseFile> files = round.objectives().caseFiles("cards");
 		MobileStacks stacks = round.archive().stacks();
@@ -1210,9 +1212,12 @@ public class ArchiveGameTests {
 			int turn = k;
 			Bot bot = bots.get(bays.indexOf(order.get(k).bay()) % count);
 			String station = STATIONS.get((k + 2) % STATIONS.size());
-			BooleanSupplier sent = () -> round.isStageDone("post") || round.objectives().task("send").orElseThrow().progress() > turn;
-			bot.use("send " + (k + 1) + " from " + station, () -> object(round, station), () -> sent.getAsBoolean() || round.isStageDone("files")
-					&& round.objectives().task("send").orElseThrow().progress() == turn && open(round, "gate_post_1"), sent);
+			BooleanSupplier sent = () -> round.isStageDone("post") || post.progress() > turn;
+			BooleanSupplier turned = () -> sent.getAsBoolean() || round.isStageDone("files") && post.progress() == turn && open(round, "gate_post_1");
+			// To the station first, while the line gathers pressure: a button pressed too early only says how long to wait.
+			bot.go("to " + station + " with file " + (k + 1), () -> front(round, station), turned,
+					() -> sent.getAsBoolean() || turned.getAsBoolean() && bot.player().blockPosition().equals(front(round, station)));
+			bot.use("send " + (k + 1) + " from " + station, () -> object(round, station), () -> sent.getAsBoolean() || post.ready(), sent);
 		}
 
 		for (int i = 0; i < count; i++) {
@@ -1234,6 +1239,12 @@ public class ArchiveGameTests {
 	private static BlockPos wheel(Round round, MobileStacks stacks, CaseFile file) {
 		int row = stacks.openAisle(file.bay()) < file.aisle() ? file.aisle() : file.aisle() + 1;
 		return stacks.wheelAt(file.bay(), Math.min(row, stacks.rows(file.bay())), Direction.SOUTH);
+	}
+
+	/** The cell in front of a station of the post. */
+	private static BlockPos front(Round round, String station) {
+		BlockPos pos = object(round, station);
+		return pos.relative(round.level().getBlockState(pos).getValue(PostStationBlock.FACING)).below();
 	}
 
 	// --- Helpers ---------------------------------------------------------------------------------------------

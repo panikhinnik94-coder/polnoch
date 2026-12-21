@@ -917,12 +917,12 @@
 			"type": "vestibule",
 			"room": "vestibule",
 			"feet": [
-				2,
+				9,
 				6,
-				27
+				37
 			],
-			"yaw": -30.7,
-			"pitch": 9.9,
+			"yaw": 140.9,
+			"pitch": 9.5,
 			"sees": 0.99
 		},
 		{
