@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -110,6 +111,8 @@ public class ArchiveGameTests {
 	private static final BlockPos POST_HALL = new BlockPos(99, L, 43);
 	private static final BlockPos TUNNEL = new BlockPos(104, U, 60);
 	private static final int BUDGET_TICKS = 600;
+	/** Times a bot turns a wheel for one file at most: the script moves the bays, an archivist in the aisle stops them. */
+	private static final int WHEEL_TRIES = 30;
 	/** The archive as the night runs play it. */
 	static final BotGameTests.Course COURSE = new BotGameTests.Course(ARCHIVE, ROOM, "service_door", List.of("lamp_c_1"), 4, count -> 4 + count,
 			bot -> EXITS.get(bot % EXITS.size()), (round, bots, course) -> plan(round, bots));
@@ -430,6 +433,8 @@ public class ArchiveGameTests {
 				.then("the aisle is open", () -> stacks.get().open(wanted.get()), () -> {
 					CaseFile file = wanted.get();
 					helper.assertTrue(heard(round, since.get(), NoiseKind.STACKS) >= 2, "the carriages howl on their rails");
+					Vec3 howl = last(round, since.get(), NoiseKind.STACKS).orElseThrow().pos();
+					helper.assertTrue(howl.z > round.toWorld(CaseFile.bays(round.map()).get(file.bay()).max()).getZ() + 1, "heard from the wheel, not from the aisle: " + howl);
 					BlockPos now = object(round, "files#" + file.number());
 					helper.assertTrue(round.level().getBlockState(now).getValue(MobileShelfBlock.CASE) != MobileShelfBlock.CaseSide.NONE, "the file went with its carriage: " + now);
 					BlockPos cell = stacks.get().aisleCell(file.bay(), file.aisle(), now.getZ());
@@ -487,6 +492,47 @@ public class ArchiveGameTests {
 				.start();
 	}
 
+	/**
+	 * An archivist who came into an aisle for a noise leaves it when the rails howl: the carriages wait for him, they do not
+	 * roll back as they do from a player.
+	 */
+	@GameTest(environment = LIBRARIAN, maxTicks = 3000)
+	public void archivistsMakeWay(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer player = TestPlayers.join(server, "arch_way");
+		Round round = start(helper, List.of(player), RoundOptions.instant(17015L));
+		AtomicReference<EnemyBrain> orderly = new AtomicReference<>();
+		AtomicInteger wanted = new AtomicInteger();
+		int bay = 2;
+
+		new Scenario(helper)
+				.diagnostics(() -> round + " open " + round.archive().stacks().openAisle(bay) + " wanted " + wanted.get() + " still " + round.archive().stacks().still(bay)
+						+ " blocked " + round.archive().stacks().blocked() + " orderly " + shown(round, orderly.get()))
+				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
+					TestPlayers.acceptTeleport(player);
+					round.objectives().completeTask("cards");
+					calm(round);
+					SliceGameTests.stand(player, round, 5, U, 24);
+					MobileStacks stacks = round.archive().stacks();
+					Vec3 aisle = Vec3.atBottomCenterOf(stacks.aisleCell(bay, stacks.openAisle(bay), round.toWorld(new BlockPos(0, L, 19)).getZ()));
+					wanted.set(stacks.openAisle(bay) == 0 ? stacks.rows(bay) : 0);
+					orderly.set(round.enemies().spawn(EnemyDefinition.ORDERLY, route(round, "c_west"), aisle, 0.0F)
+							.orElseThrow(() -> helper.assertionException("no orderly")));
+					round.noise(aisle, NoiseKind.THROWN, 20.0, Optional.of(player.getUUID()));
+				})
+				.then("he looks into the noise", () -> orderly.get().state() != EnemyState.PATROL, () ->
+						helper.assertTrue(round.archive().stacks().open(bay, wanted.get(), Optional.empty()), "a wheel of the bay he stands in is turned"))
+				.then("the bay stands", () -> round.archive().stacks().still(bay), () -> {
+					helper.assertValueEqual(round.archive().stacks().openAisle(bay), wanted.get(), "the other aisle is open");
+					helper.assertValueEqual(round.archive().stacks().blocked(), 0, "it did not roll back");
+					helper.assertTrue(round.level().noCollision(orderly.get().mob(), orderly.get().mob().getBoundingBox()), "he is not in a shelf: "
+							+ orderly.get().mob().position());
+					round.finish(RoundOutcome.ABORTED);
+				})
+				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))
+				.start();
+	}
+
 	/** «Инвентаризация»: the script moves every bay by itself, again and again, until the files are out. */
 	@GameTest(environment = LIBRARIAN, maxTicks = 6000)
 	public void theInventoryMovesTheStacks(GameTestHelper helper) {
@@ -511,9 +557,10 @@ public class ArchiveGameTests {
 	}
 
 	/**
-	 * «На всю карту «шкала тишины»: каждый звук сверх порога притягивает её»: a quiet step does not move the scale, a loud
-	 * noise fills it, of the noises of a moment the loudest counts, left alone it falls. Full, it sends an archivist while
-	 * she is not there, and then her — from the vault to the reading hall two levels up.
+	 * «На всю карту «шкала тишины»: каждый звук сверх порога притягивает её»: a quiet step does not move the scale, plain
+	 * steps lift it to its half and no higher, a loud noise fills it, of the noises of a moment the loudest counts, left
+	 * alone it falls. Full, it sends an archivist while she is not there, and then her — from the vault to the reading hall
+	 * two levels up.
 	 */
 	@GameTest(environment = LIBRARIAN, maxTicks = 6000)
 	public void theSilenceCallsHer(GameTestHelper helper) {
@@ -523,11 +570,17 @@ public class ArchiveGameTests {
 		AtomicReference<EnemyBrain> orderly = new AtomicReference<>();
 		AtomicReference<EnemyBrain> librarian = new AtomicReference<>();
 		AtomicInteger since = new AtomicInteger();
+		AtomicBoolean walking = new AtomicBoolean();
 		Vec3 loud = Vec3.atBottomCenterOf(new BlockPos(20, M, 12));
 
 		new Scenario(helper)
 				.diagnostics(() -> round + " silence " + round.silence() + " calls " + round.archive().calls() + " orderly " + shown(round, orderly.get())
 						+ " librarian " + shown(round, librarian.get()))
+				.everyTick(() -> {
+					if (walking.get() && round.playTicks() % 5 == 0) {
+						round.noise(at(round, loud), NoiseKind.WALK, 6.0, Optional.of(player.getUUID()));
+					}
+				})
 				.then("playing", () -> round.state() == RoundState.PLAYING, () -> {
 					TestPlayers.acceptTeleport(player);
 					round.objectives().completeTask("cards");
@@ -555,6 +608,15 @@ public class ArchiveGameTests {
 					helper.assertTrue(Math.abs(round.silence() - one) < 0.05, "four who walk are no louder than one: " + round.silence() + " for " + one);
 				})
 				.then("left alone it falls", () -> round.silence() == 0.0, () -> {
+					helper.assertValueEqual(RoundArchive.cap(6.0), 0.5, "a plain step is under the threshold");
+					walking.set(true);
+					since.set(round.playTicks());
+				})
+				.then("a long walk", () -> round.playTicks() >= since.get() + 600, () -> {
+					walking.set(false);
+					helper.assertTrue(round.silence() > 0.4 && round.silence() <= 0.5, "plain steps lift the scale to its half: " + round.silence());
+				})
+				.then("quiet after the walk", () -> round.silence() == 0.0, () -> {
 					helper.assertValueEqual(round.archive().calls(), 0, "nobody was called");
 					// An archivist on his round in the catalogue, she is not out yet.
 					List<BlockPos> catalogue = route(round, "b_catalog");
@@ -1193,7 +1255,7 @@ public class ArchiveGameTests {
 			Bot bot = bots.get(bays.indexOf(file.bay()) % count);
 			BooleanSupplier taken = () -> shelves.isDone() || shelves.files().contains(file) && !shelves.left().contains(file);
 
-			for (int attempt = 1; attempt <= 6; attempt++) {
+			for (int attempt = 1; attempt <= WHEEL_TRIES; attempt++) {
 				BooleanSupplier turned = () -> taken.getAsBoolean() || vault.getAsBoolean() && (stacks.open(file) || !stacks.still(file.bay()));
 				BooleanSupplier still = () -> vault.getAsBoolean() && stacks.still(file.bay()) || taken.getAsBoolean();
 				AtomicReference<BlockPos> front = new AtomicReference<>();
@@ -1201,10 +1263,10 @@ public class ArchiveGameTests {
 				bot.go("to the wheel " + file.bay() + "/" + file.aisle() + " #" + attempt, () -> {
 					front.set(wheel(round, stacks, file).relative(Direction.SOUTH).below());
 					return front.get();
-				}, still, () -> turned.getAsBoolean() || bot.player().blockPosition().equals(front.get()));
-				bot.use("wheel " + file.bay() + "/" + file.aisle() + " #" + attempt, () -> wheel(round, stacks, file), still, turned);
+				}, still, () -> turned.getAsBoolean() || bot.player().blockPosition().equals(front.get())).again();
+				bot.use("wheel " + file.bay() + "/" + file.aisle() + " #" + attempt, () -> wheel(round, stacks, file), still, turned).again();
 				bot.use("file " + file.mark() + " #" + attempt, () -> object(round, "files#" + file.number()),
-						() -> stacks.still(file.bay()) || taken.getAsBoolean(), () -> taken.getAsBoolean() || stacks.still(file.bay()) && !stacks.open(file));
+						() -> stacks.still(file.bay()) || taken.getAsBoolean(), () -> taken.getAsBoolean() || stacks.still(file.bay()) && !stacks.open(file)).again();
 			}
 		}
 

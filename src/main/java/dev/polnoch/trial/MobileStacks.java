@@ -43,9 +43,11 @@ import dev.polnoch.stealth.NoiseKind;
  * <ul>
  * <li>The wheel at either end of a carriage opens the aisle on its other side: every carriage between the open aisle and
  *     that one rolls over — a block every {@link #STEP_TICKS} ticks, howling on the rails ({@code noise_radius.stacks}, the
- *     noise of whoever turned it).</li>
+ *     noise of whoever turned it, at the end of the bay it was turned from: whoever comes to it comes to the wheel, not into
+ *     the aisle).</li>
  * <li>Nobody is crushed and nobody shut in: a carriage that would roll onto a body stops and rolls back; while a body is on
- *     either side of it, it waits half way, both aisles a block wide. Things on the floor are pushed out in front of the
+ *     either side of it, it waits half way, both aisles a block wide. An enemy that does not hunt anybody makes way: the
+ *     carriage stands for {@link #WAIT_TICKS} ticks while it leaves. Things on the floor are pushed out in front of the
  *     bay. Whichever aisle is open, both its ends are.</li>
  * <li>A file in a carriage goes with it (the object of the round over its block moves too).</li>
  * </ul>
@@ -53,6 +55,8 @@ import dev.polnoch.stealth.NoiseKind;
 public final class MobileStacks implements Shelving {
 	/** A carriage rolls a block in this many ticks. */
 	public static final int STEP_TICKS = 10;
+	/** A carriage waits this long for an enemy in its way to leave before it rolls back. */
+	public static final int WAIT_TICKS = 160;
 	/** A body this deep in the way of a carriage stops it. */
 	private static final double SLACK = 0.05;
 
@@ -80,7 +84,11 @@ public final class MobileStacks implements Shelving {
 		/** They roll back: somebody was in the way. */
 		private boolean back;
 		private int nextAt;
+		/** They stand until this tick at most: an enemy is making way (-1: none is). */
+		private int waitUntil = -1;
 		private UUID by;
+		/** The wheel was turned at the north end of the bay: the howl is heard from there. */
+		private boolean north;
 
 		private Bay(int number, BlockPos min, BlockPos max) {
 			this.number = number;
@@ -196,6 +204,10 @@ public final class MobileStacks implements Shelving {
 			int way = bay.back ? -bay.way() : bay.way();
 
 			if (!free(bay, way)) {
+				if (makesWay(bay, way, now)) {
+					continue;
+				}
+
 				if (!bay.back) {
 					// Somebody stands there: back to where it was.
 					this.blocked++;
@@ -215,10 +227,35 @@ public final class MobileStacks implements Shelving {
 				continue;
 			}
 
+			bay.waitUntil = -1;
 			roll(bay, way);
 			Sfx.play(this.round.level(), centre(bay), Sfx.ARCHIVE_RAIL, SoundSource.BLOCKS);
-			this.round.noise(centre(bay), NoiseKind.STACKS, Optional.ofNullable(bay.by));
+			this.round.noise(mouth(bay), NoiseKind.STACKS, Optional.ofNullable(bay.by));
 		}
+	}
+
+	/**
+	 * Whether only enemies that hunt nobody stand in the way of the carriages: whoever serves here knows the howl of the
+	 * rails and leaves the aisle. The carriages stand meanwhile, {@link #WAIT_TICKS} ticks at most.
+	 */
+	private boolean makesWay(Bay bay, int way, int now) {
+		AABB ahead = ahead(bay, way);
+		List<EnemyBrain> enemies = enemiesIn(ahead);
+
+		if (bay.back || playerIn(ahead) || enemies.stream().anyMatch(brain -> brain.state().hunting())) {
+			return false;
+		}
+
+		if (bay.waitUntil < 0) {
+			bay.waitUntil = now + WAIT_TICKS;
+		}
+
+		if (now >= bay.waitUntil) {
+			return false;
+		}
+
+		enemies.forEach(brain -> brain.makeWay(now));
+		return true;
 	}
 
 	/** Whoever stands in the bay, and whoever turned the wheel, is told why it went back. */
@@ -237,24 +274,29 @@ public final class MobileStacks implements Shelving {
 		return new Vec3(first + 0.5, bay.min.getY() + 1.0, (bay.min.getZ() + bay.max.getZ() + 1) / 2.0);
 	}
 
+	/** In front of the end the wheel was turned at: where the howl of the rails draws whoever hears it. */
+	private Vec3 mouth(Bay bay) {
+		return new Vec3(centre(bay).x, bay.min.getY() + 0.5, bay.north ? bay.min.getZ() - 0.5 : bay.max.getZ() + 1.5);
+	}
+
 	/** Whether nobody is where the rolling carriages would go in their next step {@code way}. */
 	private boolean free(Bay bay, int way) {
+		AABB ahead = ahead(bay, way);
+		return !playerIn(ahead) && enemiesIn(ahead).isEmpty();
+	}
+
+	/** Where the rolling carriages would go in their next step {@code way}. */
+	private AABB ahead(Bay bay, int way) {
 		int x = way < 0 ? bay.x(bay.firstRolling()) - 1 : bay.x(bay.lastRolling()) + 1;
-		AABB box = new AABB(x + SLACK, bay.min.getY(), bay.min.getZ() + SLACK, x + 1 - SLACK, bay.max.getY() + 1.0, bay.max.getZ() + 1 - SLACK);
+		return new AABB(x + SLACK, bay.min.getY(), bay.min.getZ() + SLACK, x + 1 - SLACK, bay.max.getY() + 1.0, bay.max.getZ() + 1 - SLACK);
+	}
 
-		for (ServerPlayer player : this.round.playersInReach()) {
-			if (player.getBoundingBox().intersects(box)) {
-				return false;
-			}
-		}
+	private boolean playerIn(AABB box) {
+		return this.round.playersInReach().stream().anyMatch(player -> player.getBoundingBox().intersects(box));
+	}
 
-		for (EnemyBrain brain : this.round.enemies().brains()) {
-			if (brain.mob().getBoundingBox().intersects(box)) {
-				return false;
-			}
-		}
-
-		return true;
+	private List<EnemyBrain> enemiesIn(AABB box) {
+		return this.round.enemies().brains().stream().filter(brain -> brain.mob().getBoundingBox().intersects(box)).toList();
 	}
 
 	/** One step of the rolling carriages, {@code way} -1 west or 1 east: their blocks, the files in them, the things before them. */
@@ -362,6 +404,9 @@ public final class MobileStacks implements Shelving {
 
 		bay.target = aisle;
 		bay.by = by.orElse(null);
+		// By hand it is loud where the wheel is; the script turns them from the side of the keeper's room.
+		bay.north = by.flatMap(this.round::player).map(player -> player.getZ() < (bay.min.getZ() + bay.max.getZ() + 1) / 2.0).orElse(true);
+		bay.waitUntil = -1;
 		bay.nextAt = this.round.playTicks() + STEP_TICKS / 2;
 		this.turns++;
 		Sfx.play(this.round.level(), centre(bay), Sfx.ARCHIVE_WHEEL, SoundSource.BLOCKS);

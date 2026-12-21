@@ -59,10 +59,12 @@ import dev.polnoch.trap.TrapKind;
  * <ul>
  * <li><b>The scale of silence</b> («на всю карту «шкала тишины»: каждый звук сверх порога притягивает её»): every noise a
  *     player makes anywhere lifts the scale by how far it carries over {@link #QUIET_RADIUS} blocks; in a stretch of {@link
- *     #WINDOW} ticks the loudest counts, not how many there were — four who walk are no louder than one. Left alone it falls
- *     by {@link #FALL} a second. Full, it calls: whoever hears the silence ({@code behavior.hears_silence}, the Librarian)
- *     comes to that last noise from anywhere on the map; before she is out, the nearest archivist does. The players see
- *     the scale under their crosshair ({@link SilencePayload}).</li>
+ *     #WINDOW} ticks the loudest counts, not how many there were — four who walk are no louder than one. The threshold is
+ *     {@link #LOUD_RADIUS} blocks: a noise that carries less far lifts the scale only so high ({@link #cap}) — a plain step
+ *     to its half, however long one walks —, a louder one breaks the silence. Left alone it falls by {@link #FALL} a second.
+ *     Full, it calls: whoever hears the silence ({@code behavior.hears_silence}, the Librarian) comes to that last noise
+ *     from anywhere on the map; before she is out, the nearest archivist does. The players see the scale under their
+ *     crosshair ({@link SilencePayload}).</li>
  * <li><b>Creaky boards</b> («скрипучие доски можно заметить глазом»): a risen board of the parquet ({@link ParquetBlock})
  *     groans under an upright foot ({@code noise_radius.creak}), under a creeping one half as loud. Under the enemies the
  *     boards creak too: one hears them come.</li>
@@ -79,6 +81,8 @@ import dev.polnoch.trap.TrapKind;
 public final class RoundArchive {
 	/** A noise that carries no farther than this does not move the scale: a creeping step, a step on a runner. */
 	public static final double QUIET_RADIUS = 4.0;
+	/** The threshold: a noise that carries less far does not fill the scale by itself, a plain step (6) half of it. */
+	public static final double LOUD_RADIUS = 8.0;
 	/** A noise this much farther than that fills the empty scale at once (a radius of 20: a shout, a thrown bottle). */
 	public static final double FULL_SPAN = 16.0;
 	/** The scale falls by this much a second. */
@@ -254,7 +258,7 @@ public final class RoundArchive {
 			}
 
 			if (gain > this.windowGain) {
-				this.level = Math.min(1.0, this.level + gain - this.windowGain);
+				this.level = Math.max(this.level, Math.min(cap(noise.radius()), this.level + gain - this.windowGain));
 				this.windowGain = gain;
 				this.loudest = noise;
 				lifted = true;
@@ -273,6 +277,11 @@ public final class RoundArchive {
 	/** How much a noise that carries this far lifts the scale. */
 	public static double gain(double radius) {
 		return Math.clamp((radius - QUIET_RADIUS) / FULL_SPAN, 0.0, 1.0);
+	}
+
+	/** How high a noise that carries this far lifts the scale at most: from {@link #LOUD_RADIUS} on, to the call. */
+	public static double cap(double radius) {
+		return Math.clamp((radius - QUIET_RADIUS) / (LOUD_RADIUS - QUIET_RADIUS), 0.0, 1.0);
 	}
 
 	/** The scale is full: whoever hears the silence comes to the noise; nobody like that in the round — the nearest archivist. */

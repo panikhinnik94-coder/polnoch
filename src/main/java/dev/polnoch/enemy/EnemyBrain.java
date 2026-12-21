@@ -1324,6 +1324,16 @@ public final class EnemyBrain {
 		setState(EnemyState.PATROL, now);
 	}
 
+	/**
+	 * Stage 17: the carriages of the mobile stacks roll at it. Whatever it came into the aisle for, it lets it be and goes
+	 * back to its route — unless it hunts somebody, or is on its route already.
+	 */
+	public void makeWay(int now) {
+		if (!this.state.hunting() && this.state != EnemyState.PATROL && this.state != EnemyState.IDLE) {
+			resumePatrol(now);
+		}
+	}
+
 	// --- Moving and looking ------------------------------------------------------------------------------
 
 	/** v0.5.1: a step straight at a target close by looks this far ahead for where the body would go. */

@@ -36,8 +36,8 @@ import dev.polnoch.stealth.StealthState;
  *     ring going out from the crosshair as far as it carried; in a hiding spot the breath left is a bar there instead
  *     (the microphone's meter is on the line over the kit);</li>
  *     <li><b>the scale of silence</b> (stage 17, the archive) under that, while anything has broken it: a thin bar that
- *     fills with every noise of the team and falls in silence; full, to the mark at its end, it calls the Librarian and
- *     flashes ({@link ClientSilence});</li>
+ *     fills with every noise of the team and falls in silence; plain steps lift it to the notch at its half and no higher,
+ *     full, to the mark at its end, it calls the Librarian and flashes ({@link ClientSilence});</li>
  *     <li><b>«глаза»</b> around the crosshair: an arc on the side of every enemy that is noticing the player, filling as
  *     it becomes sure, red when it sees or hunts them (stage 11, {@link ClientWatchers});</li>
  *     <li><b>the view from a hiding spot</b>: in a locker the world shows only through its louvres, in a crate between
@@ -132,13 +132,14 @@ public final class StealthHud {
 			graphics.fill(left, y, left + Math.round(SILENCE * (called ? 1.0F : fill)), y + 1, color);
 		}
 
-		// The mark she comes at.
+		// The notch plain steps lift it to, and the mark she comes at.
+		graphics.fill(cx, y + 1, cx + 1, y + 2, Ui.DIM);
 		graphics.fill(left + SILENCE, y - 1, left + SILENCE + 1, y + 2, called || fill > 0.75F ? Ui.RED : Ui.DIM);
 	}
 
-	/** Pale while it hardly stirs, amber from half of it, red when one more noise is too many. */
+	/** Pale as long as one only walks, amber over that, red when one more noise is too many. */
 	static int silenceColor(float fill) {
-		return fill < 0.5F ? SILENCE_PALE : fill < 0.8F ? Ui.AMBER : Ui.RED;
+		return fill < SILENCE_WALK ? SILENCE_PALE : fill < 0.8F ? Ui.AMBER : Ui.RED;
 	}
 
 	/** v0.6.2: how far under the crosshair the dots of visibility (or the breath in a hiding spot) are. */
@@ -149,6 +150,8 @@ public final class StealthHud {
 	static final int SILENCE_Y = 15;
 	private static final int SILENCE = 36;
 	private static final long SILENCE_FLASH = 900L;
+	/** Up to here plain steps lift it (half of it, and a little for the rounding). */
+	private static final float SILENCE_WALK = 0.52F;
 	private static final int SILENCE_PALE = 0xFFB9C4B4;
 	/** v0.6.2: the ring of a noise goes out for this long, ticks, and is widest for a noise carrying this far, blocks. */
 	private static final float NOISE_TICKS = 24.0F;

@@ -337,7 +337,7 @@ public class NightlyGameTests {
 
 				if (playing.stream().allMatch(bot -> bot.failure() != null || bot.idle() || bot.waitingTicks() > STUCK_TICKS)) {
 					return playing.stream().map(bot -> bot.failure() != null ? "gave up: " + bot.failure() : bot.idle() ? "nothing left to do"
-							: "waited " + bot.waitingTicks() + " ticks").collect(Collectors.joining("; "));
+							: "waited " + bot.waitingTicks() + " ticks for '" + bot.job() + "'").collect(Collectors.joining("; "));
 				}
 
 				return null;

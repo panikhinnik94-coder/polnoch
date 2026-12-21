@@ -148,10 +148,16 @@ final class Bot {
 	 * @param done   the job is over when this holds
 	 * @param foot   v0.6.1: the cell at the foot of a ladder the bot climbs down once it is in the cell of the job (null:
 	 *               no ladder)
+	 * @param again  stage 17: one more attempt at something: over already when its turn comes, it is passed over at once
 	 */
-	private record Job(String name, Supplier<BlockPos> target, boolean use, BooleanSupplier ready, BooleanSupplier done, Supplier<BlockPos> foot) {
+	private record Job(String name, Supplier<BlockPos> target, boolean use, BooleanSupplier ready, BooleanSupplier done, Supplier<BlockPos> foot,
+			boolean again) {
 		Job(String name, Supplier<BlockPos> target, boolean use, BooleanSupplier ready, BooleanSupplier done) {
-			this(name, target, use, ready, done, null);
+			this(name, target, use, ready, done, null, false);
+		}
+
+		Job asAgain() {
+			return new Job(this.name, this.target, this.use, this.ready, this.done, this.foot, true);
 		}
 	}
 
@@ -177,7 +183,13 @@ final class Bot {
 	 * there. The enemies' way finder does not climb, so this is how the bots take the shaft of the lift.
 	 */
 	Bot climb(String name, Supplier<BlockPos> top, Supplier<BlockPos> foot, BooleanSupplier ready) {
-		this.jobs.add(new Job(name, top, false, ready, () -> this.player.blockPosition().equals(foot.get()), foot));
+		this.jobs.add(new Job(name, top, false, ready, () -> this.player.blockPosition().equals(foot.get()), foot, false));
+		return this;
+	}
+
+	/** Stage 17: the job just added is one more attempt at something others were for: passed over when that is over. */
+	Bot again() {
+		this.jobs.add(this.jobs.pollLast().asAgain());
 		return this;
 	}
 
@@ -215,6 +227,11 @@ final class Bot {
 	/** Ticks in a row the job in hand has waited for its turn (another bot's task, a door the script opens). */
 	int waitingTicks() {
 		return this.waitingTicks;
+	}
+
+	/** The job in hand, for the log. */
+	String job() {
+		return this.jobs.isEmpty() ? "-" : this.jobs.peek().name();
 	}
 
 	/** Ticks held by an orderly or lying downed. */
@@ -268,6 +285,11 @@ final class Bot {
 
 	/** One tick of the bot. */
 	void tick() {
+		while (this.jobTicks == 0 && !this.jobs.isEmpty() && this.jobs.peek().again() && this.jobs.peek().done().getAsBoolean()) {
+			this.jobs.poll();
+			this.waitingTicks = 0;
+		}
+
 		Job job = this.jobs.peek();
 
 		if (this.failure != null || job == null) {
