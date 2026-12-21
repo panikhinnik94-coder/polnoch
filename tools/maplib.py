@@ -805,6 +805,23 @@ def undrawn_states(plan: MapPlan) -> list[str]:
     return problems
 
 
+def lamps_nobody_lights(plan: MapPlan) -> list[str]:
+    """
+    v0.8.0: the power of a round switches the lamps by their objects (lamp_*): an object with no lamp in its cell, or an
+    unlit lamp without an object, stays dark for good — the corridors of the foundry did in v0.7.0.
+    """
+    problems = []
+    hung = {tuple(entry["pos"]) for entry in plan.objects.values()}
+    for name, entry in plan.objects.items():
+        if name.startswith("lamp_") and "lit" not in split(plan.get(*entry["pos"]))[2]:
+            problems.append(f"object {name} at {entry['pos']}: no lamp there but {plan.get(*entry['pos'])}")
+    for pos, state in plan.cells.items():
+        namespace, path, props = split(state)
+        if namespace == "polnoch" and path == "lamp" and props.get("lit") == "false" and pos not in hung:
+            problems.append(f"the lamp at {list(pos)} has no object: nothing ever lights it")
+    return problems
+
+
 def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
     problems.extend(undrawn_states(plan))
@@ -864,6 +881,7 @@ def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
                 problems.append(f"slot {group} {slot} has nothing under it")
             if not near(anyone, (x, y, z)):
                 problems.append(f"slot {group} {slot} is out of reach")
+    problems.extend(lamps_nobody_lights(plan))
     for name, entry in plan.objects.items():
         if split(plan.get(*entry["pos"]))[1] in SCRIPTED:
             # A lamp or a bell of the script: nobody has to get at it.

@@ -292,6 +292,7 @@ class WhiteHospital(WhiteBlock):
         m.checks = [check_zones]
         self.m = m
         self.section_lamps = {floor: 0 for floor in SECTION.values()}
+        self.hung: dict[str, int] = {}
         # Stage 24: what each room is (a place of the catalogue in docs/BIBLE.md) and which department it belongs to.
         self.places: dict[str, str] = {}
         self.departments: dict[str, str] = {}
@@ -2303,7 +2304,9 @@ class WhiteHospital(WhiteBlock):
     def dressed_edges(self) -> dict:
         """
         v0.6.4: the walk graph of the plan as the dressing will leave it (furniture stands where the dresser puts it) —
-        for the ways round the traps' zones, chosen before the dressing.
+        for the ways round the traps' zones, chosen before the dressing. The copy shares nothing the dresser changes with the
+        plan: a lamp it lowers into a grid ceiling takes its object along (v0.8.0: the objects were shared, and where the plan
+        gave a corridor another ceiling afterwards, the object hung in the air under a lamp that nothing ever lit).
         """
         import copy
 
@@ -2312,9 +2315,13 @@ class WhiteHospital(WhiteBlock):
 
         shadow = copy.copy(self.m)
         shadow.cells = dict(self.m.cells)
-        shadow.objects = dict(self.m.objects)
+        shadow.objects = {name: dict(entry) for name, entry in self.m.objects.items()}
+        shadow.powered = set(self.m.powered)
+        shadow.undressed = set(self.m.undressed)
         shadow.dressed = False
         dress.dress(shadow)
+        # How high the dresser hangs each lamp: they are numbered floor by floor in that order (renumber_lamps).
+        self.hung = {name: entry["pos"][1] for name, entry in shadow.objects.items() if name.startswith("lamp_")}
         graph = maplib.room_graph(shadow)
         return graph.edges if graph is not None else {}
 
@@ -2560,7 +2567,8 @@ class WhiteHospital(WhiteBlock):
         m = self.m
         for floor in SECTION.values():
             prefix = f"lamp_{floor}_"
-            lamps = sorted((entry["pos"][1], entry["pos"][2], entry["pos"][0], name) for name, entry in m.objects.items() if name.startswith(prefix))
+            lamps = sorted((self.hung.get(name, entry["pos"][1]), entry["pos"][2], entry["pos"][0], name) for name, entry in m.objects.items()
+                           if name.startswith(prefix))
             entries = [m.objects.pop(name) for *_, name in lamps]
             for index, entry in enumerate(entries, start=1):
                 name = f"{prefix}{index}"

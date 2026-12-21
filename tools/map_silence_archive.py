@@ -58,6 +58,11 @@ METAL = "zone:floor_metal"
 BARS_X, BARS_Z = "zone:bars_x", "zone:bars_z"
 TABLE, DESK = "zone:table", "zone:desk"
 
+# «Читальные лампы создают островки света»: the reading lamps that burn from the start (x, level, z) — one in each quarter of
+# the reading hall, one on the way in each hall after it, the lamp of the clearing in the stacks and the keeper's own. The
+# others wait for a hand; no more of them, or the start is not dark (NORMS, lit_share_dark_max).
+BURNING = {(22, L1, 14), (35, L1, 20), (19, L1, 29), (38, L1, 35), (10, L1, 5), (29, L1, 43), (65, L1, 27), (30, L0, 21), (64, L0, 4)}
+
 # Counted from the top, as people went down: the tier of the way out, of the readers, of the vault.
 LEVEL_NAMES = {L0: ("ярус 3", "tier 3"), L1: ("ярус 2", "tier 2"), L2: ("ярус 1", "tier 1")}
 
@@ -139,7 +144,7 @@ class SilenceArchive(RustFoundry):
         m.look = "silence"
         m.minimum = {"rooms": 60, "hiding_spots": 130, "floors": 3, "vent_holes": 4, "containers": 70, "tripwire_places": 20, "search_points": 170}
         m.zoned = True
-        m.checks = [check_zones, check_bays, check_collapses, check_creaks, check_post]
+        m.checks = [check_zones, check_bays, check_collapses, check_creaks, check_post, check_power]
         m.max_path = 420
         self.m = m
         self.lamps = 0
@@ -154,14 +159,11 @@ class SilenceArchive(RustFoundry):
         return LEVEL_NAMES[base]
 
     def section_of(self, x: int, y: int, z: int) -> str:
-        """The power section of a lamp: its department's (the way out burns with the dispatch)."""
-        room = self.room_at((x, y, z)) or self.room_at((x, min(y, self.base_under(y) + H), z))
-        dept = self.departments.get(room) if room else None
-        return dept if dept in self.section_lamps else "d"
-
-    @staticmethod
-    def base_under(y: int) -> int:
-        return max(base for base in (L0, L1, L2) if base < y)
+        """
+        The power section of a lamp: of the department of the room it lights — under the roof of the reading hall that is the
+        hall two floors below. The way out burns with the dispatch.
+        """
+        return section_under(self.m.rooms, self.departments, x, y, z)
 
     def lamp(self, x: int, base: int, z: int, y: int | None = None, bright: bool = False) -> None:
         """A lamp of a department's power (objects lamp_a_* .. lamp_d_*: the finale puts them out hall after hall)."""
@@ -243,7 +245,7 @@ class SilenceArchive(RustFoundry):
         else:
             m.set(x, base + 1, z, TABLE)
             if code == "a":
-                m.set(x, base + 2, z, "zone:reading_lamp")
+                m.set(x, base + 2, z, f"polnoch:reading_lamp[lit={'true' if (x, base, z) in BURNING else 'false'}]")
             elif code == "q":
                 m.slot("slip", x, base + 2, z)
             elif code == "v":
@@ -347,8 +349,9 @@ class SilenceArchive(RustFoundry):
         self.carpet(c, 15, 24, 46, 25)
         self.carpet(c, 29, 10, 30, 22)
         self.carpet(c, 29, 27, 30, 39)
+        # Under the roof, two floors over the tables: the brightest there are, and still it is dusk down there.
         for x, z in ((22, 17), (36, 17), (22, 32), (36, 32), (29, 25)):
-            self.lamp(x, L2, z, y=ROOF - 1)
+            self.lamp(x, L2, z, y=ROOF - 1, bright=True)
         for x, z in ((17, 12), (44, 12), (17, 37), (44, 37)):
             self.lamp(x, c, z, y=c + H)
 
@@ -536,7 +539,7 @@ class SilenceArchive(RustFoundry):
         self.labyrinth()
         self.mobile_stacks()
         self.furnish("corridor_c", north="4:L 16:C 27:S 33:L 51:L 60:C 66:S 78:L", south="12:S 26:L 33:C 44:L 55:S 70:L 76:C", points=((4, 43), (17, 43), (30, 43), (44, 43), (58, 43), (70, 43), (85, 43)),
-                     lamps=[(12, 43), (28, 43), (42, 43), (56, 43), (68, 43), (84, 43)])
+                     lamps=[(12, 43), (28, 43), (42, 43), (68, 43), (84, 43)])
         self.furnish("drawings_store", north="1:AAA 6:L 9:AAA", south="1:C 10:AA 13:S", points=((3, 4), (11, 4)), lamps=[(6, 4)])
         self.furnish("special_store", north="1:X 3:FF 9:FF", south="1:L 3:FF 10:C", inside=((3, 11, "FFFF", "south"), (9, 11, "FF", "south"), (3, 14, "FF", "south"), (7, 14, "FFFF", "south"),
                      (3, 17, "FFFF", "south"), (9, 17, "FF", "south")), points=((2, 10), (12, 15), (6, 16), (2, 19)), lamps=[(7, 10), (6, 19)])
@@ -1081,6 +1084,13 @@ class SilenceArchive(RustFoundry):
     # --- The build ----------------------------------------------------------------------------------------------------------
 
     def build(self) -> MapPlan:
+        plan = self.lay()
+        burning = {(x, y - 2, z) for (x, y, z), state in plan.cells.items() if state == "polnoch:reading_lamp[lit=true]"}
+        if burning != BURNING:
+            raise ValueError(f"reading lamps that should burn and do not stand: {sorted(BURNING - burning)}")
+        return plan
+
+    def lay(self) -> MapPlan:
         self.shell()
         self.reading()
         self.upper_a()
@@ -1200,6 +1210,26 @@ def door_cells(plan: MapPlan, *names: str) -> set[tuple[int, int, int]]:
             x, y, z = entry["pos"]
             cells.update({(x, y, z), (x, y + 1, z)})
     return cells
+
+
+def section_under(rooms: dict, departments: dict[str, str], x: int, y: int, z: int) -> str:
+    """The power section (a department's letter) of whatever hangs at this place: of the highest room under it."""
+    under = [(base, -(x2 - x1) * (z2 - z1), room) for room, (base, x1, z1, x2, z2) in rooms.items() if x1 <= x <= x2 and z1 <= z <= z2 and base < y]
+    if not under:
+        raise ValueError(f"a lamp at {x} {y} {z} lights no room")
+    dept = departments[max(under)[2]]
+    return dept if dept in "abcd" else "d"
+
+
+def check_power(plan) -> list[str]:
+    """«Свет гаснет зал за залом»: every lamp burns with the hall it lights (five of the reading hall did with the dispatch)."""
+    problems = []
+    for name, entry in plan.objects.items():
+        if name.startswith("lamp_"):
+            section = section_under(plan.rooms, plan.departments, *entry["pos"])
+            if name.split("_")[1] != section:
+                problems.append(f"power: {name} at {entry['pos']} hangs in a room of section {section}")
+    return problems
 
 
 def check_zones(plan: MapPlan, seeded: bool = True) -> list[str]:

@@ -154,6 +154,7 @@ public class ArchiveGameTests {
 		int parquet = 0;
 		int cracked = 0;
 		int lamps = 0;
+		int burning = 0;
 		int mobile = 0;
 		int stations = 0;
 		int vanilla = 0;
@@ -167,6 +168,7 @@ public class ArchiveGameTests {
 					parquet += state.is(PolnochBlocks.PARQUET) ? 1 : 0;
 					cracked += state.is(PolnochBlocks.STACK_SHELF) && state.getValue(StackShelfBlock.CRACKED) ? 1 : 0;
 					lamps += state.getBlock() instanceof ReadingLampBlock ? 1 : 0;
+					burning += state.getBlock() instanceof ReadingLampBlock && state.getValue(ReadingLampBlock.LIT) ? 1 : 0;
 					mobile += state.is(PolnochBlocks.MOBILE_SHELF) ? 1 : 0;
 					stations += state.getBlock() instanceof PostStationBlock ? 1 : 0;
 					vanilla += !state.isAir() && "minecraft".equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())
@@ -182,7 +184,8 @@ public class ArchiveGameTests {
 
 		helper.assertTrue(boards >= 200 && boards * 4 < parquet, "creaky boards here and there in the parquet: " + boards + " of " + parquet);
 		helper.assertTrue(cracked >= 8, "cracked racks: " + cracked);
-		helper.assertTrue(lamps >= 20, "«читальные лампы создают островки света»: " + lamps);
+		helper.assertTrue(lamps >= 20, "the reading lamps: " + lamps);
+		helper.assertValueEqual(burning, 9, "«читальные лампы создают островки света»: some of them burn from the start");
 		helper.assertTrue(mobile >= 100, "the mobile stacks: " + mobile);
 		helper.assertValueEqual(stations, 6, "three stations of the post, two blocks each");
 		helper.assertValueEqual(vanilla, 0, "built of the zone set: no vanilla block but the levers and the lecterns");
@@ -273,6 +276,7 @@ public class ArchiveGameTests {
 				})
 				.then("the dispatch is open", () -> open(round, "gate_post_1") && open(round, "gate_sorting") && round.power().lit("dispatch"), () -> {
 					helper.assertTrue(way(round, STACKS, POST_HALL).isPresent(), "the dispatch is open");
+					helper.assertValueEqual(SliceGameTests.darkLamps(round), List.of(), "every lamp of the archive burns: the four sections are on");
 					helper.assertTrue(round.objectives().postReady("send"), "there is pressure in the line");
 
 					for (String station : STATIONS) {
@@ -286,6 +290,7 @@ public class ArchiveGameTests {
 				.then("the service stairs are open", () -> open(round, "service_door") && !round.power().lit("reading"), () -> {
 					helper.assertTrue(walk(round, POST_HALL, TUNNEL).isPresent(), "out by the service stairs");
 					helper.assertTrue(round.silence() >= 0.3, "she hears every step now: " + round.silence());
+					helper.assertTrue(SliceGameTests.darkLamps(round).contains(new BlockPos(29, SilenceArchive.UPPER_Y + 3, 25)), "the big lamps of the reading hall go out first");
 					helper.assertTrue(round.power().lit("catalogue") && round.power().lit("vault"), "hall after hall, not all at once");
 				})
 				.then("the catalogue is dark", () -> !round.power().lit("catalogue"), () -> helper.assertTrue(round.power().lit("vault"), "the vault still has light"))

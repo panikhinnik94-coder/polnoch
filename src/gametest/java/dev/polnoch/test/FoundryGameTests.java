@@ -216,6 +216,7 @@ public class FoundryGameTests {
 				.then("the boiler is lit", () -> round.power().lit("plant") && round.foundry().running(), () -> {
 					helper.assertTrue(round.level().getBlockState(object(round, "boiler_1")).getValue(FurnaceBlock.LIT), "the boiler burns");
 					helper.assertTrue(SliceGameTests.lit(round, "lamp_p_1"), "the lamps of the plant are lit");
+					helper.assertValueEqual(SliceGameTests.darkLamps(round), List.of(), "every one of them, in the corridors too");
 					BlockState belt = round.level().getBlockState(round.toWorld(new BlockPos(60, 0, 14)));
 					helper.assertTrue(belt.getBlock() instanceof ConveyorBlock && belt.getValue(ConveyorBlock.RUNNING), "the belts run: " + belt);
 				})

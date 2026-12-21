@@ -1835,9 +1835,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		// A slip read: the drawer says what is wanted.
 		server.runOnServer(ArchiveClientChecks::readSlip);
 		look(context, server, dimension, me, variant, "archive-drawer", 58, SilenceArchive.MIDDLE_Y, 26, 180.0F, 4.0F);
-		server.runOnServer(s -> ArchiveClientChecks.librarian(s, 41, SilenceArchive.LOWER_Y, 20, -90.0F, "idle@1.0"));
+		// By the one lamp that burns in the clearing of the stacks: what there is to see of her before the vault has light.
+		server.runOnServer(s -> ArchiveClientChecks.librarian(s, 31, SilenceArchive.LOWER_Y, 20, -90.0F, "idle@1.0"));
 		context.waitFor(client -> ArchiveClientChecks.librarianSeen(client), TIMEOUT_TICKS);
-		look(context, server, dimension, me, variant, "archive-librarian-dark", 46, SilenceArchive.LOWER_Y, 20, 90.0F, -2.0F);
+		look(context, server, dimension, me, variant, "archive-librarian-dark", 35, SilenceArchive.LOWER_Y, 20, 90.0F, -2.0F);
 		server.runOnServer(EnemyClientChecks::clear);
 		// «Каталог» done: the seals are off, three departments have light.
 		server.runCommand("polnoch trial next_stage");
@@ -1855,9 +1856,10 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		}
 
 		server.runOnServer(s -> StealthClientChecks.round(s).archive().setFloor(0.0));
-		server.runOnServer(s -> ArchiveClientChecks.librarian(s, 27, SilenceArchive.MIDDLE_Y, 24, 90.0F, "hush@0.8"));
+		// Two steps from the reading lamp of the table at x 33..38, z 20.
+		server.runOnServer(s -> ArchiveClientChecks.librarian(s, 35, SilenceArchive.MIDDLE_Y, 22, 90.0F, "hush@0.8"));
 		context.waitFor(client -> ArchiveClientChecks.librarianSeen(client), TIMEOUT_TICKS);
-		look(context, server, dimension, me, variant, "archive-librarian", 22, SilenceArchive.MIDDLE_Y, 24, -90.0F, -2.0F);
+		look(context, server, dimension, me, variant, "archive-librarian", 32, SilenceArchive.MIDDLE_Y, 22, -90.0F, -2.0F);
 		server.runOnServer(EnemyClientChecks::clear);
 		look(context, server, dimension, me, variant, "archive-stacks", 45, SilenceArchive.LOWER_Y, 20, 90.0F, 2.0F);
 		server.runOnServer(s -> StealthClientChecks.round(s).archive().collapse("collapse_3"));
@@ -2032,14 +2034,18 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 	 * stage 17: and those of «Архив «Тишина»», marked silence_.
 	 */
 	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant) {
-		playGallery(context, server, connection, variant, "white_hospital", 2403, "", "lab");
-		playGallery(context, server, connection, variant, "rust_foundry", 1602, "rust_", "plant");
-		playGallery(context, server, connection, variant, "silence_archive", 1702, "silence_", "vault");
+		playGallery(context, server, connection, variant, "white_hospital", 2403, "", "lab", false);
+		playGallery(context, server, connection, variant, "rust_foundry", 1602, "rust_", "plant", false);
+		// The script gives the dispatch its light a stage later: here it burns with the rest.
+		playGallery(context, server, connection, variant, "silence_archive", 1702, "silence_", "vault", true);
 	}
 
-	/** The gallery of one map: its types of places named with {@code prefix}, lit when the power section {@code lit} is. */
+	/**
+	 * The gallery of one map: its types of places named with {@code prefix}, lit when the power section {@code lit} is;
+	 * {@code everything} — with every other section switched on by hand.
+	 */
 	private static void playGallery(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String variant, String map,
-			long seed, String prefix, String lit) {
+			long seed, String prefix, String lit, boolean everything) {
 		List<GallerySpot> spots = gallery(map);
 		String me = context.computeOnClient(client -> client.player.getName().getString());
 		server.runCommand("polnoch trial start " + map + " @a " + seed + " no_enemies");
@@ -2068,6 +2074,11 @@ public class PolnochClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> !ClientGear.state(client.player).nightVision(), TIMEOUT_TICKS);
 		server.runCommand("polnoch trial next_stage");
 		server.waitFor(s -> HospitalClientChecks.lit(s, lit), TIMEOUT_TICKS);
+
+		if (everything) {
+			server.runOnServer(s -> StealthClientChecks.round(s).power().set("*", true));
+		}
+
 		server.runCommand("title @a clear");
 
 		for (GallerySpot spot : spots) {
