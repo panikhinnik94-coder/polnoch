@@ -323,7 +323,7 @@ class SilenceArchive(RustFoundry):
                      points=((23, 6), (28, 3), (33, 5)), lamps=[(28, 6)])
         self.furnish("method_room", north="36:RR 40:H 45:I", south="36:L 44:X", inside=((39, 4, "DD", "south"), (43, 4, "tD", "south")), points=((37, 6), (45, 6)),
                      lamps=[(41, 5)])
-        self.furnish("corridor_a", west="24:L 45:L", east="12:S 26:C 38:L 50:S", points=((12, 12), (12, 24), (12, 36), (12, 49)), lamps=[(12, 16), (12, 32), (12, 48)])
+        self.furnish("corridor_a", west="24:L 45:L", east="12:S 26:C 41:L 50:S", points=((12, 12), (12, 24), (12, 36), (12, 49)), lamps=[(12, 16), (12, 32), (12, 48)])
         self.furnish("cloakroom", north="1:II 7:L", south="1:LL 6:LL", inside=((3, 42, "KKKK", "south"),), points=((5, 44), (8, 41)), lamps=[(5, 43)])
         self.furnish("lavatory", north="1:c 7:L", south="1:LW 9:S", points=((5, 51), (8, 53)), lamps=[(5, 51)])
         self.furnish("buffet", north="1:L 8:S", south="1:KKKKK 9:C 12:L", inside=((3, 59, "TT", "south"), (8, 59, "Tq", "south")), points=((2, 58), (11, 62), (6, 61)),
@@ -935,7 +935,7 @@ class SilenceArchive(RustFoundry):
         self.wall_poster(g, 107, 40, "south", "post_manual")
         self.wall_poster(c, 46, 42, "west", "post_manual")
         self.wall_poster(c, 9, 32, "west", "silence")
-        self.wall_sign(c, 11, 40, "east", "note_boards")
+        self.wall_sign(c, 13, 34, "west", "note_boards")
         self.wall_sign(g, 36, 44, "north", "note_hush", y=g + 3)
         self.wall_sign(g, 32, 8, "south", "note_racks", y=g + 3)
         self.wall_sign(u, 11, 38, "east", "note_books", y=u + 3)
@@ -946,6 +946,49 @@ class SilenceArchive(RustFoundry):
         self.m.landmarks = [("globe", (29, c + 2, 23)), ("founder", (32, c + 2, 27)), ("cabinets", (58, c + 2, 19)), ("reading_tables", (22, c + 2, 14)),
                             ("carriages", (59, g + 2, 19)), ("clearing", (30, g + 2, 21)), ("post_station", (105, g + 2, 40)), ("exhibits", (15, u + 1, 4)),
                             ("issue_counter", (30, c + 2, 43)), ("lecture_benches", (36, c + 1, 56)), ("tapes", (72, g + 2, 50))]
+
+    def stories(self) -> None:
+        """
+        Small stories told by things (as in the hospital, stage 23): what happened here before the subjects came — and what
+        a round may do to them. tools/dress.py leaves them as they are; a solid thing stands on no way, spawn, search point or
+        door front (dress.context knows them).
+        """
+        import dress
+
+        m = self.m
+        ctx = dress.context(m)
+
+        def put(x: int, y: int, z: int, state: str, solid: bool = False) -> None:
+            pos = (x, y, z)
+            if m.get(*pos) != AIR or pos in ctx.keep or (solid and pos in ctx.no_solid):
+                raise ValueError(f"story piece {state} at {pos}: the cell is taken or must stay clear ({m.get(*pos)})")
+            m.set(x, y, z, state)
+            m.undressed.add(pos)
+
+        g, c, u = L0 + 1, L1 + 1, L2 + 1
+        # The accession room: a rack came down here long ago and nobody has cleared it — what the cracked ones of the vault do is
+        # seen before the vault.
+        for x, z in ((90, 2), (91, 2), (91, 3)):
+            put(x, c, z, "polnoch:shelf_rubble", solid=True)
+        for x, z, facing in ((89, 2, "east"), (90, 3, "south"), (92, 3, "west"), (91, 4, "north")):
+            put(x, c, z, f"polnoch:floor_mark[facing={facing},mark=papers]")
+        # The council sat behind its own barricade: the desks and a cabinet against the door, pushed aside since; the scratches of
+        # them before it.
+        for x in (50, 51):
+            put(x, u, 26, "polnoch:desk[facing=north]", solid=True)
+        put(53, u, 26, "polnoch:steel_cabinet[facing=north,half=lower]", solid=True)
+        put(53, u + 1, 26, "polnoch:steel_cabinet[facing=north,half=upper]", solid=True)
+        put(52, u, 27, "polnoch:floor_mark[facing=south,mark=scratches]")
+        # The Librarian takes home whoever was loud: the drag of it over the threshold of her room.
+        for x, z in ((66, 9), (65, 9), (65, 8), (65, 6), (65, 5)):
+            put(x, g, z, "polnoch:floor_mark[facing=south,mark=drag]")
+        put(64, g, 5, "polnoch:floor_mark[facing=east,mark=stain]")
+        # The dispatch left in a hurry: the files of the last capsule on the floor before the station, the steps of those who ran in
+        # the tunnel.
+        for x, z, facing in ((104, 42, "east"), (106, 43, "south"), (103, 41, "west")):
+            put(x, g, z, f"polnoch:floor_mark[facing={facing},mark=papers]")
+        for z in (49, 52, 55):
+            put(105, u, z, "polnoch:floor_mark[facing=south,mark=footprints]")
 
     def book_places(self) -> None:
         """Places of the archive's own trap (objects trap_noise_book_<n>): a book on the floor by a rack, a table, a cabinet — two of
@@ -1058,6 +1101,7 @@ class SilenceArchive(RustFoundry):
         self.trap_places()
         self.hospital_trap_places()
         self.book_places()
+        self.stories()
         self.finishing()
         self.variant_doors()
         self.number_rooms()
