@@ -289,12 +289,43 @@ def music_downed(rng, variant):
     return sl.loop(sl.lowpass(bed, 700.0, 2) + sl.level(air("fan/blower", total, 12.0, 160.0), -18.0), overlap)
 
 
+def music_stoker(rng, variant):
+    """
+    Stage 16, «музыка ведущего»: the Stoker's theme, which the script of «Цех «Ржавчина»» plays when he comes out and in the
+    final chase through the steam — a forge at work: the anvil struck on a slow beat, the tuba and the trombones leaning on
+    a semitone under it, the low strings grinding, the furnace roaring under everything.
+    """
+    beat = 1.1
+    bars = 6
+    seconds = bars * 4 * beat
+    hits, brass = [], []
+    for bar in range(bars):
+        start = bar * 4 * beat
+        for at, name, gain in ((0.0, "metal/anvil_1", 0.0), (2.0, "metal/anvil_2", -4.0), (3.0, "metal/anvil_3", -7.0)):
+            hits.append((start + at * beat, sl.pan(S(name, -6.0, gain, length=1.6, tail=0.6), 0.2 if at else -0.1)))
+        hits.append((start, drum("drum/bass_7", -4.0, -2.0, 0.0, 1.5)))
+        if bar % 2 == 1:
+            hits.append((start + 3.5 * beat, drum("drum/timp1_v3", -3.0, -6.0, 0.3, 2.0)))
+        stab = sl.mix(cluster("trombone", "sus", [D2, D2 + 1.1], 3.2, rng, spread=0.4, fade_in=1.4, fade_out=0.6),
+                      amp(stereo(play("tuba", "sus", D1, True, 3.2, fade_in=1.2, fade_out=0.6)), -2.0))
+        brass.append((start + beat, stab))
+    total = seconds + 3.0
+    dry = sl.level(place(seconds, hits, tail=3.0), -11.0) + sl.level(place(seconds, brass, tail=3.0), -15.0)
+    dry = dry[:samples(total)]
+    grind = sl.level(held("cello", "trem", D2, total, rng, loud=True, pan=0.25, every=4.5), -18.0) \
+        + sl.level(held("cello", "trem", D2 + 1, total, rng, loud=True, pan=-0.25, every=5.0), -21.0)
+    body = dry + grind[:len(dry)]
+    roar = sl.level(air("fan/furnace", total, 0.5, 900.0), -14.0)[:len(body)]
+    return over(concert(body, rng, 2.4, 0.35, 0.4)[:len(body)] + roar, total, 3.0)
+
+
 add("music.calm", music_calm, "music", 1, 1.0, 0.0, stream=True)
 add("music.tension", music_tension, "music", 1, 1.0, 0.0, stream=True)
 add("music.search", music_search, "music", 1, 1.0, 0.0, stream=True)
 add("music.chase", music_chase, "music", 1, 1.0, 0.0, stream=True)
 add("music.hiding", music_hiding, "music", 1, 1.0, 0.0, stream=True)
 add("music.downed", music_downed, "music", 1, 1.0, 0.0, stream=True)
+add("music.stoker", music_stoker, "music", 1, 1.0, 0.0, "Тема Кочегара", "The Stoker's theme", stream=True)
 
 
 # --- Accents ----------------------------------------------------------------------------------------------------

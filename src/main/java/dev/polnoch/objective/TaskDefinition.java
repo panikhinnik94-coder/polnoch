@@ -26,8 +26,9 @@ import dev.polnoch.map.MapTemplate;
  * @param title    lang key of the task line in the HUD
  * @param requires tasks of the same stage that must be done before this one starts
  * @param optional an optional task does not hold back the stage
- * @param object   map object: the switch (interact), the receiver (deliver), the load (carry_together)
- * @param objects  map objects: the buttons (puzzle)
+ * @param object   map object: the switch (interact), the receiver (deliver, haul), the load (carry_together), the console
+ *                 (crane), the lever (signal)
+ * @param objects  map objects: the buttons (puzzle), the heaps (haul), the places of the loads (crane), the lamps (signal)
  * @param slots    slot group of the map where the items appear (collect)
  * @param count    how many items (collect, deliver) or how long the code is (puzzle; 0 = every button)
  * @param item     the key item (collect gives it, deliver takes it)
@@ -84,7 +85,7 @@ public record TaskDefinition(
 
 	/** Players the task needs (before limiting to the players still in play). */
 	public int playersNeeded() {
-		return this.players.orElse(this.type == TaskType.CARRY_TOGETHER || this.type == TaskType.CRANK ? 2 : 1);
+		return this.players.orElse(this.type == TaskType.CARRY_TOGETHER || this.type == TaskType.CRANK || this.type == TaskType.CRANE ? 2 : 1);
 	}
 
 	/** Length of the puzzle code. */
@@ -178,6 +179,44 @@ public record TaskDefinition(
 				checks.require(this.seconds > 0 && this.seconds <= 600, path + ".seconds", "must be between 0 and 600 (exclusive of 0), got " + Checks.format(this.seconds));
 				checks.require(playersNeeded() >= 1 && playersNeeded() <= 4, path + ".players", "must be between 1 and 4, got " + playersNeeded());
 			}
+			case HAUL -> {
+				used.addAll(List.of("object", "objects", "item", "count"));
+				requireObject(path, "object", this.object, map, checks);
+				requireObjects(path, 1, map, checks);
+				requireItem(path, checks);
+				checks.require(this.count >= 1 && this.count <= 64, path + ".count", "must be between 1 and 64, got " + this.count);
+			}
+			case CRANE -> {
+				used.addAll(List.of("slots", "count", "object", "objects", "block", "seconds", "players"));
+				requireObject(path, "object", this.object, map, checks);
+
+				if (this.slots.isEmpty()) {
+					checks.problem(path, "type 'crane' needs field 'slots'");
+				} else {
+					List<?> group = map.slots().get(this.slots.get());
+
+					if (group == null) {
+						checks.problem(path + ".slots", "slot group '" + this.slots.get() + "' is not on map " + map.id()
+								+ " (groups: " + String.join(", ", map.slots().keySet()) + ")");
+					} else {
+						checks.require(this.count >= 1 && this.count <= group.size(), path + ".count",
+								"must be between 1 and the " + group.size() + " slots of group '" + this.slots.get() + "', got " + this.count);
+					}
+				}
+
+				requireObjects(path, 1, map, checks);
+				checks.require(this.objects.size() == this.count, path + ".objects", "one place for every load: " + this.count + " loads, "
+						+ this.objects.size() + " places");
+				checks.require(this.seconds > 0 && this.seconds <= 600, path + ".seconds", "must be between 0 and 600 (exclusive of 0), got " + Checks.format(this.seconds));
+				checks.require(playersNeeded() >= 1 && playersNeeded() <= 4, path + ".players", "must be between 1 and 4, got " + playersNeeded());
+			}
+			case SIGNAL -> {
+				used.addAll(List.of("object", "objects", "seconds", "count"));
+				requireObject(path, "object", this.object, map, checks);
+				requireObjects(path, 1, map, checks);
+				checks.require(this.seconds > 0 && this.seconds <= 10, path + ".seconds", "must be between 0 and 10 (exclusive of 0), got " + Checks.format(this.seconds));
+				checks.require(this.count >= 1 && this.count <= 10, path + ".count", "must be between 1 and 10, got " + this.count);
+			}
 		}
 
 		reportUnused(path, used, checks);
@@ -226,7 +265,8 @@ public record TaskDefinition(
 			present.add("hint");
 		}
 
-		if (this.holdSeconds != 0 && !List.of(TaskType.INTERACT, TaskType.COLLECT, TaskType.DELIVER, TaskType.CARRY_TOGETHER).contains(this.type)) {
+		if (this.holdSeconds != 0 && !List.of(TaskType.INTERACT, TaskType.COLLECT, TaskType.DELIVER, TaskType.CARRY_TOGETHER, TaskType.HAUL, TaskType.CRANE)
+				.contains(this.type)) {
 			present.add("hold_seconds");
 			used.remove("hold_seconds");
 		}
@@ -245,6 +285,17 @@ public record TaskDefinition(
 			checks.problem(path + "." + field, "object '" + objectId.get() + "' is not on map " + map.id()
 					+ " (objects: " + String.join(", ", map.objects().keySet()) + ")");
 		}
+	}
+
+	/** At least {@code least} objects in {@code objects}, each on the map, none twice. */
+	private void requireObjects(String path, int least, MapTemplate map, Checks checks) {
+		checks.require(this.objects.size() >= least, path + ".objects", "type '" + this.type.id() + "' needs at least " + least + " object(s) in 'objects'");
+
+		for (int i = 0; i < this.objects.size(); i++) {
+			requireObject(path, "objects[" + i + "]", Optional.of(this.objects.get(i)), map, checks);
+		}
+
+		checks.require(this.objects.stream().distinct().count() == this.objects.size(), path + ".objects", "objects must not repeat");
 	}
 
 	private void requireZone(String path, MapTemplate map, Checks checks) {

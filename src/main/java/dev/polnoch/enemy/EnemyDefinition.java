@@ -324,10 +324,13 @@ public record EnemyDefinition(
 	 * @param breaksHidingSpots  stage 7, «Громила»: smashes a locker or a crate it checks; whoever is inside is found
 	 * @param climbs             stage 7, «Ползун»: crawls over floors, walls and ceilings and through the ducts, by its own ways
 	 * @param drags              stage 7, «Ползун»: drags a player it grabbed away into its duct instead of throwing them
+	 * @param hearsPipes         stage 16, «Кочегар»: hears a knock on a pipe ({@code NoiseKind.PIPE}) wherever it is — «удар
+	 *                           по трубе слышен ему по всей сети»
+	 * @param embers             stage 16, «Кочегар»: its red-hot poker leaves burning embers on the floor behind it
 	 */
 	public record Behavior(boolean opensDoors, boolean breaksBoards, boolean searchesHidingSpots, boolean shouts, boolean followsBlood, boolean grabs,
-			boolean wide, boolean breaksHidingSpots, boolean climbs, boolean drags) {
-		public static final Behavior ALL = new Behavior(true, true, true, true, true, true, false, false, false, false);
+			boolean wide, boolean breaksHidingSpots, boolean climbs, boolean drags, boolean hearsPipes, boolean embers) {
+		public static final Behavior ALL = new Behavior(true, true, true, true, true, true, false, false, false, false, false, false);
 
 		public static final Codec<Behavior> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<Behavior>mapCodec(instance -> instance.group(
 				PolnochCodecs.optional("opens_doors", Codec.BOOL, true).forGetter(Behavior::opensDoors),
@@ -339,7 +342,9 @@ public record EnemyDefinition(
 				PolnochCodecs.optional("wide", Codec.BOOL, false).forGetter(Behavior::wide),
 				PolnochCodecs.optional("breaks_hiding_spots", Codec.BOOL, false).forGetter(Behavior::breaksHidingSpots),
 				PolnochCodecs.optional("climbs", Codec.BOOL, false).forGetter(Behavior::climbs),
-				PolnochCodecs.optional("drags", Codec.BOOL, false).forGetter(Behavior::drags)
+				PolnochCodecs.optional("drags", Codec.BOOL, false).forGetter(Behavior::drags),
+				PolnochCodecs.optional("hears_pipes", Codec.BOOL, false).forGetter(Behavior::hearsPipes),
+				PolnochCodecs.optional("embers", Codec.BOOL, false).forGetter(Behavior::embers)
 		).apply(instance, Behavior::new)));
 	}
 

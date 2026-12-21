@@ -363,6 +363,11 @@ class RustFoundry(WhiteHospital):
         self.furnish("time_office", north="15:I 19:DD", south="16:S 21:L", points=((17, 43), (22, 43)), lamps=[(19, 43)])
         self.furnish("hall_gate", north="15:C", south="15:G", points=((18, 37), (22, 37)), lamps=[(19, 37)])
         self.furnish("switch_room", north="15:I 19:X", south="15:L 18:IS", points=((17, 49), (21, 51)), lamps=[(19, 50)])
+        # The breaker of the plant's power (the trial's power section): the fired boiler gives it current, a hand pulls it.
+        fx, fz = DIRS["west"]
+        if kind(m.get(23 - fx, g + 2, 49 - fz)) != "full":
+            raise ValueError("breaker_plant: no wall behind it")
+        m.object("breaker_plant", 23, g + 2, 49, "minecraft:lever[face=wall,facing=west,powered=true]", "trial.polnoch.rust_foundry.object.breaker")
         self.furnish("corridor_a", west="", east="29:L 46:L", points=((12, 22), (12, 31), (12, 39), (12, 47), (12, 52)), lamps=[(12, 28), (12, 46)])
         self.furnish("corridor_a_upper", east="30:L 42:L", points=((12, 22), (12, 33), (12, 43), (12, 52)), lamps=[(12, 30), (12, 44)])
         self.furnish("office", north="1:DD 5:I", south="1:L 4:DD 8:S", inside=((4, 24, "T", "south"),), points=((3, 25), (8, 25)),

@@ -27,6 +27,7 @@ public final class TrialMaps {
 		register(WhiteBlock.ID, WhiteBlock::build);
 		register(WhiteAnnex.ID, WhiteAnnex::build);
 		register(WhiteHospital.ID, WhiteHospital::build);
+		register(RustFoundry.ID, RustFoundry::build);
 		register(Menagerie.ID, Menagerie::build);
 	}
 

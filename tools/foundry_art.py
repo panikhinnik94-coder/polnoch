@@ -14,6 +14,7 @@ The walls and the floor of the zone (brick, sheet steel, cast iron) are surfaces
     slag          a crust of slag glowing in its cracks
     ladle         the pouring ladle; full, molten iron in it
     coal_heap     a heap of coal half a block high
+    steam         a cloud of steam out of an open valve: see-through wisps that hide whoever is in them from every eye
 
 Everything follows docs/ART.md: muted, nothing pure, one light per thing (the fire, the iron), readable in the dark by
 what glows and in night vision by lightness. The blocks are those of dev.polnoch.foundry; their properties and values are
@@ -274,6 +275,45 @@ def draw_embers(age: int) -> np.ndarray:
     return finish(image)
 
 
+# The frames of steam: its wisps rise a pixel and a half a frame and loop every STEAM_FRAMES frames.
+STEAM_FRAMES = 8
+STEAM: RGB = (206, 210, 212)
+
+
+def steam_field() -> np.ndarray:
+    """The density of the steam over a tile twice as tall as it, wrapping: soft wisps of a few blobs, summed and softened."""
+    seed = seed_of("steam")
+    rand = Rand(seed)
+    height = S * 2
+    field = np.zeros((height, S), dtype=np.int32)
+    for _ in range(14):
+        cx, cy = rand.between(0, S - 1), rand.between(0, height - 1)
+        rx, ry = rand.between(3, 6), rand.between(4, 9)
+        weight = rand.between(30, 70)
+        for oy in (-height, 0, height):
+            for ox in (-S, 0, S):
+                field += blob(rand, S, height, cx + ox, cy + oy, rx, ry, 2).astype(np.int32) * weight
+    # A box blur three times: the wisps have no edges.
+    for _ in range(3):
+        field = (field + np.roll(field, 1, 0) + np.roll(field, -1, 0) + np.roll(field, 1, 1) + np.roll(field, -1, 1)) // 5
+    return field
+
+
+def draw_steam() -> np.ndarray:
+    """Steam: white-grey wisps, see-through, drifting up — STEAM_FRAMES frames one under another (animated by its .mcmeta)."""
+    field = steam_field()
+    height = field.shape[0]
+    frames = []
+    for frame in range(STEAM_FRAMES):
+        rows = (np.arange(S) + frame * height // STEAM_FRAMES) % height
+        density = field[rows, :]
+        image = canvas(STEAM)
+        image[:, :, 3] = np.clip(48 + density * 90 // max(1, int(field.max())), 40, 150)
+        unevenness(image, seed_of("steam", frame), 6, 2)
+        frames.append(finish(image))
+    return np.concatenate(frames, axis=0)
+
+
 def draw_slag() -> np.ndarray:
     """A crust of slag, grey-black and glassy, glowing orange where it cracked."""
     seed = seed_of("slag")
@@ -393,6 +433,7 @@ TEXTURES: list[tuple[str, object, int]] = [
     ("textures/block/steam_valve_open.png", lambda: draw_steam_valve(True), 8),
     *[(f"textures/block/embers_{age}.png", (lambda a=age: draw_embers(a)), 8) for age in range(3)],
     ("textures/block/slag.png", draw_slag, 8),
+    ("textures/block/steam.png", draw_steam, 4),
     ("textures/block/ladle_side.png", draw_ladle_side, 8),
     ("textures/block/ladle_top.png", lambda: draw_ladle_top(False), 8),
     ("textures/block/ladle_top_full.png", lambda: draw_ladle_top(True), 8),
@@ -518,6 +559,12 @@ def files() -> dict[str, Json]:
     result["models/block/ladle_full.json"] = ladle(True)
     result["blockstates/ladle.json"] = facing_lit_blockstate("ladle", "full")
     result["items/ladle.json"] = item_definition(B + "ladle_full")
+    # Steam: a cube of see-through wisps on every side; its own faces between two cells of steam are not culled, so a
+    # cloud thickens with depth.
+    result["models/block/steam.json"] = {"parent": "minecraft:block/block", "textures": {"particle": B + "steam", "all": B + "steam"},
+                                         "elements": [box(0, 0, 0, 16, 16, 16, {face: ("#all", FULL) for face in ("north", "south", "east", "west", "up", "down")})]}
+    result["blockstates/steam.json"] = {"variants": {"": {"model": B + "steam"}}}
+    result["textures/block/steam.png.mcmeta"] = {"animation": {"frametime": 3, "interpolate": True}}
     result["models/block/coal_heap.json"] = coal_heap()
     result["blockstates/coal_heap.json"] = {"variants": {"": {"model": B + "coal_heap"}}}
     result["items/coal_heap.json"] = item_definition(B + "coal_heap")

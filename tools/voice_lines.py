@@ -81,6 +81,7 @@ SPEAKERS: dict[str, Speaker] = {
     "brute": Speaker("Громила", "Brute", 28.0, True),
     "listener": Speaker("Слухач", "Listener", 24.0, True),
     "crawler": Speaker("Ползун", "Crawler", 20.0, True),
+    "stoker": Speaker("Кочегар", "Stoker", 32.0, True, "air.stoker"),
 }
 
 # How long a line of text stays: a moment to notice it, then as fast as subtitles are read, within sane bounds.
@@ -219,6 +220,57 @@ SCRIPT = scripted((
      "Next on the programme: the medical record. The archive on the upper floor is locked with a keycard"),
     ("announcer.white_wing.alarm_speaker", "История болезни покидает архив. По тревоге снят замок кладовой — туда из архива ведёт лестница",
      "The medical record is leaving the archive. The alarm has released the lock of the storage — the ladder in the archive leads down there"),
+    # Stage 16: «Цех «Ржавчина»» and the Stoker.
+    ("announcer.rust_foundry.scene_intro_speaker1",
+     "Добрый вечер. В эфире — „Полночный эфир“. Сегодня мы на литейном заводе Института, цех „Ржавчина“. Смена давно ушла",
+     "Good evening. You are watching The Midnight Broadcast. Tonight we are at the Institute's foundry, the Rust shop. The shift left long ago"),
+    ("announcer.rust_foundry.scene_intro_speaker2",
+     "Котёл остыл, ворота в цех заперты. Угольный склад — за котельной: носите уголь в топку первого котла. Ведро гремит — несите присев",
+     "The boiler is cold, the gates into the shop are locked. The coal store is behind the boiler hall: carry coal into the firebox of "
+     "boiler one. The bucket clanks — carry it crouching"),
+    ("announcer.rust_foundry.hint",
+     "Уголь — в кучах угольного склада, к северу от коридора котельной. Топка первого котла — в котельном зале, у западной стены",
+     "The coal is in the heaps of the coal store, north of the boiler house corridor. The firebox of boiler one is in the boiler hall, "
+     "by the west wall"),
+    ("announcer.rust_foundry.coal", "Котёл загудел. В цехе есть свет, ворота открыты. И кое-кто проснулся",
+     "The boiler is roaring. The shop has power, the gates are open. And somebody woke up"),
+    ("announcer.rust_foundry.whistle",
+     "Дальше — форма. Три тяжёлые детали лежат на полу литейного зала. Внизу цепляют крюк, кабина крана — на верхних мостках, по пожарной лестнице",
+     "Next: the mould. Three heavy flasks lie on the floor of the casting hall. Hook them below; the crane cab is on the top catwalk, up the "
+     "fire stairs"),
+    ("announcer.rust_foundry.hint_crane",
+     "Один цепляет деталь — удерживайте ПКМ на ней. Второй держит пульт в кабине крана: груз идёт, пока держат. Без провожатого внизу — втрое медленнее",
+     "One hooks a flask — hold RMB on it. The other holds the console in the crane cab: the load goes while it is held. With nobody guiding "
+     "it below, three times slower"),
+    ("announcer.rust_foundry.mould", "Форма собрана. Вагранка разгорается — к летку, у восточной стены",
+     "The mould is ready. The cupola is firing up — to the tap hole, by the east wall"),
+    ("announcer.rust_foundry.hint_pour",
+     "Рычаг летка — на площадке у вагранки. Тяните, когда загорится лампа над летком. Раньше — металл плеснёт на вас",
+     "The tap lever is on the platform by the cupola. Pull it when the lamp over the tap hole lights. Too early — and the metal splashes you"),
+    ("announcer.rust_foundry.key", "Ключ отлит. Он ещё тёплый. Шлюз — в южной стене цеха, проход под антресолью",
+     "The key is cast. It is still warm. The airlock is in the south wall of the shop, the way under the mezzanine"),
+    ("announcer.rust_foundry.hint_airlock",
+     "Шлюз: проход под антресолью, посередине южной стены. Замок — слева от двери, удерживайте ПКМ с ключом",
+     "The airlock: the way under the mezzanine, in the middle of the south wall. The lock is left of the door — hold RMB with the key"),
+    ("announcer.rust_foundry.airlock", "Шлюз открыт. Тоннель — к воротам. Не останавливайтесь в пару",
+     "The airlock is open. The tunnel leads to the gate. Do not stop in the steam"),
+    ("announcer.rust_foundry.downed", "Испытуемый без сознания. Поднимите его: удерживайте ПКМ рядом",
+     "A subject is unconscious. Get them up: hold RMB next to them"),
+    ("announcer.rust_foundry.tripwire", "Растяжка. Слышали все — и в котельной тоже. Перешагивайте присев или срезайте",
+     "A tripwire. Everyone heard it — in the boiler house too. Step over crouching or cut it"),
+    ("announcer.rust_foundry.pipe",
+     "Стук по трубе. Кочегар слышит его по всей сети — и придёт туда, где стучали. Пользуйтесь этим",
+     "A knock on a pipe. The Stoker hears it all along the line — and comes to where it was. Use that"),
+    ("pa.rust_foundry.scene_shift_1", "Внимание, смена. Котельной — разжечь первый котёл. Литейному — готовить форму",
+     "Attention, shift. Boiler house — fire boiler one. Casting shop — prepare the mould"),
+    ("stoker.rust_foundry.scene_whistle", "Кто трогал мой котёл… Кто топил без меня…",
+     "Who touched my boiler… Who stoked it without me…"),
+    ("stoker.rust_foundry.scene_stoking", "Остывает. Всё остывает. Подбросить…",
+     "It's cooling. Everything cools. More coal…"),
+    ("stoker.rust_foundry.scene_pour", "Плавка без меня? Я слышу, как льётся. Я иду",
+     "A pour without me? I hear it running. I'm coming"),
+    ("stoker.rust_foundry.scene_steam", "Пар. Пусть будет пар. Вы не видите — а я слышу",
+     "Steam. Let there be steam. You can't see — and I can hear"),
     # «Диктор» on the air (the threat director, stage 7).
     ("announcer.on_air.lull", "Скучно. Зрители переключают канал — добавим огоньку",
      "Boring. The viewers are switching channels — let's liven things up"),
@@ -258,6 +310,15 @@ add("air.announcer", air_announcer, "soft", 3, 1.0, 0.0, "Строка эфир�
 add("air.pa", air_pa, "mid", 3, 0.8, 0.0, "Громкая связь", "The public address")
 add("air.polygon", air_polygon, "soft", 2, 1.0, 0.0, "Динамик на стене", "The loudspeaker on the wall")
 add("air.shelest", air_shelest, "mid", 3, 1.0, 32.0, "Доктор Шелест говорит", "Doctor Shelest speaks")
+
+
+def air_stoker(rng, variant):
+    """The Stoker is about to say something: a wet breath through a scorched throat, his poker grating on the floor."""
+    breath = S(of(variant, "breath/heavy_a", "breath/heavy_b", "breath/heavy_c"), -7.0, start=of(variant, 0.4, 0.9, 0.2), length=1.3, tail=0.5)
+    return hall(sl.mix(breath, (S("scrape/brick_1", -6.0, -10.0, length=0.9, tail=0.3), 0.4)), rng, 1.2, 0.25)
+
+
+add("air.stoker", air_stoker, "mid", 3, 1.0, 32.0, "Кочегар говорит", "The Stoker speaks")
 
 
 # --- What the enemies' throats do -------------------------------------------------------------------------------
@@ -477,6 +538,67 @@ def crawler_flee(rng, variant):
     return room(sl.mix(S("air/hiss_2", -6.0, -3.0, length=0.7, tail=0.3), (whine * sl.db(-4.0), 0.1)), rng, 0.5, 0.2)
 
 
+def poker(rng: np.random.Generator, variant: int, gain: float = -6.0) -> np.ndarray:
+    """The Stoker's poker: iron dragged on the floor, struck now and then."""
+    return sl.mix(S(of(variant, "scrape/brick_1", "scrape/brick_2", "scrape/unpleasant_3"), -5.0, gain, length=0.9, tail=0.3),
+                  (S(of(variant, "metal/vs_hit_6", "metal/vs_hit_8"), -7.0, gain - 4.0, length=0.6), 0.5))
+
+
+def stoker_idle(rng, variant):
+    return hall(sl.mix(breath(of(variant, "heavy_a", "heavy_b", "heavy_c"), of(variant, 0.2, 1.1, 0.6), 1.3, -8.0), (poker(rng, variant, -10.0), 0.3)), rng, 1.2, 0.22)
+
+
+def stoker_alert(rng, variant):
+    return hall(sl.mix(S(f"throat/grunt_{of(variant, 4, 6, 9)}", -9.0), weight(-7.0, -10.0)), rng, 1.2, 0.22)
+
+
+def stoker_investigate(rng, variant):
+    return hall(sl.mix(breath(of(variant, "heavy_b", "heavy_c"), of(variant, 0.5, 1.4), 1.0, -9.0), (poker(rng, variant, -6.0), 0.2)), rng, 1.2, 0.22)
+
+
+def stoker_spotted(rng, variant):
+    """A roar from a throat full of ash, and the poker swung against the iron."""
+    body = sl.mix(pig("pig_scream", 0.1, 1.4, -14.0 + variant), (S("beast/growl_2", -6.0, -4.0, start=0.2, length=1.4, tail=0.5), 0.05),
+                  (S("metal/anvil_2", -8.0, -6.0, length=1.0), 0.15), weight(-8.0, -4.0, hard=True))
+    return hall(sl.saturate(body, 2.2), rng, 1.6, 0.3)
+
+
+def stoker_chase(rng, variant):
+    return hall(sl.mix(growl(rng, 1.0, variant, -9.0), (breath("heavy_a", of(variant, 1.0, 2.2, 3.1), 0.8, -10.0, -3.0), 0.3)), rng, 1.2, 0.22)
+
+
+def stoker_lost(rng, variant):
+    return hall(sl.mix(pig("pig_snort", of(variant, 1.6, 3.9), 0.6, -12.0), (poker(rng, variant, -9.0), 0.4)), rng, 1.2, 0.22)
+
+
+def stoker_search(rng, variant):
+    return hall(sl.mix(S("throat/nose", -9.0, -4.0), (poker(rng, variant + 1, -8.0), 0.3)), rng, 1.2, 0.22)
+
+
+def stoker_hiding_search(rng, variant):
+    """The poker rapped against a locker door."""
+    return hall(sl.mix(S(of(variant, "metal/vs_hit_10", "metal/vs_hit_13"), -6.0, -2.0, length=0.8), (S("throat/grunt_7", -9.0, -8.0), 0.35)), rng, 1.2, 0.22)
+
+
+def stoker_found(rng, variant):
+    return hall(sl.mix(S(f"throat/grunt_{of(variant, 2, 5)}", -10.0), (S("metal/anvil_1", -9.0, -8.0, length=0.8), 0.1)), rng, 1.2, 0.22)
+
+
+def stoker_give_up(rng, variant):
+    return hall(sl.mix(breath(of(variant, "long_a", "long_b"), of(variant, 0.3, 0.8), 1.6, -9.0), (poker(rng, variant, -12.0), 0.8)), rng, 1.2, 0.22)
+
+
+def stoker_breaker(rng, variant):
+    """He turns a valve: the wheel screeches, the steam bursts, he grunts."""
+    return hall(sl.mix(S(of(variant, "metal/ratchet_harsh_2", "metal/ratchet_harsh_3"), -7.0, -2.0, length=0.7),
+                       (sl.bandpass(S("air/hiss_1", -3.0, -6.0, length=1.2, tail=0.5), 800.0, 9000.0), 0.5),
+                       (S("throat/grunt_8", -9.0, -6.0), 0.1)), rng, 1.2, 0.22)
+
+
+def stoker_stunned(rng, variant):
+    return hall(sl.saturate(pig(of(variant, "pig_squeal_a", "pig_squeal_c"), of(variant, 0.0, 0.62), 1.2, -13.0), 1.6), rng, 1.4, 0.26)
+
+
 def sounds(voice: str, table: dict[str, tuple[Callable, int, str, str, str]]) -> list[Line]:
     """The cues of an enemy's throat: cue → (what draws it, how many variants, how loud, what it means in ru and en)."""
     return [Line(f"{voice}.{cue}", voice, tuple((ru, en) for _ in range(variants)), make, kind) for cue, (make, variants, kind, ru, en) in table.items()]
@@ -542,8 +664,25 @@ CRAWLER = sounds("crawler", {
 })
 
 
+STOKER = sounds("stoker", {
+    "idle": (stoker_idle, 3, "soft", "Кочегар тяжело дышит, кочерга скребёт пол", "The Stoker breathes hard, his poker scrapes the floor"),
+    "alert": (stoker_alert, 3, "mid", "Кочегар что-то услышал", "The Stoker heard something"),
+    "investigate": (stoker_investigate, 2, "mid", "Кочегар идёт на звук", "The Stoker goes towards the sound"),
+    "spotted": (stoker_spotted, 2, "loud", "Кочегар ревёт: увидел!", "The Stoker roars: he has seen someone!"),
+    "chase": (stoker_chase, 3, "mid", "Кочегар гонится", "The Stoker gives chase"),
+    "lost": (stoker_lost, 2, "mid", "Кочегар потерял след", "The Stoker lost the trail"),
+    "search": (stoker_search, 2, "mid", "Кочегар ищет рядом", "The Stoker searches nearby"),
+    "hiding_search": (stoker_hiding_search, 2, "mid", "Кочегар стучит кочергой по укрытиям", "The Stoker raps his poker on the hiding places"),
+    "found": (stoker_found, 2, "mid", "Кочегар нашёл спрятавшегося", "The Stoker found someone hiding"),
+    "give_up": (stoker_give_up, 2, "soft", "Кочегар уходит к своим топкам", "The Stoker goes back to his fires"),
+    "breaker": (stoker_breaker, 2, "mid", "Кочегар открывает вентиль — пар!", "The Stoker opens a valve — steam!"),
+    "grab": (stoker_spotted, 2, "loud", "Кочегар хватает", "The Stoker grabs"),
+    "stunned": (stoker_stunned, 2, "mid", "Кочегар воет", "The Stoker howls"),
+})
+
+
 def all_lines() -> list[Line]:
-    return SCRIPT + ORDERLY + SHELEST + WHISPERER + BRUTE + LISTENER + CRAWLER
+    return SCRIPT + ORDERLY + SHELEST + WHISPERER + BRUTE + LISTENER + CRAWLER + STOKER
 
 
 def ids() -> set[str]:

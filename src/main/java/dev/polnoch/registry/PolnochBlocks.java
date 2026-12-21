@@ -732,6 +732,17 @@ public final class PolnochBlocks {
 					.noOcclusion()
 					.sound(SoundType.GRAVEL));
 
+	/** «Пар»: a cell of the cloud of an open valve; no collision, no eye sees through it (stage 16). */
+	public static final Block STEAM = register("steam", SteamBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SNOW)
+			.strength(-1.0F, 3600000.0F)
+			.noCollision()
+			.noOcclusion()
+			.replaceable()
+			.noLootTable()
+			.sound(SoundType.WOOL)
+			.pushReaction(PushReaction.DESTROY));
+
 	private PolnochBlocks() {
 	}
 

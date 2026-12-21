@@ -77,6 +77,27 @@
 			"peak": -6.01,
 			"kind": "mid"
 		},
+		"air/stoker_1": {
+			"seconds": 1.647,
+			"channels": 1,
+			"lufs": -21.1,
+			"peak": -10.08,
+			"kind": "mid"
+		},
+		"air/stoker_2": {
+			"seconds": 1.735,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -9.49,
+			"kind": "mid"
+		},
+		"air/stoker_3": {
+			"seconds": 1.593,
+			"channels": 1,
+			"lufs": -21.13,
+			"peak": -7.82,
+			"kind": "mid"
+		},
 		"alarm/bell_1": {
 			"seconds": 3.033,
 			"channels": 1,
@@ -1435,6 +1456,258 @@
 			"peak": -2.33,
 			"kind": "loud"
 		},
+		"foundry/belt_1": {
+			"seconds": 2.656,
+			"channels": 1,
+			"lufs": -20.98,
+			"peak": -8.2,
+			"kind": "mid"
+		},
+		"foundry/bucket_1": {
+			"seconds": 0.345,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -1.79,
+			"kind": "mid"
+		},
+		"foundry/bucket_2": {
+			"seconds": 0.377,
+			"channels": 1,
+			"lufs": -21.04,
+			"peak": -3.43,
+			"kind": "mid"
+		},
+		"foundry/bucket_3": {
+			"seconds": 0.365,
+			"channels": 1,
+			"lufs": -21.09,
+			"peak": -1.73,
+			"kind": "mid"
+		},
+		"foundry/bucket_4": {
+			"seconds": 0.335,
+			"channels": 1,
+			"lufs": -21.08,
+			"peak": -1.24,
+			"kind": "mid"
+		},
+		"foundry/burn_1": {
+			"seconds": 0.681,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -6.12,
+			"kind": "mid"
+		},
+		"foundry/burn_2": {
+			"seconds": 0.681,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -9.73,
+			"kind": "mid"
+		},
+		"foundry/coal_1": {
+			"seconds": 1.943,
+			"channels": 1,
+			"lufs": -15.03,
+			"peak": -1.91,
+			"kind": "loud"
+		},
+		"foundry/coal_2": {
+			"seconds": 1.933,
+			"channels": 1,
+			"lufs": -15.04,
+			"peak": -2.2,
+			"kind": "loud"
+		},
+		"foundry/coal_3": {
+			"seconds": 1.927,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -2.27,
+			"kind": "loud"
+		},
+		"foundry/crane_1": {
+			"seconds": 0.995,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -8.49,
+			"kind": "mid"
+		},
+		"foundry/crane_2": {
+			"seconds": 1.01,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -9.68,
+			"kind": "mid"
+		},
+		"foundry/crane_3": {
+			"seconds": 1.025,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -8.18,
+			"kind": "mid"
+		},
+		"foundry/fire_1": {
+			"seconds": 3.115,
+			"channels": 1,
+			"lufs": -15.04,
+			"peak": -3.17,
+			"kind": "loud"
+		},
+		"foundry/flask_1": {
+			"seconds": 1.25,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -3.66,
+			"kind": "loud"
+		},
+		"foundry/flask_2": {
+			"seconds": 0.998,
+			"channels": 1,
+			"lufs": -15.04,
+			"peak": -2.64,
+			"kind": "loud"
+		},
+		"foundry/hook_1": {
+			"seconds": 0.638,
+			"channels": 1,
+			"lufs": -21.13,
+			"peak": -3.39,
+			"kind": "mid"
+		},
+		"foundry/hook_2": {
+			"seconds": 0.62,
+			"channels": 1,
+			"lufs": -21.02,
+			"peak": -4.3,
+			"kind": "mid"
+		},
+		"foundry/pipe_1": {
+			"seconds": 1.483,
+			"channels": 1,
+			"lufs": -14.99,
+			"peak": -1.95,
+			"kind": "loud"
+		},
+		"foundry/pipe_2": {
+			"seconds": 1.458,
+			"channels": 1,
+			"lufs": -14.99,
+			"peak": -2.24,
+			"kind": "loud"
+		},
+		"foundry/pipe_3": {
+			"seconds": 1.447,
+			"channels": 1,
+			"lufs": -15.07,
+			"peak": -2.18,
+			"kind": "loud"
+		},
+		"foundry/pour_1": {
+			"seconds": 2.684,
+			"channels": 1,
+			"lufs": -14.97,
+			"peak": -4.67,
+			"kind": "loud"
+		},
+		"foundry/roar_1": {
+			"seconds": 2.503,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -2.83,
+			"kind": "loud"
+		},
+		"foundry/roar_2": {
+			"seconds": 2.535,
+			"channels": 1,
+			"lufs": -15.05,
+			"peak": -3.66,
+			"kind": "loud"
+		},
+		"foundry/shovel_1": {
+			"seconds": 0.903,
+			"channels": 1,
+			"lufs": -21.05,
+			"peak": -2.83,
+			"kind": "mid"
+		},
+		"foundry/shovel_2": {
+			"seconds": 0.891,
+			"channels": 1,
+			"lufs": -21.02,
+			"peak": -3.06,
+			"kind": "mid"
+		},
+		"foundry/shovel_3": {
+			"seconds": 1.108,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -4.3,
+			"kind": "mid"
+		},
+		"foundry/signal_1": {
+			"seconds": 1.649,
+			"channels": 1,
+			"lufs": -21.05,
+			"peak": -6.27,
+			"kind": "mid"
+		},
+		"foundry/splash_1": {
+			"seconds": 1.628,
+			"channels": 1,
+			"lufs": -15.0,
+			"peak": -2.43,
+			"kind": "loud"
+		},
+		"foundry/splash_2": {
+			"seconds": 1.594,
+			"channels": 1,
+			"lufs": -15.02,
+			"peak": -2.58,
+			"kind": "loud"
+		},
+		"foundry/steam_1": {
+			"seconds": 2.121,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -12.02,
+			"kind": "mid"
+		},
+		"foundry/steam_2": {
+			"seconds": 2.112,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -11.83,
+			"kind": "mid"
+		},
+		"foundry/steam_3": {
+			"seconds": 2.106,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -12.0,
+			"kind": "mid"
+		},
+		"foundry/valve_1": {
+			"seconds": 0.829,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -8.01,
+			"kind": "mid"
+		},
+		"foundry/valve_2": {
+			"seconds": 0.856,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -7.26,
+			"kind": "mid"
+		},
+		"foundry/whistle_1": {
+			"seconds": 4.468,
+			"channels": 1,
+			"lufs": -15.0,
+			"peak": -5.38,
+			"kind": "loud"
+		},
 		"gas/hiss_1": {
 			"seconds": 3.523,
 			"channels": 1,
@@ -1986,6 +2259,13 @@
 			"channels": 2,
 			"lufs": -21.01,
 			"peak": -3.45,
+			"kind": "music"
+		},
+		"music/stoker_1": {
+			"seconds": 29.4,
+			"channels": 2,
+			"lufs": -21.03,
+			"peak": -4.02,
 			"kind": "music"
 		},
 		"music/tension_1": {
@@ -3387,6 +3667,209 @@
 			"lufs": -14.99,
 			"peak": -3.25,
 			"kind": "loud"
+		},
+		"voice/stoker/alert_1": {
+			"seconds": 1.082,
+			"channels": 1,
+			"lufs": -21.08,
+			"peak": -7.74,
+			"kind": "mid"
+		},
+		"voice/stoker/alert_2": {
+			"seconds": 1.093,
+			"channels": 1,
+			"lufs": -20.99,
+			"peak": -7.54,
+			"kind": "mid"
+		},
+		"voice/stoker/alert_3": {
+			"seconds": 1.067,
+			"channels": 1,
+			"lufs": -20.97,
+			"peak": -9.44,
+			"kind": "mid"
+		},
+		"voice/stoker/breaker_1": {
+			"seconds": 1.798,
+			"channels": 1,
+			"lufs": -21.13,
+			"peak": -8.45,
+			"kind": "mid"
+		},
+		"voice/stoker/breaker_2": {
+			"seconds": 1.835,
+			"channels": 1,
+			"lufs": -21.13,
+			"peak": -9.25,
+			"kind": "mid"
+		},
+		"voice/stoker/chase_1": {
+			"seconds": 1.462,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -6.21,
+			"kind": "mid"
+		},
+		"voice/stoker/chase_2": {
+			"seconds": 1.424,
+			"channels": 1,
+			"lufs": -21.09,
+			"peak": -9.4,
+			"kind": "mid"
+		},
+		"voice/stoker/chase_3": {
+			"seconds": 1.441,
+			"channels": 1,
+			"lufs": -21.06,
+			"peak": -6.55,
+			"kind": "mid"
+		},
+		"voice/stoker/found_1": {
+			"seconds": 1.294,
+			"channels": 1,
+			"lufs": -20.95,
+			"peak": -12.07,
+			"kind": "mid"
+		},
+		"voice/stoker/found_2": {
+			"seconds": 1.128,
+			"channels": 1,
+			"lufs": -21.04,
+			"peak": -7.6,
+			"kind": "mid"
+		},
+		"voice/stoker/give_up_1": {
+			"seconds": 2.121,
+			"channels": 1,
+			"lufs": -27.05,
+			"peak": -16.63,
+			"kind": "soft"
+		},
+		"voice/stoker/give_up_2": {
+			"seconds": 2.148,
+			"channels": 1,
+			"lufs": -27.03,
+			"peak": -15.94,
+			"kind": "soft"
+		},
+		"voice/stoker/grab_1": {
+			"seconds": 2.004,
+			"channels": 1,
+			"lufs": -15.06,
+			"peak": -4.59,
+			"kind": "loud"
+		},
+		"voice/stoker/grab_2": {
+			"seconds": 1.992,
+			"channels": 1,
+			"lufs": -15.01,
+			"peak": -3.81,
+			"kind": "loud"
+		},
+		"voice/stoker/hiding_search_1": {
+			"seconds": 1.893,
+			"channels": 1,
+			"lufs": -20.95,
+			"peak": -9.47,
+			"kind": "mid"
+		},
+		"voice/stoker/hiding_search_2": {
+			"seconds": 1.922,
+			"channels": 1,
+			"lufs": -21.03,
+			"peak": -8.06,
+			"kind": "mid"
+		},
+		"voice/stoker/idle_1": {
+			"seconds": 1.701,
+			"channels": 1,
+			"lufs": -27.11,
+			"peak": -15.39,
+			"kind": "soft"
+		},
+		"voice/stoker/idle_2": {
+			"seconds": 1.722,
+			"channels": 1,
+			"lufs": -27.12,
+			"peak": -15.09,
+			"kind": "soft"
+		},
+		"voice/stoker/idle_3": {
+			"seconds": 1.717,
+			"channels": 1,
+			"lufs": -27.1,
+			"peak": -13.8,
+			"kind": "soft"
+		},
+		"voice/stoker/investigate_1": {
+			"seconds": 1.609,
+			"channels": 1,
+			"lufs": -21.08,
+			"peak": -6.82,
+			"kind": "mid"
+		},
+		"voice/stoker/investigate_2": {
+			"seconds": 1.546,
+			"channels": 1,
+			"lufs": -21.14,
+			"peak": -6.19,
+			"kind": "mid"
+		},
+		"voice/stoker/lost_1": {
+			"seconds": 1.864,
+			"channels": 1,
+			"lufs": -21.12,
+			"peak": -8.85,
+			"kind": "mid"
+		},
+		"voice/stoker/lost_2": {
+			"seconds": 1.818,
+			"channels": 1,
+			"lufs": -21.13,
+			"peak": -4.05,
+			"kind": "mid"
+		},
+		"voice/stoker/search_1": {
+			"seconds": 1.66,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -4.72,
+			"kind": "mid"
+		},
+		"voice/stoker/search_2": {
+			"seconds": 1.706,
+			"channels": 1,
+			"lufs": -21.11,
+			"peak": -5.03,
+			"kind": "mid"
+		},
+		"voice/stoker/spotted_1": {
+			"seconds": 2.007,
+			"channels": 1,
+			"lufs": -15.05,
+			"peak": -5.5,
+			"kind": "loud"
+		},
+		"voice/stoker/spotted_2": {
+			"seconds": 2.021,
+			"channels": 1,
+			"lufs": -15.04,
+			"peak": -4.42,
+			"kind": "loud"
+		},
+		"voice/stoker/stunned_1": {
+			"seconds": 1.793,
+			"channels": 1,
+			"lufs": -21.03,
+			"peak": -11.8,
+			"kind": "mid"
+		},
+		"voice/stoker/stunned_2": {
+			"seconds": 1.738,
+			"channels": 1,
+			"lufs": -21.0,
+			"peak": -12.91,
+			"kind": "mid"
 		},
 		"voice/whisperer/steal_1": {
 			"seconds": 1.195,
