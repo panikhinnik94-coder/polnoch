@@ -212,6 +212,7 @@ public final class MobileStacks implements Shelving {
 					// Somebody stands there: back to where it was.
 					this.blocked++;
 					bay.back = true;
+					Polnoch.LOGGER.info("Round #{}: bay {} rolls back, in the way: {}", this.round.id(), bay.number, inTheWay(ahead(bay, way)));
 					Sfx.play(this.round.level(), centre(bay), Sfx.ARCHIVE_RAIL_STOP, SoundSource.BLOCKS);
 					tellBlocked(bay);
 
@@ -256,6 +257,15 @@ public final class MobileStacks implements Shelving {
 
 		enemies.forEach(brain -> brain.makeWay(now));
 		return true;
+	}
+
+	/** For the log: the players and the enemies in a box, what the enemies are doing and where. */
+	private String inTheWay(AABB box) {
+		List<String> bodies = new ArrayList<>();
+		this.round.playersInReach().stream().filter(player -> player.getBoundingBox().intersects(box))
+				.forEach(player -> bodies.add(player.getName().getString() + " at " + player.blockPosition().toShortString()));
+		enemiesIn(box).forEach(brain -> bodies.add(brain.kind() + " " + brain.state().id() + " at " + brain.mob().blockPosition().toShortString()));
+		return String.join(", ", bodies);
 	}
 
 	/** Whoever stands in the bay, and whoever turned the wheel, is told why it went back. */
