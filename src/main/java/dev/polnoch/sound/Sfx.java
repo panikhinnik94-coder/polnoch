@@ -31,6 +31,8 @@ public final class Sfx {
 	public static final SoundEvent AIR_PA = PolnochSounds.require("air.pa");
 	public static final SoundEvent AIR_POLYGON = PolnochSounds.require("air.polygon");
 	public static final SoundEvent AIR_SHELEST = PolnochSounds.require("air.shelest");
+	/** Stage 16: the Stoker is about to say something (a breath through a scorched throat, his poker on the floor). */
+	public static final SoundEvent AIR_STOKER = PolnochSounds.require("air.stoker");
 
 	public static final SoundEvent ALARM_BELL = PolnochSounds.require("alarm.bell");
 
@@ -134,6 +136,25 @@ public final class Sfx {
 
 	public static final SoundEvent FIRECRACKER_BANG = PolnochSounds.require("firecracker.bang");
 
+	/** Stage 16, «Цех «Ржавчина»»: the plant's sounds ({@code tools/sound_designs.py}, «the foundry»). */
+	public static final SoundEvent FOUNDRY_BELT = PolnochSounds.require("foundry.belt");
+	public static final SoundEvent FOUNDRY_BUCKET = PolnochSounds.require("foundry.bucket");
+	public static final SoundEvent FOUNDRY_BURN = PolnochSounds.require("foundry.burn");
+	public static final SoundEvent FOUNDRY_COAL = PolnochSounds.require("foundry.coal");
+	public static final SoundEvent FOUNDRY_CRANE = PolnochSounds.require("foundry.crane");
+	public static final SoundEvent FOUNDRY_FIRE = PolnochSounds.require("foundry.fire");
+	public static final SoundEvent FOUNDRY_FLASK = PolnochSounds.require("foundry.flask");
+	public static final SoundEvent FOUNDRY_HOOK = PolnochSounds.require("foundry.hook");
+	public static final SoundEvent FOUNDRY_PIPE = PolnochSounds.require("foundry.pipe");
+	public static final SoundEvent FOUNDRY_POUR = PolnochSounds.require("foundry.pour");
+	public static final SoundEvent FOUNDRY_ROAR = PolnochSounds.require("foundry.roar");
+	public static final SoundEvent FOUNDRY_SHOVEL = PolnochSounds.require("foundry.shovel");
+	public static final SoundEvent FOUNDRY_SIGNAL = PolnochSounds.require("foundry.signal");
+	public static final SoundEvent FOUNDRY_SPLASH = PolnochSounds.require("foundry.splash");
+	public static final SoundEvent FOUNDRY_STEAM = PolnochSounds.require("foundry.steam");
+	public static final SoundEvent FOUNDRY_VALVE = PolnochSounds.require("foundry.valve");
+	public static final SoundEvent FOUNDRY_WHISTLE = PolnochSounds.require("foundry.whistle");
+
 	public static final SoundEvent GAS_HISS = PolnochSounds.require("gas.hiss");
 
 	public static final SoundEvent GATE_CLOSE = PolnochSounds.require("gate.close");
@@ -197,6 +218,8 @@ public final class Sfx {
 	public static final SoundEvent MUSIC_DOWNED = PolnochSounds.require("music.downed");
 	public static final SoundEvent MUSIC_HIDING = PolnochSounds.require("music.hiding");
 	public static final SoundEvent MUSIC_SEARCH = PolnochSounds.require("music.search");
+	/** Stage 16: the Stoker's theme, played by the script of «Цех «Ржавчина»». */
+	public static final SoundEvent MUSIC_STOKER = PolnochSounds.require("music.stoker");
 	public static final SoundEvent MUSIC_TENSION = PolnochSounds.require("music.tension");
 
 	public static final SoundEvent NV_DEAD = PolnochSounds.require("nv.dead");

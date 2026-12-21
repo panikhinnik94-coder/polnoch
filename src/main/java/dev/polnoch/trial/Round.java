@@ -154,6 +154,8 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	/** Stage 15: the power sections of the trial and the hospital's things (IV stands, gurneys). */
 	private final RoundPower power;
 	private final RoundProps props;
+	/** Stage 16: the plant's things — heat, belts, steam, pipes, embers. */
+	private final RoundFoundry foundry;
 	private final RoundRecorder record;
 	/** Stage 10: the sound of the round — the moods of its players, the accents, the voices. */
 	private final RoundSound sound;
@@ -210,6 +212,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 		this.threat = new ThreatDirector(this);
 		this.power = new RoundPower(this);
 		this.props = new RoundProps(this);
+		this.foundry = new RoundFoundry(this);
 		this.atmosphere = new RoundAtmosphere(this);
 		this.sound = new RoundSound(this);
 		this.record = new RoundRecorder(this);
@@ -244,6 +247,7 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 				RoundSystem.of("traps", this.traps::tick).onPrepare(() -> this.traps.setUp(playersCount())).onStop(this.traps::clear),
 				RoundSystem.of("cameras", this.cameras::tick).onPrepare(this.cameras::setUp).onStop(this.cameras::clear),
 				RoundSystem.of("props", this.props::tick),
+				RoundSystem.of("foundry", this.foundry::tick).onPrepare(this.foundry::setUp).onStop(this.foundry::clear),
 				RoundSystem.of("atmosphere", this.atmosphere::tick).onStop(this.atmosphere::clear),
 				RoundSystem.of("threat", this.threat::tick).onStart(this.threat::start).onStop(this.threat::stop),
 				RoundSystem.of("sound", this.sound::tick).onStart(this.sound::start).onStop(this.sound::stop),
@@ -494,6 +498,10 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	}
 
 	/** IV stands and gurneys (stage 15). */
+	public RoundFoundry foundry() {
+		return this.foundry;
+	}
+
 	public RoundProps props() {
 		return this.props;
 	}
@@ -506,6 +514,28 @@ public final class Round implements RoundContext, Body.Host, Concealment.Host, S
 	@Override
 	public void pullBreaker(String section, int enemy) {
 		this.power.pull(section, enemy);
+	}
+
+	/** Stage 16: the steam valves of the plant as they stand now. */
+	@Override
+	public List<Enemies.Valve> valves() {
+		return this.instance == null ? List.of() : this.foundry.valves();
+	}
+
+	/** Stage 16: an enemy (its entity id) opened a steam valve. */
+	@Override
+	public void openValve(BlockPos pos, int enemy) {
+		if (this.instance != null) {
+			this.foundry.setValve(pos, true, Optional.empty());
+		}
+	}
+
+	/** Stage 16: the poker of an enemy touched the floor here. */
+	@Override
+	public void embers(BlockPos pos) {
+		if (this.instance != null) {
+			this.foundry.embers(pos);
+		}
 	}
 
 	// --- What the script of stage 15 does with the enemies and the players ----------------------------------

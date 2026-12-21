@@ -107,6 +107,15 @@ public final class PolnochItems {
 	 */
 	public static final Item HANDWHEEL = register("handwheel", properties -> new Item(properties.stacksTo(1)));
 
+	/**
+	 * Stage 16, «Цех «Ржавчина»»: «Ведро угля» — a bucket of coal scooped up at a heap of the coal store and carried to the
+	 * boiler («Растопка»). It is heavy and it rattles: a player who carries one is louder ({@code CoalBucket}).
+	 */
+	public static final Item COAL_BUCKET = register("coal_bucket", properties -> new Item(properties.stacksTo(1)));
+
+	/** Stage 16: «Ключ» — the key cast in the foundry («Отливка»); it opens the airlock («Шлюз»). */
+	public static final Item CAST_KEY = register("cast_key", properties -> new Item(properties.stacksTo(1)));
+
 	/** The lift's machinery of v0.6.1, for building maps. */
 	public static final Item WINCH = registerBlock(PolnochBlocks.WINCH, BlockItem::new);
 	public static final Item LIFT_BRAKE = registerBlock(PolnochBlocks.LIFT_BRAKE, BlockItem::new);
@@ -169,6 +178,22 @@ public final class PolnochItems {
 	public static final Item STEP = registerBlock(PolnochBlocks.STEP, BlockItem::new);
 	public static final Item STEEL_STEP = registerBlock(PolnochBlocks.STEEL_STEP, BlockItem::new);
 	public static final Item CONCRETE_STEP = registerBlock(PolnochBlocks.CONCRETE_STEP, BlockItem::new);
+
+
+	// Stage 16: «Цех «Ржавчина»» — the walls, floor and things of the foundry.
+	public static final Item BRICK_WALL = registerBlock(PolnochBlocks.BRICK_WALL, BlockItem::new);
+	public static final Item SHEET_WALL = registerBlock(PolnochBlocks.SHEET_WALL, BlockItem::new);
+	public static final Item CAST_IRON_FLOOR = registerBlock(PolnochBlocks.CAST_IRON_FLOOR, BlockItem::new);
+	public static final Item BOILER = registerBlock(PolnochBlocks.BOILER, BlockItem::new);
+	public static final Item CUPOLA = registerBlock(PolnochBlocks.CUPOLA, BlockItem::new);
+	public static final Item CONVEYOR = registerBlock(PolnochBlocks.CONVEYOR, BlockItem::new);
+	public static final Item MOLD_PART = registerBlock(PolnochBlocks.MOLD_PART, BlockItem::new);
+	public static final Item CRANE_HOOK = registerBlock(PolnochBlocks.CRANE_HOOK, BlockItem::new);
+	public static final Item STEAM_VALVE = registerBlock(PolnochBlocks.STEAM_VALVE, BlockItem::new);
+	public static final Item EMBERS = registerBlock(PolnochBlocks.EMBERS, BlockItem::new);
+	public static final Item SLAG = registerBlock(PolnochBlocks.SLAG, BlockItem::new);
+	public static final Item LADLE = registerBlock(PolnochBlocks.LADLE, BlockItem::new);
+	public static final Item COAL_HEAP = registerBlock(PolnochBlocks.COAL_HEAP, BlockItem::new);
 
 	private PolnochItems() {
 	}

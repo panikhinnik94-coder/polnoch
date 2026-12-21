@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "polnoch:block/cupola_side",
+		"north": "polnoch:block/cupola_front",
+		"south": "polnoch:block/cupola_side",
+		"east": "polnoch:block/cupola_side",
+		"west": "polnoch:block/cupola_side",
+		"up": "polnoch:block/cupola_side",
+		"down": "polnoch:block/cupola_side"
+	}
+}

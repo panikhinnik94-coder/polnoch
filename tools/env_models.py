@@ -575,6 +575,10 @@ def files() -> dict[str, Json]:
     worn_cube(result, "tiled_wall", "tiled")
     worn_cube(result, "plaster_wall", "plaster")
     worn_cube(result, "concrete_wall", "concrete")
+    # Stage 16: the walls and the floor of the foundry (the zone set rust).
+    worn_cube(result, "brick_wall", "brick")
+    worn_cube(result, "sheet_wall", "sheet")
+    floor(result, "cast_iron_floor", "cast_iron")
     floor(result, "linoleum", "linoleum", {color: f"linoleum_{color}" for color in LINOLEUM}, turn=True)
     floor(result, "floor_tile", "floor_tile")
     floor(result, "terrazzo", "terrazzo")

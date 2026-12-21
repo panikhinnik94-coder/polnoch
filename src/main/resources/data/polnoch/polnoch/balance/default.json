@@ -39,7 +39,9 @@
 		"iv_stand": 16,
 		"gurney": 8,
 		"winch": 14,
-		"breaker": 8
+		"breaker": 8,
+		"pipe": 8,
+		"bucket": 10
 	},
 	"visibility": {
 		"range_full_light": 24,

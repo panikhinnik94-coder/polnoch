@@ -37,6 +37,9 @@ public abstract class TaskRuntime {
 			case PUZZLE -> new PuzzleTask(definition, round, stage);
 			case ESCAPE -> new EscapeTask(definition, round, stage);
 			case CRANK -> new CrankTask(definition, round, stage);
+			case HAUL -> new HaulTask(definition, round, stage);
+			case CRANE -> new CraneTask(definition, round, stage);
+			case SIGNAL -> new SignalTask(definition, round, stage);
 		};
 	}
 

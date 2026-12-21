@@ -65,7 +65,9 @@ LIGHT = {
     "waxed_copper_bulb": 15, "waxed_exposed_copper_bulb": 12, "waxed_weathered_copper_bulb": 8, "waxed_oxidized_copper_bulb": 4,
     "redstone_lamp": 15, "lantern": 15, "soul_lantern": 10, "sea_lantern": 15,
 }
-ALWAYS_LIT = {"lantern", "soul_lantern", "sea_lantern"}
+ALWAYS_LIT = {"lantern", "soul_lantern", "sea_lantern", "slag", "embers"}
+# Stage 16: the light of the fires of the foundry (dev.polnoch.foundry): a lit boiler or cupola, a full ladle, slag, embers.
+FIRE_LIGHT = {"boiler": 11, "cupola": 11, "ladle": 10, "slag": 9, "embers": 8}
 # Blocks of objects only the script touches (lamps it lights, the bell of an alarm).
 SCRIPTED = {"waxed_copper_bulb", "waxed_exposed_copper_bulb", "waxed_weathered_copper_bulb", "waxed_oxidized_copper_bulb", "redstone_lamp",
             "note_block", "lamp", "signal_lamp"}
@@ -93,6 +95,11 @@ MOD = {
     "fallen_gurney": "full",
     # v0.6.5: a curtain or a sheet stops no body, but no eye sees through it (SIGHT_STOPPERS).
     "curtain": "none",
+    # Stage 16, the foundry «Ржавчина» (dev.polnoch.foundry): brick and sheet walls, the cast-iron floor and the belts in
+    # it, the fronts of the fires are whole cubes; a mould flask and the ladle block their cells; a heap of coal is stood
+    # on like a slab; the hook, the valves, embers and slag stop nobody.
+    "brick_wall": "full", "sheet_wall": "full", "cast_iron_floor": "full", "conveyor": "full", "boiler": "full", "cupola": "full",
+    "mold_part": "part", "ladle": "part", "coal_heap": 0.5, "crane_hook": "none", "steam_valve": "none", "embers": "none", "slag": "none",
 }
 # v0.6.5: what stops the eye though it stops no body (dev.polnoch.stealth.Sight): curtains and sheets.
 SIGHT_STOPPERS = {"curtain"}
@@ -146,7 +153,7 @@ def lamp_level(state: str) -> int:
             return LAMP_POWER[props.get("power", "normal")]
         if path == "signal_lamp":
             return SIGNAL_LIGHT
-        return 0
+        return FIRE_LIGHT.get(path, 0)
     return LIGHT.get(path, 0)
 
 
@@ -158,7 +165,7 @@ def light_of(state: str, power: bool) -> int:
     namespace, path, props = split(state)
     if not is_lamp(state):
         return 0
-    if path in ALWAYS_LIT or props.get("lit") == "true":
+    if path in ALWAYS_LIT or props.get("lit") == "true" or props.get("full") == "true":
         return lamp_level(state)
     return 0
 
@@ -480,7 +487,7 @@ def flood_light(plan: MapPlan, power: bool) -> dict[tuple[int, int, int], int]:
         namespace, path, props = split(state)
         level = 0
         if is_lamp(state):
-            if path in ALWAYS_LIT or props.get("lit") == "true" or (power and pos in plan.powered):
+            if path in ALWAYS_LIT or props.get("lit") == "true" or props.get("full") == "true" or (power and pos in plan.powered):
                 level = lamp_level(state)
         if level:
             light[pos] = level
@@ -792,6 +799,10 @@ def undrawn_states(plan: MapPlan) -> list[str]:
 def validate(plan: MapPlan, graph: RoomGraph | None = None) -> list[str]:
     problems: list[str] = []
     problems.extend(undrawn_states(plan))
+    # The start zone the package names must be a zone of the map (MapPackage refuses the package otherwise: stage 16
+    # named the room "checkpoint" instead of its zone "room_checkpoint", and only the game found it).
+    if plan.start is not None and plan.start not in plan.zones:
+        problems.append(f"start: zone '{plan.start}' is not on the map (a room's zone is room_<name>)")
     start = tuple(plan.spawns[0][:3])
     enemy = Walker(plan, {"none", "boarded"}).reach(start)
     anyone = Walker(plan, ANY_LOCK).reach(start)
@@ -1183,7 +1194,7 @@ def metrics(plan: MapPlan, graph: RoomGraph | None = None) -> dict:
 # --- Stage 24: the norms of a map (BIBLE, «Нормы карты») -------------------------------------------------------------
 
 # Rooms that are ways rather than places: their straight runs must break (a door, a niche, a hiding spot, a turn).
-WAYS = ("corridor", "gallery", "arcade", "passage", "tunnel", "mezzanine", "bridge")
+WAYS = ("corridor", "gallery", "arcade", "passage", "tunnel", "mezzanine", "bridge", "catwalk")
 # The kinds of the traps of stage 7 (trial.TrapKind) and how far apart two places of one kind stand at least.
 TRAP_KINDS = ("bear_trap", "gas", "doll", "bell", "firecracker")
 # v0.6.4 (stage 24): the hospital's own traps — a map that names places for one of them is held to the norms for it.
@@ -1572,7 +1583,8 @@ def norms(plan: MapPlan, graph: RoomGraph | None = None) -> tuple[dict, list[str
         if path in MARKS or path == "floor_mark" and props.get("mark", "").startswith("stripe_"):
             marks.append(pos)
             if path == "sign" and props.get("text", "").startswith("dept_") and props.get("part") == "0":
-                dept = props["text"][len("dept_"):]
+                # The letter is the last word of the plate's name: dept_a of the hospital, dept_rust_a of the foundry.
+                dept = props["text"].rsplit("_", 1)[-1]
                 if dept in dept_signs:
                     dept_signs[dept] += 1
             if path == "poster" and props.get("kind") == "evacuation" and props.get("part") == "0":
@@ -1989,6 +2001,10 @@ ISO_COLOURS = [
     ("radiator", (140, 140, 136)), ("window", (180, 182, 172)), ("table", (150, 158, 150)), ("desk", (110, 74, 52)),
     ("counter", (196, 196, 188)), ("operating_table", (150, 154, 154)), ("shelf", (120, 84, 60)), ("steel_cabinet", (100, 112, 104)),
     ("screen", (200, 198, 188)), ("curtain", (150, 170, 156)), ("bench", (120, 84, 60)), ("rug", (130, 50, 44)), ("bucket", (200, 200, 192)), ("drum", (90, 100, 108)),
+    # Stage 16: the foundry «Ржавчина».
+    ("brick_wall", (124, 74, 60)), ("sheet_wall", (96, 100, 90)), ("cast_iron_floor", (92, 90, 86)), ("conveyor", (54, 54, 54)),
+    ("boiler", (60, 56, 52)), ("cupola", (120, 80, 60)), ("mold_part", (110, 108, 100)), ("ladle", (80, 76, 72)), ("coal_heap", (40, 40, 44)),
+    ("steam_valve", (170, 50, 40)), ("embers", (230, 100, 40)), ("slag", (200, 90, 40)), ("crane_hook", (140, 140, 136)),
     ("bars", (60, 60, 58)), ("step", (140, 138, 130)), ("code_plate", (150, 60, 50)), ("fallen_gurney", (150, 154, 150)),
 ]
 

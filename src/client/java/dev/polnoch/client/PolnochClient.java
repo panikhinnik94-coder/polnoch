@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import dev.polnoch.Polnoch;
+import dev.polnoch.client.foundry.ConveyorClient;
 import dev.polnoch.client.atmosphere.ClientAtmosphere;
 import dev.polnoch.client.atmosphere.ClientZone;
 import dev.polnoch.client.atmosphere.LampFlicker;
@@ -87,6 +88,8 @@ public final class PolnochClient implements ClientModInitializer {
 		ClientSound.init();
 		ClientMapEditor.init();
 		ClientBroadcast.init();
+		// Stage 16: a running belt of the foundry carries the player along.
+		ConveyorClient.init();
 		// Stage 11: who sees the player (the «eyes» around the crosshair), the notices of the round, the hints.
 		ClientWatchers.init();
 		Notices.init();

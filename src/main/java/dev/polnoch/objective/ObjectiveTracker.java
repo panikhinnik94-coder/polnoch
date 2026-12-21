@@ -140,6 +140,17 @@ public final class ObjectiveTracker {
 		return Optional.empty();
 	}
 
+	/** Stage 16: the crane task that is active and driven from this console, if any. */
+	public Optional<CraneTask> crane(String objectId) {
+		for (TaskRuntime task : this.tasks.values()) {
+			if (task instanceof CraneTask crane && task.status() == TaskRuntime.Status.ACTIVE && crane.definition().object().map(objectId::equals).orElse(false)) {
+				return Optional.of(crane);
+			}
+		}
+
+		return Optional.empty();
+	}
+
 	private void explainLocked(ServerPlayer player, TaskRuntime task) {
 		Component message;
 
@@ -311,6 +322,30 @@ public final class ObjectiveTracker {
 	public List<BlockPos> pickupPositions(String taskId) {
 		TaskRuntime task = this.tasks.get(taskId);
 		return task instanceof CollectTask collect ? collect.pickupPositions() : List.of();
+	}
+
+	/** Stage 16: where the loads of a crane task still lie (tests, the bots). */
+	public List<BlockPos> loadPositions(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof CraneTask crane ? crane.loadPositions() : List.of();
+	}
+
+	/** Stage 16: whether a load hangs on the hook of a crane task (tests, the bots). */
+	public boolean craneHooked(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof CraneTask crane && crane.hooked();
+	}
+
+	/** Stage 16: whether the lamp of a signal task is lit now — the moment to pull (tests, the bots). */
+	public boolean signalLit(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof SignalTask signal && signal.lit();
+	}
+
+	/** Stage 16: loads a haul task has had so far (tests, the bots). */
+	public int hauled(String taskId) {
+		TaskRuntime task = this.tasks.get(taskId);
+		return task instanceof HaulTask haul ? haul.hauled() : 0;
 	}
 
 	/** The button order of a puzzle task (tests, debug). */

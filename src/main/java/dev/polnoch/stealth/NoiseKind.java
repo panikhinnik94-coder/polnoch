@@ -57,7 +57,14 @@ public enum NoiseKind {
 	 * A trap of stage 7 set off: the snap of a bear trap, a doll's scream, the bell over a door, a firecracker's bang, the
 	 * hiss of gas. The radius is the trap's own ({@code noise} of its file), the base is a thrown bottle.
 	 */
-	TRAP;
+	TRAP,
+	/**
+	 * A knock on a pipe of the foundry (stage 16): heard around like a door — and by an enemy that hears through the pipes
+	 * ({@code behavior.hears_pipes}, the Stoker) wherever it is.
+	 */
+	PIPE,
+	/** A bucket of coal clanking as its carrier walks, scooped or thrown into a firebox (stage 16). */
+	BUCKET;
 
 	public String id() {
 		return this.name().toLowerCase(Locale.ROOT);
@@ -84,6 +91,8 @@ public enum NoiseKind {
 			case GURNEY -> radii.gurney();
 			case WINCH -> radii.winch();
 			case BREAKER -> radii.breaker();
+			case PIPE -> radii.pipe();
+			case BUCKET -> radii.bucket();
 		};
 	}
 

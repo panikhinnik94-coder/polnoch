@@ -236,6 +236,24 @@ public final class Enemies {
 		default void pullBreaker(String section, int enemy) {
 		}
 
+		/** Stage 16: the steam valves of the round as they stand now; empty for a trial without them. */
+		default List<Valve> valves() {
+			return List.of();
+		}
+
+		/** Stage 16: an enemy (its entity id) opened this steam valve: its cloud comes out. */
+		default void openValve(BlockPos pos, int enemy) {
+		}
+
+		/** Stage 16: the hot poker of an enemy touched the floor here: embers, where they can lie. */
+		default void embers(BlockPos pos) {
+		}
+
+		/** Stage 16: the noises of the round since {@code count} (the Stoker hears the knocks on the pipes in them). */
+		default List<Noise> noisesSince(long count) {
+			return List.of();
+		}
+
 		/**
 		 * An enemy as a round of this difficulty has it (stage 7): its speeds, sight and hearing scaled. By default as its
 		 * file says.
@@ -268,6 +286,16 @@ public final class Enemies {
 	 * @param lit     whether its floor has light now (the section has its fuse and the breaker is up)
 	 */
 	public record Breaker(String section, BlockPos pos, Direction facing, boolean lit) {
+	}
+
+	/**
+	 * A steam valve of the round (stage 16), in the world.
+	 *
+	 * @param pos    the valve, on a wall
+	 * @param facing where it faces: the cell in front of it, a block lower, is where one stands to turn it
+	 * @param open   whether it lets steam out now
+	 */
+	public record Valve(BlockPos pos, Direction facing, boolean open) {
 	}
 
 	/**

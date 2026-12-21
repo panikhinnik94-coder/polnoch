@@ -240,8 +240,9 @@ public final class Lobby {
 					balance.map(b -> b.players().max()).orElse(4), mayCreate));
 		});
 
-		// The trials players come for first, the developers' ones after them.
-		trials.sort((a, b) -> Boolean.compare(isDebug(a.id()), isDebug(b.id())));
+		// The trials players come for first, the developers' ones after them; stage 16: the campaign in the order of its
+		// zones (the hospital, then the foundry).
+		trials.sort(java.util.Comparator.comparing((LobbyStatePayload.Trial trial) -> isDebug(trial.id())).thenComparingInt(trial -> campaignIndex(trial.id())));
 		List<LobbyStatePayload.Room> rooms = new ArrayList<>();
 
 		for (Round round : manager.rounds()) {
@@ -255,6 +256,16 @@ public final class Lobby {
 				.filter(round -> round.state() != RoundState.CLOSED)
 				.map(round -> inside(round, player));
 		return new LobbyStatePayload(open, List.copyOf(trials), List.copyOf(rooms), inside, message);
+	}
+
+	/** Stage 16: the trials of the campaign in the order of the zones of the Bible (1 «Корпус «Белый»», 2 «Цех «Ржавчина»»). */
+	static final List<Identifier> CAMPAIGN = List.of(dev.polnoch.map.WhiteHospital.ID, dev.polnoch.map.RustFoundry.ID);
+
+	/** Where a trial stands in the campaign; trials out of it come after, in the order of the content. */
+	private static int campaignIndex(String trial) {
+		Identifier id = Identifier.tryParse(trial);
+		int index = id == null ? -1 : CAMPAIGN.indexOf(id);
+		return index < 0 ? CAMPAIGN.size() : index;
 	}
 
 	private static boolean isDebug(String trial) {

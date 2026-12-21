@@ -1211,6 +1211,144 @@ add("listener.click", listener_click, "mid", 3, 1.0, 20.0, "Слухач щёл�
 add("whisperer.steal", whisperer_steal, "soft", 2, 1.0, 8.0, "Что-то выхватили из рук", "Something is snatched away")
 
 
+# --- Stage 16: the foundry «Ржавчина» ----------------------------------------------------------------------------
+
+def foundry_shovel(rng, variant):
+    """A shovel into a heap of coal, the coal into a tin bucket: stones rattle on tin."""
+    scoop = S(of(variant, "stone/pebbles_1", "stone/pebbles_2", "stone/pebbles_1"), -3.0 - variant, start=of(variant, 0.0, 0.0, 0.05), length=0.4)
+    tin = S(of(variant, "can/clatter_1", "can/clatter_2", "can/clatter_3"), -6.0, -8.0, length=0.6)
+    return room(sl.mix(scoop, (tin, 0.25), (S("metal/blade_1", -9.0, -14.0, length=0.3), 0.05)), rng, 0.5, 0.16)
+
+
+def foundry_coal(rng, variant):
+    """Coal tipped into a firebox: stones on iron, the door's clang, the fire answering with a breath."""
+    coal = sl.mix(S(of(variant, "stone/pebbles_2", "stone/fall_4", "stone/pebbles_1"), -4.0, length=0.45), (S("stone/fall_1", -6.0, -6.0, length=0.8), 0.06))
+    door = S(of(variant, "metal/heavy_1", "metal/heavy_2", "metal/heavy_3"), -5.0, -6.0, length=0.8)
+    roar = sl.lowpass(S("fan/furnace", -3.0, -8.0, start=float(rng.uniform(0.5, 3.0)), length=1.4, tail=0.6), 2200.0)
+    return hall(sl.mix(door, (coal, 0.08), (roar, 0.3), weight(-5.0, -10.0)), rng, 1.4, 0.24)
+
+
+def foundry_bucket(rng, variant):
+    """A full bucket swinging at a walk: its handle and the coal shifting in it."""
+    clank = S(of(variant, "can/dent_1", "can/drop", "can/pluck", "can/dent_1"), -4.0 + variant * 0.5, -2.0, length=0.35)
+    shift = S("stone/pebbles_1", -5.0, -12.0, start=float(rng.uniform(0.0, 0.1)), length=0.3)
+    return room(sl.mix(clank, (shift, 0.03)), rng, 0.4, 0.12)
+
+
+def foundry_fire(rng, variant):
+    """A firebox catching: a whump of air, then the roar of the draft."""
+    whump = sl.lowpass(S("wind/roaring", -4.0, start=0.5, length=0.5, tail=0.3), 900.0)
+    roar = S("fan/furnace", -2.0, start=0.2, length=2.6, tail=1.0)
+    return hall(sl.mix(weight(-6.0, -4.0, hard=True), (whump, 0.0), (roar * sl.env_points(len(roar), [(0, 0), (0.4, 1), (2.6, 0.6)]), 0.15)), rng, 1.8, 0.3)
+
+
+def foundry_whistle(rng, variant):
+    """«Гудок»: the plant's steam whistle — a low brass chord blown hard through steam, rising and holding."""
+    chord = sl.mix(S("trombone/sus_as1", -5.0, -2.0, length=3.4, tail=1.0), (S("tuba/sus_ds1", -2.0, -4.0, length=3.4, tail=1.0), 0.05),
+                   (S("trombone/sus_d2", -5.0, -6.0, length=3.2, tail=1.0), 0.1))
+    chord = sl.saturate(chord, 1.6) * sl.env_points(len(chord), [(0, 0), (0.35, 1), (2.8, 1), (3.4, 0)])
+    hiss = sl.highpass(S("fan/blower", 0.0, -6.0, start=2.0, length=3.4, tail=1.0), 2500.0)
+    return sl.reverb(sl.mix(chord, (hiss, 0.0)), 3.2, 0.5, rng, bright=0.35, predelay=0.05, size=2.4)
+
+
+def foundry_crane(rng, variant):
+    """The crane's motor and its chains: a hum under the rattle."""
+    hum = sl.mix(sl.lowpass(S("machine/rolling", -6.0, -4.0, start=float(rng.uniform(0.0, 0.3)), length=0.6, tail=0.2), 1400.0),
+                 (sl.lowpass(S("fan/large", -5.0, -10.0, start=float(rng.uniform(1.0, 18.0)), length=0.6, tail=0.2), 500.0), 0.0))
+    chain = S(of(variant, "metal/chain_1", "metal/chain_2", "metal/chain_3"), -4.0, -6.0, length=0.6)
+    return hall(sl.mix(hum, (chain, 0.05)), rng, 1.2, 0.22)
+
+
+def foundry_hook(rng, variant):
+    """The hook taken: iron into an eye, the chains go taut."""
+    return hall(sl.mix(S(of(variant, "metal/heavy_0", "metal/medium_2"), -4.0, length=0.7), (S("metal/chain_2", -3.0, -6.0, length=0.8), 0.1)), rng, 1.2, 0.22)
+
+
+def foundry_flask(rng, variant):
+    """A flask of the mould set down in the pit: cast iron on sand, heavy."""
+    return hall(sl.mix(S(of(variant, "metal/bfh_fall_2", "metal/bfh_fall_3"), -6.0, length=1.0), weight(-7.0, -4.0, hard=True),
+                       (S("stone/fall_1", -5.0, -10.0, length=0.6), 0.03)), rng, 1.6, 0.28)
+
+
+def foundry_roar(rng, variant):
+    """The cupola before the tap: the blast rises to a roar."""
+    roar = S("fan/furnace", -4.0, start=float(rng.uniform(0.2, 2.0)), length=2.0, tail=0.6)
+    roar = roar * sl.env_points(len(roar), [(0, 0.2), (1.6, 1), (2.0, 0.7)])
+    return hall(sl.mix(sl.lowpass(roar, 3000.0), (sl.lowpass(S("wind/roaring", -5.0, -6.0, start=1.0, length=2.0, tail=0.6), 700.0), 0.0)), rng, 1.8, 0.3)
+
+
+def foundry_signal(rng, variant):
+    """The signal over the tap hole: a bell struck twice."""
+    ring = S("bell/small_1", -7.0, length=1.2, tail=0.5)
+    return hall(sl.mix(ring, (S("bell/small_1", -7.0, -3.0, length=1.2, tail=0.5), 0.35)), rng, 1.6, 0.3)
+
+
+def foundry_pour(rng, variant):
+    """Molten iron poured: a seething rush, sparks spitting on the floor."""
+    rush = sl.lowpass(S("fan/blower", -6.0, start=0.5, length=2.4, tail=0.8), 2600.0)
+    hiss = sl.bandpass(S("air/hiss_1", -3.0, -6.0, length=2.4, tail=0.8), 1500.0, 7000.0)
+    sparks = sl.highpass(S("metal/nails_2", 4.0, -12.0, length=1.4), 3000.0)
+    return hall(sl.mix(rush, (hiss, 0.1), (sparks, 0.4)), rng, 1.6, 0.25)
+
+
+def foundry_splash(rng, variant):
+    """Metal splashed where it should not be: a slap of liquid fire and a hiss in the face."""
+    slap = sl.saturate(sl.mix(S("body/slap_2", -6.0), weight(-4.0, -6.0, hard=True)), 1.6)
+    hiss = sl.bandpass(S("air/hiss_1", -2.0, -2.0, length=1.4, tail=0.6), 1200.0, 8000.0)
+    return hall(sl.mix(slap, (hiss, 0.05), (S("metal/nails_3", 3.0, -10.0, length=0.8), 0.1)), rng, 1.4, 0.25)
+
+
+def foundry_steam(rng, variant):
+    """Steam out of an open valve: a hard hiss with the pipe's tremble in it."""
+    hiss = sl.bandpass(S("air/hiss_1", -4.0 - variant, start=of(variant, 0.0, 0.2, 0.35), length=2.0, tail=0.8), 600.0, 9000.0)
+    hiss = hiss * sl.env_points(len(hiss), [(0, 0), (0.15, 1), (1.8, 0.8), (2.2, 0.3)])
+    return hall(sl.mix(hiss, (sl.lowpass(S("fan/blower", -8.0, -12.0, length=2.2, tail=0.8), 400.0), 0.0)), rng, 1.4, 0.25)
+
+
+def foundry_valve(rng, variant):
+    """A valve wheel turned: the screech of a dry stem."""
+    return room(sl.mix(S(of(variant, "metal/ratchet_harsh_1", "metal/ratchet_harsh_2"), -6.0, -2.0, length=0.6), (S("metal/hinge_1", -3.0, -6.0, length=0.6), 0.1)),
+                rng, 0.5, 0.15)
+
+
+def foundry_pipe(rng, variant):
+    """A knock on a steam pipe: the clang runs away down the line."""
+    knock = S(of(variant, "metal/vs_hit_2", "metal/vs_hit_5", "metal/vs_hit_9"), -3.0, length=0.9, tail=0.5)
+    ring = sl.resonate(knock, 420.0 + 40 * variant, 18.0, 0.6)
+    return sl.reverb(sl.mix(knock, (ring, 0.0)), 2.6, 0.45, rng, bright=0.45, predelay=0.03, size=2.2)
+
+
+def foundry_belt(rng, variant):
+    """The belts start: a clunk, then the rumble of the rollers."""
+    rumble = sl.mix(sl.lowpass(S("fan/large", -4.0, start=2.0, length=2.2, tail=0.8), 900.0), (sl.lowpass(S("machine/rolling", -4.0, -4.0, length=1.0), 1800.0), 0.2))
+    return hall(sl.mix(S("metal/heavy_4", -6.0, -4.0, length=0.6), (rumble * sl.env_points(len(rumble), [(0, 0), (0.6, 1), (2.2, 0.7)]), 0.15)), rng, 1.6, 0.25)
+
+
+def foundry_burn(rng, variant):
+    """Skin too near the fire: a sizzle and a sharp breath in."""
+    sizzle = sl.bandpass(S("air/hiss_2", 2.0, -6.0, start=0.1, length=0.7, tail=0.3), 2500.0, 9000.0)
+    return room(sl.mix(S(of(variant, "man/hurt_1", "man/hurt_2"), -2.0, -2.0), (sizzle, 0.0)), rng, 0.4, 0.15)
+
+
+add("foundry.shovel", foundry_shovel, "mid", 3, 1.0, 16.0, "Уголь в ведро", "Coal into a bucket")
+add("foundry.coal", foundry_coal, "loud", 3, 1.0, 24.0, "Уголь в топку", "Coal into the firebox")
+add("foundry.bucket", foundry_bucket, "mid", 4, 0.9, 12.0, "Гремит ведро", "A bucket clanks")
+add("foundry.fire", foundry_fire, "loud", 1, 1.0, 32.0, "Топка разгорелась", "The firebox catches")
+add("foundry.whistle", foundry_whistle, "loud", 1, 1.0, 96.0, "Заводской гудок", "The factory whistle")
+add("foundry.crane", foundry_crane, "mid", 3, 0.9, 20.0, "Гудит кран", "The crane hums")
+add("foundry.hook", foundry_hook, "mid", 2, 1.0, 16.0, "Крюк зацеплен", "The hook is on")
+add("foundry.flask", foundry_flask, "loud", 2, 1.0, 24.0, "Деталь легла в форму", "A flask is set down")
+add("foundry.roar", foundry_roar, "loud", 2, 1.0, 32.0, "Ревёт вагранка", "The cupola roars")
+add("foundry.signal", foundry_signal, "mid", 1, 1.0, 24.0, "Сигнал у летка", "The signal at the tap")
+add("foundry.pour", foundry_pour, "loud", 1, 1.0, 32.0, "Льётся металл", "Molten metal pours")
+add("foundry.splash", foundry_splash, "loud", 2, 1.0, 24.0, "Металл плеснул!", "Molten metal splashes!")
+add("foundry.steam", foundry_steam, "mid", 3, 1.0, 20.0, "Шипит пар", "Steam hisses")
+add("foundry.valve", foundry_valve, "mid", 2, 1.0, 12.0, "Скрипит вентиль", "A valve screeches")
+add("foundry.pipe", foundry_pipe, "loud", 3, 1.0, 24.0, "Стук по трубе", "A knock on a pipe")
+add("foundry.belt", foundry_belt, "mid", 1, 1.0, 32.0, "Пошли конвейеры", "The belts start")
+add("foundry.burn", foundry_burn, "mid", 2, 1.0, 10.0, "Ожог", "A burn")
+
+
 # --- The interface ----------------------------------------------------------------------------------------------
 
 def ui_ping(rng, variant):

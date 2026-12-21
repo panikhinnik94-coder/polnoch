@@ -241,12 +241,16 @@ public record BalanceDefinition(
 
 	/** How far each sound carries, in blocks. Voice scales between voice_min and voice_max with loudness. */
 	public record NoiseRadius(double crouchStep, double walk, double run, double landing, double door, double doorSlam,
-			double glassUnderfoot, double thrownItem, double voiceMin, double voiceMax, double ivStand, double gurney, double winch, double breaker) {
+			double glassUnderfoot, double thrownItem, double voiceMin, double voiceMax, double ivStand, double gurney, double winch, double breaker,
+			double pipe, double bucket) {
 		/** Stage 15: the noises of the hospital's things, when a balance file does not give its own. */
 		public static final double IV_STAND = 16;
 		public static final double GURNEY = 8;
 		public static final double WINCH = 14;
 		public static final double BREAKER = 8;
+		/** Stage 16: a knock on a pipe (around it; the Stoker hears it through the pipes anywhere), a bucket of coal. */
+		public static final double PIPE = 8;
+		public static final double BUCKET = 10;
 
 		public static final Codec<NoiseRadius> CODEC = PolnochCodecs.strict(RecordCodecBuilder.<NoiseRadius>mapCodec(instance -> instance.group(
 				PolnochCodecs.field("crouch_step", Codec.DOUBLE).forGetter(NoiseRadius::crouchStep),
@@ -262,7 +266,9 @@ public record BalanceDefinition(
 				PolnochCodecs.optional("iv_stand", Codec.DOUBLE, IV_STAND).forGetter(NoiseRadius::ivStand),
 				PolnochCodecs.optional("gurney", Codec.DOUBLE, GURNEY).forGetter(NoiseRadius::gurney),
 				PolnochCodecs.optional("winch", Codec.DOUBLE, WINCH).forGetter(NoiseRadius::winch),
-				PolnochCodecs.optional("breaker", Codec.DOUBLE, BREAKER).forGetter(NoiseRadius::breaker)
+				PolnochCodecs.optional("breaker", Codec.DOUBLE, BREAKER).forGetter(NoiseRadius::breaker),
+				PolnochCodecs.optional("pipe", Codec.DOUBLE, PIPE).forGetter(NoiseRadius::pipe),
+				PolnochCodecs.optional("bucket", Codec.DOUBLE, BUCKET).forGetter(NoiseRadius::bucket)
 		).apply(instance, NoiseRadius::new)));
 	}
 

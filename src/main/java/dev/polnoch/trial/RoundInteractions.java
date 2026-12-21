@@ -16,6 +16,7 @@ import dev.polnoch.institute.Readings;
 import dev.polnoch.interaction.Interaction;
 import dev.polnoch.interaction.InteractionProvider;
 import dev.polnoch.interaction.InteractionTarget;
+import dev.polnoch.objective.CraneTask;
 import dev.polnoch.objective.CrankTask;
 import dev.polnoch.objective.ObjectiveTracker;
 import dev.polnoch.objective.RoundObject;
@@ -62,6 +63,7 @@ final class RoundInteractions implements InteractionProvider {
 			// Stage 7: a trap or a camera panel first — their places are objects of the map too.
 			case InteractionTarget.OfBlock block -> round.traps().interaction(player, block.pos())
 					.or(() -> round.cameras().interaction(player, block.pos()))
+					.or(() -> round.foundry().interaction(player, block.pos()))
 					.or(() -> round.objectAt(block.pos()).flatMap(object -> object(round, player, object)))
 					.or(() -> round.props().interaction(player, block.pos()))
 					.or(() -> round.senses().enter(player, block.pos()))
@@ -113,6 +115,12 @@ final class RoundInteractions implements InteractionProvider {
 			return crank(round, player, object, crank.get());
 		}
 
+		Optional<CraneTask> crane = round.objectives().crane(object.id());
+
+		if (crane.isPresent() && crane.get().hooked()) {
+			return crane(round, player, object, crane.get());
+		}
+
 		Optional<ObjectiveTracker.ObjectUse> use = round.objectives().describe(player, object);
 		String key = "object:" + object.id();
 
@@ -162,6 +170,21 @@ final class RoundInteractions implements InteractionProvider {
 						})
 				.progress((holder, fraction) -> crank.turn(holder))
 				.finishWhen(holder -> crank.isDone())
+				.valid(holder -> round.objectAt(object.pos()).isPresent())
+				.optional();
+	}
+
+	/**
+	 * Stage 16: the console of the crane, with a load on its hook — held as long as the load travels. Every tick of the
+	 * hold drives the crane (the task moves the load); the hold ends when the load is set down in its place.
+	 */
+	private static Optional<Interaction> crane(Round round, ServerPlayer player, RoundObject object, CraneTask crane) {
+		int ticks = (int) Math.ceil(crane.definition().seconds() * 20 * CraneTask.UNGUIDED_SLOWER) + 40;
+		return Interaction.hold("crane:" + object.id(), crane.hint(player, object), Component.translatable("hud.polnoch.action.crane.drive"), ticks,
+						holder -> {
+						})
+				.progress((holder, fraction) -> crane.drive(holder))
+				.finishWhen(holder -> !crane.hooked())
 				.valid(holder -> round.objectAt(object.pos()).isPresent())
 				.optional();
 	}

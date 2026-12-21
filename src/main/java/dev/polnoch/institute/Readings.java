@@ -41,6 +41,8 @@ public final class Readings {
 			case EVACUATION -> "hud.polnoch.read.poster.evacuation";
 			case CLOCK -> "hud.polnoch.read.poster.clock";
 			case LIFT_MANUAL -> "hud.polnoch.read.poster.lift_manual";
+			case SAFETY -> "hud.polnoch.read.poster.safety";
+			case CRANE_MANUAL -> "hud.polnoch.read.poster.crane_manual";
 		};
 	}
 
@@ -54,6 +56,11 @@ public final class Readings {
 			case ON_AIR -> Optional.of("hud.polnoch.read.sign.on_air");
 			case XRAY_WARN -> Optional.of("hud.polnoch.read.sign.xray_warn");
 			case NO_ENTRY -> Optional.of("hud.polnoch.read.sign.no_entry");
+			case NOTE_PIPES -> Optional.of("hud.polnoch.read.sign.note_pipes");
+			case NOTE_CRANE -> Optional.of("hud.polnoch.read.sign.note_crane");
+			case NOTE_HEAT -> Optional.of("hud.polnoch.read.sign.note_heat");
+			case NOTE_POUR -> Optional.of("hud.polnoch.read.sign.note_pour");
+			case FLAMMABLE -> Optional.of("hud.polnoch.read.sign.flammable");
 			default -> Optional.empty();
 		};
 	}

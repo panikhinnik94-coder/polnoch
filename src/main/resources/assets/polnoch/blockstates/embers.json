@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"age=0": {
+			"model": "polnoch:block/embers_0"
+		},
+		"age=1": {
+			"model": "polnoch:block/embers_1"
+		},
+		"age=2": {
+			"model": "polnoch:block/embers_2"
+		}
+	}
+}

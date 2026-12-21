@@ -1,0 +1,605 @@
+{
+	"map": "polnoch:rust_foundry",
+	"spots": [
+		{
+			"type": "accounting",
+			"room": "accounting",
+			"feet": [
+				9,
+				6,
+				42
+			],
+			"yaw": 57.6,
+			"pitch": 11.4,
+			"sees": 0.98
+		},
+		{
+			"type": "airlock",
+			"room": "airlock",
+			"feet": [
+				46,
+				1,
+				55
+			],
+			"yaw": -53.1,
+			"pitch": 17.3,
+			"sees": 0.95
+		},
+		{
+			"type": "airlock_passage",
+			"room": "passage_airlock",
+			"feet": [
+				49,
+				1,
+				53
+			],
+			"yaw": 160.0,
+			"pitch": 15.2,
+			"sees": 0.94
+		},
+		{
+			"type": "amenities_corridor",
+			"room": "corridor_a",
+			"feet": [
+				13,
+				1,
+				53
+			],
+			"yaw": 176.4,
+			"pitch": 6.2,
+			"sees": 0.99
+		},
+		{
+			"type": "ash_room",
+			"room": "ash_room",
+			"feet": [
+				1,
+				1,
+				16
+			],
+			"yaw": -71.0,
+			"pitch": 11.9,
+			"sees": 0.97
+		},
+		{
+			"type": "boiler_corridor",
+			"room": "corridor_boiler",
+			"feet": [
+				1,
+				1,
+				13
+			],
+			"yaw": -88.8,
+			"pitch": 5.5,
+			"sees": 0.99
+		},
+		{
+			"type": "boiler_hall",
+			"room": "boiler_hall",
+			"feet": [
+				24,
+				1,
+				11
+			],
+			"yaw": -154.8,
+			"pitch": -10.0,
+			"sees": 0.96
+		},
+		{
+			"type": "boiler_store",
+			"room": "boiler_store",
+			"feet": [
+				43,
+				1,
+				7
+			],
+			"yaw": -6.0,
+			"pitch": 18.0,
+			"sees": 0.97
+		},
+		{
+			"type": "bridge",
+			"room": "bridge",
+			"feet": [
+				61,
+				6,
+				24
+			],
+			"yaw": 2.7,
+			"pitch": -10.0,
+			"sees": 0.98
+		},
+		{
+			"type": "canteen",
+			"room": "canteen",
+			"feet": [
+				9,
+				1,
+				53
+			],
+			"yaw": 124.7,
+			"pitch": 11.4,
+			"sees": 0.98
+		},
+		{
+			"type": "casting_hall",
+			"room": "casting_hall",
+			"feet": [
+				70,
+				1,
+				37
+			],
+			"yaw": 108.7,
+			"pitch": -10.0,
+			"sees": 0.99
+		},
+		{
+			"type": "catwalk",
+			"room": "catwalk_north",
+			"feet": [
+				35,
+				6,
+				21
+			],
+			"yaw": -88.7,
+			"pitch": 5.4,
+			"sees": 0.99
+		},
+		{
+			"type": "checkpoint",
+			"room": "checkpoint",
+			"feet": [
+				9,
+				1,
+				38
+			],
+			"yaw": 44.9,
+			"pitch": 10.1,
+			"sees": 0.99
+		},
+		{
+			"type": "coal_store",
+			"room": "coal_store",
+			"feet": [
+				1,
+				1,
+				1
+			],
+			"yaw": -50.3,
+			"pitch": 8.5,
+			"sees": 0.99
+		},
+		{
+			"type": "control_room",
+			"room": "boiler_office",
+			"feet": [
+				29,
+				1,
+				16
+			],
+			"yaw": 70.8,
+			"pitch": 13.0,
+			"sees": 0.94
+		},
+		{
+			"type": "conveyor_gallery",
+			"room": "conveyor_gallery",
+			"feet": [
+				87,
+				1,
+				19
+			],
+			"yaw": 98.9,
+			"pitch": 5.8,
+			"sees": 1.0
+		},
+		{
+			"type": "core_shop",
+			"room": "core_shop",
+			"feet": [
+				45,
+				1,
+				53
+			],
+			"yaw": 120.2,
+			"pitch": 10.5,
+			"sees": 0.98
+		},
+		{
+			"type": "crane_cab",
+			"room": "crane_cab",
+			"feet": [
+				60,
+				11,
+				23
+			],
+			"yaw": 111.4,
+			"pitch": 17.9,
+			"sees": 0.92
+		},
+		{
+			"type": "design_office",
+			"room": "design_office",
+			"feet": [
+				22,
+				6,
+				42
+			],
+			"yaw": 27.8,
+			"pitch": 9.6,
+			"sees": 0.99
+		},
+		{
+			"type": "drawing_archive",
+			"room": "archive_a",
+			"feet": [
+				9,
+				6,
+				53
+			],
+			"yaw": 117.4,
+			"pitch": 12.3,
+			"sees": 0.97
+		},
+		{
+			"type": "drying_oven",
+			"room": "drying_oven",
+			"feet": [
+				63,
+				1,
+				48
+			],
+			"yaw": -65.2,
+			"pitch": 10.2,
+			"sees": 0.98
+		},
+		{
+			"type": "exit_tunnel",
+			"room": "exit_tunnel",
+			"feet": [
+				47,
+				1,
+				60
+			],
+			"yaw": -26.6,
+			"pitch": 18.0,
+			"sees": 0.93
+		},
+		{
+			"type": "fettling_shop",
+			"room": "fettling",
+			"feet": [
+				51,
+				1,
+				48
+			],
+			"yaw": -65.4,
+			"pitch": 10.2,
+			"sees": 0.98
+		},
+		{
+			"type": "first_aid",
+			"room": "first_aid",
+			"feet": [
+				9,
+				1,
+				21
+			],
+			"yaw": 56.9,
+			"pitch": 11.4,
+			"sees": 0.98
+		},
+		{
+			"type": "foreman_office",
+			"room": "foreman",
+			"feet": [
+				23,
+				6,
+				40
+			],
+			"yaw": 122.2,
+			"pitch": 11.4,
+			"sees": 0.98
+		},
+		{
+			"type": "loading_dock",
+			"room": "loading_dock",
+			"feet": [
+				89,
+				1,
+				10
+			],
+			"yaw": -110.3,
+			"pitch": 7.2,
+			"sees": 1.0
+		},
+		{
+			"type": "locker_room",
+			"room": "locker_room",
+			"feet": [
+				9,
+				1,
+				28
+			],
+			"yaw": 43.7,
+			"pitch": 10.2,
+			"sees": 0.98
+		},
+		{
+			"type": "mezzanine",
+			"room": "mezzanine",
+			"feet": [
+				87,
+				6,
+				49
+			],
+			"yaw": 87.0,
+			"pitch": 5.4,
+			"sees": 1.0
+		},
+		{
+			"type": "office",
+			"room": "office",
+			"feet": [
+				9,
+				6,
+				28
+			],
+			"yaw": 132.0,
+			"pitch": 10.8,
+			"sees": 0.98
+		},
+		{
+			"type": "office_corridor",
+			"room": "corridor_a_upper",
+			"feet": [
+				13,
+				6,
+				21
+			],
+			"yaw": 3.7,
+			"pitch": 6.2,
+			"sees": 0.99
+		},
+		{
+			"type": "packing_room",
+			"room": "packing_room",
+			"feet": [
+				110,
+				1,
+				53
+			],
+			"yaw": 106.3,
+			"pitch": 7.2,
+			"sees": 0.99
+		},
+		{
+			"type": "paint_store",
+			"room": "paint_store",
+			"feet": [
+				110,
+				1,
+				45
+			],
+			"yaw": 118.3,
+			"pitch": 9.6,
+			"sees": 0.99
+		},
+		{
+			"type": "pattern_store",
+			"room": "pattern_store",
+			"feet": [
+				33,
+				1,
+				26
+			],
+			"yaw": 73.0,
+			"pitch": 13.6,
+			"sees": 0.92
+		},
+		{
+			"type": "pump_room",
+			"room": "pump_room",
+			"feet": [
+				15,
+				1,
+				18
+			],
+			"yaw": -105.6,
+			"pitch": 15.1,
+			"sees": 0.95
+		},
+		{
+			"type": "qc_lab",
+			"room": "qc_lab",
+			"feet": [
+				87,
+				1,
+				11
+			],
+			"yaw": 130.5,
+			"pitch": 8.6,
+			"sees": 0.99
+		},
+		{
+			"type": "red_corner",
+			"room": "red_corner",
+			"feet": [
+				9,
+				6,
+				40
+			],
+			"yaw": 142.9,
+			"pitch": 9.4,
+			"sees": 0.99
+		},
+		{
+			"type": "scrap_yard",
+			"room": "scrap_yard",
+			"feet": [
+				51,
+				1,
+				7
+			],
+			"yaw": -100.1,
+			"pitch": 10.7,
+			"sees": 0.96
+		},
+		{
+			"type": "service_passage",
+			"room": "passage_ab",
+			"feet": [
+				11,
+				1,
+				16
+			],
+			"yaw": -33.7,
+			"pitch": 18.0,
+			"sees": 0.92
+		},
+		{
+			"type": "shop_passage",
+			"room": "passage_bc",
+			"feet": [
+				41,
+				1,
+				17
+			],
+			"yaw": -81.2,
+			"pitch": 14.3,
+			"sees": 0.96
+		},
+		{
+			"type": "shop_store",
+			"room": "hall_store",
+			"feet": [
+				85,
+				1,
+				50
+			],
+			"yaw": 85.4,
+			"pitch": 13.1,
+			"sees": 0.96
+		},
+		{
+			"type": "stairs",
+			"room": "stairs_a_lower",
+			"feet": [
+				15,
+				1,
+				32
+			],
+			"yaw": -146.8,
+			"pitch": 11.8,
+			"sees": 0.73
+		},
+		{
+			"type": "stoker_den",
+			"room": "stoker_den",
+			"feet": [
+				47,
+				1,
+				1
+			],
+			"yaw": 63.7,
+			"pitch": 11.5,
+			"sees": 0.97
+		},
+		{
+			"type": "storekeeper",
+			"room": "store_office",
+			"feet": [
+				97,
+				1,
+				45
+			],
+			"yaw": 125.3,
+			"pitch": 10.9,
+			"sees": 0.98
+		},
+		{
+			"type": "switch_room",
+			"room": "switch_room",
+			"feet": [
+				23,
+				1,
+				47
+			],
+			"yaw": 53.2,
+			"pitch": 11.1,
+			"sees": 0.98
+		},
+		{
+			"type": "time_office",
+			"room": "time_office",
+			"feet": [
+				15,
+				1,
+				42
+			],
+			"yaw": -76.7,
+			"pitch": 11.9,
+			"sees": 0.97
+		},
+		{
+			"type": "tool_crib",
+			"room": "tool_crib",
+			"feet": [
+				72,
+				1,
+				11
+			],
+			"yaw": 149.0,
+			"pitch": 10.1,
+			"sees": 0.99
+		},
+		{
+			"type": "vestibule",
+			"room": "hall_gate",
+			"feet": [
+				23,
+				1,
+				35
+			],
+			"yaw": 63.4,
+			"pitch": 11.9,
+			"sees": 0.98
+		},
+		{
+			"type": "warehouse",
+			"room": "warehouse",
+			"feet": [
+				108,
+				1,
+				26
+			],
+			"yaw": 77.8,
+			"pitch": -10.0,
+			"sees": 0.66
+		},
+		{
+			"type": "water_treatment",
+			"room": "water_room",
+			"feet": [
+				39,
+				1,
+				16
+			],
+			"yaw": 68.2,
+			"pitch": 12.0,
+			"sees": 0.96
+		},
+		{
+			"type": "west_bay",
+			"room": "hall_west_bay",
+			"feet": [
+				33,
+				1,
+				39
+			],
+			"yaw": 118.2,
+			"pitch": 11.9,
+			"sees": 0.97
+		}
+	]
+}

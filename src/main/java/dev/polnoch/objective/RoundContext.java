@@ -66,6 +66,14 @@ public interface RoundContext {
 	/** A noise in the round (doors, landing): logged and posted as a {@code noise} event. */
 	void noise(Vec3 pos, NoiseKind kind, Optional<UUID> source);
 
+	/**
+	 * Stage 16: hurts a player by a share of their full health — the heat of the foundry, a splash of metal (the round
+	 * lets the body follow through the damage at once).
+	 */
+	default void hurt(ServerPlayer player, double percent) {
+		player.hurtServer(player.level(), player.damageSources().generic(), player.getMaxHealth() * (float) percent / 100.0F);
+	}
+
 	/** Connected players in play inside a zone. */
 	List<ServerPlayer> playersInPlayIn(String zone);
 

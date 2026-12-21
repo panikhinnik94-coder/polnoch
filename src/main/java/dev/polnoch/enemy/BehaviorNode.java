@@ -60,6 +60,13 @@ import dev.polnoch.data.PolnochCodecs;
  * {"type": "steal", "range": 12, "seconds": 8} «крадётся»: sneaks up on a player who is alone, takes something, runs
  * </pre>
  *
+ * Stage 16 adds the Stoker's:
+ *
+ * <pre>
+ * {"type": "vent", "cooldown_seconds": 45}   «пускает пар»: from its patrol, now and then, goes to a shut steam valve near
+ *                                            the players and opens it (the state of a breaker)
+ * </pre>
+ *
  * Every leaf after {@code spot} does one state of the enemy ({@link EnemyState}): it runs (and moves the body) when the
  * enemy is in that state and fails otherwise, and when its work is done it puts the enemy into the next state — the next
  * tick the leaf of that state runs. That is the cycle of stage 4, tick for tick. Decorators and conditions decide only
@@ -266,10 +273,11 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 				SpotNode.tick(brain, now);
 				return Status.FAILURE;
 			}
-			case BREAKER, LISTEN, FLEE, AMBUSH, STEAL -> {
+			case BREAKER, LISTEN, FLEE, AMBUSH, STEAL, VENT -> {
 				// It may set out from its patrol: the leaf decides, then does its work.
 				boolean works = switch (this.type) {
 					case BREAKER -> BreakerNode.tick(brain, this, now);
+					case VENT -> VentNode.tick(brain, this, now);
 					case LISTEN -> ListenNode.tick(brain, this, now);
 					case FLEE -> FleeNode.tick(brain, this, now);
 					case AMBUSH -> AmbushNode.tick(brain, this, now);
@@ -488,7 +496,7 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 				this.lookSeconds.ifPresent(value -> checks.range(path + ".look_seconds", value, 0.05, 30));
 			}
 			case INVESTIGATE -> used.add("run");
-			case BREAKER -> {
+			case BREAKER, VENT -> {
 				used.add("cooldown_seconds");
 				this.cooldownSeconds.ifPresent(value -> checks.range(path + ".cooldown_seconds", value, 5, 600));
 			}
@@ -588,7 +596,9 @@ public record BehaviorNode(Type type, List<BehaviorNode> children, Optional<Doub
 		LISTEN(EnemyState.LISTEN),
 		FLEE(EnemyState.FLEE),
 		AMBUSH(EnemyState.AMBUSH),
-		STEAL(EnemyState.STEAL);
+		STEAL(EnemyState.STEAL),
+		/** Stage 16, «Кочегар» «пускает пар»: the work of a breaker — a valve turned instead of a lever pulled. */
+		VENT(EnemyState.BREAKER);
 
 		public static final Codec<Type> CODEC = PolnochCodecs.enumCodec(Type.class, Type::id);
 

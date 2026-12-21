@@ -153,6 +153,54 @@ FINISHES: list[tuple[str, Finish]] = [
     ("lab_electrical", F("paint", "floor_concrete", lamp="tube", wear=1.4, extras="pipes", sign="electrical")),
     ("lab_staff", F("paint", None, lamp="plafond", wear=1.2, extras="posters")),
     ("operating", F("tile", "floor_corridor", lamp="tube", wear=2.2, extras="stains", sign="operating")),
+    # Stage 16, the foundry «Ржавчина» (MapPlan.finishes of tools/map_rust_foundry.py picks them by room; no room has these
+    # names). Its walls are what the plan built them of — brick in the shops, sheet steel in the partitions, the painted
+    # panel in the offices — so «paint» here means no cladding over them.
+    ("rust_hall", F("paint", None, lamp="tube", wear=1.7, extras="pipes stains drag")),
+    ("rust_bay", F("paint", None, lamp="tube", wear=1.7, extras="pipes stains")),
+    ("rust_catwalk", F("paint", None, lamp="tube", wear=1.5, extras="")),
+    ("rust_crane", F("paint", None, lamp="tube", wear=1.6, extras="", sign="crane")),
+    ("rust_stairs", F("paint", None, lamp="tube", wear=1.5, extras="pipes")),
+    ("rust_corridor", F("paint", None, lamp="tube", wear=1.4, extras="posters")),
+    ("rust_corridor_boiler", F("paint", None, lamp="tube", wear=1.9, extras="pipes damp drag")),
+    ("rust_passage", F("paint", None, lamp="tube", wear=1.6, extras="pipes")),
+    ("rust_vestibule", F("paint", None, lamp="tube", wear=1.6, extras="stains")),
+    ("rust_gallery", F("paint", None, lamp="tube", wear=1.8, extras="pipes stains")),
+    ("rust_tunnel", F("concrete", None, lamp="tube", wear=2.2, extras="damp pipes")),
+    ("rust_airlock", F("paint", None, lamp="tube", wear=1.8, extras="pipes", sign="airlock")),
+    ("rust_checkpoint", F("paint", None, lamp="plafond", wear=1.4, extras="posters clock stains", sign="checkpoint")),
+    ("rust_lockers", F("tile_low", None, lamp="tube", wear=1.6, extras="pipes damp", sign="lockers")),
+    ("rust_first_aid", F("tile_low", None, lamp="plafond", wear=1.3, extras="windows radiators", sign="first_aid")),
+    ("rust_canteen", F("tile_low", None, lamp="plafond", wear=1.5, extras="posters stains", sign="canteen")),
+    ("rust_time_office", F("paint", None, "grid", wear=1.2, extras="papers clock", sign="time_office")),
+    ("rust_switch", F("paint", None, lamp="tube", wear=1.4, extras="pipes", sign="switch_room")),
+    ("rust_office", F("paint", None, "grid", wear=1.2, extras="papers windows radiators", sign="shop_office")),
+    ("rust_red_corner", F("paint", None, lamp="plafond", wear=1.2, extras="posters windows radiators", sign="red_corner")),
+    ("rust_accounting", F("paint", None, "grid", wear=1.1, extras="papers windows radiators", sign="accounting")),
+    ("rust_archive", F("paint", None, lamp="tube", wear=1.3, extras="papers", sign="drawing_archive")),
+    ("rust_foreman", F("paint", None, "grid", wear=1.2, extras="papers clock", sign="foreman")),
+    ("rust_design", F("paint", None, "grid", wear=1.2, extras="papers posters", sign="design_office")),
+    ("rust_coal", F("paint", None, lamp="tube", wear=2.2, extras="drag stains", sign="coal_store")),
+    ("rust_boiler", F("paint", None, lamp="tube", wear=2.0, extras="pipes damp stains", sign="boiler_room")),
+    ("rust_den", F("paint", None, lamp="tube", wear=2.3, extras="stains drag", sign="den")),
+    ("rust_boiler_store", F("paint", None, lamp="tube", wear=1.8, extras="pipes", sign="store")),
+    ("rust_ash", F("paint", None, lamp="tube", wear=2.3, extras="drag stains", sign="ash_room")),
+    ("rust_pump", F("paint", None, lamp="tube", wear=1.9, extras="pipes damp", sign="pump_room")),
+    ("rust_control", F("paint", None, "grid", wear=1.4, extras="papers clock", sign="control_room")),
+    ("rust_water", F("tile_low", None, lamp="tube", wear=1.9, extras="pipes damp", sign="water_treatment")),
+    ("rust_scrap", F("paint", None, lamp="tube", wear=2.2, extras="drag stains", sign="scrap")),
+    ("rust_tool_crib", F("paint", None, lamp="tube", wear=1.5, extras="pipes", sign="tool_crib")),
+    ("rust_qc", F("tile_low", None, lamp="tube", wear=1.3, extras="papers", sign="qc_lab")),
+    ("rust_loading", F("paint", None, lamp="tube", wear=2.0, extras="drag stains", sign="loading")),
+    ("rust_warehouse", F("paint", None, lamp="tube", wear=1.6, extras="pipes", sign="goods_store")),
+    ("rust_storekeeper", F("paint", None, "grid", wear=1.3, extras="papers clock", sign="storekeeper")),
+    ("rust_paint_store", F("paint", None, lamp="tube", wear=1.8, extras="stains", sign="flammable")),
+    ("rust_packing", F("paint", None, lamp="tube", wear=1.5, extras="papers", sign="packing")),
+    ("rust_core_shop", F("paint", None, lamp="tube", wear=1.7, extras="stains", sign="core_shop")),
+    ("rust_fettling", F("paint", None, lamp="tube", wear=1.9, extras="drag stains", sign="fettling")),
+    ("rust_drying", F("paint", None, lamp="tube", wear=2.1, extras="pipes stains", sign="drying")),
+    ("rust_shop_store", F("paint", None, lamp="tube", wear=1.6, extras="", sign="store")),
+    ("rust_patterns", F("paint", None, lamp="tube", wear=1.4, extras="papers", sign="patterns")),
 ]
 DEFAULT = F()
 
@@ -246,8 +294,8 @@ def with_props(current: str, **changes) -> str:
 OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
 COUNTER = {value: key for key, value in CLOCKWISE.items()}
-WALLS = {"painted_wall", "tiled_wall", "plaster_wall", "concrete_wall"}
-FLOORS = {"linoleum", "floor_tile", "terrazzo", "concrete_floor", "steel_floor"}
+WALLS = {"painted_wall", "tiled_wall", "plaster_wall", "concrete_wall", "brick_wall", "sheet_wall"}
+FLOORS = {"linoleum", "floor_tile", "terrazzo", "concrete_floor", "steel_floor", "cast_iron_floor"}
 CLADDING = {"tile": "tile", "tile_low": "tile", "plaster": "plaster", "concrete": "concrete", "padded": "padded"}
 
 # Purposes of the dice.
@@ -298,6 +346,22 @@ CLUTTER: list[tuple[str, tuple[str, ...], float, str | None]] = [
     ("corridor*", ("footprints", "papers", "linen"), 0.02, None),
     ("hall", ("papers", "footprints"), 0.03, None),
     ("reception", ("papers", "footprints"), 0.03, None),
+    # Stage 16, the foundry: what was dropped when the shift ran — rubble and footprints in the shops, papers in the offices.
+    ("casting_hall", ("debris", "footprints", "drag"), 0.03, "any"),
+    ("coal_store", ("debris", "footprints"), 0.04, None),
+    ("boiler_hall", ("debris", "footprints"), 0.03, "any"),
+    ("stoker_den", ("debris", "stain"), 0.05, "any"),
+    ("scrap_yard", ("debris", "drag"), 0.04, None),
+    ("fettling", ("debris", "footprints"), 0.05, "table"),
+    ("core_shop", ("debris", "papers"), 0.04, "table"),
+    ("warehouse", ("papers", "footprints"), 0.02, None),
+    ("loading_dock", ("debris", "footprints"), 0.03, None),
+    ("checkpoint", ("papers", "footprints"), 0.03, None),
+    ("locker_room", ("linen", "footprints"), 0.04, None),
+    ("time_office", ("papers",), 0.05, "table"),
+    ("accounting", ("papers",), 0.05, "table"),
+    ("design_office", ("papers",), 0.05, "table"),
+    ("foreman", ("papers",), 0.04, "table"),
 ]
 # Next to these blocks of the plan an incident of the kind happens.
 INCIDENT_NEAR = {"bed": ("cot",), "table": ("table", "desk", "furniture"), "cabinet": ("medicine_cabinet",), "any": ()}

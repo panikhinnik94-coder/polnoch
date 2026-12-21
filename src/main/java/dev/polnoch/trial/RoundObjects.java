@@ -123,9 +123,18 @@ public final class RoundObjects {
 		ServerLevel level = this.round.level();
 		named(objectId).forEach(object -> {
 			BlockState current = level.getBlockState(object.pos());
-			BlockState next = current.hasProperty(BlockStateProperties.LIT) && state.hasProperty(BlockStateProperties.LIT)
-					? current.setValue(BlockStateProperties.LIT, state.getValue(BlockStateProperties.LIT))
-					: state;
+			BlockState next;
+
+			if (current.hasProperty(BlockStateProperties.LIT) && state.hasProperty(BlockStateProperties.LIT)) {
+				next = current.setValue(BlockStateProperties.LIT, state.getValue(BlockStateProperties.LIT));
+			} else if (current.is(state.getBlock()) && current.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+					&& state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+				// Stage 16: the same block turned another way keeps the way it faces (a valve opened, a ladle filled).
+				next = state.setValue(BlockStateProperties.HORIZONTAL_FACING, current.getValue(BlockStateProperties.HORIZONTAL_FACING));
+			} else {
+				next = state;
+			}
+
 			level.setBlock(object.pos(), next, BlockPlacer.FLAGS);
 		});
 	}

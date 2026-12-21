@@ -87,8 +87,9 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
 
 Этап 23. `zone_set/<зона>.json` (`institute.ZoneSet`): `maps` (карты набора, хотя бы одна), `palette` (роль → состояние
 блока в записи команд, порядок сохраняется: в нём редактор раздаёт палитру; роль — строчные буквы, цифры и `_`),
-`wear` (`worn`, `ruined` — доли от 0 до 1, вместе не больше 1). Мод несёт `polnoch:white` и `polnoch:polygon`; как ими
-строятся и отделываются карты — [maps.md](maps.md#набор-зоны-и-отделка).
+`wear` (`worn`, `ruined` — доли от 0 до 1, вместе не больше 1). Мод несёт `polnoch:white` и `polnoch:polygon`, с этапа
+16 — `polnoch:rust` (цех: кирпич, листовое железо, чугунные плиты, конвейеры, топки); как ими строятся и отделываются
+карты — [maps.md](maps.md#набор-зоны-и-отделка).
 
 Поля врага этапа 7 (`enemy`): `look` (облик: `white`, `rust`, `silence`, `depth`, `pines`), `steal`
 (`battery_percent`, `min_battery_percent`), `senses.voice_multiplier`, `attacks.stun_slow_factor`, в `behavior` —
@@ -96,6 +97,12 @@ behavior_tree=8`). `ContentManager.lastReport()` хранит итог для к
 `polnoch:brute`, `polnoch:listener`, `polnoch:crawler`, `polnoch:whisperer`. Поле испытания `threat` — ловушки по видам
 (`traps.<вид>`: `base`, `per_player`, `max`) и режиссёр (`director`: `enemies`, `max_extra`, `lull_seconds`,
 `peak_seconds`, `relax_seconds`, `spawn_distance`); у врага списка испытания — необязательный `look`.
+
+Этап 16: в `behavior` врага — `hears_pipes` (слышит удары по трубам откуда угодно) и `embers` (оставляет горящие угли),
+у Кочегара (`polnoch:stoker`, тело `polnoch:stoker`) оба; лист дерева `vent` (`cooldown_seconds`). Задачи испытания
+`haul`, `crane`, `signal` ([trial.md](trial.md#цели)); в `balance` — радиусы шумов `noise_radius.pipe` (8)
+и `noise_radius.bucket` (10). Лут цеха — `loot/rust/*.json` (как у больницы, в ящиках снабжения кирпичей и батареек
+чуть больше).
 
 ## Типы `habit`, `consumable`, `module`, `loot`
 

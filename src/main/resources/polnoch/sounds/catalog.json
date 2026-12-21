@@ -16,6 +16,10 @@
 			"reach": 32.0,
 			"ticks": 36
 		},
+		"air.stoker": {
+			"reach": 32.0,
+			"ticks": 35
+		},
 		"alarm.bell": {
 			"reach": 48.0,
 			"ticks": 61
@@ -336,6 +340,74 @@
 			"reach": 32.0,
 			"ticks": 28
 		},
+		"foundry.belt": {
+			"reach": 32.0,
+			"ticks": 54
+		},
+		"foundry.bucket": {
+			"reach": 12.0,
+			"ticks": 8
+		},
+		"foundry.burn": {
+			"reach": 10.0,
+			"ticks": 14
+		},
+		"foundry.coal": {
+			"reach": 24.0,
+			"ticks": 39
+		},
+		"foundry.crane": {
+			"reach": 20.0,
+			"ticks": 21
+		},
+		"foundry.fire": {
+			"reach": 32.0,
+			"ticks": 63
+		},
+		"foundry.flask": {
+			"reach": 24.0,
+			"ticks": 25
+		},
+		"foundry.hook": {
+			"reach": 16.0,
+			"ticks": 13
+		},
+		"foundry.pipe": {
+			"reach": 24.0,
+			"ticks": 30
+		},
+		"foundry.pour": {
+			"reach": 32.0,
+			"ticks": 54
+		},
+		"foundry.roar": {
+			"reach": 32.0,
+			"ticks": 51
+		},
+		"foundry.shovel": {
+			"reach": 16.0,
+			"ticks": 23
+		},
+		"foundry.signal": {
+			"reach": 24.0,
+			"ticks": 33
+		},
+		"foundry.splash": {
+			"reach": 24.0,
+			"ticks": 33
+		},
+		"foundry.steam": {
+			"reach": 20.0,
+			"ticks": 43
+		},
+		"foundry.valve": {
+			"reach": 12.0,
+			"ticks": 18
+		},
+		"foundry.whistle": {
+			"reach": 96.0,
+			"ticks": 90
+		},
 		"gas.hiss": {
 			"reach": 14.0,
 			"ticks": 71
@@ -507,6 +579,10 @@
 		"music.search": {
 			"reach": 0.0,
 			"ticks": 400
+		},
+		"music.stoker": {
+			"reach": 0.0,
+			"ticks": 588
 		},
 		"music.tension": {
 			"reach": 0.0,
@@ -849,6 +925,10 @@
 		"crawler": {
 			"reach": 20.0,
 			"positional": true
+		},
+		"stoker": {
+			"reach": 32.0,
+			"positional": true
 		}
 	},
 	"lines": {
@@ -865,6 +945,118 @@
 			"words": true,
 			"ticks": [
 				73
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.airlock": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				113
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.coal": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				122
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.downed": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				96
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.hint": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				195
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.hint_airlock": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				174
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.hint_crane": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				215
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.hint_pour": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				182
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.key": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				152
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.mould": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				117
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.pipe": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				136
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.scene_intro_speaker1": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				184
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.scene_intro_speaker2": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				235
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.tripwire": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				126
+			],
+			"sound": "air.announcer"
+		},
+		"announcer.rust_foundry.whistle": {
+			"speaker": "announcer",
+			"words": true,
+			"ticks": [
+				196
 			],
 			"sound": "air.announcer"
 		},
@@ -1400,6 +1592,14 @@
 				11
 			]
 		},
+		"pa.rust_foundry.scene_shift_1": {
+			"speaker": "pa",
+			"words": true,
+			"ticks": [
+				121
+			],
+			"sound": "air.pa"
+		},
 		"pa.white_hospital.scene_announcement_1": {
 			"speaker": "pa",
 			"words": true,
@@ -1580,6 +1780,145 @@
 				90
 			],
 			"sound": "air.shelest"
+		},
+		"stoker.alert": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				22,
+				22,
+				22
+			]
+		},
+		"stoker.breaker": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				36,
+				37
+			]
+		},
+		"stoker.chase": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				30,
+				29,
+				29
+			]
+		},
+		"stoker.found": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				26,
+				23
+			]
+		},
+		"stoker.give_up": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				43,
+				43
+			]
+		},
+		"stoker.grab": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				41,
+				40
+			]
+		},
+		"stoker.hiding_search": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				38,
+				39
+			]
+		},
+		"stoker.idle": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				35,
+				35,
+				35
+			]
+		},
+		"stoker.investigate": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				33,
+				31
+			]
+		},
+		"stoker.lost": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				38,
+				37
+			]
+		},
+		"stoker.rust_foundry.scene_pour": {
+			"speaker": "stoker",
+			"words": true,
+			"ticks": [
+				81
+			],
+			"sound": "air.stoker"
+		},
+		"stoker.rust_foundry.scene_steam": {
+			"speaker": "stoker",
+			"words": true,
+			"ticks": [
+				92
+			],
+			"sound": "air.stoker"
+		},
+		"stoker.rust_foundry.scene_stoking": {
+			"speaker": "stoker",
+			"words": true,
+			"ticks": [
+				74
+			],
+			"sound": "air.stoker"
+		},
+		"stoker.rust_foundry.scene_whistle": {
+			"speaker": "stoker",
+			"words": true,
+			"ticks": [
+				81
+			],
+			"sound": "air.stoker"
+		},
+		"stoker.search": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				34,
+				35
+			]
+		},
+		"stoker.spotted": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				41,
+				41
+			]
+		},
+		"stoker.stunned": {
+			"speaker": "stoker",
+			"words": false,
+			"ticks": [
+				36,
+				35
+			]
 		},
 		"whisperer.steal": {
 			"speaker": "whisperer",

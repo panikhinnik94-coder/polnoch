@@ -77,6 +77,8 @@ public final class EnemyBrain {
 	static final double LOUVRE_HALF_ANGLE = 25.0;
 	/** Stage 7, «Шептун»: it whispers this often when a player is within {@link #WHISPER_RANGE}. */
 	static final int WHISPER_EVERY = 140;
+	/** Stage 16: the Stoker's poker leaves embers this often, in blocks walked. */
+	static final double EMBER_STEP = 1.6;
 	static final double WHISPER_RANGE = 10.0;
 
 	final Enemies enemies;
@@ -144,6 +146,10 @@ public final class EnemyBrain {
 	BlockPos breakerStand;
 	int lastBreaker;
 	int switchTicks;
+	/** Stage 16, «Кочегар»: the steam valve it goes to open (it stands at {@link #breakerStand} and turns it like a breaker). */
+	Enemies.Valve valve;
+	/** Stage 16: where its poker last left embers. */
+	private Vec3 lastEmbers;
 
 	/** The tree of the last tick (a reload may change it) and its leaf that ran. */
 	private BehaviorTree tree;
@@ -679,8 +685,30 @@ public final class EnemyBrain {
 			whisper(now);
 		}
 
+		if (this.definition.behavior().embers()) {
+			trail();
+		}
+
 		// Stage 8: what it did this tick, for the animations of every client.
 		this.mob.syncAnimation(this.state, this.activity);
+	}
+
+	/**
+	 * Stage 16, «раскалённая кочерга оставляет горящие следы»: every {@value #EMBER_STEP} blocks it walks its poker drags on
+	 * the floor and leaves embers where it was.
+	 */
+	private void trail() {
+		Vec3 now = this.mob.position();
+
+		if (this.lastEmbers == null) {
+			this.lastEmbers = now;
+			return;
+		}
+
+		if (now.distanceToSqr(this.lastEmbers) >= EMBER_STEP * EMBER_STEP && this.mob.onGround()) {
+			this.enemies.host().embers(BlockPos.containing(this.lastEmbers.x, this.lastEmbers.y + 0.1, this.lastEmbers.z));
+			this.lastEmbers = now;
+		}
 	}
 
 	/** Stage 7, «Шептун» «шепчет»: now and then, when a player is near, a whisper out of the dark. */
@@ -814,9 +842,24 @@ public final class EnemyBrain {
 
 		Vec3 ear = this.mob.getEyePosition();
 		EnemyDefinition.Senses senses = this.definition.senses();
+		Set<Long> throughPipes = new HashSet<>();
+
+		if (this.definition.behavior().hearsPipes()) {
+			// Stage 16, «слышит через трубы: удар по трубе слышен ему по всей сети»: a knock on a pipe, wherever it was.
+			for (Noise noise : this.enemies.host().noisesSince(this.heardSerial)) {
+				if (noise.kind() == NoiseKind.PIPE && noise.source().isPresent() && this.enemies.host().exposed(noise.source().get())) {
+					throughPipes.add(noise.serial());
+					heard(noise, 1.0, noise.source().get(), now);
+				}
+			}
+		}
 
 		for (Senses.Hearing hearing : this.enemies.host().senses().audibleAt(ear, this.heardSerial)) {
 			Noise noise = hearing.noise();
+
+			if (throughPipes.contains(noise.serial())) {
+				continue;
+			}
 
 			if (noise.kind() == NoiseKind.SHOUT) {
 				this.enemies.alarm(noise.serial()).filter(alarm -> alarm.brain() != this).ifPresent(alarm -> onAlarm(alarm, now));

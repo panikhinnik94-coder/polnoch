@@ -1,0 +1,57 @@
+{
+	"name": "entity.polnoch-test.furnaceman",
+	"body": "polnoch:stoker",
+	"tree": "polnoch-test:furnaceman",
+	"senses": {
+		"sight_multiplier": 0.75,
+		"field_of_view": 90,
+		"touch_range": 1.9,
+		"hearing_multiplier": 1.3,
+		"hearing_threshold": 0.08
+	},
+	"speeds": {
+		"patrol": 1.3,
+		"search": 2.1,
+		"chase": 3.5
+	},
+	"suspicion": {
+		"alert": 0.3,
+		"investigate": 0.5,
+		"alert_seconds": 2.5,
+		"forget_seconds": 8
+	},
+	"memory": {
+		"chase_seconds": 3,
+		"lose_seconds": 14,
+		"search_seconds": 25,
+		"search_radius": 14,
+		"hiding_spots": 3
+	},
+	"doors": {
+		"open_seconds": 1.4,
+		"break_seconds": 1.2
+	},
+	"attacks": {
+		"reach": 2.3,
+		"windup_seconds": 0.8,
+		"hit_damage_percent": 50,
+		"hit_cooldown_seconds": 2.2,
+		"grab_cooldown_seconds": 10,
+		"grab_seconds": 2.5,
+		"struggle_per_press": 0.11,
+		"throw_speed": 1.4,
+		"throw_damage_percent": 40,
+		"stun_seconds": 1.8,
+		"grab_respite_seconds": 9,
+		"hit_respite_seconds": 2,
+		"stun_slow_factor": 0.5
+	},
+	"behavior": {
+		"wide": true,
+		"breaks_hiding_spots": true,
+		"hears_pipes": true,
+		"embers": true
+	},
+	"shout_radius": 28,
+	"patrol_pause_seconds": 3
+}

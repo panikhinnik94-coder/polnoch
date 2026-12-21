@@ -48,6 +48,8 @@ public final class TaskItemBlock extends Block {
 		SAMPLES("sample_case"),
 		/** v0.6.1: the hand wheel of the lift's winch ({@code polnoch:handwheel}). */
 		HANDWHEEL("handwheel"),
+		/** Stage 16: the key cast in the foundry ({@code polnoch:cast_key}). */
+		CAST_KEY("cast_key"),
 		/** Anything else: a cardboard box with the tag. */
 		GENERIC("");
 

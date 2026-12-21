@@ -15,6 +15,9 @@
 		"kind=handwheel": {
 			"model": "polnoch:block/task_item_handwheel"
 		},
+		"kind=cast_key": {
+			"model": "polnoch:block/task_item_cast_key"
+		},
 		"kind=generic": {
 			"model": "polnoch:block/task_item_generic"
 		}
