@@ -7,6 +7,7 @@ Every animation is named after what the game plays it for (docs/architecture/ene
     attack, grab, throw      the swing before a hit or a grab, holding a grabbed player, throwing them
     open, scream, stun       opening a locker or a door and looking in, the alarm shout, stunned
     pull, smash, steal ...   a player pulled out of a hiding spot; the brute smashing a locker; the whisperer's theft
+    hush, scatter            the Librarian's (stage 17): a finger to her lips; a book laid on the floor
 
 Nothing here should look wooden (docs/ART.md, «Движение»). A gait is built from its phases — the heel strikes, the body
 sinks onto that leg, rises as the other leg passes and pushes off — with the hips bobbing, the shoulders turning against
@@ -27,7 +28,7 @@ from typing import Callable
 
 import numpy as np
 
-from entitylib import Animation, Model, locate
+from entitylib import Animation, Model, locate, pose_at
 
 # Sound events the animations play. Until stage 10 each pointed at a sound of the game; now tools/gen_sounds.py makes
 # them (tools/sound_designs.py, «Enemies: what their animations sound like») and checks that it has every name here.
@@ -760,11 +761,162 @@ STYLES = {
     "stoker": Style(walk_stride=2.5, run_stride=3.3, leg_front=18, leg_back=14, knee=22, arm=10, arm_out=4, run_front=28, run_back=22,
                     run_knee=40, run_arm=16, lean_walk=7, lean_run=16, twist=6, bob=1.1, run_bob=1.8, coat=3, step="polnoch:enemy.step_iron",
                     slow=1.3, twitch=0.0),
-    "librarian": Style(walk_stride=1.7, run_stride=2.5, leg_front=14, leg_back=12, knee=20, arm=3, arm_out=2, lean_walk=2, lean_run=12,
-                       bob=0.3, twist=2, step="polnoch:enemy.step_soft", twitch=1.0, head_tilt=-5.0),
+    "librarian": Style(walk_stride=1.3, run_stride=1.9, leg_front=14, leg_back=12, knee=20, arm=3, arm_out=4, run_front=20, run_back=16,
+                       run_knee=34, lean_walk=4, lean_run=15, bob=0.3, run_bob=0.7, twist=2, step="polnoch:enemy.step_soft", twitch=1.0,
+                       head_tilt=-5.0),
     "machinist": Style(walk_stride=2.0, run_stride=2.9, arm=12, arm_out=4, lean_walk=2, lean_run=14, step="polnoch:enemy.step_boot", twitch=0.0),
     "huntsman": Style(walk_stride=2.1, run_stride=3.0, arm=10, arm_out=3, lean_walk=4, lean_run=16, step="polnoch:enemy.step_boot", twitch=0.3),
 }
+
+
+# --- «Библиотекарша» (stage 17) ---------------------------------------------------------------------------------------
+
+def reach(m: Model, pose: dict, side: str, marks: list[tuple[str, tuple[float, float, float], np.ndarray]], start=(-70.0, 0.0, 0.0, -90.0),
+          ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    """The angles of an arm that put points of it where they are wanted: ``marks`` are (bone, point of the model, target in
+    the pose's space); a descent over the shoulder (x, y, z) and the elbow (x) from a few starts. Returns the rotations of
+    the arm and the forearm."""
+    def miss(v: tuple[float, ...]) -> float:
+        trial = dict(pose)
+        trial[f"{side}_arm"] = {"rotation": (v[0], v[1], v[2])}
+        trial[f"{side}_forearm"] = {"rotation": (v[3], 0.0, 0.0)}
+        far = sum(float(np.linalg.norm(locate(m, trial, bone, point) - target)) for bone, point, target in marks)
+        return far + 0.002 * sum(abs(a) for a in v)
+
+    best = None
+    for first in (start, (-40.0, -20.0, 10.0, -60.0), (-100.0, 20.0, -20.0, -30.0), (-20.0, 0.0, 20.0, -110.0)):
+        value = [float(a) for a in first]
+        score = miss(tuple(value))
+        for step in (24.0, 12.0, 6.0, 3.0, 1.0):
+            improved = True
+            while improved:
+                improved = False
+                for i in range(4):
+                    for delta in (step, -step):
+                        trial = list(value)
+                        trial[i] += delta
+                        # An elbow bends one way, a shoulder has its limits.
+                        if not -140.0 <= trial[3] <= 0.0 or not -170.0 <= trial[0] <= 60.0 or abs(trial[1]) > 80.0 or abs(trial[2]) > 80.0:
+                            continue
+                        s = miss(tuple(trial))
+                        if s < score - 1e-6:
+                            value, score, improved = trial, s, True
+        if best is None or score < best[0]:
+            best = (score, value)
+    _, v = best
+    return (round(v[0], 1), round(v[1], 1), round(v[2], 1)), (round(v[3], 1), 0.0, 0.0)
+
+
+FINGER_TIP = (-3.5, 5.6, -0.5)
+FINGER_ROOT = (-3.5, 9.0, -0.5)
+LIPS = (0.0, 27.4, -3.6)
+
+
+def hush(m: Model, s: Style) -> Animation:
+    """«Тс-с-с»: the long finger goes up to her lips and stays there, upright across them; the head comes down and forward
+    over it, tilted, and turns a little from side to side, as if she looked each of them in the face."""
+    a = Animation("hush", 1.9)
+    torso, head = (9.0, -4.0, 0.0), (12.0, 0.0, 9.0)
+    pose = {"torso": {"rotation": torso}, "head": {"rotation": head}}
+    tip = locate(m, pose, "head", (LIPS[0], LIPS[1] + 1.9, LIPS[2]))
+    root = locate(m, pose, "head", (LIPS[0], LIPS[1] - 1.5, LIPS[2] - 0.4))
+    arm, fore = reach(m, pose, "right", [("finger", FINGER_TIP, tip), ("finger", FINGER_ROOT, root)])
+    rest = arm_rest(s, "right")
+    a.rot("right_arm", (0, rest), (0.16, _plus(arm, (24, 0, 8))), (0.32, _plus(arm, (-3, 0, 0))), (0.42, arm), (1.4, _plus(arm, (1, 0, 0))), (1.9, rest))
+    a.rot("right_forearm", (0, (-6, 0, 0)), (0.16, _plus(fore, (30, 0, 0))), (0.32, _plus(fore, (-4, 0, 0))), (0.42, fore), (1.4, fore), (1.9, (-6, 0, 0)))
+    a.rot("torso", (0, (0, 0, 0)), (0.32, torso), (1.4, (10, 5, 0)), (1.9, (0, 0, 0)))
+    a.rot("head", (0, (0, 0, 0)), (0.32, head), (0.8, (12, -9, 7)), (1.15, (13, 8, 10)), (1.4, head), (1.9, (0, 0, 0)))
+    a.rot("left_arm", (0, arm_rest(s, "left")), (0.4, (6, 0, -8)), (1.4, (6, 0, -8)), (1.9, arm_rest(s, "left")))
+    a.sound(0.06, "polnoch:enemy.cloth").mark(0.36, "strike")
+    return a
+
+
+def scatter(m: Model, s: Style) -> Animation:
+    """She lays a book on the floor: the hand to the bundle, a book out of it; bent double, the knees giving, she sets it
+    down flat, without a sound (``strike``: it lies there) — the fingers stay on it a moment, then she straightens up,
+    the head last, listening."""
+    a = Animation("scatter", 1.6)
+    # The bundle is brought forward for the hand that takes a book from it.
+    near = {"torso": {"rotation": (16.0, 10.0, 0.0)}, "left_arm": {"rotation": (-34.0, 0.0, 6.0)}, "left_forearm": {"rotation": (-46.0, 0.0, 0.0)}}
+    take_arm, take_fore = reach(m, near, "right", [("right_forearm", (-4.0, 9.0, 0.0), np.array([2.2, 13.0, 9.0]))])
+    low = {"body": {"position": (0.0, -3.2, 1.6)}, "torso": {"rotation": (64.0, -8.0, 0.0)}}
+    lay_arm, lay_fore = reach(m, low, "right", [("right_forearm", (-4.0, 9.0, 0.0), np.array([-3.0, 2.0, 13.0]))])
+    rest = arm_rest(s, "right")
+    a.rot("right_arm", (0, rest), (0.24, take_arm), (0.34, take_arm), (0.74, lay_arm), (0.98, lay_arm), (1.6, rest))
+    a.rot("right_forearm", (0, (-6, 0, 0)), (0.24, take_fore), (0.34, take_fore), (0.74, lay_fore), (0.98, lay_fore), (1.6, (-6, 0, 0)))
+    a.rot("left_arm", (0, arm_rest(s, "left")), (0.24, (-34, 0, 6)), (0.34, (-34, 0, 6)), (0.74, (18, 0, -14)), (0.98, (18, 0, -14)),
+          (1.6, arm_rest(s, "left")))
+    a.rot("left_forearm", (0, (-6, 0, 0)), (0.24, (-46, 0, 0)), (0.34, (-46, 0, 0)), (0.74, (-20, 0, 0)), (1.6, (-6, 0, 0)))
+    a.rot("torso", (0, (0, 0, 0)), (0.24, (16, 10, 0)), (0.34, (18, 10, 0)), (0.74, (64, -8, 0)), (0.98, (62, -8, 0)), (1.6, (0, 0, 0)))
+    a.rot("head", (0, (0, 0, 0)), (0.24, (18, 14, 0)), (0.74, (-28, 0, 14)), (0.98, (-30, 4, 20)), (1.35, (-6, 6, 22)), (1.6, (0, 0, 0)))
+    a.pos("body", (0, (0, 0, 0)), (0.3, (0, -0.3, 0.2)), (0.74, (0, -3.2, 1.6)), (0.98, (0, -3.2, 1.6)), (1.6, (0, 0, 0)))
+    for leg, x in (("right", -26), ("left", -20)):
+        a.rot(f"{leg}_leg", (0, (0, 0, 0)), (0.3, (0, 0, 0)), (0.74, (x, 0, 0)), (0.98, (x, 0, 0)), (1.6, (0, 0, 0)))
+        a.rot(f"{leg}_shin", (0, (0, 0, 0)), (0.3, (0, 0, 0)), (0.74, (-1.7 * x, 0, 0)), (0.98, (-1.7 * x, 0, 0)), (1.6, (0, 0, 0)))
+    a.rot("coat", (0, (0, 0, 0)), (0.74, (8, 0, 0)), (0.98, (8, 0, 0)), (1.6, (0, 0, 0)))
+    # The book: out of the bundle at the grasp, gone at the strike — from then on it is the round's block on the floor.
+    a.scale("loose_book", (0, (0, 0, 0), "step"), (0.3, (1, 1, 1), "step"), (0.8, (0, 0, 0), "step"), (1.6, (0, 0, 0), "step"))
+    level = [(t, (-_tilt(a, "right", t), 0.0, 0.0)) for t in (0.0, 0.3, 0.45, 0.6, 0.74, 0.98, 1.6)]
+    a.rot("loose_book", *level)
+    a.sound(0.28, "polnoch:enemy.cloth").mark(0.8, "strike")
+    return a
+
+
+def _tilt(a: Animation, side: str, time: float) -> float:
+    """How far the end of an arm is tipped forward or back at a moment of a clip, degrees (torso, shoulder and elbow)."""
+    pose = pose_at(a, time)
+    return sum(pose.get(bone, {}).get("rotation", (0.0, 0.0, 0.0))[0] for bone in ("body", "torso", f"{side}_arm", f"{side}_forearm"))
+
+
+def librarian_set(m: Model, s: Style) -> list[Animation]:
+    """The humanoid set as a blind woman moves through her own stacks. Walking, her right hand goes before her, the long
+    finger feeling the air; running, both arms are stretched out; searching, the hand goes along the spines and the ear,
+    not the face, turns to the place. The heavy hem follows the skirt late, the bundle of books hangs plumb whatever the
+    arm does."""
+    out = humanoid_set(m, s)
+    by_name = {a.name: a for a in out}
+
+    walk = by_name["walk"]
+    periodic(walk, "right_arm", "rotation", lambda p: (-34 + 3 * wave(p, 2, 0.2), -10 + 9 * wave(p, 1, 0.1), 5), 16)
+    periodic(walk, "right_forearm", "rotation", lambda p: (-46 - 5 * wave(p, 2, 0.45), 0, 0), 16)
+    periodic(walk, "head", "rotation", lambda p: (9 - 1.0 * wave(p, 2, 0.25), -4 * wave(p, 1, 0.1), s.head_tilt + 5 - 2.0 * wave(p, 1, 0.12)), 16)
+    run = by_name["run"]
+    periodic(run, "right_arm", "rotation", lambda p: (-92 + 7 * wave(p, 1, 0.1), -8 + 8 * wave(p, 1, 0.3), 8), 16)
+    periodic(run, "right_forearm", "rotation", lambda p: (-16 - 8 * wave(p, 1, 0.35), 0, 0), 16)
+    periodic(run, "left_arm", "rotation", lambda p: (-66 + 8 * wave(p, 1, 0.6), 6, -10), 16)
+    periodic(run, "left_forearm", "rotation", lambda p: (-24 - 8 * wave(p, 1, 0.85), 0, 0), 16)
+
+    look = by_name["search"]
+    look.rot("right_arm", (0, (-86, -34, 4)), (0.7, (-92, -14, 4)), (1.5, (-88, 26, 8)), (1.9, (-84, 30, 8)), (3.2, (-86, -34, 4)))
+    look.rot("right_forearm", (0, (-14, 0, 0)), (0.35, (-22, 0, 0)), (0.7, (-12, 0, 0)), (1.05, (-22, 0, 0)), (1.5, (-12, 0, 0)), (2.4, (-24, 0, 0)),
+             (3.2, (-14, 0, 0)))
+    look.rot("head", (0, (6, 30, 18)), (0.7, (4, 26, 20)), (1.5, (8, -20, -14)), (1.9, (10, -28, -20)), (2.3, (10, -28, -20)), (3.2, (6, 30, 18)))
+    look.sounds = []
+    look.sound(0.7, "polnoch:enemy.cloth").sound(2.3, "polnoch:enemy.cloth")
+
+    out += [hush(m, s), scatter(m, s)]
+    for a in out:
+        times = sorted({0.0, a.length} | {k.time for channels in a.bones.values() for keys in channels.values() for k in keys})
+        if a.loop is True:
+            times = [a.length * i / 16 for i in range(17)]
+        # The hem comes after the skirt: a loop later by a tenth of it, a one-off move by the hem's weight.
+        late = 0.1 * a.length if a.loop is True else 0.08
+        hem = []
+        for t in times:
+            before = pose_at(a, (t - late) % a.length if a.loop is True else max(0.0, t - late)).get("coat", {}).get("rotation", (0.0, 0.0, 0.0))
+            legs = [pose_at(a, t).get(f"{leg}_leg", {}).get("rotation", (0.0, 0.0, 0.0))[0] for leg in ("right", "left")]
+            hem.append((t, tuple(round(v, 2) for v in (before[0] * 0.9 + 0.25 * sum(legs), before[1], before[2] * 1.4))))
+        a.rot("hem", *hem)
+        hang = []
+        for t in times:
+            pose = pose_at(a, t)
+            sway = math.sin(TAU * t / a.length * 2.0) * 3.0 if a.loop is True else 0.0
+            roll = sum(pose.get(bone, {}).get("rotation", (0.0, 0.0, 0.0))[2] for bone in ("torso", "left_arm"))
+            hang.append((t, (round(-0.94 * _tilt(a, "left", t) + sway, 2), 0.0, round(-0.9 * roll, 2))))
+        a.rot("books", *hang)
+        if a.name != "scatter":
+            a.scale("loose_book", (0, (0, 0, 0)), (a.length, (0, 0, 0)))
+    return [present(m, a) for a in out]
 
 
 def animations_of(set_name: str, model: Model) -> list[Animation]:
@@ -772,6 +924,8 @@ def animations_of(set_name: str, model: Model) -> list[Animation]:
         return crawler_set(model)
     if set_name == "hound":
         return hound_set(model)
+    if set_name == "librarian":
+        return librarian_set(model, STYLES[set_name])
     style = STYLES[set_name]
     out = humanoid_set(model, style)
     if set_name == "brute":

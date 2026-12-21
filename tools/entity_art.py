@@ -1114,75 +1114,150 @@ def build_stoker() -> Model:
 
 
 def build_librarian() -> Model:
-    """Библиотекарша (stage 17): tall and thin, a long dark dress to the floor and a grey cardigan, a tight grey bun, a
-    finger to her lips; spectacles on a chain, their lenses milky and glowing — she is blind; a card from the catalogue."""
+    """Библиотекарша (stages 8, 17): tall and thin, a long dark dress to the floor in two tiers — the hips and a heavy hem that
+    trails behind them —, a grey cardigan, a clerk's black oversleeves, a tight grey bun with a pencil through it.
+    Spectacles on a chain, their lenses milky and glowing: she is blind. The index finger of her right hand is too long —
+    she lays it to her lips («hush»); from her left hand hangs a bundle of books tied with a strap, and one of them is in
+    her right hand when she lays it on the floor (``loose_book``: shown by the clip «scatter» only)."""
     dress, dress_dark, dress_light = "#2f3b34", "#26302a", "#3a473f"
-    cardigan, cardigan_dark = "#6d6a63", "#5a5852"
-    skin, skin_dark = "#c9c2b4", "#a9a294"
-    hair, hair_dark = "#8c8a86", "#6e6c68"
+    cardigan, cardigan_dark, cardigan_light = "#6d6a63", "#57554f", "#7b7870"
+    satin, satin_dark, satin_light = "#23232a", "#191920", "#34343e"
+    skin, skin_dark, skin_light = "#c9c2b4", "#a39c8d", "#d8d2c5"
+    hair, hair_dark, hair_light = "#8c8a86", "#6e6c68", "#a3a19c"
     m = Model("librarian")
     b = Build(hip=13, thigh=6, shin=6, foot=1, toe=0, leg_w=2, leg_d=2, leg_gap=0.5, torso_w=6, torso_h=11, torso_d=3,
-              head=(5, 7, 5), neck=(2, 3, 2), neck_up=2.0, arm_w=2, arm_d=2, upper=7, fore=8, arm_drop=1.0, coat=(8, 13, 6))
+              head=(5, 7, 5), neck=(2, 3, 2), neck_up=2.0, arm_w=2, arm_d=2, upper=7, fore=8, arm_drop=1.0, coat=(7, 6, 5))
+    shoulder = 13 + 11
+    top = shoulder + 2.0 + 7
 
     def torso(f: Face):
-        f.fill(cardigan)
-        f.speckle(None, cardigan_dark, 131, 5)
+        cloth(cardigan, cardigan_light, cardigan_dark, 131, 7)(f)
         if f.name == "front":
             f.rect(2, 0, 4, f.h, dress)
-            f.rect(2, 0, 4, 2, "#d9d4c7")  # the collar
-            for y in (3, 6, 9):
-                f.px(1, y, "#8f8a7a")
-            f.px(2, 3, "#9a8a52"); f.px(3, 4, "#9a8a52")  # the spectacles' chain
+            f.col(1, cardigan_dark, 2); f.col(4, cardigan_dark, 2)  # the edges of the cardigan
+            f.rect(2, 0, 4, 2, "#d9d4c7"); f.px(2, 1, "#b8b2a2")  # the collar of the dress
+            f.px(3, 2, "#7a3a34")  # a brooch
+            for y in (4, 6, 8):
+                f.px(1, y, "#9a9484")  # buttons
+            f.row(8, cardigan_dark, 4, 6); f.px(5, 7, "#d8cfb0"); f.px(4, 7, "#d8cfb0")  # a slip out of the pocket
+        if f.name == "back":
+            f.row(0, cardigan_dark)
         if f.name in ("front", "back", "left", "right"):
-            f.row(f.h - 1, cardigan_dark)
+            f.row(f.h - 1, cardigan_dark, 0, 2 if f.name == "front" else None)
 
     def head(f: Face):
         f.fill(skin)
-        f.speckle(None, skin_dark, 132, 6)
+        f.speckle(skin_light, skin_dark, 132, 9)
         if f.name == "front":
-            f.rect(0, 0, f.w, 2, hair)
-            f.rect(1, 5, 4, 6, "#7a5a55")
-            f.px(2, 4, skin_dark)
+            f.rect(0, 0, f.w, 1, hair)
+            f.px(0, 1, hair); f.px(4, 1, hair)
+            f.px(2, 0, hair_dark)  # the parting
+            f.px(2, 4, skin_dark)  # the nose
+            f.px(0, 4, skin_dark); f.px(4, 4, skin_dark); f.px(0, 5, skin_dark); f.px(4, 5, skin_dark)  # hollow cheeks
+            f.row(5, "#6b564e", 1, 4)  # thin lips pressed together
+            f.px(1, 6, skin_dark); f.px(3, 6, skin_dark)
         elif f.name in ("left", "right"):
             f.rect(0, 0, f.w, 4, hair)
-            f.col(2 if f.name == "left" else 2, hair_dark, 0, 4)
+            back = 0 if f.name == "right" else f.w - 1
+            for y in range(4):
+                f.px(abs(back - 1), y, hair_dark if y % 2 else hair)
+            f.px(2, 4, skin_dark)  # the ear: large, she hears with it
+            f.px(2, 3, skin_light); f.px(2, 2, skin_dark)
         elif f.name == "back":
             f.rect(0, 0, f.w, 6, hair)
-            f.speckle(None, hair_dark, 133, 3)
+            f.speckle(hair_light, hair_dark, 133, 4)
         elif f.name == "top":
             f.fill(hair)
+            f.speckle(hair_light, None, 138, 6)
             f.col(f.w // 2, hair_dark)
 
-    def skirt(f: Face):
+    def folds(f: Face, seed: int, first: int, hem: bool):
+        """The dress: deep folds from the waist down, dust and wear along the hem."""
         f.fill(dress)
-        f.speckle(dress_light, dress_dark, 134, 7)
+        f.speckle(dress_light, dress_dark, seed, 8)
         if f.name in ("front", "back", "left", "right"):
-            for x in range(1, f.w, 3):
-                f.col(x, dress_dark, 4, f.h)
-            f.row(f.h - 1, "#1c2420")
+            for x in range(first, f.w, 3):
+                f.col(x, dress_dark)
+                f.col(x + 1, dress_light, 1, f.h, ) if hem and x + 1 < f.w and hash2(x, seed, 7) % 2 else None
+            if hem:
+                f.row(f.h - 1, "#1c2420")
+                worn_bottom("#6a675c", seed + 1, 3, 5)(f)
         if f.name == "bottom":
             f.fill("#141a17")
 
+    sleeve = chain(cloth(satin, satin_light, satin_dark, 136, 6), band(0, 1, satin_light), band(5, 6, satin_light), hand(skin, skin_dark, 2))
     bones = humanoid(m, b, {
         "torso": torso, "neck": fill(skin_dark), "head": head,
-        "upper": cloth(cardigan, None, cardigan_dark, 135, 5), "fore": chain(cloth(cardigan, None, cardigan_dark, 136, 5), hand(skin, skin_dark, 2)),
-        "thigh": fill(dress_dark), "shin": fill(dress_dark), "coat": skirt,
+        "upper": cloth(cardigan, cardigan_light, cardigan_dark, 135, 7), "fore": sleeve,
+        "thigh": fill(dress_dark), "shin": fill(dress_dark), "coat": lambda f: folds(f, 134, 1, False),
     })
-    coat = bones["coat"].cubes[0]
-    coat.inflate = 0.3
-    head = bones["head"]
-    top = 13 + 11 + 2.0 + 7
-    head.cube((-1.5, top - 2, 1.5), (3, 3, 3), chain(fill(hair), lambda f: f.speckle(None, hair_dark, 137, 3)), name="bun")
+    bones["coat"].cubes[0].inflate = 0.35
+    hem = m.bone("hem", parent="coat", pivot=(0, 7.6, 0))
+    hem.cube((-4.5, 0.2, -3.5), (9, 8, 7), lambda f: folds(f, 139, 1, True), name="hem")
+
+    head_bone = bones["head"]
+    head_bone.cube((-1.5, top - 2.4, 1.7), (3, 3, 3), chain(fill(hair), lambda f: f.speckle(hair_light, hair_dark, 137, 3)), name="bun")
+    # A pencil through the bun.
+    head_bone.cube((-3.5, top - 1.4, 2.7), (7, 1, 1), chain(fill("#8f7636"), only(("front", "back", "top", "bottom"), lambda f: (
+        f.px(0, 0, "#2a2620"), f.px(1, 0, "#c4b084"), f.px(6, 0, "#7a3a30")))), rotation=(0, 0, 20), pivot=(0, top - 0.9, 3.2), inflate=-0.2,
+                   name="pencil")
 
     def spectacles(f: Face):
         f.fill("#3a3328")
         if f.name == "front":
-            f.rect(0, 0, 2, 2, "#d8dde6"); f.rect(3, 0, 5, 2, "#d8dde6")
+            for x in (0, 3):
+                f.rect(x, 0, x + 2, 2, "#cdd6e2")
+                f.px(x + 1, 1, "#9aa8ba")
 
-    head.cube((-2.5, 13 + 11 + 2.0 + 3.5, -2.9), (5, 2, 1), spectacles, glow={"front": lambda f: (f.rect(0, 0, 2, 2, "#f0f4ff"), f.rect(3, 0, 5, 2, "#f0f4ff"))},
-              name="spectacles")
-    card = m.bone("card", parent="left_forearm", pivot=(4, 9, 0))
-    card.cube((3.5, 7, -3.5), (2, 3, 1), chain(fill("#d8cfb0"), only(("front",), lambda f: (f.row(0, "#a83a2a"), f.row(2, "#9a917a")))), name="card")
+    def lenses(f: Face):
+        """Milky glass: brightest in the upper corner, dimmer below — a blind eye behind it."""
+        for x in (0, 3):
+            f.px(x, 0, "#f6faff"); f.px(x + 1, 0, "#dbe6f4"); f.px(x, 1, "#dbe6f4"); f.px(x + 1, 1, "#9fb2c8")
+
+    head_bone.cube((-2.5, shoulder + 2.0 + 3.6, -3.0), (5, 2, 1), spectacles, glow={"front": lenses}, name="spectacles")
+
+    def links(f: Face):
+        """A chain: every second pixel, the gaps left empty."""
+        for y in range(f.h):
+            for x in range(f.w):
+                if (x + y) % 2 == 0:
+                    f.px(x, y, "#8f7d50")
+
+    for side in (-1, 1):
+        head_bone.cube((side * 3.0 - 0.5, shoulder - 0.5, -1.6), (1, 6, 1), links, rotation=(8, 0, side * 4), pivot=(side * 3.0, shoulder + 5.5, -1.1),
+                       inflate=-0.25, name="chain_" + ("right" if side < 0 else "left"))
+
+    # The finger of silence: a third longer than a finger has any right to be, ink on its tip.
+    finger = m.bone("finger", parent="right_forearm", pivot=(-3.5, 9, -0.5))
+    finger.cube((-4.0, 5.6, -1.0), (1, 4, 1), chain(fill(skin), sides(lambda f: (f.px(0, 1, skin_dark), f.px(0, 3, "#3a3d5c"))),
+                                                    only(("bottom",), fill("#3a3d5c"))), name="finger")
+
+    # A bundle of books hanging from her left hand by a strap: three spines from the front, page edges from behind.
+    books = m.bone("books", parent="left_forearm", pivot=(4.6, 9, 0))
+    covers = ("#6a2f2a", "#3f4a5c", "#8a7440")
+
+    def bundle(f: Face):
+        if f.name in ("front", "back"):
+            for x, cover in enumerate(covers):
+                f.col(x, cover if f.name == "front" else "#cfc6a8")
+            if f.name == "front":
+                f.px(0, 1, "#d8cfb0"); f.px(1, 1, "#c9a64a"); f.px(1, 2, "#c9a64a"); f.px(2, 1, "#d8cfb0")
+            f.row(3, "#4a3424")
+        elif f.name in ("left", "right"):
+            f.fill(covers[2] if f.name == "left" else covers[0])
+            f.speckle(None, shade(covers[2] if f.name == "left" else covers[0], 78), 159, 5)
+            f.row(3, "#4a3424"); f.col(3, "#4a3424")
+        else:
+            for x, cover in enumerate(covers):
+                f.col(x, "#cfc6a8" if x != 1 else "#b8ae90")
+            f.row(3, "#4a3424")
+
+    books.cube((4.1, 1.4, -3.5), (3, 6, 7), bundle, name="bundle")
+    books.cube((5.1, 7.4, -1.0), (1, 2, 1), fill("#4a3424"), name="strap")
+    # The book she lays down: in her right hand, seen only while she does.
+    loose = m.bone("loose_book", parent="right_forearm", pivot=(-4, 9, 0))
+    loose.cube((-5.5, 7.4, -4.0), (3, 1, 5), chain(fill("#3f5a58"), only(("front", "back", "left", "right"), fill("#cfc6a8")),
+                                                   only(("top",), lambda f: (f.rect(1, 1, 2, 4, "#c9a64a"),))), name="loose_book")
     pack(m)
     return m
 
