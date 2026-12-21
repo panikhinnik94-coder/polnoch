@@ -116,8 +116,8 @@ class SilenceArchive(RustFoundry):
     BELL_WAYS = ("corridor", "passage", "gallery", "reading_hall", "catalog_hall")
     SPRING_WAYS = ("corridor", "passage", "gallery", "stairs", "catalog_hall", "reading_hall", "exit_tunnel")
     TRAY_ROOMS = ()
-    DOLL_LOCKER_ROOMS = ("cloakroom", "rest_room", "packing_room", "joinery", "typists", "bindery", "keeper_room", "dispatcher", "stack_post", "projection",
-                         "lecture_hall", "sorting")
+    DOLL_LOCKER_ROOMS = ("cloakroom", "rest_room", "packing_room", "joinery", "typists", "bindery", "keeper_room", "dispatcher", "stack_post",
+                         "lecture_hall", "sorting", "buffet")
     PHONE_ROOMS = ("registration", "issue_desk", "stack_post", "dispatcher", "director", "bibliographer", "head_reader", "accession", "accounting",
                    "radio_room", "switch_room")
     SENSOR_ROOMS = ("corridor_a", "corridor_a_upper", "corridor_b", "corridor_c", "corridor_d", "passage_service", "gallery_north", "gallery_south",
@@ -477,7 +477,7 @@ class SilenceArchive(RustFoundry):
         self.furnish("gallery_south", south="19:F 24:C 34:L 39:F 45:L", points=((18, 38), (29, 38), (40, 38)), lamps=[(24, 38), (38, 38)])
         self.furnish("gallery_west", west="17:F 21:C 27:L 32:F", points=((17, 19), (17, 30)), lamps=[(16, 24)])
         self.furnish("gallery_east", east="17:L 20:F 28:C 33:F", points=((44, 19), (44, 31)), lamps=[(45, 25)])
-        self.carpet(u, 15, 38, 46, 38, "green")
+        self.carpet(u, 15, 37, 46, 37, "green")
         self.furnish("corridor_a_upper", west="17:C 40:L 49:S", east="22:L 29:S 44:C", points=((12, 12), (12, 26), (12, 41), (12, 52)), lamps=[(12, 20), (12, 36), (12, 50)])
         self.furnish("exhibition", north="2:F 7:u 14:F 19:u 24:F 33:L", south="1:C 7:L 17:S 31:C 34:F",
                      inside=((4, 4, "AA", "south"), (10, 4, "O", "south"), (15, 4, "AA", "south"), (21, 4, "AA", "south"), (28, 4, "AA", "south")),
@@ -599,7 +599,7 @@ class SilenceArchive(RustFoundry):
                      points=((16, 9), (31, 11), (44, 11), (18, 15), (38, 14), (27, 21), (35, 23), (45, 21), (17, 24), (28, 27), (44, 27), (22, 30), (39, 33), (17, 39), (33, 36), (44, 39)),
                      lamps=[(20, 11), (40, 12), (32, 18), (31, 25), (18, 21), (44, 26), (26, 30), (38, 36), (20, 39), (44, 18)])
         for number, (x, z, box) in enumerate(((23, 16, (24, 14, 24, 15)), (39, 13, (38, 11, 38, 12)), (22, 22, (23, 20, 23, 21)), (37, 25, (36, 23, 36, 24)),
-                                              (24, 28, (25, 26, 25, 27)), (32, 31, (31, 29, 31, 30)), (21, 34, (22, 32, 22, 33)), (39, 37, (38, 35, 38, 36))), start=1):
+                                              (24, 28, (25, 26, 25, 27)), (32, 31, (31, 29, 31, 30)), (19, 34, (18, 32, 18, 33)), (39, 37, (38, 35, 38, 36))), start=1):
             for y in range(g + 1, g + 4):
                 state = m.get(x, y, z)
                 if split(state)[1] != "stack_shelf":
@@ -628,6 +628,7 @@ class SilenceArchive(RustFoundry):
             for x in range(x1, x2 + 1):
                 for z in range(z1, z2 + 1):
                     self.keep_free.add((x, g, z))
+                    m.undressed.update((x, y, z) for y in range(g + 1, g + H + 1))
                 for z in (z1 - 1, z2 + 1):
                     self.keep_free.add((x, g, z))
             self.wall_sign(g, x1 + 1, 8, "south", f"bay_{number}", y=g + 3)
@@ -657,7 +658,7 @@ class SilenceArchive(RustFoundry):
         carve("exit_tunnel", u, 103, 47, 105, 64, "Тоннель к воротам", "Tunnel to the gate", CONCRETE, "exit_tunnel", "exit")
         for x, z, facing in ((97, 5, "east"), (97, 16, "east"), (97, 25, "east"), (97, 34, "east"), (93, 11, "south"), (93, 21, "south"), (93, 29, "south"),
                              (93, 39, "south"), (99, 39, "south"), (106, 39, "south"), (101, 21, "east"), (101, 30, "east"), (106, 25, "south"), (95, 51, "south"),
-                             (106, 51, "south"), (101, 58, "east"), (101, 8, "east")):
+                             (106, 51, "south"), (101, 58, "east")):
             self.door(g, x, z, facing)
         self.door(c, 101, 10, "east")
         self.door(c, 101, 30, "east")
@@ -677,7 +678,7 @@ class SilenceArchive(RustFoundry):
         self.furnish("vent_chamber", north="103:GG 109:C", south="103:L 109:S", inside=((106, 21, "II", "south"),), points=((104, 20), (109, 22)), lamps=[(105, 23)])
         self.furnish("drainage", north="103:C 109:G", south="103:L 109:GG", inside=((105, 30, "~~", "south"), (108, 33, "~~", "south"), (106, 34, "~", "south")), points=((104, 28), (109, 31), (104, 35)),
                      lamps=[(106, 31)])
-        self.furnish("passage_service", west="8:L 18:C 28:L", east="14:C 23:S 35:C", points=((99, 6), (99, 16), (99, 26), (99, 34)), lamps=[(99, 12), (99, 24)])
+        self.furnish("passage_service", west="8:L 18:C 28:L", east="13:C 19:S 25:L 35:C", points=((99, 6), (99, 16), (99, 26), (99, 34)), lamps=[(99, 12), (99, 24)])
         self.furnish("gatehouse", north="99:I 109:L", south="99:S 108:C", inside=((106, 41, "KK", "south"),), points=((100, 42), (109, 43)), lamps=[(104, 42)])
         self.furnish("exit_tunnel", west="54:C", points=((104, 50), (104, 60)), lamps=[])
         self.m.zone("exit", 103, u + 1, 61, 105, u + 2, 64)
@@ -745,6 +746,20 @@ class SilenceArchive(RustFoundry):
             x, z = at(5, 11)
             self.night_light(x, base + H, z)
             self.points(base, at(1, 2), at(1, 10), at(5, 11), at(5, 1))
+
+    def partitions(self) -> None:
+        """Doors across the long ways: nobody sees from one end of the vault passage, of the workshops' or the readers' corridor to
+        the other, and a chase has something to shut behind it."""
+        m = self.m
+        for base, x, z1, z2, wall in ((L0, 29, 42, 44, VAULT), (L0, 57, 42, 44, VAULT), (L0, 75, 42, 44, VAULT), (L1, 71, 32, 34, OCHRE)):
+            m.fill(x, base + 1, z1, x, base + H, z2, wall)
+            if wall == OCHRE:
+                m.fill(x, base + 2, z1, x, base + H, z2, WHITE)
+            self.door(base, x, z1 + 1, "east")
+        for base, z, x1, x2 in ((L1, 25, 11, 13), (L2, 30, 11, 13)):
+            m.fill(x1, base + 1, z, x2, base + 2, z, OAK)
+            m.fill(x1, base + 3, z, x2, base + H, z, WHITE)
+            self.door(base, x1 + 1, z, "south")
 
     # --- What the script opens, the stations of the post -----------------------------------------------------------------
 
@@ -841,7 +856,7 @@ class SilenceArchive(RustFoundry):
             self.tripwire(c, 96, z, 100, z)
         self.tripwire(c, 82, 27, 84, 27)
         self.tripwire(u, 32, 10, 32, 12)
-        self.tripwire(u, 28, 37, 28, 38)
+        self.tripwire(u, 44, 26, 46, 26)
 
     # --- The rounds ------------------------------------------------------------------------------------------------------
 
@@ -865,7 +880,7 @@ class SilenceArchive(RustFoundry):
         self.route("c_south", g, (62, 43), (63, 47), (72, 48), (86, 47), (86, 53), (72, 52), (63, 47), (62, 43), (49, 43), (38, 43), (38, 48), (45, 53), (32, 48), (26, 52), (16, 48), (21, 43), (7, 43), (3, 47), (10, 48), (7, 43),
                    (38, 43), (73, 43), (73, 38), (80, 35), (86, 36), (82, 39), (82, 43))
         self.route("d_dispatch", g, (99, 30), (99, 22), (93, 24), (99, 16), (93, 14), (93, 18), (99, 16), (99, 4), (92, 7), (99, 4), (99, 21), (104, 22), (108, 23), (99, 21), (99, 30), (104, 33), (108, 28), (106, 38),
-                   (106, 42), (94, 42), (95, 49), (95, 55), (99, 60), (104, 60), (109, 54), (106, 49), (99, 42), (99, 37), (93, 36), (94, 32))
+                   (106, 42), (94, 42), (95, 49), (95, 55), (99, 60), (95, 49), (99, 42), (99, 37))
         # The Librarian: out of her room, round the stacks, up through the halls of the readers, on the tail of the last capsule.
         self.route("librarian_den", g, (66, 4), (65, 9), (55, 10), (49, 18), (55, 28), (62, 28), (69, 18), (65, 9))
         self.route("librarian_stacks", g, (49, 29), (45, 27), (35, 24), (27, 21), (17, 24), (16, 33), (22, 39), (38, 39), (45, 33), (45, 27), (49, 29), (69, 28), (69, 10), (49, 10))
@@ -877,7 +892,7 @@ class SilenceArchive(RustFoundry):
     def notes(self) -> None:
         m = self.m
         g, c, u = L0, L1, L2
-        for name, x, y, z, facing in (("note_1", 8, c + 1, 24, "west"), ("note_2", 67, g + 1, 5, "west"), ("note_3", 70, c + 1, 20, "west"), ("note_4", 92, g + 1, 27, "north")):
+        for name, x, y, z, facing in (("note_1", 1, c + 1, 22, "east"), ("note_2", 67, g + 1, 5, "west"), ("note_3", 70, c + 1, 20, "west"), ("note_4", 92, g + 1, 27, "north")):
             if m.get(x, y, z) != AIR or (x, y - 1, z) in self.keep_free:
                 raise ValueError(f"{name}: the lectern at {x} {y} {z} lands on {m.get(x, y, z)}")
             m.object(name, x, y, z, LECTERN.format(facing=facing), "trial.polnoch.silence_archive.object.note")
@@ -921,9 +936,9 @@ class SilenceArchive(RustFoundry):
         self.wall_poster(c, 46, 42, "west", "post_manual")
         self.wall_poster(c, 9, 32, "west", "silence")
         self.wall_sign(c, 11, 40, "east", "note_boards")
-        self.wall_sign(g, 32, 44, "north", "note_hush")
+        self.wall_sign(g, 36, 44, "north", "note_hush", y=g + 3)
         self.wall_sign(g, 32, 8, "south", "note_racks", y=g + 3)
-        self.wall_sign(u, 11, 30, "east", "note_books")
+        self.wall_sign(u, 11, 38, "east", "note_books", y=u + 3)
         self.wall_sign(g, 72, 37, "east", "note_still")
         for base, x, z in ((c, 12, 47), (u, 12, 44), (c, 83, 29), (u, 79, 18), (g, 49, 44), (c, 45, 47), (c, 70, 15), (g, 70, 17), (g, 99, 15), (g, 99, 4), (c, 99, 9), (c, 99, 31), (u, 103, 39),
                            (u, 104, 48), (u, 104, 59), (g, 73, 27)):
@@ -995,6 +1010,20 @@ class SilenceArchive(RustFoundry):
         for x, y, z in chosen:
             m.set(x, y, z, CREAKY)
 
+    def hollow(self) -> None:
+        """The rock between the rooms is not built: a block whose every side is a whole block is seen by nobody — a third of the map
+        less to place (the instance stands sooner, the client meshes less)."""
+        m = self.m
+        # A carriage goes away, a cracked rack comes down: what is behind them is seen then.
+        whole = {pos for pos, state in m.cells.items() if kind(state) == "full" and split(state)[1] != "mobile_shelf"
+                 and split(state)[2].get("cracked") != "true"}
+        taken = {tuple(entry["pos"]) for entry in m.objects.values()}
+        gone = [(x, y, z) for x, y, z in whole if (x, y, z) not in taken and all(
+            (x + dx, y + dy, z + dz) in whole or not m.inside(x + dx, y + dy, z + dz)
+            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))]
+        for pos in gone:
+            del m.cells[pos]
+
     def zone_of(self, cell: tuple[int, int, int]) -> str:
         """The zone of the chain a cell is in: the start (А, Б), the vault (В), the dispatch (Г), the way out."""
         room = self.room_at(cell)
@@ -1013,6 +1042,7 @@ class SilenceArchive(RustFoundry):
         self.vault()
         self.dispatch()
         self.gates()
+        self.partitions()
         self.stations()
         self.reading_furniture()
         self.catalogue_furniture()
@@ -1032,6 +1062,7 @@ class SilenceArchive(RustFoundry):
         self.variant_doors()
         self.number_rooms()
         self.name_rooms()
+        self.hollow()
         return self.m
 
     def number_rooms(self) -> None:
