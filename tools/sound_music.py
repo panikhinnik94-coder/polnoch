@@ -616,6 +616,22 @@ def amb_scrape(rng, variant):
 
 # The beds are loaded whole, not streamed: the game has eight streams at once, and the six layers of the music may all
 # be fading at the same moment.
+def amb_pages(rng, variant):
+    """Stage 17: somebody reads in the stacks, a hall away: a page, a wait, two pages, a book shut."""
+    pages = [(S(f"paper/page_{1 + (variant + i) % 3}", -3.0 - i, -2.0 * i, length=0.9, tail=0.3), at) for i, at in enumerate((0.0, 1.3, 1.9)[:2 + variant % 2])]
+    if variant == 2:
+        pages.append((S("paper/book_close", -5.0, -4.0, length=0.7, tail=0.3), 2.6))
+    return sl.reverb(sl.lowpass(sl.mix(*pages), 3600.0), 2.6, 0.6, rng, bright=0.35, size=2.0)
+
+
+def amb_tube(rng, variant):
+    """Stage 17: the draught in the tubes of the pneumatic post carries something past, knocking at the joints."""
+    rush = sl.bandpass(S("fan/vent", 2.0, start=2.0 + 3.0 * variant, length=2.6, tail=1.0), 250.0, 2200.0)
+    rush = rush * sl.env_bell(len(rush), 0.45, 0.22)
+    knocks = [(S(of(variant + i, "metal/vs_hit_9", "metal/vs_hit_2"), 2.0, -12.0 - 2.0 * i, length=0.4, tail=0.2), 0.8 + 0.35 * i) for i in range(3)]
+    return sl.reverb(sl.mix(peak(rush, -3.0), *knocks), 2.6, 0.5, rng, bright=0.35, size=2.0)
+
+
 add("amb.lit", amb_lit, "bed", 1, 1.0, 0.0)
 add("amb.dark", amb_dark, "bed", 1, 1.0, 0.0)
 add("amb.drip", amb_drip, "amb", 4, 0.8, 16.0, "Капает вода", "Water drips")
@@ -629,6 +645,8 @@ add("amb.phone", amb_phone, "amb", 1, 0.8, 32.0, "Где-то звонит те�
 add("amb.buzz", amb_buzz, "amb", 2, 0.6, 16.0, "Гудит трансформатор", "A transformer hums")
 add("amb.boom", amb_boom, "amb", 3, 0.9, 32.0, "Где-то ухнуло", "Something booms far away")
 add("amb.scrape", amb_scrape, "amb", 2, 0.9, 32.0, "Скрежет в стенах", "Metal scrapes in the walls")
+add("amb.pages", amb_pages, "amb", 3, 0.8, 20.0, "Где-то листают страницы", "Somewhere pages are being turned")
+add("amb.tube", amb_tube, "amb", 2, 0.8, 28.0, "В трубе что-то пронеслось", "Something flies past in a tube")
 
 
 # --- Loops of the player's own state ---------------------------------------------------------------------------

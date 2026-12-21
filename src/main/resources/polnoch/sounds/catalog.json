@@ -52,6 +52,10 @@
 			"reach": 0.0,
 			"ticks": 400
 		},
+		"amb.pages": {
+			"reach": 20.0,
+			"ticks": 80
+		},
 		"amb.phone": {
 			"reach": 32.0,
 			"ticks": 66
@@ -71,6 +75,10 @@
 		"amb.static": {
 			"reach": 16.0,
 			"ticks": 28
+		},
+		"amb.tube": {
+			"reach": 28.0,
+			"ticks": 63
 		},
 		"amb.vent": {
 			"reach": 20.0,

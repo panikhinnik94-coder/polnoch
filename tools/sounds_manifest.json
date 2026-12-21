@@ -224,6 +224,27 @@
 			"peak": -17.94,
 			"kind": "bed"
 		},
+		"amb/pages_1": {
+			"seconds": 2.971,
+			"channels": 1,
+			"lufs": -25.04,
+			"peak": -3.77,
+			"kind": "amb"
+		},
+		"amb/pages_2": {
+			"seconds": 3.321,
+			"channels": 1,
+			"lufs": -25.02,
+			"peak": -5.57,
+			"kind": "amb"
+		},
+		"amb/pages_3": {
+			"seconds": 3.997,
+			"channels": 1,
+			"lufs": -25.01,
+			"peak": -7.65,
+			"kind": "amb"
+		},
 		"amb/phone_1": {
 			"seconds": 3.262,
 			"channels": 1,
@@ -306,6 +327,20 @@
 			"channels": 1,
 			"lufs": -25.06,
 			"peak": -2.82,
+			"kind": "amb"
+		},
+		"amb/tube_1": {
+			"seconds": 3.109,
+			"channels": 1,
+			"lufs": -25.11,
+			"peak": -12.48,
+			"kind": "amb"
+		},
+		"amb/tube_2": {
+			"seconds": 3.09,
+			"channels": 1,
+			"lufs": -25.07,
+			"peak": -13.58,
 			"kind": "amb"
 		},
 		"amb/vent_1": {

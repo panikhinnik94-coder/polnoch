@@ -772,6 +772,9 @@ class SilenceArchive(RustFoundry):
         self.double_door(g, 89, 43, "east", "sealed", "gate_post")
         self.door(g, 89, 4, "east", "sealed", name="gate_sorting")
         self.door(g, 101, 15, "east", "sealed", name="service_door")
+        # Where the Librarian comes out of for the last chase: the round takes the one some 32 blocks from the nearest player.
+        for number, (x, y, z) in enumerate(((17, c + 1, 25), (66, c + 1, 28), (45, g + 1, 33), (55, g + 1, 28), (38, g + 1, 43)), start=1):
+            self.m.object(f"librarian_hunt_{number}", x, y, z)
         # A short way back: from the service passage into the switch room of the catalogue, bolted on the passage's side.
         self.door(c, 95, 27, "east", "bolted")
 

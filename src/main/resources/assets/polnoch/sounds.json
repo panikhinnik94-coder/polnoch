@@ -189,6 +189,26 @@
 			}
 		]
 	},
+	"amb.pages": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/pages_1",
+				"volume": 0.8,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:amb/pages_2",
+				"volume": 0.8,
+				"attenuation_distance": 20
+			},
+			{
+				"name": "polnoch:amb/pages_3",
+				"volume": 0.8,
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.pages"
+	},
 	"amb.phone": {
 		"sounds": [
 			{
@@ -267,6 +287,21 @@
 			}
 		],
 		"subtitle": "subtitles.polnoch.amb.static"
+	},
+	"amb.tube": {
+		"sounds": [
+			{
+				"name": "polnoch:amb/tube_1",
+				"volume": 0.8,
+				"attenuation_distance": 28
+			},
+			{
+				"name": "polnoch:amb/tube_2",
+				"volume": 0.8,
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.polnoch.amb.tube"
 	},
 	"amb.vent": {
 		"sounds": [

@@ -73,7 +73,8 @@
 			"spring_door": {"base": 1, "per_player": 0},
 			"motion_sensor": {"base": 1, "per_player": 0},
 			"phone": {"base": 1, "per_player": 0},
-			"doll_locker": {"base": 1, "per_player": 0}
+			"doll_locker": {"base": 1, "per_player": 0},
+			"noise_book": {"base": 1, "per_player": 0}
 		},
 		"director": {
 			"enemies": [{"type": "polnoch:orderly", "route": "director", "look": "rust"}],

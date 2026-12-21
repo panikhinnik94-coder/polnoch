@@ -44,11 +44,14 @@ public final class Sfx {
 	public static final SoundEvent AMB_DARK = PolnochSounds.require("amb.dark");
 	public static final SoundEvent AMB_DRIP = PolnochSounds.require("amb.drip");
 	public static final SoundEvent AMB_LIT = PolnochSounds.require("amb.lit");
+	/** Stage 17: the archive's own — pages turned a hall away, something carried past in the tubes of the post. */
+	public static final SoundEvent AMB_PAGES = PolnochSounds.require("amb.pages");
 	public static final SoundEvent AMB_PHONE = PolnochSounds.require("amb.phone");
 	public static final SoundEvent AMB_PIPE_GROAN = PolnochSounds.require("amb.pipe_groan");
 	public static final SoundEvent AMB_PIPE_TICK = PolnochSounds.require("amb.pipe_tick");
 	public static final SoundEvent AMB_SCRAPE = PolnochSounds.require("amb.scrape");
 	public static final SoundEvent AMB_STATIC = PolnochSounds.require("amb.static");
+	public static final SoundEvent AMB_TUBE = PolnochSounds.require("amb.tube");
 	public static final SoundEvent AMB_VENT = PolnochSounds.require("amb.vent");
 	public static final SoundEvent AMB_WIND = PolnochSounds.require("amb.wind");
 

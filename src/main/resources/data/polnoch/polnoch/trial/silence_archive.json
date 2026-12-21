@@ -1,0 +1,384 @@
+{
+	"map": "polnoch:silence_archive",
+	"name": "trial.polnoch.silence_archive.name",
+	"briefing": [
+		"trial.polnoch.silence_archive.briefing.1",
+		"trial.polnoch.silence_archive.briefing.2",
+		"trial.polnoch.silence_archive.briefing.3",
+		"trial.polnoch.silence_archive.briefing.4",
+		"trial.polnoch.silence_archive.briefing.5",
+		"trial.polnoch.silence_archive.briefing.6"
+	],
+	"timings": {
+		"waiting_seconds": 20,
+		"briefing_seconds": 12,
+		"finale_seconds": 6,
+		"results_seconds": 25,
+		"time_limit_minutes": 60,
+		"rating_s_minutes": 22,
+		"rating_a_minutes": 35
+	},
+	"power": [
+		{"id": "reading", "breaker": "breaker_a", "lamps": "lamp_a_*", "name": "trial.polnoch.silence_archive.power.reading"},
+		{"id": "catalogue", "breaker": "breaker_b", "lamps": "lamp_b_*", "name": "trial.polnoch.silence_archive.power.catalogue"},
+		{"id": "vault", "breaker": "breaker_c", "lamps": "lamp_c_*", "name": "trial.polnoch.silence_archive.power.vault"},
+		{"id": "dispatch", "breaker": "breaker_d", "lamps": "lamp_d_*", "name": "trial.polnoch.silence_archive.power.dispatch"}
+	],
+	"atmosphere": {
+		"fog_color": "#0a0c09",
+		"fog_start": 5.0,
+		"fog_end": 30.0,
+		"sky_color": "#030403",
+		"light_tint": "#ffe6b4",
+		"ambient": "#0f120d",
+		"darkness": 0.62,
+		"tint": "#d8d6c2",
+		"saturation": 0.68,
+		"flicker": 0.05,
+		"emergency": {"every": 5, "level": 5, "range": 6.0, "color": "#ff3612"},
+		"sight": {"floor": 0.5, "glints": 0.7, "edges": 0.4},
+		"department_light": {"a": "#ffe0a4", "b": "#ffd394", "c": "#cfe0d6", "d": "#f2dcb0"},
+		"department_sounds": {
+			"a": {"pages": 5, "creak": 4, "static": 1, "wind": 2, "phone": 1},
+			"b": {"pages": 3, "creak": 3, "buzz": 2, "tube": 3, "pipe_tick": 2},
+			"c": {"pages": 4, "vent": 3, "drip": 3, "creak": 3, "tube": 2, "boom": 1},
+			"d": {"tube": 5, "pipe_groan": 3, "vent": 3, "pipe_tick": 2, "scrape": 1}
+		}
+	},
+	"stages": [
+		{
+			"id": "catalogue",
+			"title": "trial.polnoch.silence_archive.stage.catalogue",
+			"tasks": [
+				{
+					"id": "cards",
+					"type": "catalog",
+					"title": "trial.polnoch.silence_archive.task.cards",
+					"slots": "slip",
+					"count": 4,
+					"item": "polnoch:request_slip",
+					"objects": [
+						"drawer_1_1", "drawer_1_2", "drawer_1_3", "drawer_1_4", "drawer_1_5",
+						"drawer_2_1", "drawer_2_2", "drawer_2_3", "drawer_2_4", "drawer_2_5",
+						"drawer_3_1", "drawer_3_2", "drawer_3_3", "drawer_3_4", "drawer_3_5"
+					],
+					"hold_seconds": 1.0
+				}
+			]
+		},
+		{
+			"id": "files",
+			"title": "trial.polnoch.silence_archive.stage.files",
+			"tasks": [
+				{
+					"id": "files",
+					"type": "shelves",
+					"title": "trial.polnoch.silence_archive.task.files",
+					"item": "polnoch:case_file",
+					"count": 4,
+					"hold_seconds": 1.0
+				}
+			]
+		},
+		{
+			"id": "post",
+			"title": "trial.polnoch.silence_archive.stage.post",
+			"tasks": [
+				{
+					"id": "send",
+					"type": "post",
+					"title": "trial.polnoch.silence_archive.task.send",
+					"objects": ["post_a", "post_b", "post_d"],
+					"item": "polnoch:case_file",
+					"count": 4,
+					"seconds": 20,
+					"hold_seconds": 1.5
+				}
+			]
+		},
+		{
+			"id": "closing",
+			"title": "trial.polnoch.silence_archive.stage.closing",
+			"tasks": [
+				{
+					"id": "escape",
+					"type": "escape",
+					"title": "trial.polnoch.silence_archive.task.escape",
+					"zone": "exit"
+				}
+			]
+		}
+	],
+	"timers": [
+		{"id": "hint", "seconds": 150, "autostart": true},
+		{"id": "hint_files", "seconds": 180},
+		{"id": "inventory", "seconds": 150, "repeat": true},
+		{"id": "librarian_back", "seconds": 50},
+		{"id": "hint_post", "seconds": 90},
+		{"id": "hint_exit", "seconds": 60}
+	],
+	"triggers": [
+		{"event": "state_changed", "id": "playing", "actions": [{"type": "play_scene", "scene": "intro"}]},
+		{
+			"event": "timer_fired", "id": "hint",
+			"conditions": [{"type": "stage_completed", "stage": "catalogue", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.silence_archive.hint"}]
+		},
+		{"event": "task_completed", "id": "cards", "actions": [{"type": "play_scene", "scene": "vault"}]},
+		{"event": "power_on", "id": "vault", "once": false, "actions": [{"type": "message", "text": "trial.polnoch.silence_archive.msg.power_on.vault", "display": "actionbar"}]},
+		{
+			"event": "power_off", "id": "reading", "once": false,
+			"conditions": [{"type": "flag", "flag": "closing", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.msg.power_off.reading", "display": "actionbar"}]
+		},
+		{
+			"event": "power_off", "id": "catalogue", "once": false,
+			"conditions": [{"type": "flag", "flag": "closing", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.msg.power_off.catalogue", "display": "actionbar"}]
+		},
+		{
+			"event": "power_off", "id": "vault", "once": false,
+			"conditions": [{"type": "flag", "flag": "closing", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.msg.power_off.vault", "display": "actionbar"}]
+		},
+		{
+			"event": "power_off", "id": "dispatch", "once": false,
+			"conditions": [{"type": "flag", "flag": "closing", "value": false}],
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.msg.power_off.dispatch", "display": "actionbar"}]
+		},
+		{"event": "stage_started", "id": "files", "actions": [{"type": "start_timer", "timer": "hint_files"}]},
+		{
+			"event": "timer_fired", "id": "hint_files",
+			"conditions": [{"type": "stage_completed", "stage": "files", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.silence_archive.hint_files"}]
+		},
+		{
+			"event": "timer_fired", "id": "inventory", "once": false,
+			"conditions": [{"type": "stage_completed", "stage": "files", "value": false}],
+			"actions": [{"type": "play_scene", "scene": "inventory"}]
+		},
+		{
+			"event": "timer_fired", "id": "librarian_back", "once": false,
+			"conditions": [{"type": "flag", "flag": "closing", "value": false}],
+			"actions": [{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_stacks"}]
+		},
+		{
+			"event": "stage_completed", "id": "files",
+			"actions": [
+				{"type": "stop_timer", "timer": "inventory"},
+				{"type": "door", "object": "gate_post_*"},
+				{"type": "door", "object": "gate_sorting"},
+				{"type": "sound", "sound": "polnoch:gate.open", "object": "gate_post_1"},
+				{"type": "power", "section": "dispatch"},
+				{"type": "message", "text": "trial.polnoch.silence_archive.scene.dispatch.title", "display": "title", "subtitle": "trial.polnoch.silence_archive.scene.dispatch.subtitle"},
+				{"type": "say", "line": "announcer.silence_archive.files"}
+			]
+		},
+		{
+			"event": "stage_started", "id": "post",
+			"actions": [
+				{"type": "start_timer", "timer": "hint_post"},
+				{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_halls"}
+			]
+		},
+		{
+			"event": "timer_fired", "id": "hint_post",
+			"conditions": [{"type": "task_completed", "task": "send", "value": false}],
+			"actions": [{"type": "say", "line": "announcer.silence_archive.hint_post"}]
+		},
+		{"event": "task_completed", "id": "send", "actions": [{"type": "play_scene", "scene": "closing"}]},
+		{
+			"event": "timer_fired", "id": "hint_exit",
+			"actions": [{"type": "say", "line": "announcer.silence_archive.hint_exit"}]
+		},
+		{
+			"event": "object_used", "id": "note_1", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.note.1"}]
+		},
+		{
+			"event": "object_used", "id": "note_2", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.note.2"}]
+		},
+		{
+			"event": "object_used", "id": "note_3", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.note.3"}]
+		},
+		{
+			"event": "object_used", "id": "note_4", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.note.4"}]
+		},
+		{
+			"event": "object_used", "id": "evac_a", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.evac.a", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_a2", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.evac.a2", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_b", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.evac.b", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_b2", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.evac.b2", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_c", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.evac.c", "display": "reader"}]
+		},
+		{
+			"event": "object_used", "id": "evac_d", "once": false,
+			"actions": [{"type": "message", "text": "trial.polnoch.silence_archive.evac.d", "display": "reader"}]
+		},
+		{"event": "role_changed", "id": "downed", "actions": [{"type": "say", "line": "announcer.silence_archive.downed"}]},
+		{"event": "noise", "id": "tripwire", "actions": [{"type": "say", "line": "announcer.silence_archive.tripwire"}]},
+		{"event": "noise", "id": "creak", "actions": [{"type": "say", "line": "announcer.silence_archive.board"}]},
+		{"event": "noise", "id": "collapse", "actions": [{"type": "say", "line": "announcer.silence_archive.collapse"}]}
+	],
+	"scenes": {
+		"intro": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "message", "text": "trial.polnoch.silence_archive.scene.intro.title", "display": "title", "subtitle": "trial.polnoch.silence_archive.scene.intro.subtitle"},
+						{"type": "sound", "sound": "polnoch:pa.chime"}
+					]
+				},
+				{"at": 4, "actions": [{"type": "say", "line": "announcer.silence_archive.scene_intro_speaker1"}]},
+				{"at": 12, "actions": [{"type": "say", "line": "announcer.silence_archive.scene_intro_speaker2"}]}
+			]
+		},
+		"vault": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "door", "object": "gate_vault"},
+						{"type": "door", "object": "gate_stack"},
+						{"type": "power", "section": "reading"},
+						{"type": "power", "section": "catalogue"},
+						{"type": "power", "section": "vault"},
+						{"type": "message", "text": "trial.polnoch.silence_archive.scene.vault.title", "display": "title", "subtitle": "trial.polnoch.silence_archive.scene.vault.subtitle"}
+					]
+				},
+				{"at": 4, "actions": [{"type": "say", "line": "announcer.silence_archive.cards"}]},
+				{
+					"at": 12,
+					"actions": [
+						{"type": "spawn_enemy", "enemy": "polnoch:librarian", "route": "librarian_den"},
+						{"type": "sound", "sound": "polnoch:music.librarian"},
+						{"type": "say", "line": "librarian.silence_archive.scene_vault"},
+						{"type": "message", "text": "trial.polnoch.silence_archive.msg.librarian_out", "display": "actionbar"}
+					]
+				},
+				{"at": 20, "actions": [{"type": "say", "line": "announcer.silence_archive.vault"}]},
+				{
+					"at": 45,
+					"actions": [
+						{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_stacks"},
+						{"type": "start_timer", "timer": "inventory"}
+					]
+				}
+			]
+		},
+		"inventory": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "sound", "sound": "polnoch:pa.chime"},
+						{"type": "say", "line": "pa.silence_archive.scene_inventory"},
+						{"type": "enemy_route", "enemy": "polnoch:librarian", "route": "librarian_den"}
+					]
+				},
+				{
+					"at": 5,
+					"actions": [
+						{"type": "stacks", "zone": "bay_1"},
+						{"type": "say", "line": "librarian.silence_archive.scene_inventory"},
+						{"type": "message", "text": "trial.polnoch.silence_archive.msg.inventory", "display": "actionbar"}
+					]
+				},
+				{"at": 8, "actions": [{"type": "stacks", "zone": "bay_2"}]},
+				{"at": 11, "actions": [{"type": "stacks", "zone": "bay_3"}, {"type": "start_timer", "timer": "librarian_back"}]}
+			]
+		},
+		"closing": {
+			"steps": [
+				{
+					"at": 0,
+					"actions": [
+						{"type": "set_flag", "flag": "closing"},
+						{"type": "stop_timer", "timer": "inventory"},
+						{"type": "stop_timer", "timer": "librarian_back"},
+						{"type": "silence", "amount": 35},
+						{"type": "door", "object": "service_door"},
+						{"type": "sound", "sound": "polnoch:gate.open", "object": "service_door"},
+						{"type": "sound", "sound": "polnoch:music.librarian"},
+						{"type": "power", "section": "reading", "value": false},
+						{"type": "message", "text": "trial.polnoch.silence_archive.scene.closing.title", "display": "title", "subtitle": "trial.polnoch.silence_archive.scene.closing.subtitle"},
+						{"type": "start_timer", "timer": "hint_exit"}
+					]
+				},
+				{"at": 2, "actions": [{"type": "sound", "sound": "polnoch:pa.chime"}, {"type": "say", "line": "pa.silence_archive.scene_closing"}]},
+				{
+					"at": 6,
+					"actions": [
+						{"type": "enemy_hunt", "enemy": "polnoch:librarian", "object": "librarian_hunt_*"},
+						{"type": "say", "line": "librarian.silence_archive.scene_closing"},
+						{"type": "message", "text": "trial.polnoch.silence_archive.msg.hunt", "display": "actionbar"}
+					]
+				},
+				{"at": 9, "actions": [{"type": "say", "line": "announcer.silence_archive.closing"}]},
+				{"at": 14, "actions": [{"type": "power", "section": "catalogue", "value": false}, {"type": "message", "text": "trial.polnoch.silence_archive.msg.dark.catalogue", "display": "actionbar"}]},
+				{"at": 20, "actions": [{"type": "collapse", "object": "collapse_3"}]},
+				{"at": 28, "actions": [{"type": "power", "section": "vault", "value": false}, {"type": "message", "text": "trial.polnoch.silence_archive.msg.dark.vault", "display": "actionbar"}]},
+				{"at": 34, "actions": [{"type": "collapse", "object": "collapse_6"}]},
+				{"at": 48, "actions": [{"type": "power", "section": "dispatch", "value": false}, {"type": "message", "text": "trial.polnoch.silence_archive.msg.dark.dispatch", "display": "actionbar"}]}
+			]
+		}
+	},
+	"enemies": [
+		{"type": "polnoch:orderly", "route": "a_reading", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "b_catalog", "look": "silence"},
+		{"type": "polnoch:listener", "route": "c_stacks"},
+		{"type": "polnoch:orderly", "route": "c_west", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "d_dispatch", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "b_workshops", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "a_west", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "c_south", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "a_upper", "look": "silence"},
+		{"type": "polnoch:orderly", "route": "b_upper", "look": "silence"}
+	],
+	"enemy_count": {"base": 2, "per_player": 1, "max": 5},
+	"tripwires": {"base": 4, "per_player": 1},
+	"doors": {
+		"boarded": {"base": 4, "per_player": 0},
+		"locked": {"base": 3, "per_player": 0}
+	},
+	"threat": {
+		"traps": {
+			"noise_book": {"base": 4, "per_player": 1},
+			"bell": {"base": 2, "per_player": 1},
+			"doll": {"base": 2, "per_player": 1},
+			"firecracker": {"base": 1, "per_player": 1},
+			"spring_door": {"base": 2, "per_player": 0},
+			"phone": {"base": 1, "per_player": 0},
+			"motion_sensor": {"base": 1, "per_player": 0},
+			"bear_trap": {"base": 1, "per_player": 0},
+			"gas": {"base": 1, "per_player": 0},
+			"doll_locker": {"base": 1, "per_player": 1}
+		}
+	},
+	"loot": {
+		"difficulty": "normal",
+		"tables": {
+			"supply_box": "polnoch:silence/supply_box",
+			"nightstand": "polnoch:silence/nightstand",
+			"medicine_cabinet": "polnoch:silence/medicine_cabinet",
+			"strongbox": "polnoch:silence/strongbox"
+		}
+	}
+}

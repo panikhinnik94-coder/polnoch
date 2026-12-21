@@ -20,7 +20,8 @@ in step with the constants there.
                           gurneys for the tray, a
                           closet with a spring door,
                           sensors, phones, lockers
-    41                    for the doll)
+    41                    for the doll) and the archive's
+                          (stage 17: books on the floor)
 
 It has no rooms (zones room_*): enemies find their way and noises spread over its blocks, like Полигон-0. The
 crawler's route (crawl_lair) runs over the ceiling of its pen; its first point is its lair, where it drags a player.
@@ -86,6 +87,8 @@ PHONES = [(26, 2, 34), (26, 2, 39)]
 DOLL_LOCKERS = [(33, 1, 41), (39, 1, 41)]
 SPRING_CLOSET_DOOR = (44, 1, 38)
 SPRING = (43, 3, 38)
+# Stage 17: the archive's own trap, two books on the floor of the same room.
+BOOKS = [(29, 1, 33), (37, 1, 39)]
 
 LOOKS = ("white", "rust", "silence", "depth", "pines")
 
@@ -266,6 +269,8 @@ class Menagerie:
         m.set(*SPRING_CLOSET_DOOR, door("west", "lower", "none"))
         m.set(SPRING_CLOSET_DOOR[0], 2, SPRING_CLOSET_DOOR[2], door("west", "upper", "none"))
         m.object("trap_spring_door_1", *SPRING)
+        for number, (x, y, z) in enumerate(BOOKS, start=1):
+            m.object(f"trap_noise_book_{number}", x, y, z)
         for x, z in ((30, 37), (40, 34)):
             m.set(x, 4, z, LANTERN)
         m.set(47, 4, 38, LANTERN)
