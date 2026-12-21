@@ -170,7 +170,7 @@ jobs:
   client:
     name: Client tests (Xvfb, screenshots)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -199,11 +199,12 @@ jobs:
           key: loom-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
           restore-keys: loom-${{ runner.os }}-
       - name: Client gametests (production client, polnoch + Fabric API)
-        # About 10 minutes, and 6 more for the gallery of the places (stage 24, part 3; the foundry's since stage 16).
-        timeout-minutes: 25
+        # About 11 minutes, and 11 more for the gallery of the places (stage 24, part 3; the foundry's since stage 16, the
+        # archive's since stage 17).
+        timeout-minutes: 33
         env:
           ALSOFT_DRIVERS: 'null'  # OpenAL Soft "null" output: the sound engine starts without an audio device
-          HANG_AFTER_SECONDS: '1260'
+          HANG_AFTER_SECONDS: '1740'
         # v0.6.3 (Issue #24): under a Java Flight Recording (methods sampled every 10 ms); its report is printed below.
         run: tools/ci/client-test.sh runProductionClientGameTest build/run/prodClientGameTest -Ppolnoch.profile=high
       - name: Check client log
@@ -228,11 +229,11 @@ jobs:
         run: python pack/build_pack.py --resolve-only --download-client-mods build/pack/client-mods
       - name: Client gametests with every mod of the .mrpack
         if: ${{ !cancelled() }}
-        # About 11 minutes since stage 16 (the foundry's frames): the watchdog waits 15.
-        timeout-minutes: 18
+        # About 12 minutes since stage 17 (the foundry's and the archive's frames): the watchdog waits 17.
+        timeout-minutes: 20
         env:
           ALSOFT_DRIVERS: 'null'
-          HANG_AFTER_SECONDS: '900'
+          HANG_AFTER_SECONDS: '1020'
         run: tools/ci/client-test.sh runPackClientGameTest build/run/packClientGameTest
       - name: Check pack client log
         if: ${{ !cancelled() }}
@@ -251,9 +252,9 @@ jobs:
           python tools/ci/compare_screenshots.py
           build/run/prodClientGameTest/screenshots build/run/packClientGameTest/screenshots
           --print --report build/reports/screenshots.txt
-      # Stage 24, part 3: the gallery of the places — every type of place of the hospital (and since stage 16 of the
-      # foundry, marked rust_) in the dark, in night vision and lit, laid out in a sheet a light and printed into the log;
-      # the places that look alike are named.
+      # Stage 24, part 3: the gallery of the places — every type of place of the hospital (since stage 16 of the foundry,
+      # marked rust_, since stage 17 of the archive, marked silence_) in the dark, in night vision and lit, laid out in a
+      # sheet a light and printed into the log; the places that look alike are named.
       - name: Lay out the gallery of the places
         if: ${{ !cancelled() }}
         run: |

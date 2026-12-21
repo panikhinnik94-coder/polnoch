@@ -12,7 +12,7 @@ frames are not compared with references (tools/ci/compare_screenshots.py leaves 
   gallery-<light>.png  the frames of one light side by side, six in a row, the type of the place under each — what a
                        person looks through instead of the game («кадр каждого типа места на свету, в темноте и в ПНВ»);
                        the places of another zone, their types marked with its prefix (stage 16: rust_, «Цех
-                       «Ржавчина»»), get sheets of their own: gallery-rust-<light>.png;
+                       «Ржавчина»»; stage 17: silence_, «Архив «Тишина»»), get sheets of their own: gallery-rust-<light>.png;
   alike.txt            the pairs of places whose lit frames look the most alike, and every pair closer than D — the
                        roadmap asks that «кадры галереи не похожи друг на друга»; the zones are compared with each
                        other too: a place of the foundry that looks like one of the hospital is named as well.
@@ -41,8 +41,8 @@ LIGHTS = ("dark", "nv", "lit")
 NAME = re.compile(r"(?:^|_)polnoch-(?P<variant>[a-z]+)-gallery-(?P<type>[a-z0-9_]+)-(?P<light>dark|nv|lit)\.(?:png|jpe?g)$")
 THUMB = (320, 180)
 COLUMNS = 6
-# Stage 16: the zones whose places are marked by a prefix of their type (the hospital's are not marked).
-ZONES = ("rust",)
+# Stages 16, 17: the zones whose places are marked by a prefix of their type (the hospital's are not marked).
+ZONES = ("rust", "silence")
 LABEL = 14
 SMALL = (64, 36)
 
