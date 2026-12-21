@@ -175,6 +175,7 @@
 	"message.polnoch.trial.post.sent": "Капсула ушла: %1$s/%2$s. Уходите от станции",
 	"message.polnoch.trial.post.returned": "Почта вернула потерянное: %1$s лежит у станции",
 	"message.polnoch.archive.blocked": "Стеллаж упёрся: в проходе кто-то есть. Он откатится — попробуйте снова",
+	"message.polnoch.archive.waiting": "В проходе архивариус — стеллаж ждёт, пока он выйдет",
 	"message.polnoch.archive.rack": "Треснувший стеллаж качнулся — прочь из прохода!",
 	"message.polnoch.archive.rack_hit": "Вас завалило делами!",
 	"message.polnoch.trial.hold.progress": "Удержание: %1$s/%2$s с",

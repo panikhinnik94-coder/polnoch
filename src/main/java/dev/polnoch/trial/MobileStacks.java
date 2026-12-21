@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import dev.polnoch.Polnoch;
 import dev.polnoch.archive.MobileShelfBlock;
 import dev.polnoch.enemy.EnemyBrain;
+import dev.polnoch.enemy.EnemyEntity;
 import dev.polnoch.map.MapZone;
 import dev.polnoch.objective.CaseFile;
 import dev.polnoch.objective.RoundObject;
@@ -45,18 +46,19 @@ import dev.polnoch.stealth.NoiseKind;
  *     that one rolls over — a block every {@link #STEP_TICKS} ticks, howling on the rails ({@code noise_radius.stacks}, the
  *     noise of whoever turned it, at the end of the bay it was turned from: whoever comes to it comes to the wheel, not into
  *     the aisle).</li>
- * <li>Nobody is crushed and nobody shut in: a carriage that would roll onto a body stops and rolls back; while a body is on
- *     either side of it, it waits half way, both aisles a block wide. An enemy that does not hunt anybody makes way: the
- *     carriage stands for {@link #WAIT_TICKS} ticks while it leaves. Things on the floor are pushed out in front of the
- *     bay. Whichever aisle is open, both its ends are.</li>
+ * <li>Nobody is crushed and nobody shut in: a carriage that would roll onto a player stops and rolls back; while players are
+ *     on either side of it, it waits half way, both aisles a block wide. For an enemy it stands: whoever hunts nobody leaves
+ *     the aisle at the howl of the rails, and whoever has not left in {@link #WAIT_TICKS} ticks is shoved out of the nearer
+ *     end, stunned. Things on the floor are pushed out in front of the bay. Whichever aisle is open, both its ends are.</li>
  * <li>A file in a carriage goes with it (the object of the round over its block moves too).</li>
  * </ul>
  */
 public final class MobileStacks implements Shelving {
 	/** A carriage rolls a block in this many ticks. */
 	public static final int STEP_TICKS = 10;
-	/** A carriage waits this long for an enemy in its way to leave before it rolls back. */
+	/** A carriage waits this long for an enemy in its way to leave, then shoves it out, stunned for so long. */
 	public static final int WAIT_TICKS = 160;
+	public static final int SHOVE_STUN = 80;
 	/** A body this deep in the way of a carriage stops it. */
 	private static final double SLACK = 0.05;
 
@@ -202,29 +204,31 @@ public final class MobileStacks implements Shelving {
 
 			bay.nextAt = now + STEP_TICKS;
 			int way = bay.back ? -bay.way() : bay.way();
+			List<ServerPlayer> players = playersAhead(bay, way);
 
-			if (!free(bay, way)) {
-				if (makesWay(bay, way, now)) {
-					continue;
-				}
+			if (!players.isEmpty()) {
+				bay.waitUntil = -1;
 
 				if (!bay.back) {
 					// Somebody stands there: back to where it was.
 					this.blocked++;
 					bay.back = true;
-					Polnoch.LOGGER.info("Round #{}: bay {} rolls back, in the way: {}", this.round.id(), bay.number, inTheWay(ahead(bay, way)));
 					Sfx.play(this.round.level(), centre(bay), Sfx.ARCHIVE_RAIL_STOP, SoundSource.BLOCKS);
-					tellBlocked(bay);
+					tell(bay, "message.polnoch.archive.blocked");
 
 					if (bay.gone == 0) {
 						bay.target = bay.open;
 						bay.back = false;
 					}
-				} else if (free(bay, -way)) {
+				} else if (playersAhead(bay, -way).isEmpty()) {
 					// ...and there too: whichever side is left first, it rolls that way.
 					bay.back = false;
 				}
 
+				continue;
+			}
+
+			if (waits(bay, enemiesAhead(bay, way), now)) {
 				continue;
 			}
 
@@ -236,45 +240,43 @@ public final class MobileStacks implements Shelving {
 	}
 
 	/**
-	 * Whether only enemies that hunt nobody stand in the way of the carriages: whoever serves here knows the howl of the
-	 * rails and leaves the aisle. The carriages stand meanwhile, {@link #WAIT_TICKS} ticks at most.
+	 * Whether the carriages stand and wait for the enemies in their way. Whoever serves here knows the howl of the rails and
+	 * leaves the aisle, unless it hunts somebody; whoever is still there when the time is up is shoved out of the nearer end,
+	 * stunned.
 	 */
-	private boolean makesWay(Bay bay, int way, int now) {
-		AABB ahead = ahead(bay, way);
-		List<EnemyBrain> enemies = enemiesIn(ahead);
-
-		if (bay.back || playerIn(ahead) || enemies.stream().anyMatch(brain -> brain.state().hunting())) {
+	private boolean waits(Bay bay, List<EnemyBrain> enemies, int now) {
+		if (enemies.isEmpty()) {
 			return false;
 		}
 
 		if (bay.waitUntil < 0) {
 			bay.waitUntil = now + WAIT_TICKS;
+			tell(bay, "message.polnoch.archive.waiting");
 		}
 
-		if (now >= bay.waitUntil) {
-			return false;
+		if (now < bay.waitUntil) {
+			enemies.forEach(brain -> brain.makeWay(now));
+			return true;
 		}
 
-		enemies.forEach(brain -> brain.makeWay(now));
-		return true;
+		for (EnemyBrain brain : enemies) {
+			Vec3 at = brain.mob().position();
+			boolean north = at.z - bay.min.getZ() < bay.max.getZ() + 1 - at.z;
+			brain.teleport(new Vec3(at.x, bay.min.getY(), north ? bay.min.getZ() - 0.5 : bay.max.getZ() + 1.5), brain.mob().getYRot());
+			brain.stun(SHOVE_STUN);
+			Polnoch.LOGGER.info("Round #{}: bay {} shoved out {} ({})", this.round.id(), bay.number, brain.kind(), brain.state().id());
+		}
+
+		return false;
 	}
 
-	/** For the log: the players and the enemies in a box, what the enemies are doing and where. */
-	private String inTheWay(AABB box) {
-		List<String> bodies = new ArrayList<>();
-		this.round.playersInReach().stream().filter(player -> player.getBoundingBox().intersects(box))
-				.forEach(player -> bodies.add(player.getName().getString() + " at " + player.blockPosition().toShortString()));
-		enemiesIn(box).forEach(brain -> bodies.add(brain.kind() + " " + brain.state().id() + " at " + brain.mob().blockPosition().toShortString()));
-		return String.join(", ", bodies);
-	}
-
-	/** Whoever stands in the bay, and whoever turned the wheel, is told why it went back. */
-	private void tellBlocked(Bay bay) {
+	/** Whoever stands in the bay, and whoever turned the wheel, is told why it does not roll on. */
+	private void tell(Bay bay, String key) {
 		AABB box = new AABB(Vec3.atLowerCornerOf(bay.min), Vec3.atLowerCornerOf(bay.max.offset(1, 1, 1)));
 
 		for (ServerPlayer player : this.round.playersInReach()) {
 			if (player.getUUID().equals(bay.by) || player.getBoundingBox().intersects(box)) {
-				this.round.actionBar(player, Component.translatable("message.polnoch.archive.blocked").withStyle(ChatFormatting.GOLD));
+				this.round.actionBar(player, Component.translatable(key).withStyle(ChatFormatting.GOLD));
 			}
 		}
 	}
@@ -289,24 +291,44 @@ public final class MobileStacks implements Shelving {
 		return new Vec3(centre(bay).x, bay.min.getY() + 0.5, bay.north ? bay.min.getZ() - 0.5 : bay.max.getZ() + 1.5);
 	}
 
-	/** Whether nobody is where the rolling carriages would go in their next step {@code way}. */
-	private boolean free(Bay bay, int way) {
-		AABB ahead = ahead(bay, way);
-		return !playerIn(ahead) && enemiesIn(ahead).isEmpty();
-	}
-
 	/** Where the rolling carriages would go in their next step {@code way}. */
 	private AABB ahead(Bay bay, int way) {
 		int x = way < 0 ? bay.x(bay.firstRolling()) - 1 : bay.x(bay.lastRolling()) + 1;
 		return new AABB(x + SLACK, bay.min.getY(), bay.min.getZ() + SLACK, x + 1 - SLACK, bay.max.getY() + 1.0, bay.max.getZ() + 1 - SLACK);
 	}
 
-	private boolean playerIn(AABB box) {
-		return this.round.playersInReach().stream().anyMatch(player -> player.getBoundingBox().intersects(box));
+	/** The players in the way of the carriages. A shoulder over the end of the bay is not: whoever stands in front of it is outside. */
+	private List<ServerPlayer> playersAhead(Bay bay, int way) {
+		AABB ahead = ahead(bay, way);
+		return this.round.playersInReach().stream().filter(player -> player.getBoundingBox().intersects(ahead) && inside(bay, player.getZ())).toList();
 	}
 
-	private List<EnemyBrain> enemiesIn(AABB box) {
-		return this.round.enemies().brains().stream().filter(brain -> brain.mob().getBoundingBox().intersects(box)).toList();
+	/** The enemies in the way of the carriages; those that stand at an end with a shoulder over it are moved clear of it. */
+	private List<EnemyBrain> enemiesAhead(Bay bay, int way) {
+		AABB ahead = ahead(bay, way);
+		List<EnemyBrain> enemies = new ArrayList<>();
+
+		for (EnemyBrain brain : this.round.enemies().brains()) {
+			EnemyEntity mob = brain.mob();
+
+			if (!mob.getBoundingBox().intersects(ahead)) {
+				continue;
+			}
+
+			if (inside(bay, mob.getZ())) {
+				enemies.add(brain);
+			} else {
+				double half = mob.getBbWidth() / 2.0;
+				mob.setPos(mob.getX(), mob.getY(), mob.getZ() < bay.min.getZ() ? bay.min.getZ() - half : bay.max.getZ() + 1 + half);
+			}
+		}
+
+		return enemies;
+	}
+
+	/** Whether the middle of a body at this z is between the ends of the bay. */
+	private static boolean inside(Bay bay, double z) {
+		return z >= bay.min.getZ() && z <= bay.max.getZ() + 1;
 	}
 
 	/** One step of the rolling carriages, {@code way} -1 west or 1 east: their blocks, the files in them, the things before them. */

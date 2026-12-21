@@ -494,7 +494,7 @@ public class ArchiveGameTests {
 
 	/**
 	 * An archivist who came into an aisle for a noise leaves it when the rails howl: the carriages wait for him, they do not
-	 * roll back as they do from a player.
+	 * roll back as they do from a player. One who cannot leave is shoved out in the end: no enemy shuts the stacks for good.
 	 */
 	@GameTest(environment = LIBRARIAN, maxTicks = 3000)
 	public void archivistsMakeWay(GameTestHelper helper) {
@@ -502,7 +502,9 @@ public class ArchiveGameTests {
 		ServerPlayer player = TestPlayers.join(server, "arch_way");
 		Round round = start(helper, List.of(player), RoundOptions.instant(17015L));
 		AtomicReference<EnemyBrain> orderly = new AtomicReference<>();
+		AtomicReference<EnemyBrain> stuck = new AtomicReference<>();
 		AtomicInteger wanted = new AtomicInteger();
+		AtomicInteger turned = new AtomicInteger();
 		int bay = 2;
 
 		new Scenario(helper)
@@ -520,13 +522,33 @@ public class ArchiveGameTests {
 							.orElseThrow(() -> helper.assertionException("no orderly")));
 					round.noise(aisle, NoiseKind.THROWN, 20.0, Optional.of(player.getUUID()));
 				})
-				.then("he looks into the noise", () -> orderly.get().state() != EnemyState.PATROL, () ->
-						helper.assertTrue(round.archive().stacks().open(bay, wanted.get(), Optional.empty()), "a wheel of the bay he stands in is turned"))
+				.then("he looks into the noise", () -> orderly.get().state() != EnemyState.PATROL, () -> {
+					helper.assertTrue(round.archive().stacks().open(bay, wanted.get(), Optional.empty()), "a wheel of the bay he stands in is turned");
+					turned.set(round.playTicks());
+				})
 				.then("the bay stands", () -> round.archive().stacks().still(bay), () -> {
 					helper.assertValueEqual(round.archive().stacks().openAisle(bay), wanted.get(), "the other aisle is open");
 					helper.assertValueEqual(round.archive().stacks().blocked(), 0, "it did not roll back");
-					helper.assertTrue(round.level().noCollision(orderly.get().mob(), orderly.get().mob().getBoundingBox()), "he is not in a shelf: "
-							+ orderly.get().mob().position());
+					helper.assertTrue(round.playTicks() - turned.get() < MobileStacks.WAIT_TICKS, "he left by himself: " + (round.playTicks() - turned.get()));
+					helper.assertTrue(!orderly.get().stunned() && round.level().noCollision(orderly.get().mob(), orderly.get().mob().getBoundingBox()),
+							"he is not in a shelf: " + orderly.get().mob().position());
+					// Another one lies stunned in the aisle that is open now: he cannot leave.
+					MobileStacks stacks = round.archive().stacks();
+					Vec3 aisle = Vec3.atBottomCenterOf(stacks.aisleCell(bay, wanted.get(), round.toWorld(new BlockPos(0, L, 19)).getZ()));
+					stuck.set(round.enemies().spawn(EnemyDefinition.ORDERLY, route(round, "c_west"), aisle, 0.0F)
+							.orElseThrow(() -> helper.assertionException("no orderly")));
+					stuck.get().stun(2000);
+					wanted.set(wanted.get() == 0 ? stacks.rows(bay) : 0);
+					turned.set(round.playTicks());
+					helper.assertTrue(stacks.open(bay, wanted.get(), Optional.empty()), "the wheel is turned again");
+				})
+				.then("the bay stands again", () -> round.archive().stacks().still(bay), () -> {
+					helper.assertValueEqual(round.archive().stacks().openAisle(bay), wanted.get(), "an enemy does not shut the stacks for good");
+					helper.assertTrue(round.playTicks() - turned.get() >= MobileStacks.WAIT_TICKS, "they waited for him first");
+					MapZone zone = CaseFile.bays(round.map()).get(bay);
+					double z = stuck.get().mob().getZ();
+					helper.assertTrue(z < round.toWorld(zone.min()).getZ() || z > round.toWorld(zone.max()).getZ() + 1, "he is shoved out of the bay: "
+							+ stuck.get().mob().position());
 					round.finish(RoundOutcome.ABORTED);
 				})
 				.then("closed", () -> round.state() == RoundState.CLOSED, () -> TestPlayers.leave(server, player))

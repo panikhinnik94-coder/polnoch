@@ -175,6 +175,7 @@
 	"message.polnoch.trial.post.sent": "The capsule is gone: %1$s/%2$s. Get away from the station",
 	"message.polnoch.trial.post.returned": "The post gave back what was lost: %1$s lies at a station",
 	"message.polnoch.archive.blocked": "The carriage ran into somebody in the aisle and rolls back — try again",
+	"message.polnoch.archive.waiting": "An archivist is in the aisle — the shelf waits for him to leave",
 	"message.polnoch.archive.rack": "The cracked rack is going — get out of the aisle!",
 	"message.polnoch.archive.rack_hit": "The files came down on you!",
 	"message.polnoch.trial.hold.progress": "Holding: %1$s/%2$s s",
